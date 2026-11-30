@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Installer step (runs on the live system, never fails the installation): with the internet, the preinstalled packages of the new system are
+# installed straight from their real sources (Arch, Chaotic-AUR, AUR or their git repository). Offline, the first update does it.
+#   sunshine-sources-install TARGET_ROOT
+T=${1:?target root}
+[ -x "$T/usr/bin/sunshine-sources" ] || exit 0
+user=$(awk -F: '$3>=1000 && $3<60000 && $7!~/nologin|false/ {print $1; exit}' "$T/etc/passwd")
+if ! curl -fsS --max-time 10 -o /dev/null -I https://archlinux.org/; then
+  echo "sunshine-sources: offline, the preinstalled packages move to their sources at the first update"; exit 0
+fi
+echo "sunshine-sources: installing the preinstalled packages from their own sources (this can take a while)"
+# arch-chroot gives the new system working DNS; building is limited so a slow or broken source never holds the installer for ever
+timeout "${SUNSHINE_SOURCES_TIMEOUT:-3600}" arch-chroot "$T" env SUNSHINE_BUILD_TIMEOUT=1500 /usr/bin/sunshine-sources apply ${user:+--user "$user"} 2>&1 | tee -a "$T/var/log/sunshine-sources.log"
+exit 0
