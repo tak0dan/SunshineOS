@@ -7,7 +7,6 @@ hyprpolkitagent
 hyprland-guiutils
 xdg-desktop-portal-hyprland
 quickshell
-sunshine4
 uwsm
 hyprshot
 hyprpicker
