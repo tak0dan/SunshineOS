@@ -173,7 +173,8 @@ if run_update; then ok "System packages are up to date"
 else bad "The system update did not finish. Nothing is broken by stopping; you can run the update again."; finish 1; fi
 
 # Existing Sunshine installs predate the separately versioned theme package. Keep Plasma systems on the same installable/updateable theme.
-if pacman -Qq plasma-workspace >/dev/null 2>&1; then
+# only when it is missing: `-S --needed` would also DOWNGRADE a newer installed theme to an older repository version
+if pacman -Qq plasma-workspace >/dev/null 2>&1 && ! pacman -Qq sunshine-plasma-theme >/dev/null 2>&1; then
   say "Sunshine Plasma theme"
   pacman -S --noconfirm --needed sunshine-plasma-theme || { bad "Could not install or update sunshine-plasma-theme; run sunshine-fix-pacman and retry."; finish 1; }
 fi

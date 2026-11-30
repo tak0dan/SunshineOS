@@ -53,7 +53,10 @@ case "$cmd" in
     # or an install where the registration step could not run) installing it would stop with "exists in filesystem": take ownership first.
     if ! pacman -Qq sunshine-base >/dev/null 2>&1; then
       log "registering sunshine-base with pacman (its files are already in place)"
-      pacman -S --noconfirm --needed --overwrite '*' sunshine-base >> "$LOG" 2>&1 || log "could not register sunshine-base (see $LOG)"
+      # the copy shipped on this image matches the files on disk; the online one may be older and would roll them back
+      if ls /usr/share/sunshine/pkgs/sunshine-base-*.pkg.tar.zst >/dev/null 2>&1; then /usr/local/bin/sunshine-register-base >> "$LOG" 2>&1
+      else pacman -S --noconfirm --needed --overwrite '*' sunshine-base >> "$LOG" 2>&1; fi
+      pacman -Qq sunshine-base >/dev/null 2>&1 || log "could not register sunshine-base (see $LOG)"
     fi
     # Steam, Wine and friends need the 32-bit repository
     if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
