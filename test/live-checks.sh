@@ -68,7 +68,7 @@ if [ $LIVE = 1 ]; then
   chk "plasmashell is running"                   pgrep -x plasmashell
   chk "kwin_wayland is running"                  pgrep -x kwin_wayland
   chk "no applet load errors for Sunshine plasmoids" bash -c '! journalctl -b --no-pager 2>/dev/null | grep -E "error when loading applet \"com.sunshineos"'
-  chk "welcome/toolbox exist for the launcher"   bash -c 'test -x /usr/local/bin/sunshine-welcome && test -x /usr/local/bin/sunshine-toolbox'
+  chk "welcome/toolbox exist for the launcher"   bash -c 'test -x /usr/local/bin/sunshine-welcome && test -x /usr/bin/sunshine-toolbox'
 fi
 echo
 echo "SUMMARY: $pass passed, $fail failed, $skip skipped"

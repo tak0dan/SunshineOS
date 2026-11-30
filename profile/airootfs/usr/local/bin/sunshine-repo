@@ -29,6 +29,47 @@ s = s[:first.start()] + "# The Sunshine repository is first: its packages win ov
 open(p, "w").write(s)
 PY
 }
+# Refresh repository keys dynamically from the HTTPS release assets. The published full fingerprint list must match the downloaded keyring;
+# this lets a newly rotated Sunshine key be imported and locally trusted before pacman verifies the database or packages.
+refresh_repo_key() {
+  command -v curl >/dev/null && command -v gpg >/dev/null && command -v pacman-key >/dev/null || return 1
+  local tmp fps trusted fpr found=0
+  tmp=$(mktemp -d) || return 1
+  if ! curl --proto '=https' --tlsv1.2 -fLsS --retry 2 --max-time 20 "$URL/sunshine.gpg" -o "$tmp/sunshine.gpg" || \
+     ! curl --proto '=https' --tlsv1.2 -fLsS --retry 2 --max-time 20 "$URL/sunshine-trusted" -o "$tmp/sunshine-trusted"; then
+    rm -rf "$tmp"
+    # Keep offline recovery possible if this machine already has a usable pacman keyring.
+    [ -s /usr/share/pacman/keyrings/sunshine.gpg ] && pacman-key --list-keys >/dev/null 2>&1 && return 0
+    return 1
+  fi
+  fps=$(gpg --show-keys --with-colons "$tmp/sunshine.gpg" 2>/dev/null | awk -F: '$1=="fpr" {print toupper($10)}')
+  trusted=$(awk -F: '$2=="4" && length($1)==40 && $1 ~ /^[[:xdigit:]]+$/ {print toupper($1)}' "$tmp/sunshine-trusted")
+  [ -n "$fps" ] && [ -n "$trusted" ] || { rm -rf "$tmp"; say "The Sunshine release key or trust list is empty or malformed."; return 1; }
+  # The download is only a delivery channel: a key is trusted solely when its full fingerprint is one this system already pins. Anything else
+  # served by the release (a replaced keyring, an added key) is refused, so changing the release files cannot make a new key trusted.
+  local pins bad_fpr
+  pins=$(sed -n 's/^\([0-9A-F]\{40\}\).*/\1/p' "${SUNSHINE_PINS:-/usr/share/sunshine/trust/repo-pins}" 2>/dev/null)
+  [ -n "$pins" ] || { rm -rf "$tmp"; say "No pinned Sunshine key fingerprint is installed: refusing to change repository trust."; return 1; }
+  bad_fpr=$(printf '%s\n' "$trusted" | grep -Fxv -f <(printf '%s\n' "$pins") | head -1)
+  [ -z "$bad_fpr" ] || { rm -rf "$tmp"; say "The release names a key that is not pinned on this system ($bad_fpr): refused. Update Sunshine through a signed package, or verify the new key yourself."; return 1; }
+  while IFS= read -r fpr; do
+    [ -n "$fpr" ] || continue
+    if ! printf '%s\n' "$fps" | grep -Fxq "$fpr"; then
+      rm -rf "$tmp"; say "The Sunshine trust list names a key that is not in the published keyring."; return 1
+    fi
+    found=1
+  done <<< "$trusted"
+  [ "$found" -eq 1 ] || { rm -rf "$tmp"; say "No trusted Sunshine signing key was found."; return 1; }
+  install -Dm644 "$tmp/sunshine.gpg" /usr/share/pacman/keyrings/sunshine.gpg || { rm -rf "$tmp"; return 1; }
+  install -Dm644 "$tmp/sunshine-trusted" /usr/share/pacman/keyrings/sunshine-trusted || { rm -rf "$tmp"; return 1; }
+  pacman-key --add /usr/share/pacman/keyrings/sunshine.gpg >/dev/null 2>&1 || { rm -rf "$tmp"; say "Could not import the published Sunshine signing key."; return 1; }
+  while IFS= read -r fpr; do
+    [ -n "$fpr" ] || continue
+    pacman-key --lsign-key "$fpr" >/dev/null 2>&1 || { rm -rf "$tmp"; say "Could not mark Sunshine key $fpr as locally trusted."; return 1; }
+  done <<< "$trusted"
+  rm -rf "$tmp"
+  say "Sunshine repository signing keys refreshed and trusted from the HTTPS release."
+}
 ensure_chaotic() {
   [ "$(sed -n 's/^chaotic=//p' /etc/sunshine/repos.conf 2>/dev/null | tail -1)" = off ] && return 0
   [ -e /var/lib/pacman/db.lck ] && return 0      # called from inside a pacman transaction (the hook): the update tool finishes the job
@@ -56,7 +97,11 @@ case "$mode" in
   chaotic) [ "$(id -u)" -eq 0 ] || { echo "run as root: sudo sunshine-repo chaotic" >&2; exit 1; }; ensure_chaotic;;
   ensure)
     [ "$(id -u)" -eq 0 ] || { echo "run as root: sudo sunshine-repo ensure" >&2; exit 1; }
-    if "$0" check --quiet; then say "[sunshine] repository OK"; ensure_chaotic; exit 0; fi
+    if [ ! -e /var/lib/pacman/db.lck ]; then
+      refresh_repo_key || { say "Could not refresh the Sunshine signing key; keeping the existing repository configuration."; exit 1; }
+      pacman-key --populate sunshine >/dev/null 2>&1 || { say "Could not populate the Sunshine package keyring."; exit 1; }
+    fi
+    if "$0" check --quiet; then say "[sunshine] repository and signing key OK"; ensure_chaotic; exit 0; fi
     cp -a "$CONF" "$CONF.pre-sunshine"
     # the repository is signed: trust its key (shipped in sunshine-base and on the ISO)
     [ -f /usr/share/pacman/keyrings/sunshine.gpg ] && pacman-key --populate sunshine >/dev/null 2>&1

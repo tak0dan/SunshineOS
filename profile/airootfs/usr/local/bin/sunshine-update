@@ -3,6 +3,17 @@
 #   sunshine-update          from a terminal: runs right here, in the same terminal (asks for your password once)
 #                            from the menu or a launcher (no terminal): opens a Sunshine OS Update window
 #   sunshine-update --window force the separate window even when started from a terminal
+# The migration engine's interface (design: sunshine-update --check | --plan | --apply | --verify | --repair | --history):
+case "${1:-}" in
+  --check|--plan|--verify|--history|--apply|--repair)
+    command -v sunshine-evolve >/dev/null || { echo "The migration engine is not installed (sudo pacman -S sunshine-evolution)." >&2; exit 1; }
+    mode=$1; shift
+    case "$mode" in
+      --check|--plan|--verify|--history)    # looking only; without signed target data this is marked unverified by the engine
+        case " $* " in *" --trust-"*) exec sudo sunshine-evolve "$mode" "$@";; *) exec sudo sunshine-evolve "$mode" --unverified "$@";; esac ;;
+      *) exec sudo sunshine-evolve "$mode" "$@" ;;   # transforming always needs verified trust data (--trust-index ...)
+    esac ;;
+esac
 run=/usr/local/bin/sunshine-update-run
 if [ "${1:-}" = --window ]; then shift
 elif [ -t 0 ] && [ -t 1 ]; then

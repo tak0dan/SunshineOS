@@ -11,7 +11,7 @@
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when unused here
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
 BASE=${SUNSHINE_TOOLS_URL:-https://github.com/tak0dan/sunshine-tools/releases/download/tools}
-KEY=${SUNSHINE_TOOLS_KEY:-/usr/share/pacman/keyrings/sunshine.gpg}
+KEY=${SUNSHINE_TOOLS_KEY:-/usr/share/pacman/keyrings/sunshine-tools.gpg}
 STATE=/var/lib/sunshine; mkdir -p "$STATE"
 VERFILE=$STATE/tools-version
 ALLOW='^(usr/local/bin/sunshine-[a-z0-9-]+|usr/local/lib/sunshine/[A-Za-z0-9._/-]+|usr/share/sunshine/[A-Za-z0-9._/@-]+|usr/share/plasma/plasmoids/com\.sunshineos\.[a-z]+/[A-Za-z0-9._/-]+|usr/share/plasma/look-and-feel/com\.sunshineos\.[a-z]+/[A-Za-z0-9._/-]+|usr/share/libalpm/hooks/[0-9]+-sunshine-[a-z-]+\.hook|usr/share/applications/sunshine-[a-z-]+\.desktop)$'
@@ -42,7 +42,8 @@ case "$cmd" in
     [ "$new" = "$cur" ] && [ "${2:-}" != --force ] && { ok "$(loc "tools are up to date") ($cur)"; exit 0; }
     # an old release is validly signed too: a network attacker could replay it to bring back a fixed bug. Never go backwards unless asked.
     if [ "$cur" != none ] && [ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | head -1)" != "$cur" ] && [ "${2:-}" != --force ]; then
-      die "$(loc "the offered release is older than the installed tools"): $new < $cur $(loc "(refused; --force overrides)")"
+      # newer tools than the published release are normal right after installing a newer image: keep them, never go back
+      ok "$(loc "installed tools are newer than the published release; keeping them") ($cur > $new)"; exit 0
     fi
     fetch "$BASE/sunshine-tools.tar.gz" "$T/tools.tgz" || die "$(loc "could not download the tools archive")"
     # the archive is only trusted through the signed manifest: every file's checksum must match it
@@ -51,6 +52,11 @@ case "$cmd" in
     while IFS=$'\t' read -r path sum mode; do
       printf '%s' "$path" | grep -Eq "$ALLOW" || { echo "$(loc "refused (outside the Sunshine paths)"): $path"; skipped=$((skipped+1)); continue; }
       case "$path" in *..*) skipped=$((skipped+1)); continue;; esac
+      # a component handed over to its mainstream package (sunshine-handoff) is not written again
+      if command -v sunshine-handoff >/dev/null && sunshine-handoff blocked "/$path" 2>/dev/null; then continue; fi
+      # files owned by an installed package belong to pacman (new Sunshine tools live in their own packages): never shadow or replace them
+      if [ -e "/$path" ] && pacman -Qoq "/$path" >/dev/null 2>&1; then continue; fi
+      case "$path" in usr/local/bin/sunshine-*) [ -x "/usr/bin/${path#usr/local/bin/}" ] && pacman -Qoq "/usr/bin/${path#usr/local/bin/}" >/dev/null 2>&1 && continue;; esac
       src=$T/x/$path
       [ "$(realpath -m "$src")" = "$src" ] || { echo "$(loc "refused (symbolic link in the path)"): $path"; skipped=$((skipped+1)); continue; }
       case "$path" in usr/local/bin/*|usr/share/sunshine/migrations/*) mode=755;; esac     # tools must be runnable whatever mode the publisher saw

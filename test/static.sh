@@ -11,7 +11,7 @@ n=0; while IFS= read -r f; do
 done < <(git ls-files overlay profile/airootfs profile/grub tools test make-iso.sh build.sh build-aur.sh 2>/dev/null | grep -v -E '\.(png|svg|pf2|json|toml|qml|css|conf|cfg|desktop|service|timer|path|hook|tsv|md|txt|xml|ini|colors|kvconfig)$')
 ok "$n shell scripts parse"
 echo "== python tools start (Qt offscreen, 3 s)"
-for t in sunshine-welcome sunshine-toolbox sunshine-pet sunshine-pods; do
+for t in sunshine-welcome sunshine-pet sunshine-pods; do   # sunshine-toolbox is its own package (tested in its repository)
   f=overlay/system/usr/local/bin/$t; [ -f "$f" ] || f=profile/airootfs/usr/local/bin/$t
   out=$(SUNSHINE_I18N="$PWD/overlay/system/usr/share/sunshine/i18n" QT_QPA_PLATFORM=offscreen timeout 3 python3 "$f" 2>&1); rc=$?
   if [ $rc -eq 124 ]; then ok "$t starts"; elif python3 -c 'import PyQt6' 2>/dev/null; then bad "$t exited with $rc: $(printf '%s' "$out" | tail -1)"; else ok "$t skipped (PyQt6 missing)"; fi

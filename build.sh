@@ -14,6 +14,10 @@ cd "$(dirname "$0")"
 CACHE=${SUNSHINE_CACHE:-$PWD/cache}   # packages and downloads are kept here between builds
 mkdir -p "$CACHE/pacman" out repo
 chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true
+# Tools version of this image: sunshine-toolsync never replaces them with an older published release on the first update.
+mkdir -p profile/airootfs/var/lib/sunshine
+printf '%s.%s\n' "$(date +%Y.%m.%d)" "$(git rev-list --count HEAD 2>/dev/null || echo 0)" > profile/airootfs/var/lib/sunshine/tools-version
+
 docker run --rm --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
   -v "$PWD/profile:/profile-src:ro" -v "$PWD/repo:/repo:ro" -v "$PWD/out:/out" -v sunshineos-work:/work \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$PWD/tools:/tools:ro" -v "$PWD/overlay/sirius:/sirius:ro" \
