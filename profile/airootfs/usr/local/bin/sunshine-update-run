@@ -170,6 +170,7 @@ if grep -qE 'subvol=@?/.snapshots/[0-9]+/snapshot' /proc/cmdline; then bad "You 
 if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then
   say "Preinstalled packages: moving them to their own sources"
   sunshine-sources apply ${REAL_USER:+--user "$REAL_USER"} || bad "Some preinstalled packages could not be moved yet; they are tried again next time."
+  command -v sunshine-flavor >/dev/null && sunshine-flavor finish || true      # a flavor installed offline gets its remaining setup
 fi
 if run_update; then ok "System packages are up to date"
   if [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then say "Packages from their own sources"; sunshine-sources update ${REAL_USER:+--user "$REAL_USER"} || true; fi

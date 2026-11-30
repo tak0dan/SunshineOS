@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Installer step (runs on the live system, never fails the installation): makes the new system the flavor chosen on the star map.
+#   sunshine-flavor-install TARGET_ROOT [FLAVOR]      without FLAVOR: the choice the installer's star map wrote
+T=${1:?target root}
+flavor=${2:-$(head -1 /run/sunshine-flavor 2>/dev/null)}
+flavor=${flavor:-sol}
+command -v sunshine-flavor >/dev/null || exit 0
+[[ $flavor =~ ^[a-z0-9-]{1,40}$ ]] || flavor=sol
+sunshine-flavor apply "$flavor" --root "$T" 2>&1 | tee -a "$T/var/log/sunshine-flavor.log"
+exit 0
