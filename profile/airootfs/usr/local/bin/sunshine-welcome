@@ -133,7 +133,7 @@ class Welcome(QWidget):
             open(NOSHOW, "w").close()
 
     def install(self):
-        run(["sudo", "-E", "/usr/bin/calamares"]
+        run(["sudo", "-E", "/usr/local/bin/sunshine-installer"]
             if shutil.which("calamares") else
             ["konsole", "-e", "sudo", "/usr/local/bin/sunshine-install"])
 

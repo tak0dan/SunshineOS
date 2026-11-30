@@ -2,7 +2,7 @@
 Type=Application
 Name=Install Sunshine OS
 Comment=Install Sunshine OS to this computer
-Exec=sudo -E /usr/bin/calamares
+Exec=sudo -E /usr/local/bin/sunshine-installer
 Icon=sunshineos
 Terminal=false
 Categories=System;
