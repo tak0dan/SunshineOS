@@ -10,6 +10,10 @@ R=${SUNSHINE_ROOT:-}
 W=$R/usr/share/sunshine/wayland-sessions
 X=$R/usr/share/sunshine/xsessions
 TEMPLATE=$R/usr/share/sunshine/sessions/sunshine-hyprland.desktop
+# The safety-net wrapper belongs to the Hyprland payload and stays under /usr/local, also when this tool is packaged into /usr/bin
+# (the path is spelled in two parts so the packaging step, which rewrites tool paths, leaves it alone).
+LOCAL=/usr/local
+WRAPPER=$LOCAL/bin/sunshine-hyprland-session
 
 bin_exists() { # command word of an Exec/TryExec line
   case "$1" in /*) [ -x "$R$1" ] ;; *) [ -x "$R/usr/bin/$1" ] || [ -x "$R/usr/local/bin/$1" ] ;; esac
@@ -34,7 +38,7 @@ sync_() {
   [ -d "$R/usr/share/sunshine" ] || return 0
   mkdir -p "$W" "$X"
   local safe=0 f name dir
-  if { bin_exists start-hyprland || bin_exists Hyprland; } && bin_exists /usr/local/bin/sunshine-hyprland-session && [ -f "$TEMPLATE" ]; then
+  if { bin_exists start-hyprland || bin_exists Hyprland; } && bin_exists "$WRAPPER" && [ -f "$TEMPLATE" ]; then
     safe=1; install -m644 "$TEMPLATE" "$W/sunshine-hyprland.desktop"
   else
     rm -f "$W/sunshine-hyprland.desktop"

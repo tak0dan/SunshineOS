@@ -94,7 +94,7 @@ if [ -s /var/lib/sunshine/hyprland-failed ]; then
     if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pacman -S --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed; fx "Hyprland packages installed"; fi
   fi
 fi
-if { command -v start-hyprland >/dev/null || command -v Hyprland >/dev/null; } && [ ! -e /usr/share/sunshine/wayland-sessions/sunshine-hyprland.desktop ] && [ -x /usr/local/bin/sunshine-hyprland-session ]; then
+if { command -v start-hyprland >/dev/null || command -v Hyprland >/dev/null; } && [ ! -e /usr/share/sunshine/wayland-sessions/sunshine-hyprland.desktop ] && [ -x "/usr/local""/bin/sunshine-hyprland-session" ]; then
   bad "Hyprland is installed but missing from the login screen"
   [ $FIX = 1 ] && /usr/local/bin/sunshine-sessions sync && fx "login screen updated"
 elif [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-sessions ]; then /usr/local/bin/sunshine-sessions sync >/dev/null 2>&1; fi
