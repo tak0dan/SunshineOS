@@ -103,7 +103,7 @@ OUTDIR=out; [ -n "${FAST:-}" ] && OUTDIR=out/fast   # FAST builds land in out/fa
 # (shellprocess@ownbase), so tool updates later arrive through normal updates. Newest build from the repository checkout, if there is one.
 mkdir -p profile/airootfs/usr/share/sunshine/pkgs
 SBPKG=$(ls -t "$PWD"/../scratch/repo/out/repo/sunshine-base-*.pkg.tar.zst 2>/dev/null | head -1)
-if [ -n "$SBPKG" ]; then rm -f profile/airootfs/usr/share/sunshine/pkgs/sunshine-base-*; cp "$SBPKG" "$SBPKG.sig" profile/airootfs/usr/share/sunshine/pkgs/ 2>/dev/null && log "sunshine-base for the installer: $(basename "$SBPKG")"; fi
+if [ -n "$SBPKG" ]; then rm -f profile/airootfs/usr/share/sunshine/pkgs/sunshine-base-*; cp "$SBPKG" profile/airootfs/usr/share/sunshine/pkgs/ && { [ ! -f "$SBPKG.sig" ] || cp "$SBPKG.sig" profile/airootfs/usr/share/sunshine/pkgs/; } && log "sunshine-base for the installer: $(basename "$SBPKG")"; fi
 rm -f $OUTDIR/*.iso
 for t in $(seq $((TRIES + 2))); do
   ./build.sh >"$LOG/iso.log" 2>&1; fix_owner

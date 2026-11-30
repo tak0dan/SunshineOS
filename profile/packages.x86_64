@@ -179,7 +179,6 @@ fwupd
 ufw
 bash-completion
 calamares
-yay
 qt6-imageformats
 libjxl
 inter-font
@@ -303,3 +302,11 @@ gutenprint
 ipp-usb
 hplip
 flatpak-kcm
+sunshine-snapshot
+sunshine-pacman-guard
+sunshine-preflight
+sunshine-mirrors
+sunshine-handoff
+sunshine-toolbox
+sunshine-evolution
+sunshine-plasma-theme

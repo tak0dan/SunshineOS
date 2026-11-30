@@ -7,6 +7,7 @@
 # Scripts live in /usr/share/sunshine/migrations/NNNN-name.sh; the state in /var/lib/sunshine/migrations/ (one file per script: ok or failed:N).
 # Rules for a migration: safe to run twice, never overwrite a user's own change, say what it did, exit 0 when done or not needed.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+[ -e /etc/sunshine/.image-build ] && exit 0
 DIR=/usr/share/sunshine/migrations; ST=/var/lib/sunshine/migrations; LOG=/var/log/sunshine/migrations.log
 mkdir -p "$ST" "$(dirname "$LOG")"
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
@@ -15,15 +16,21 @@ case "${1:-run}" in
   list) for f in "$DIR"/*.sh; do [ -f "$f" ] || continue; n=$(basename "$f" .sh); printf '  %-40s %s\n' "$n" "$(state "$n")"; done ;;
   redo) rm -f "$ST/${2:?name}"; ok "$2 $(loc "will run again")" ;;
   run)
-    ran=0
+    ran=0; failed=0
+    # a named restore point before the first pending migration, so "before the migrations" is one boot-menu choice away
+    pending=0; for m in "$DIR"/*.sh; do [ -f "$m" ] || continue; n=$(basename "$m" .sh); [ "$(cat "$ST/$n" 2>/dev/null)" = ok ] || pending=$((pending+1)); done
+    if [ "$pending" -gt 0 ] && command -v sunshine-snapshot >/dev/null && sunshine-snapshot check >/dev/null 2>&1; then
+      sunshine-snapshot create "before $pending Sunshine migration(s)" >/dev/null 2>&1 || echo "(restore point before migrations could not be made)"
+    fi
     for f in "$DIR"/*.sh; do
       [ -f "$f" ] || continue; n=$(basename "$f" .sh); s=$(state "$n")
-      case "$s" in ok) continue;; failed:3) continue;; esac       # done, or failed three times: leave it
+      case "$s" in ok) continue;; failed:3) failed=$((failed+1)); continue;; esac       # done, or failed three times: leave it
       out=$(bash "$f" 2>&1); rc=$?
       printf '[%s] %s rc=%s %s\n' "$(date '+%F %T')" "$n" "$rc" "$out" >> "$LOG"
       if [ $rc = 0 ]; then echo ok > "$ST/$n"; ok "$n${out:+: $out}"; ran=$((ran+1))
-      else k=${s#failed:}; [ "$s" = new ] && k=0; echo "failed:$((k+1))" > "$ST/$n"; bad "$n failed ($out)"; fi
+      else k=${s#failed:}; [ "$s" = new ] && k=0; echo "failed:$((k+1))" > "$ST/$n"; bad "$n failed ($out)"; failed=$((failed+1)); fi
     done
-    [ $ran = 0 ] || echo "$(loc "migrations applied"): $ran" ;;
+    [ $ran = 0 ] || echo "$(loc "migrations applied"): $ran"
+    [ "$failed" = 0 ] || { bad "$failed migration(s) need attention; see $LOG"; exit 1; } ;;
   *) sed -n 2,9p "$0"; exit 2 ;;
 esac

@@ -9,6 +9,7 @@
 #   sunshine-rescue bootloader [DEV]  only reinstall GRUB and rebuild its menu
 #   sunshine-rescue initramfs [DEV]   only rebuild the initramfs for every installed kernel
 #   sunshine-rescue passwd USER [DEV] set a new password for a user of the installed system
+#   sunshine-rescue policy [DEV]       require or disable installed-account verification for rescue actions
 #   sunshine-rescue fsck [DEV]        check the file system (while it is not mounted)
 #   sunshine-rescue chroot [DEV]      a shell inside the installed system
 #   sunshine-rescue run [DEV] -- CMD  run a command inside it
@@ -219,7 +220,7 @@ step_doctor() {
     install -m755 /usr/local/bin/sunshine-doctor "$M/root/.sunshine-doctor-rescue"
     inchroot /root/.sunshine-doctor-rescue --fix 2>&1 | sed 's/^/  /' | tail -60
     rm -f "$M/root/.sunshine-doctor-rescue"
-  elif [ -x "$M/usr/local/bin/sunshine-doctor" ] || [ -x "$M/usr/bin/sunshine-doctor" ]; then inchroot sunshine-doctor --fix 2>&1 | sed 's/^/  /' | tail -40
+  elif [ -x "$M/usr/local/bin/sunshine-doctor" ] || [ -x "$M/usr/local/bin/sunshine-doctor" ]; then inchroot sunshine-doctor --fix 2>&1 | sed 's/^/  /' | tail -40
   else echo "$(loc "sunshine-doctor is not installed in that system")"; fi
 }
 do_fsck() {
@@ -252,19 +253,79 @@ do_passwd() {
   else inchroot passwd "$user" || { fail "passwd failed"; return 1; }; fi
   inchroot faillock --user "$user" --reset >/dev/null 2>&1; true
 }
+target_users() {
+  awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1}' "$M/etc/passwd" 2>/dev/null
+}
+target_auth_users() {
+  awk -F: 'FILENAME==ARGV[1] {uid[$1]=$3; ugid[$1]=$4; shell[$1]=$7; next}
+    FILENAME==ARGV[2] {hash[$1]=$2; next}
+    FILENAME==ARGV[3] {if ($1=="wheel") {wheelgid=$3; n=split($4,a,","); for(i=1;i<=n;i++) admin[a[i]]=1}; next}
+    END {for (u in uid) if ((uid[u]==0 || admin[u] || ugid[u]==wheelgid) &&
+      shell[u] !~ /(nologin|false)$/ && hash[u] !~ /^([!*]|)$/) print u}' \
+    "$M/etc/passwd" "$M/etc/shadow" "$M/etc/group" | sort
+}
+target_auth() {
+  local users user pass
+  local policy
+  policy=$(cat "$M/var/lib/sunshine/rescue-policy" 2>/dev/null)
+  [ -n "$policy" ] || policy=$(sed -n 's/^require_password=//p' "$M/etc/sunshine/rescue.conf" 2>/dev/null | tail -1)
+  [ "$policy" = no ] && {
+    echo "$(loc "Password verification is disabled for this installation.")"; return 0;
+  }
+  users=$(target_auth_users)
+  [ -n "$users" ] || die "$(loc "No password-enabled accounts were found on the installed system.")"
+  echo "$(loc "Select an account from the installed system. The password is checked against that system; the live session password is not used.")"
+  printf '  %s\n' $users
+  read -rp "$(loc "Installed account: ")" user </dev/tty
+  printf '%s\n' "$users" | grep -Fxq -- "$user" || die "$(loc "That account was not found or has no password set.")"
+  read -rsp "$(loc "Password for") $user: " pass </dev/tty; echo
+  if ! printf '%s\n' "$pass" | python3 -c '
+import ctypes, ctypes.util, hmac, pathlib, sys
+shadow, wanted = sys.argv[1:]
+stored = next((line.split(":")[1] for line in pathlib.Path(shadow).read_text().splitlines()
+               if line.split(":", 1)[0] == wanted), "")
+password = sys.stdin.buffer.readline().rstrip(b"\r\n")
+lib = ctypes.CDLL(ctypes.util.find_library("crypt") or "libcrypt.so.2")
+lib.crypt.argtypes = (ctypes.c_char_p, ctypes.c_char_p)
+lib.crypt.restype = ctypes.c_char_p
+actual = lib.crypt(password, stored.encode()) or b""
+raise SystemExit(0 if stored and hmac.compare_digest(actual, stored.encode()) else 1)
+' "$M/etc/shadow" "$user"; then
+    pass=; die "$(loc "The installed account password did not match.")"
+  fi
+  pass=
+  ok "$(loc "Installed account verified") $user"
+}
 
 need arch-chroot; need lsblk
 cmd=${1:-menu}; shift 2>/dev/null || true
 case "$cmd" in
   list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
   umount) do_umount && ok "$(loc "unmounted")" ;;
-  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line" ;;
-  chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
-  run) dev=; [ "${1:-}" != -- ] && [ -n "${1:-}" ] && { dev=$1; shift; }; [ "${1:-}" = -- ] && shift; line=$(pick "$dev") || exit 1; do_mount "$line"; inchroot "$@"; rc=$?; do_umount; exit $rc ;;
-  fsck) line=$(pick "${1:-}") || exit 1; do_fsck "$line"; [ $fails = 0 ] ;;
+  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; do_umount ;;
+  chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
+  run) dev=; [ "${1:-}" != -- ] && [ -n "${1:-}" ] && { dev=$1; shift; }; [ "${1:-}" = -- ] && shift; line=$(pick "$dev") || exit 1; do_mount "$line"; target_auth; inchroot "$@"; rc=$?; do_umount; exit $rc ;;
+  fsck) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; do_umount; do_fsck "$line"; [ $fails = 0 ] ;;
   passwd) user=${1:?user name}; line=$(pick "${2:-}") || exit 1; do_mount "$line"; do_passwd "$user" || { do_umount; exit 1; }; do_umount ;;
-  initramfs) line=$(pick "${1:-}") || exit 1; do_mount "$line"; step_kernel; do_umount; [ $fails = 0 ] ;;
-  bootloader) line=$(pick "${1:-}") || exit 1; do_mount "$line"; step_boot; do_umount; [ $fails = 0 ] ;;
+  policy)
+    line=$(pick "${1:-}") || exit 1; do_mount "$line"
+    current=$(cat "$M/var/lib/sunshine/rescue-policy" 2>/dev/null)
+    [ -n "$current" ] || current=$(sed -n 's/^require_password=//p' "$M/etc/sunshine/rescue.conf" 2>/dev/null | tail -1)
+    [ "$current" = no ] && echo "$(loc "Passwordless recovery is currently enabled.")" || echo "$(loc "Recovery currently requires a password from the installed system.")"
+    echo "  1) $(loc "Require an installed-system password (recommended)")"
+    echo "  2) $(loc "Allow passwordless repair from physical console access")"
+    read -rp "> " choice </dev/tty
+    mkdir -p "$M/var/lib/sunshine"
+    case "$choice" in
+      1) printf 'yes\n' > "$M/var/lib/sunshine/rescue-policy"; ok "$(loc "Installed-system password verification is required.")" ;;
+      2) read -rp "$(loc "Anyone with physical access can repair this system without its password. Continue? [y/N] ")" confirm </dev/tty
+         [ "${confirm,,}" = y ] || { do_umount; exit 0; }
+         printf 'no\n' > "$M/var/lib/sunshine/rescue-policy"; ok "$(loc "Passwordless recovery enabled.")" ;;
+      *) do_umount; exit 2 ;;
+    esac
+    do_umount ;;
+  initramfs) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; step_kernel; do_umount; [ $fails = 0 ] ;;
+  bootloader) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; step_boot; do_umount; [ $fails = 0 ] ;;
   repair)
     line=$(pick "${1:-}") || exit 1
     # a failing drive must be copied, not "repaired": stop before touching anything unless told otherwise
@@ -276,6 +337,7 @@ case "$cmd" in
         [ "${SUNSHINE_RESCUE_FORCE:-0}" = 1 ] || exit 1
       fi
     fi
+    do_mount "$line"; target_auth; do_umount
     [ "${SUNSHINE_RESCUE_FSCK:-1}" = 1 ] && do_fsck "$line"
     do_mount "$line"
     step_pacman; step_core; step_kernel; step_fstab; step_boot; step_doctor
@@ -291,8 +353,20 @@ case "$cmd" in
     printf '%s\n' "$list" | awk -F'\t' '{printf "  found: %-24s %-6s %s\n",$1,$2,$3}'
     echo; echo "  1) $(loc "Repair everything (recommended)")"; echo "  2) $(loc "Reinstall the boot loader")"; echo "  3) $(loc "Rebuild the initramfs")"
     echo "  4) $(loc "Reset a user password")"; echo "  5) $(loc "Check the file system")"; echo "  6) $(loc "Open a shell inside the installed system")"; echo "  q) $(loc "Quit")"
+    echo "  7) $(loc "Change installed-system password requirement")"
     read -rp "> " c </dev/tty
-    case "$c" in 1) exec "$0" repair;; 2) exec "$0" bootloader;; 3) exec "$0" initramfs;; 5) exec "$0" fsck;; 6) exec "$0" chroot;;
-      4) read -rp "$(loc "User name: ")" u </dev/tty; exec "$0" passwd "$u";; *) exit 0;; esac ;;
+    case "$c" in 1) exec "$0" repair;; 2) exec "$0" bootloader;; 3) exec "$0" initramfs;; 5) exec "$0" fsck;; 6) exec "$0" chroot;; 7) exec "$0" policy;;
+      4)
+        line=$(pick "") || exit 1
+        do_mount "$line"
+        users=$(target_users)
+        [ -n "$users" ] || die "$(loc "No regular user accounts were found on the selected system.")"
+        echo "$(loc "Accounts found on the installed system:")"
+        printf '  %s\n' $users
+        echo "$(loc "Enter one of these names. The current password is not needed; this sets a new password.")"
+        read -rp "$(loc "Account name: ")" u </dev/tty
+        do_passwd "$u" || { do_umount; exit 1; }
+        do_umount ;;
+      *) exit 0;; esac ;;
   *) sed -n 2,19p "$0"; exit 2 ;;
 esac
