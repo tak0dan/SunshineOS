@@ -372,6 +372,8 @@ SUN_SUCCESS_MSG="Installation configured"
 sun_run "Configuring the installed system" chroot "$MNT" /bin/bash /root/.sunshine-chroot.sh || die "Configuration in chroot failed (see $LOG)"
 SUN_SUCCESS_MSG=
 rm -f "$MNT/root/.sunshine-chroot.sh"
+# with the internet, the preinstalled packages come straight from their own sources (offline: at the first update)
+sun_run "Getting packages from their sources" /usr/local/bin/sunshine-sources-install "$MNT" || true
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
