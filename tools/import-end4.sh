@@ -56,6 +56,9 @@ echo "payload repo: $(ls "$PAY/repo"/*.pkg.tar.zst | wc -l) packages, $(du -sh "
 cp branding/wallpapers/desktop.png "$SKEL/Pictures/Wallpapers/SunshineOS_Wallpaper.png"
 cp branding/wallpapers/login.png   "$SKEL/Pictures/Wallpapers/SunshineOS_Flower_Bloom.png"
 cp -a overlay/skel/. "$SKEL/"
+# Sunshine4 (the desktop grid, widgets and taskbar addon) starts with the Sunshine Hyprland; its own file is overlay/skel/.config/hypr/sunshine4.lua
+[ -f "$SKEL/.config/hypr/hyprland.lua" ] && ! grep -q 'require("sunshine4")' "$SKEL/.config/hypr/hyprland.lua" && \
+  printf '\n-- sunshine4 (addons for these dotfiles)\nif io.open(os.getenv("HOME") .. "/.config/hypr/sunshine4.lua", "r") then require("sunshine4") end\n' >> "$SKEL/.config/hypr/hyprland.lua"
 cp -a overlay/system/. "$A/"
 
 find "$SKEL" -name .git -prune -exec rm -rf {} +

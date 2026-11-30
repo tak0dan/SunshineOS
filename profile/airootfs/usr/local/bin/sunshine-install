@@ -112,6 +112,7 @@ TZ_=${SUNSHINE_TZ:-UTC}
 LOCALE=${SUNSHINE_LOCALE:-en_US.UTF-8}
 KEYMAP=${SUNSHINE_KEYMAP:-us}
 FS=${SUNSHINE_FS:-btrfs}
+FLAVOR=${SUNSHINE_FLAVOR:-sol}          # which star the system becomes: sunshine-flavor list
 ENCRYPT=${SUNSHINE_ENCRYPT:-no}        # yes: LUKS-encrypt the system (passphrase asked at every boot)
 LUKSPASS=
 [ -n "${SUNSHINE_LUKS_PASS_FILE:-}" ] && LUKSPASS=$(read_secret_file "$SUNSHINE_LUKS_PASS_FILE")
@@ -149,6 +150,10 @@ if [ "$AUTO" != 1 ]; then
   if [ "$KEYMAP" = more ]; then
     KEYMAP=$(dialog --stdout --title "$TITLE" --no-tags --menu "All keyboard layouts:" 22 60 14 $(awk '{print $1, $1}' <<<"$allmaps")) || { cleanup; exit 130; }
   fi
+  if command -v sunshine-flavor >/dev/null; then
+    FLAVOR=$(dialog --stdout --title "$TITLE" --default-item sol --menu "Choose your Sun (the flavor of the system):" 12 64 4 \
+      sol "Sol: the Sunshine system (default)" sirius "Sirius: Sol plus Nix, declared packages and services") || { cleanup; exit 130; }
+  fi
   FS=$(dialog --stdout --title "$TITLE" --menu "Filesystem:" 10 60 2 btrfs "btrfs (restore points, recommended)" ext4 "ext4 (simple, no restore points)") || { cleanup; exit 130; }
   if dialog --title "$TITLE" --defaultno --yesno "Encrypt the whole system?\n\nA passphrase will be asked every time the computer starts.\nIf it is forgotten, the data cannot be recovered." 11 62; then
     ENCRYPT=yes
@@ -159,7 +164,7 @@ if [ "$AUTO" != 1 ]; then
       dialog --title "$TITLE" --msgbox "The passphrases are empty or do not match. Try again." 7 56
     done
   fi
-  dialog --title "$TITLE" --yesno "Ready to install:\n\n  Disk:      $DISK  (ERASED)\n  Boot mode: $BOOT\n  Hostname:  $HOSTNAME_\n  User:      $USERNAME\n  Time zone: $TZ_\n  Language:  $LOCALE\n  Keyboard:  $KEYMAP\n  Filesystem: $FS\n  Encrypted:  $ENCRYPT\n\nContinue?" 18 60 || { cleanup; exit 130; }
+  dialog --title "$TITLE" --yesno "Ready to install:\n\n  Disk:      $DISK  (ERASED)\n  Boot mode: $BOOT\n  Hostname:  $HOSTNAME_\n  User:      $USERNAME\n  Time zone: $TZ_\n  Language:  $LOCALE\n  Keyboard:  $KEYMAP\n  Filesystem: $FS\n  Flavor:    $FLAVOR\n  Encrypted:  $ENCRYPT\n\nContinue?" 18 60 || { cleanup; exit 130; }
 fi
 [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "Invalid username '$USERNAME'."
 [ -n "$PASS" ] || die "Empty password."
@@ -388,6 +393,7 @@ SUN_SUCCESS_MSG=
 rm -f "$MNT/root/.sunshine-chroot.sh"
 # with the internet, the preinstalled packages come straight from their own sources (offline: at the first update)
 sun_run "Getting packages from their sources" /usr/local/bin/sunshine-sources-install "$MNT" || true
+/usr/local/bin/sunshine-flavor-install "$MNT" "$FLAVOR" || true
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
