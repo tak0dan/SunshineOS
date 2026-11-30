@@ -13,6 +13,9 @@ SRC=/run/archiso/airootfs
 MNT=/mnt/sunshine-target
 LOG=/var/log/sunshine-install.log
 AUTO=${SUNSHINE_AUTO:-0}
+# SUNSHINE_PREPARED=1 (used by sunshine-upgrade): the caller has mounted the target at $MNT. Nothing is partitioned or formatted,
+# /home on the target is never written to except for the new account, and the caller unmounts.
+PREPARED=${SUNSHINE_PREPARED:-0}
 
 [ "$(id -u)" -eq 0 ] || exec sudo -E "$0" "$@"
 # Shared Sunshine look: animated progress graphs and the success logo for long steps.
@@ -66,6 +69,7 @@ read_secret_file() { local f=$1 v; [ -r "$f" ] || die "Cannot read secret file: 
 
 SECRET_TMP=
 cleanup() {
+  [ "$PREPARED" = 1 ] && return 0
   mountpoint -q "$MNT" && { sync; umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT" 2>/dev/null; }
   [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null
   if [ -n "$SECRET_TMP" ] && [ -f "$SECRET_TMP/luks.key" ]; then
@@ -170,6 +174,7 @@ if [ "$ENCRYPT" = yes ]; then
   ( umask 077; printf '%s' "$LUKSPASS" > "$SECRET_TMP/luks.key" ) || die "Cannot store LUKS key"
 fi
 
+if [ "$PREPARED" != 1 ]; then
 # ---------- is the disk big enough? ----------
 # The copy is the UNCOMPRESSED system (several times the ISO size). Check before erasing anything and say it plainly.
 need=$(df -B1 --output=used "$SRC" 2>/dev/null | tail -1 | tr -dc 0-9); need=${need:-0}
@@ -178,7 +183,13 @@ want=$(( need + need / 8 + 3 * 1024 * 1024 * 1024 ))      # system + 12% + ESP/b
 if [ "$have" -gt 0 ] && [ "$need" -gt 0 ] && [ "$have" -lt "$want" ]; then
   die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of files plus working room). Pick a bigger disk."
 fi
+fi
 
+if [ "$PREPARED" = 1 ]; then
+  [ "$ENCRYPT" = no ] || die "A prepared target cannot be encrypted here."
+  mountpoint -q "$MNT" || die "Nothing is mounted at $MNT."
+  ROOT=${SUNSHINE_ROOT_DEV:?}; ESP=${SUNSHINE_ESP_DEV:-}
+else
 # ---------- partition ----------
 info "Partitioning $DISK ($BOOT)"
 swapoff -a 2>/dev/null
@@ -234,11 +245,14 @@ else
   mount -o "$MOPT" "$ROOT" "$MNT" || die "mount root failed"
 fi
 if [ "$BOOT" = uefi ]; then mkdir -p "$MNT/boot/efi"; mount "$ESP" "$MNT/boot/efi" || die "mount ESP failed"; fi
+fi
 
 # ---------- copy system ----------
+COPY_SKIP=()
+[ "$PREPARED" = 1 ] && COPY_SKIP=(--exclude='/home/*')
 copy_system() {
   rsync -aHAXx --info=progress2 --no-inc-recursive \
-    --exclude=/boot/efi --exclude='/etc/pacman.d/gnupg' "$SRC"/ "$MNT"/ || {
+    --exclude=/boot/efi --exclude='/etc/pacman.d/gnupg' "${COPY_SKIP[@]}" "$SRC"/ "$MNT"/ || {
     free=$(df -B1 --output=avail "$MNT" 2>/dev/null | tail -1 | tr -dc 0-9)
     if [ "${free:-1}" -lt 52428800 ]; then echo "The disk filled up while copying: it is too small for the installed system. Use a bigger disk."; else echo "rsync failed while copying the system."; fi
     return 1
@@ -276,8 +290,8 @@ rm -f  etc/mkinitcpio.conf.d/archiso.conf etc/sddm.conf.d/autologin.conf etc/sud
        etc/systemd/system/sunshine-live-setup.service etc/systemd/system/multi-user.target.wants/sunshine-live-setup.service \
        etc/systemd/network/20-*.network etc/systemd/system/multi-user.target.wants/{choose-mirror,pacman-init,livecd-talk,sshd,vboxservice,vmtoolsd}.service \
        etc/systemd/system/sound.target.wants/livecd-alsa-unmuter.service
-rm -f etc/systemd/system/ldconfig.service etc/systemd/system/systemd-update-done.service; rm -rf etc/systemd/system/pacman-init.service.d etc/systemd/system/getty@tty1.service.d etc/systemd/system/systemd-networkd-wait-online.service.d \
-       home/sunshine
+rm -f etc/systemd/system/ldconfig.service etc/systemd/system/systemd-update-done.service; rm -rf etc/systemd/system/pacman-init.service.d etc/systemd/system/getty@tty1.service.d etc/systemd/system/systemd-networkd-wait-online.service.d
+[ "$PREPARED" = 1 ] || rm -rf home/sunshine      # on an upgrade /home holds the user's data, whatever the folders are called
 rm -f  etc/systemd/system/systemd-loop@.service
 cat > etc/motd <<'EOF'
 Sunshine OS
@@ -321,9 +335,9 @@ set -e
 locale-gen
 # microcode: userspace images must live in /boot for GRUB
 pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 || true
-userdel -r sunshine 2>/dev/null || true
+userdel $([ "$PREPARED" = 1 ] || echo -r) sunshine 2>/dev/null || true
 getent group sunshine >/dev/null && groupdel sunshine 2>/dev/null || true
-useradd -m -G wheel,audio,video,storage,optical,lp,network,power,input,i2c -s /usr/bin/fish "$USERNAME"
+useradd -m -G wheel,audio,video,storage,optical,lp,network,power,input,i2c -s /usr/bin/fish ${SUNSHINE_UID:+-u $SUNSHINE_UID} "$USERNAME"
 passwd -l root >/dev/null
 sed -i 's/^# \(%wheel ALL=(ALL:ALL) ALL\)/\1/' /etc/sudoers
 mkinitcpio -k "$KVER" -g /boot/initramfs-linux.img
@@ -379,6 +393,11 @@ sun_run "Getting packages from their sources" /usr/local/bin/sunshine-sources-in
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
 [ -f "$MNT/boot/initramfs-linux.img" ] || die "initramfs missing."
 [ "$BOOT" = uefi ] && { [ -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ] || die "UEFI fallback loader missing."; }
+
+if [ -n "${SUNSHINE_POST_HOOK:-}" ]; then
+  info "Bringing over your users, settings and packages"
+  $SUNSHINE_POST_HOOK "$MNT" || die "The follow-up steps failed."
+fi
 
 info "Done."
 cleanup

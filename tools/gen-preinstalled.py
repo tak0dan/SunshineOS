@@ -7,7 +7,7 @@ SOS = "https://github.com/tak0dan/SunshineOS.git"
 GIT = {name: (f"https://github.com/tak0dan/{repo}.git", "") for name, repo in {
     "sunshine-snapshot": "sunshine-snapshot", "sunshine-pacman-guard": "sunshine-pacman-guard", "sunshine-preflight": "sunshine-preflight",
     "sunshine-mirrors": "sunshine-mirrors", "sunshine-handoff": "sunshine-handoff", "sunshine-toolbox": "sunshine-toolbox-qt",
-    "sunshine-evolution": "sunshine-evolution", "sunshine-plasma-theme": "sunshine-plasma-theme", "uni-pkg-git": "UNI-pkg-manager"}.items()}
+    "sunshine-evolution": "sunshine-evolution", "sunshine-upgrade": "sunshine-upgrade", "sunshine-plasma-theme": "sunshine-plasma-theme", "uni-pkg-git": "UNI-pkg-manager"}.items()}
 for name in ("illogical-impulse-quickshell-git", "illogical-impulse-microtex-git", "illogical-impulse-bibata-modern-classic-bin", "sunshine-icon-theme"):
     GIT[name] = (SOS, f"pkgs/{name}")
 SKIP = re.compile(r"(-debug|-docs)$|^calamares")     # debug and docs are not installed; the installer is removed from installed systems
