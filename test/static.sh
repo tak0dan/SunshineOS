@@ -37,5 +37,13 @@ awk -F'\t' 'NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit
 echo "== boot parameters"
 for f in profile/grub/grub.cfg profile/grub/loopback.cfg profile/syslinux/archiso_sys-linux.cfg profile/efiboot/loader/entries/01-archiso-linux.conf; do grep -q cow_spacesize "$f" && ok "$f: cow_spacesize" || bad "$f: no cow_spacesize (the live overlay would be 256 MiB)"; done
 echo
+# every key the pacman trust lists name must really be in the keyring shipped beside them (a stale list left fresh systems unable to use [sunshine])
+for list in profile/airootfs/usr/share/pacman/keyrings/*-trusted; do
+  ring=${list%-trusted}.gpg
+  have=$(gpg --show-keys --with-colons "$ring" 2>/dev/null | awk -F: '/^fpr/{print $10}')
+  for fp in $(awk -F: 'length($1)==40{print $1}' "$list"); do
+    grep -qx "$fp" <<<"$have" || { echo "FAIL: $list trusts $fp, which is not in $ring"; exit 1; }
+  done
+done
 [ $fail = 0 ] && echo "static checks passed" || echo "static checks FAILED"
 exit $fail
