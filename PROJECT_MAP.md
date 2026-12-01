@@ -38,6 +38,8 @@ Linux and Windows package sources
 | [sunshineos-site](https://github.com/tak0dan/sunshineos-site) | Public website, installation information, and release pages. |
 | [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) | Shared visual assets used by the site and desktop packages. |
 | [SunshineOS_Development-Testing](https://github.com/tak0dan/SunshineOS_Development-Testing) | Cross-repository TODOs, testing plans, audit reports, logs, screenshots, and verification evidence. |
+| [repo-keys](https://github.com/tak0dan/repo-keys) | Verifies signed repository metadata and manages trusted signing keys during repository transitions. |
+| [sunshine-keyring](https://github.com/tak0dan/sunshine-keyring) | Ships channel addresses, trusted key pins, and the pre-update trust hook used by SunshineOS. |
 
 ### Package engine and Store
 
