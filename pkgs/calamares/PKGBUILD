@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=5
+pkgrel=6
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -31,7 +31,7 @@ _pkgext="tar.gz"
 source=("$_pkgname-$pkgver.$_pkgext"::"$url/releases/download/v$pkgver/$_pkgname-$pkgver.$_pkgext")
 source+=("0002-partition-labels-use-theme-text-colour.patch")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
-source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.0.0")
+source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.0")
 # Sunshine: the star map ("Choose your Sun") lives in the sunshine-starmap repository
 source+=("sunshine-starmap::git+https://github.com/tak0dan/sunshine-starmap.git#tag=v1.0.0")
 sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP')

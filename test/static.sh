@@ -29,6 +29,8 @@ for f in profile/airootfs/etc/calamares/modules/shellprocess-*.conf; do
   v=$(grep -E '^\s*-\s*command:' "$f" | grep -oE '\$\{?[A-Za-z_][A-Za-z0-9_]*' | grep -v -E '^\$\{?(ROOT|USER)$' | sort -u | tr '\n' ' ')
   [ -z "$v" ] && ok "$(basename "$f")" || bad "$f uses $v (Calamares substitutes these: move the logic into a script)"
 done
+echo "== the installer's app choice"
+python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away" || bad "test/test_installer_apps.py: $(tail -3 /tmp/static.err | tr '\n' ' ')"
 echo "== copies of the same file agree (overlay/system is the source of truth)"
 d=0; while IFS= read -r f; do [ -e "profile/airootfs/$f" ] && ! cmp -s "overlay/system/$f" "profile/airootfs/$f" && { bad "drift: $f (run: cp -a overlay/system/. profile/airootfs/)"; d=1; }; done < <(cd overlay/system && find . -type f -not -path '*__pycache__*' | sed 's|^\./||')
 [ $d = 0 ] && ok "no drift between overlay/system and profile/airootfs"
