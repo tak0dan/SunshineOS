@@ -37,6 +37,7 @@
 <a href="#the-sunshine-tools">Tools</a> ·
 <a href="#build-it-yourself">Build</a> ·
 <a href="#publishing">Publishing</a> ·
+<a href="#project-map">Project map</a> ·
 <a href="#repository-layout">Layout</a> ·
 <a href="#stay-with-ukraine">Ukraine</a>
 </p>
@@ -50,6 +51,10 @@ Sunshine OS combines the freedom and freshness of Arch Linux with the convenienc
 It is a **standalone Arch-based distribution**, not a respin of someone else's ISO: the live image is an [archiso](https://wiki.archlinux.org/title/Archiso) profile kept in this repository, assembled inside a container so that building never touches the build host, and installed with [Calamares](https://calamares.io/). Underneath it is plain Arch, so `pacman`, the AUR and the Arch Wiki all apply.
 
 > **Beautiful on the surface. Thoughtfully engineered underneath.**
+
+## Project map
+
+This repository is the hub for SunshineOS. The Store, UNI engine, system packages, website, and shared assets keep their own source repositories and release cycles. Their roles and dependencies are listed in the [SunshineOS project map](PROJECT_MAP.md); cross-repository tests and reports live in [SunshineOS_Development-Testing](https://github.com/tak0dan/SunshineOS_Development-Testing).
 
 ![Introduction](docs/screenshots/intro.png)
 
