@@ -18,6 +18,14 @@ fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
 sec()  { [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
 [ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
 
+# a restore-point tool saved for another file system (and the other tool's timers and pacman hooks) is put right first, by the tool that owns the setting
+if [ $FIX = 1 ] && [ $LIVE = 0 ] && command -v sunshine-snapshot >/dev/null; then
+  was=$(sunshine-snapshot backend 2>/dev/null)
+  out=$(sunshine-snapshot reconcile 2>&1); rc=$?
+  [ -z "$out" ] || printf '%s\n' "$out" | sed 's/^/    /'
+  now=$(sunshine-snapshot backend 2>/dev/null)
+  [ $rc = 0 ] && [ "$was" != "$now" ] && fx "restore points reconfigured: $was -> $now"
+fi
 if [ $FIX = 1 ] && [ $LIVE = 0 ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then
   snapper -c root create -d "before sunshine-doctor --fix" >/dev/null 2>&1 && printf '  %s\n' "$(loc "restore point made before repairing (undo from the boot menu or sunshine-snapshot)")"
 fi
@@ -260,7 +268,14 @@ sec "Restore points"
 if [ $LIVE = 1 ]; then ok "live session: restore points are checked on the installed system"
 else
 fs=$(findmnt -no FSTYPE / 2>/dev/null)
-if [ "$fs" != btrfs ]; then
+saved=; command -v sunshine-snapshot >/dev/null && saved=$(sunshine-snapshot backend 2>/dev/null)
+off_by_setup=0; grep -qx 'OFF_REASON=setup' /etc/sunshine/snapshots.conf 2>/dev/null && off_by_setup=1
+mismatch=0; case "$saved:$fs" in snapper:btrfs) ;; snapper:*) mismatch=1;; timeshift:btrfs) mismatch=1;; esac
+if [ "$fs" = overlay ]; then warn "a restore point (snapshot) is booted: restore points are checked after a normal start"
+elif [ "$saved" = none ] && [ $off_by_setup = 0 ]; then ok "restore points are switched off for this system"
+elif [ "$saved" = none ]; then warn "restore points are off because their tool could not be set up (install snapper on btrfs, timeshift otherwise, then: sudo sunshine-snapshot setup)"
+elif [ $mismatch = 1 ]; then bad "restore points are set to $saved, which does not fit the $fs root (run: sudo sunshine-snapshot reconcile)"
+elif [ "$fs" != btrfs ]; then
   # not btrfs: restore points are Timeshift (rsync) copies
   if ! command -v timeshift >/dev/null; then warn "root is $fs: Timeshift is not installed (sudo pacman -S timeshift)"
   elif [ -e /etc/timeshift/timeshift.json ]; then
