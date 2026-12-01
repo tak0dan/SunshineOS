@@ -13,7 +13,7 @@
         - sunshine-app-firefox
     - name: "Zen Browser"
       description: "A Firefox-based browser focused on calm and privacy (AUR, after the first online start)"
-      selected: false
+      selected: true
       packages:
         - sunshine-app-zen
     - name: "Okular"
@@ -23,7 +23,7 @@
         - sunshine-app-okular
     - name: "LibreOffice"
       description: "Documents, spreadsheets, presentations (official repos)"
-      selected: false
+      selected: true
       packages:
         - sunshine-app-libreoffice
     - name: "Gwenview"

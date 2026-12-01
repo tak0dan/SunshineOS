@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tools for catalogue/apps.toml.
   tools/catalogue.py check              every `pacman` name must exist in core/extra/multilib, every `aur` name in the AUR (needs network for the AUR)
-  tools/catalogue.py netinstall FILE    the installer's checkbox list (Calamares netinstall YAML); one group per catalogue group, one item per app
+  tools/catalogue.py netinstall FILE    the installer's checkbox list (Calamares netinstall YAML); one group per catalogue group, one item per app.
+                                        "first_update" apps start ticked, so that they can be unticked
   tools/catalogue.py meta DIR           one meta-package source per app: DIR/sunshine-app-<id>/PKGBUILD (+ .install, + <id>.json); installing it installs the
                                         official packages and queues the AUR/setup/web-app part for `sunshine-apps`
 usage: python3 tools/catalogue.py check|netinstall|meta ..."""
@@ -69,7 +70,7 @@ def netinstall(path):
         for a in items:
             where = [k for k, v in (("official repos", a.get("pacman")), ("AUR, after the first online start", a.get("aur")), ("web app", a.get("webapp"))) if v]
             out += [f"    - name: {q(a['name'])}", f"      description: {q(a['desc'] + ' (' + ', '.join(where) + ')' if where else a['desc'])}",
-                    f"      selected: {'true' if a.get('selected') else 'false'}", "      packages:", f"        - sunshine-app-{a['id']}"]
+                    f"      selected: {'true' if a.get('selected') or a.get('first_update') else 'false'}", "      packages:", f"        - sunshine-app-{a['id']}"]
     pathlib.Path(path).write_text("\n".join(out) + "\n")
     print(f"{path}: {len([a for a in apps])} apps in {len(ORDER)} groups")
 

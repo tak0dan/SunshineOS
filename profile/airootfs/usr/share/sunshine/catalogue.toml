@@ -7,7 +7,7 @@
 #   aur         packages from the AUR (installed by the AUR helper at the first online update; we do not host third-party binaries)
 #   webapp      { url, name } a web service wrapped as an app window (needs a browser; Chromium-based browsers open it as an app)
 #   setup       a Sunshine setup script that finishes the job (runs after the packages)
-#   first_update  true: offered/installed on the very first update
+#   first_update  true: installed on the very first update; ticked in the installer, where it can be unticked
 #   selected    true: ticked by default in the installer
 # Needs [multilib] in pacman.conf: steam, wine, lib32 packages.
 
