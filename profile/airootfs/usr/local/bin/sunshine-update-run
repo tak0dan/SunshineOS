@@ -183,7 +183,8 @@ else bad "The system update did not finish. Nothing is broken by stopping; you c
 # only when it is missing: `-S --needed` would also DOWNGRADE a newer installed theme to an older repository version
 if pacman -Qq plasma-workspace >/dev/null 2>&1 && ! pacman -Qq sunshine-plasma-theme >/dev/null 2>&1; then
   say "Sunshine Plasma theme"
-  pacman -S --noconfirm --needed sunshine-plasma-theme || { bad "Could not install or update sunshine-plasma-theme; run sunshine-fix-pacman and retry."; finish 1; }
+  # older images and tool releases wrote the theme without a package: these paths are Sunshine's own, the package takes them over
+  pacman -S --noconfirm --needed --overwrite 'usr/share/plasma/look-and-feel/com.sunshineos.sunshine/*,usr/share/plasma/desktoptheme/Sunshine/*,usr/share/plasma/plasmoids/com.sunshineos.*,usr/share/aurorae/themes/Sunshine/*,usr/share/color-schemes/SunshineDark.colors,usr/share/wallpapers/Sunshine/*' sunshine-plasma-theme || { bad "Could not install or update sunshine-plasma-theme; run sunshine-fix-pacman and retry."; finish 1; }
 fi
 
 # The package transaction hook normally applies these as part of pacman. Run
