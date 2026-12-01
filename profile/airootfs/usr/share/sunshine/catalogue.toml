@@ -221,7 +221,7 @@ aur = ["eclipse-java-bin"]
 id = "mysql-workbench"
 name = "MySQL Workbench with MariaDB"
 group = "Development"
-desc = "Database tool; MariaDB is installed and a database user named like the account is created (socket login, no extra password)"
+desc = "Database tool; MariaDB is installed and a database user named like the account is created with the password you chose"
 pacman = ["mysql-workbench", "mariadb"]
 setup = "mariadb-user"
 [[app]]

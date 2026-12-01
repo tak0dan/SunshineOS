@@ -188,7 +188,7 @@
       packages:
         - sunshine-app-eclipse
     - name: "MySQL Workbench with MariaDB"
-      description: "Database tool; MariaDB is installed and a database user named like the account is created (socket login, no extra password) (official repos)"
+      description: "Database tool; MariaDB is installed and a database user named like the account is created with the password you chose (official repos)"
       selected: false
       packages:
         - sunshine-app-mysql-workbench
