@@ -63,7 +63,8 @@ case "$cmd" in
       fi
       if [ $ok = 1 ] && [ -n "$wurl" ]; then sudo -u "$u" env HOME="$home" sunshine-webapp add "$id" "$wname" "$wurl" >> "$LOG" 2>&1; fi
       if [ $ok = 1 ] && [ -n "$setup" ]; then
-        for sname in $setup; do [ -x "$SETUP/$sname.sh" ] && { log "$id: setup $sname"; "$SETUP/$sname.sh" "$id" "$u" "$home" >> "$LOG" 2>&1 || { log "$id: setup $sname failed (see $LOG)"; ok=0; }; }; done
+        for sname in $setup; do [ -x "$SETUP/$sname.sh" ] && { log "$id: setup $sname"; "$SETUP/$sname.sh" "$id" "$u" "$home" >> "$LOG" 2>&1 || {
+            if [ $? = 75 ]; then log "$id: setup $sname waits (database apps: run 'sudo sunshine-apps apply' in a terminal to give the password)"; else log "$id: setup $sname failed (see $LOG)"; fi; ok=0; }; }; done
       fi
       [ $ok = 1 ] && { rm -f "$f"; log "$id: done"; }
     done ;;
