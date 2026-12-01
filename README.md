@@ -73,6 +73,8 @@ Write the ISO to a USB stick and boot it. Nothing on your computer changes until
 4. **Boot it** (UEFI or legacy BIOS). The live session starts in KDE Plasma and the **Welcome** window opens by itself.
 5. **Choose "Install Sunshine OS"** (the target disk needs at least 15 GB: the installed system is the uncompressed image, several times the ISO), pick **btrfs** to get restore points, and optionally tick full-system encryption. Keep the network connected: the Hyprland desktop is installed as a separate step.
 
+After installation, choose **Restore visuals** in Sunshine Welcome to apply the current theme and desktop settings, or run `sunshine-restore-visuals`. It also works offline with the visuals already installed.
+
 ![Install section of the website](docs/screenshots/install.png)
 
 | | |
@@ -205,6 +207,10 @@ dbus-run-session -- plasmashell --no-respawn
 A warm, dark palette by default: gold on deep indigo, five themes (Sunrise, Noon, Ember, Dusk, Midnight) shared by the desktop and the website.
 
 ![Themes](docs/screenshots/themes.png)
+
+The Plasma Global Theme includes the current nine-ray Sunshine splash animation.
+
+![Sunshine OS Plasma splash preview](docs/previews/sunshine-theme/splash.png)
 
 ## How the installer works
 
