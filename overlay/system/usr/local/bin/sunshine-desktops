@@ -69,7 +69,9 @@ case "${1:-list}" in
     n=${2:-}; [ -n "${PKG[$n]:-}" ] || { bad "usage: sunshine-desktops default NAME"; exit 2; }
     f=$(ls "$SUN_W"/${SESSION[$n]}*.desktop "$SUN_X"/${SESSION[$n]}*.desktop /usr/share/wayland-sessions/${SESSION[$n]}*.desktop /usr/share/xsessions/${SESSION[$n]}*.desktop 2>/dev/null | head -1)
     [ -n "$f" ] || { bad "$n $(loc "is not installed")"; exit 1; }
-    mkdir -p /var/lib/sddm; printf '[Last]\nSession=%s\n' "$f" > /var/lib/sddm/state.conf
+    mkdir -p /var/lib/sddm; state=/var/lib/sddm/state.conf
+    u=$(sed -n 's/^User=//p' "$state" 2>/dev/null | head -1)   # the login screen preselects the last user: keep it
+    { printf '[Last]\nSession=%s\n' "$f"; [ -z "$u" ] || printf 'User=%s\n' "$u"; } > "$state"
     ok "$(loc "the login screen starts with") $n" ;;
   *) sed -n 2,8p "$0"; exit 2 ;;
 esac
