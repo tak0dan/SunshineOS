@@ -36,3 +36,12 @@ Tests: `test/test_sddm_theme.py` (fake root), plus the same suite in the sunshin
 - The theme step only runs for SDDM; `sunshine-converge` warns when another display manager is enabled.
 - The Sunshine theme itself ships with the packages; this selects it.
 - `src` and the sunshineos-repo are two checkouts of the same work; the theme helper is duplicated on purpose and must be kept in sync.
+
+## 3. WSL root filesystem builder
+
+- `sunshineos-wsl-build.sh` reads package names from `profile/packages.x86_64`, filters packages that need bare-metal boot, kernel, installer, or hardware, and adds the Plasma/WSLg requirements.
+- It builds through an Arch Docker container by default, stages the existing SunshineOS overlays, creates no preconfigured user/password, and writes a rootfs tarball plus checksum and package manifest.
+- The first-run script asks for a user/password; `sunshine-wsl-plasma` starts Plasma through WSLg with KWin and fallback backends.
+- `test/wsl-static.sh` checks shell syntax, unprivileged dry-run output, and `--packages-from`.
+
+Not done: the dry-run test passes, but a full rootfs build and Windows WSLg session were not run. Docker access is unavailable in this environment.
