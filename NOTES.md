@@ -1,59 +1,38 @@
-# Follow-ups: database password, SDDM theme
+# Follow-ups: database password and SDDM login theme
 
-## 1. The MariaDB user gets a password from the installation
+Both are implemented in this checkout; the tests in `test/` cover the pieces that run on the live machine (fake `mysql`, fake root).
 
-What changed:
+## 1. The MariaDB user is created with a password asked during installation
 
-- `profile/airootfs/usr/lib/calamares/modules/sunshineapps/main.py`: the job hands the password over to the installed system
-  (`hand_over_secret`) even when saving the app choice fails, so a hash cannot be left behind on the live system's memory file
-  system; errors are logged without the value.
-- `pkgs/calamares/sunshinedbpass/` (new Calamares view module, built by `pkgs/calamares/PKGBUILD`): asks for the password
-  twice, only when a database app was ticked, and writes only the `mysql_native_password` hash to a root-only (`0600`) file.
-  Nothing is written to Calamares global storage, the module log or the screen.
-- `profile/airootfs/usr/share/sunshine/apps-setup/db-secret.py` (new): prompts on `/dev/tty` with echo off (for the deferred
-  first-update path), hashes locally, and feeds SQL to `mysql` on stdin - the password never appears on a command line.
-- `profile/airootfs/usr/share/sunshine/apps-setup/mariadb-user.sh`: creates the user `WITH` the hash, passes SQL via stdin,
-  deletes the hash file after success, keeps it for a retry when the database is not running yet, and never echoes SQL errors
-  that could contain the statement.
-- `profile/airootfs/etc/calamares/settings.conf`: `sunshinedbpass` is shown after `sunshinestars`, so it can see the chosen apps.
-- `profile/airootfs/usr/local/bin/sunshine-apps`: passes the root through for tests; the first update still runs the same scripts.
+- `pkgs/calamares/sunshinedbpass/` (new Calamares view module, `pkgs/calamares/PKGBUILD` copies it into Calamares' modules): asks for the
+  database password twice, only when a database app (`sunshine-app-mysql-workbench`) was ticked, and writes only the `mysql_native_password`
+  hash of the password to `/run/sunshine-installer/db-auth` (`0600`, directory `0700`). Nothing is written to global storage, the module log or
+  the screen; the widget only ever holds the password with echo off and saves the hash.
+- `usr/lib/calamares/modules/sunshineapps/main.py` (`hand_over_secret`): moves that hash into the installed system
+  (`var/lib/sunshine/secrets/mariadb-user`, root-only) when a database app was ticked, and removes the live copy even when the handover fails.
+- `usr/share/sunshine/apps-setup/db-secret.py`: the deferred ask (first update, no tty on the install flow) - prompt on `/dev/tty`, no echo, hash to a
+  file, exit 75 when nobody is there to ask.
+- `usr/share/sunshine/apps-setup/mariadb-user.sh`: creates the account `WITH` the hash (`IDENTIFIED BY PASSWORD '<hash>'`), SQL over stdin (never a
+  command line), hash file deleted after success, kept for a retry when the server is not up yet, SQL errors redacted (`<hidden>`).
 
-Offline installs (no MariaDB running) keep the root-only hash file and finish the database setup at the first update with
-`sudo sunshine-apps apply`; if the hash file is gone the user is asked once more on the terminal.
+Offline installs: the root-only hash file survives until the first update, when the database setup runs and deletes it; without a hash the user is
+asked again on the terminal.
 
-Tests: `test/test_db_password.py` (fake `mysql` and PTY), run by `test/static.sh`.
+Tests: `test/test_db_password.py` (hash, ask, handover into the root-only file, fake `mariadb`/`mysql`, PTY).
 
-## 2. `sunshine-converge` selects the Sunshine SDDM theme
+## 2. Converting an Arch system: the Sunshine SDDM login theme
 
-`sunshine-converge` lives in the sibling repository `sunshineos-repo` (same task branch); it is not inside `src`. The change
-there:
+- `sunshine-sddm-theme` (shipped from `overlay/system/usr/local/bin/` and `profile/airootfs/usr/local/bin/`, identical): `apply` writes
+  `/etc/sddm.conf.d/zz-sunshine-theme.conf` with only `[Theme] Current=sunshine`; the file that currently wins is backed up as
+  `<file>.pre-sunshine` first, the rest of the login settings (autologin, sessions, other keys) are never rewritten,
+  `check`/`status`/`--dry-run`/`undo` (restore the backup, else remove the drop-in) exist, re-runs are no-ops and symlinked drop-ins are refused.
+- `sunshine-converge` (`--convert`, in the sunshineos-repo checkout; `--theme-only`, `--root` for tests) calls that helper as step 6.
 
-- `overlay/usr/bin/sunshine-converge`: `--convert` has a new step 6 that checks/selects the theme, and `--theme-only` runs just
-  that step (used by the tests; `--root DIR` is a fake root).
-- `overlay/usr/bin/sunshine-sddm-theme` (new; also shipped from `src/overlay/system/usr/local/bin/` and
-  `src/profile/airootfs/usr/local/bin/`, and added to `scripts/stage-src.sh` so it is installed by `sunshine-base`): writes only
-  `/etc/sddm.conf.d/zz-sunshine-theme.conf` with `[Theme]` / `Current=sunshine`, so it wins over the other drop-ins. The main
-  file and every drop-in that set another theme are copied to `<file>.pre-sunshine` first; autologin, session and every other
-  key are never rewritten. Re-running is a no-op, symlinked targets are refused, and `--dry-run`/`check`/`status` exist.
-
-Undo (documented in the helper, `docs/TOOLS-README.md` and the `sunshineos-repo` README):
-
-```
-sudo sunshine-sddm-theme undo              # restore <file>.pre-sunshine, else remove the drop-in
-sudo rm -f /etc/sddm.conf.d/zz-sunshine-theme.conf   # the same, by hand, when there was no backup
-```
-
-Tests: `test/test_sddm_theme.py` (fake root) in `src`, run by `test/static.sh`, and `sunshineos-repo/tests/test_sddm_theme.py`
-for the `sunshine-converge` entry point. They cover: no prior theme, a theme in the main file or in another drop-in (backed up,
-other keys kept), an existing Sunshine drop-in (other keys kept), idempotence, `--dry-run`, `check`/`status`, undo (restore and
-remove), and a symlinked target.
+Tests: `test/test_sddm_theme.py` (fake root), plus the same suite in the sunshineos-repo checkout.
 
 ## Not done
 
-- Nothing was built or installed: no ISO, no Calamares/sunshine-base packages, no live system tests. `bash -n` and the unit tests
-  are the verification.
-- The theme step only runs for SDDM. A system whose display manager is GDM/LightDM keeps its login screen; `sunshine-converge`
-  still only points that out for SDDM (`--convert` warns when another display manager is enabled).
-- The Sunshine theme must be installed (it ships with `sunshine-base`/`sunshine-sddm-theme`); the helper only selects it.
-- `src` and `sunshineos-repo` are two checkouts of the same installer work; the theme helper is duplicated on purpose (the repo
-  copy is what `sunshineos-repo` tests use) and both must be kept in sync.
+- No ISO, no package build, no live system or VM tests; `bash -n`, the unit tests and `test/static.sh` are the verification so far.
+- The theme step only runs for SDDM; `sunshine-converge` warns when another display manager is enabled.
+- The Sunshine theme itself ships with the packages; this selects it.
+- `src` and the sunshineos-repo are two checkouts of the same work; the theme helper is duplicated on purpose and must be kept in sync.
