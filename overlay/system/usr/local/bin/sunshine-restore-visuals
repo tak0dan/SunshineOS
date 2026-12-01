@@ -13,7 +13,11 @@ if $online; then
     if [ -d "$NEW/src/config" ]; then
       for f in "$NEW/src/config"/*; do n=$(basename "$f"); [ -e "$HOME/.config/$n" ] && cp -a "$HOME/.config/$n" "$NEW/backup/" 2>/dev/null; cp -a "$f" "$HOME/.config/"; done
     fi
-    [ -d "$NEW/src/share" ] && cp -a "$NEW/src/share/." "$HOME/.local/share/"
+    # themes: a copy under ~/.local/share hides the packaged one and never updates (that is how the retired splash stayed on systems).
+    # With the theme package installed nothing is copied there; without it, never the Global Theme (it holds the splash).
+    if [ -d "$NEW/src/share" ] && ! pacman -Qq sunshine-plasma-theme >/dev/null 2>&1; then
+      rm -rf "$NEW/src/share/plasma/look-and-feel"; cp -a "$NEW/src/share/." "$HOME/.local/share/"
+    fi
     ok "pulled into $NEW (replaced configs are in $NEW/backup)"
     ls -1dt "$DEST"/20* 2>/dev/null | tail -n +4 | while read -r old; do rm -rf "$old"; done       # keep the last 3 pulls
   else bad "could not pull from the repository; applying what is installed"; fi
