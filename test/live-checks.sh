@@ -16,7 +16,7 @@ chk "kernel command line: pastel palette"        grep -q 'vt.default_red=' /proc
 [ $LIVE = 1 ] && { chk "kernel command line: cow_spacesize=4G (or the persistent dev disk)" grep -qE 'cow_spacesize=4G|cow_persistent=P' /proc/cmdline
   sz=$(df -BM --output=size /run/archiso/cowspace 2>/dev/null | tail -1 | tr -dc 0-9); [ "${sz:-0}" -ge 1000 ] && ok "live overlay is ${sz} MiB" || bad "live overlay is ${sz:-?} MiB (want 1024)"; }
 chk "pacman-init / keyring usable"               pacman-key --list-keys
-chk "Sunshine repository key is trusted"         bash -c 'pacman-key --list-keys 8253720323C575207CC781B5DB345EF676CCD13D'
+chk "Sunshine repository key is trusted"         bash -c 'pacman-key --list-keys 2FEC611A7F97ED9A37294C90D16F3BE763A4B6BE'
 echo "== repositories"
 first=$(awk '/^\[/ && $0!="[options]"{print $0; exit}' /etc/pacman.conf); [ "$first" = "[sunshine]" ] && ok "[sunshine] is the first repository" || bad "first repository is $first"
 chk "pacman -Sy works (signed [sunshine] database)" pacman -Sy --noconfirm
