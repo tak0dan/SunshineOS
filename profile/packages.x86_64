@@ -302,6 +302,8 @@ gutenprint
 ipp-usb
 hplip
 flatpak-kcm
+repo-keys
+sunshine-keyring
 sunshine-snapshot
 sunshine-pacman-guard
 sunshine-preflight

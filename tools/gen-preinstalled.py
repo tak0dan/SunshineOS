@@ -10,7 +10,9 @@ GIT = {name: (f"https://github.com/tak0dan/{repo}.git", "") for name, repo in {
     "sunshine-evolution": "sunshine-evolution", "sunshine-upgrade": "sunshine-upgrade", "sunshine-unison": "sunshine-unison", "sunshine-starmap": "sunshine-starmap", "sunshine-plasma-theme": "sunshine-plasma-theme", "uni-pkg-git": "UNI-pkg-manager"}.items()}
 for name in ("illogical-impulse-quickshell-git", "illogical-impulse-microtex-git", "illogical-impulse-bibata-modern-classic-bin", "sunshine-icon-theme"):
     GIT[name] = (SOS, f"pkgs/{name}")
-SKIP = re.compile(r"(-debug|-docs)$|^calamares")     # debug and docs are not installed; the installer is removed from installed systems
+# debug and docs are not installed; the installer is removed from installed systems. The trust packages are never handed to
+# another source: they come only from the signed [sunshine] repository (a same-named AUR package must not replace them).
+SKIP = re.compile(r"(-debug|-docs)$|^calamares|^(repo-keys|sunshine-keyring)$")
 
 repo, out = sys.argv[1:3]
 names = sorted({re.sub(r"-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$", "", f) for f in os.listdir(repo) if f.endswith(".pkg.tar.zst")})
