@@ -7,17 +7,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO=${SUNSHINE_ASSETS_REPO:-tak0dan/sunshineos-assets}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-O=overlay/system/usr/share; K=overlay/skel/.config
-mkdir -p "$T/stage/share/plasma" "$T/stage/config"
-cp -a $O/plasma/desktoptheme "$T/stage/share/plasma/"     # the Global Theme and splash are only in the sunshine-plasma-theme package
-mkdir -p "$T/stage/share/plasma/plasmoids"; cp -a $O/plasma/plasmoids/com.sunshineos.* "$T/stage/share/plasma/plasmoids/"
-mkdir -p "$T/stage/share/aurorae" "$T/stage/share/color-schemes"; cp -a $O/aurorae/themes "$T/stage/share/aurorae/"; cp -a $O/Kvantum "$T/stage/share/"; cp -a $O/color-schemes/Sunshine*.colors "$T/stage/share/color-schemes/"
+K=overlay/skel/.config
+# The Plasma theme, widgets, window decoration, colours and the Global Theme (with its splash) live in the sunshine-plasma-theme sources;
+# the overlay no longer has them. Publishing takes them from there, so the repository cannot keep an older copy.
+THEME=${SUNSHINE_THEME_SRC:-$HOME/sunshineos-build/newpkgs/sunshine-plasma-theme}/usr/share
+[ -f "$THEME/plasma/look-and-feel/com.sunshineos.sunshine/contents/splash/Splash.qml" ] || { echo "theme sources not found (SUNSHINE_THEME_SRC): $THEME" >&2; exit 1; }
+mkdir -p "$T/stage/share/plasma" "$T/stage/share/aurorae" "$T/stage/share/color-schemes" "$T/stage/config"
+cp -a "$THEME/plasma/desktoptheme" "$THEME/plasma/look-and-feel" "$THEME/plasma/plasmoids" "$T/stage/share/plasma/"
+cp -a "$THEME/aurorae/themes" "$T/stage/share/aurorae/"; cp -a "$THEME/color-schemes/." "$T/stage/share/color-schemes/"
+cp -a overlay/system/usr/share/Kvantum "$T/stage/share/"
 for f in kwinrc kdeglobals plasmarc ksplashrc kglobalshortcutsrc katerc darklyrc dolphinrc Kvantum gtk-3.0 gtk-4.0 kando kate kitty konsole; do [ -e "$K/$f" ] && cp -a "$K/$f" "$T/stage/config/"; done
-cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/topbar.png "$T/stage/" 2>/dev/null || true
+cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/topbar.png docs/previews/sunshine-theme/splash.png "$T/stage/" 2>/dev/null || true
 cat > "$T/stage/README.md" <<'MD'
 # Sunshine OS assets
 
-The visual side of Sunshine OS: the Plasma theme, start menu, top-bar widgets, window decoration, Kvantum style, colour scheme and the default visual configs (kwin, GTK, Kando, Kate, terminals).
+The visual side of Sunshine OS: the Plasma theme, start menu, top-bar widgets, window decoration, Kvantum style, colour scheme, splash and the default visual configs (kwin, GTK, Kando, Kate, terminals).
 
     share/   goes to ~/.local/share/   (plasma/desktoptheme, plasma/plasmoids, aurorae/themes, Kvantum, color-schemes)
     config/  goes to ~/.config/        (kwinrc, kdeglobals, plasmarc, ksplashrc, kglobalshortcutsrc, gtk-3.0, gtk-4.0, kando, ...)
@@ -28,6 +32,7 @@ Theme base: Win11OS-kde by yeyushengfan258 (GPL-3.0), icons: Fluent icon theme b
 
 ![menu](menu.png)
 MD
+tools/check-retired-splash.sh "$T/stage" || { echo "refusing to publish retired splash files" >&2; exit 1; }
 if [ -n "${DRY:-}" ]; then find "$T/stage" -type f | sed "s#$T/stage/##" | head -20; echo "... $(find "$T/stage" -type f | wc -l) files"; exit 0; fi
 gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Themes, widgets and visual configs of Sunshine OS" >/dev/null
 git clone -q "https://github.com/$REPO.git" "$T/repo"

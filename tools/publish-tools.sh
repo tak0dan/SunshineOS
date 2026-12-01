@@ -24,6 +24,14 @@ for root in profile/airootfs overlay/system; do
   done
   [ -f "$root/usr/share/sunshine/catalogue.toml" ] && { mkdir -p "$S/files/usr/share/sunshine"; cp -p "$root/usr/share/sunshine/catalogue.toml" "$S/files/usr/share/sunshine/"; }
 done
+# the Global Theme belongs to the sunshine-plasma-theme package. Older tools releases carried its splash, and systems that have not
+# updated yet may still sync those paths, so the splash files stay in the release at their old names, with the current art (taken from
+# the package sources, never kept as a second copy here). Files a package owns are skipped by sunshine-toolsync.
+THEME=${SUNSHINE_THEME_SRC:-$HOME/sunshineos-build/newpkgs/sunshine-plasma-theme}
+SPL=usr/share/plasma/look-and-feel/com.sunshineos.sunshine/contents/splash
+[ -f "$THEME/$SPL/Splash.qml" ] || { echo "theme sources not found (SUNSHINE_THEME_SRC): $THEME" >&2; exit 1; }
+mkdir -p "$S/files/$SPL"; cp -a "$THEME/$SPL/." "$S/files/$SPL/"
+tools/check-retired-splash.sh "$S/files" || { echo "refusing to publish retired splash files" >&2; exit 1; }
 python3 - "$S" "$VERSION" <<'EOF'
 import hashlib, json, os, sys
 root, version = sys.argv[1], sys.argv[2]
