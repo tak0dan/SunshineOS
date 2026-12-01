@@ -1,0 +1,39 @@
+# Sunshine OS as a Docker build: the STABLE TESTING channel (the newest commit of `main`, fetched on every run).
+#
+#   docker compose run --rm --build iso              compose the ISO into ./output/
+#   docker compose run --rm --build boot-test        boot that ISO in QEMU and check it (needs /dev/kvm)
+#   FAST=1 docker compose run --rm --build iso       test build: much faster, larger file
+name: sunshine-iso-stable
+services:
+  iso:
+    build: .
+    privileged: true                      # mkarchiso needs loop devices and mounts; the host's Docker is NOT shared with it
+    environment:
+      SUNSHINE_REPO: ${SUNSHINE_REPO:-https://github.com/tak0dan/SunshineOS.git}
+      SUNSHINE_REF: ${SUNSHINE_REF:-main}
+      TOOLS_REPO: ${TOOLS_REPO:-https://github.com/tak0dan/sunshineos-repo.git}
+      TOOLS_REF: ${TOOLS_REF:-main}
+      FAST: ${FAST:-}
+      ZSTD_LEVEL: ${ZSTD_LEVEL:-15}
+      OUTPUT_UID: ${OUTPUT_UID:-1000}
+      OUTPUT_GID: ${OUTPUT_GID:-1000}
+    volumes:
+      - ${SUNSHINE_OUTPUT:-./output}:/output
+      - cache:/cache                      # downloads and built AUR packages, kept between runs
+      - work:/volumes/sunshineos-work     # the image is assembled here (about 15 GB while building)
+  boot-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.boot-test
+    profiles: [test]
+    devices:
+      - /dev/kvm:/dev/kvm
+    environment:
+      BOOT_TIMEOUT: ${BOOT_TIMEOUT:-420}
+      OUTPUT_UID: ${OUTPUT_UID:-1000}
+      OUTPUT_GID: ${OUTPUT_GID:-1000}
+    volumes:
+      - ${SUNSHINE_OUTPUT:-./output}:/output
+volumes:
+  cache:
+  work:

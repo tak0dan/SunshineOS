@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Boots the ISO in /output twice and writes /output/boot-test/report.json.
+
+1. firmware boot (UEFI + GRUB), like a real machine: the boot menu must be drawn.
+2. the ISO's own kernel with a serial console added: systemd must reach the graphical target, no unit may fail, and the
+   screen must show something a minute later.
+Exit code 0 only when both pass. Screenshots are saved beside the report.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+OUT = "/output/boot-test"
+TIMEOUT = int(os.environ.get("BOOT_TIMEOUT", "420"))
+
+
+def die(msg):
+    print("boot-test:", msg, file=sys.stderr)
+    sys.exit(1)
+
+
+class Machine:
+    def __init__(self, name, extra):
+        self.mon = f"/tmp/{name}.mon"
+        accel = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.W_OK) else ["-cpu", "max"]
+        cmd = ["qemu-system-x86_64", *accel, "-m", "4096", "-smp", "4", "-display", "none", "-device", "virtio-vga", "-no-reboot",
+               "-netdev", "user,id=n0", "-device", "virtio-net-pci,netdev=n0", "-monitor", f"unix:{self.mon},server,nowait", *extra]
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=open(f"{OUT}/{name}.qemu.log", "w"))
+
+    def alive(self):
+        return self.proc.poll() is None
+
+    def screenshot(self, name):
+        """(path, number of different colours) or (None, 0)."""
+        ppm = f"/tmp/{name}.ppm"
+        try:
+            s = socket.socket(socket.AF_UNIX)
+            s.connect(self.mon)
+            time.sleep(0.3)
+            s.sendall(f"screendump {ppm}\n".encode())
+            time.sleep(3)
+            s.close()
+            from PIL import Image
+            image = Image.open(ppm).convert("RGB")
+            image.save(f"{OUT}/{name}.png")
+            return f"{OUT}/{name}.png", len(image.getcolors(1 << 24) or [])
+        except (OSError, ValueError):
+            return None, 0
+
+    def stop(self):
+        if self.alive():
+            self.proc.kill()
+            self.proc.wait()
+
+
+def main():
+    isos = sorted(glob.glob("/output/*.iso"), key=os.path.getmtime)
+    if not isos:
+        die("no ISO in /output; compose one first: docker compose run --rm iso")
+    iso = isos[-1]
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(OUT)
+    report = {"iso": os.path.basename(iso), "kvm": os.access("/dev/kvm", os.W_OK), "checks": {}}
+
+    print("1/2 firmware boot (UEFI, GRUB)")
+    shutil.copy("/usr/share/edk2/x64/OVMF_VARS.4m.fd", "/tmp/vars.fd")
+    vm = Machine("firmware", ["-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd",
+                              "-drive", "if=pflash,format=raw,file=/tmp/vars.fd", "-cdrom", iso])
+    best = 0
+    for wait in (12, 6, 6, 10):
+        time.sleep(wait)
+        _, colours = vm.screenshot("grub")
+        best = max(best, colours)
+        if colours > 8:
+            break
+    report["checks"]["boot_menu_drawn"] = {"ok": vm.alive() and best > 8, "colours": best}
+    vm.stop()
+
+    print("2/2 live system")
+    boot = "/tmp/isoboot"
+    os.makedirs(boot, exist_ok=True)
+    names = subprocess.run(["bsdtar", "-tf", iso], capture_output=True, text=True).stdout.split()
+    kernel = next((n for n in names if re.fullmatch(r"arch/boot/x86_64/vmlinuz[^/]*", n)), None)
+    initrd = next((n for n in names if re.fullmatch(r"arch/boot/x86_64/initramfs[^/]*\.img", n) and "fallback" not in n), None)
+    if not kernel or not initrd:
+        die("the ISO has no kernel or initramfs where archiso puts them")
+    subprocess.run(["bsdtar", "-xf", iso, "-C", boot, kernel, initrd], check=True)
+    cfg = subprocess.run(["bsdtar", "-xOf", iso, "boot/grub/grub.cfg"], capture_output=True, text=True).stdout
+    line = next((l.split() for l in cfg.splitlines() if l.strip().startswith("linux ") and "archisobasedir" in l), None)
+    if not line:
+        die("no kernel command line found in the ISO's grub.cfg")
+    params = [p for p in line[2:] if not p.startswith(("console=", "quiet", "splash", "loglevel="))]
+    serial = f"{OUT}/serial.log"
+    vm = Machine("live", ["-cdrom", iso, "-kernel", f"{boot}/{kernel}", "-initrd", f"{boot}/{initrd}",
+                          "-append", " ".join(params + ["console=tty0", "console=ttyS0,115200", "systemd.show_status=1"]),
+                          "-serial", f"file:{serial}"])
+    started, text, reached = time.time(), "", False
+    while time.time() - started < TIMEOUT and vm.alive():
+        time.sleep(5)
+        try:
+            with open(serial, errors="replace") as f:
+                text = re.sub(r"\x1b\[[0-9;]*m", "", f.read())
+        except OSError:
+            continue
+        if re.search(r"Reached target .*Graphical Interface", text):
+            reached = True
+            break
+        if "Kernel panic" in text or "emergency mode" in text:
+            break
+    report["checks"]["graphical_target"] = {"ok": reached, "seconds": int(time.time() - started)}
+    if reached:
+        time.sleep(75)
+        _, colours = vm.screenshot("desktop")
+        report["checks"]["desktop_drawn"] = {"ok": colours > 64, "colours": colours}
+        with open(serial, errors="replace") as f:
+            text = re.sub(r"\x1b\[[0-9;]*m", "", f.read())
+    failed = sorted(set(re.findall(r"\[FAILED\] Failed to start (.+?)\.?\s*$", text, re.M)))
+    report["checks"]["no_failed_units"] = {"ok": reached and not failed, "failed": failed}
+    vm.stop()
+
+    report["passed"] = all(c["ok"] for c in report["checks"].values())
+    with open(f"{OUT}/report.json", "w") as f:
+        json.dump(report, f, indent=2)
+    print(json.dumps(report, indent=2))
+    subprocess.run(["chown", "-R", f"{os.environ.get('OUTPUT_UID', '0')}:{os.environ.get('OUTPUT_GID', '0')}", OUT])
+    sys.exit(0 if report["passed"] else 1)
+
+
+if __name__ == "__main__":
+    main()
