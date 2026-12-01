@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the list of preinstalled (one-time) packages from the locally built package repository.   gen-preinstalled.py REPO_DIR OUT.toml
+"""Writes the list of preinstalled (one-time) packages from the locally built package repository.   gen-preinstalled.py REPO_DIR OUT.toml [RECIPE_DIR]
+url_aliases are detected, not written by hand: when the recipe that was built (RECIPE_DIR/NAME/.SRCINFO, default: aur/ beside REPO_DIR) takes a
+source from a forge project named like the package, that project is another address of the same upstream (a homepage URL vs. its repository).
+The .SRCINFO is only read; no recipe is executed.
 Each entry's source is found at run time (official repository, Chaotic-AUR, AUR); packages that live only in git carry their repository."""
 import os, re, sys
 
@@ -12,7 +15,41 @@ for name in ("illogical-impulse-quickshell-git", "illogical-impulse-microtex-git
     GIT[name] = (SOS, f"pkgs/{name}")
 SKIP = re.compile(r"(-debug|-docs)$|^calamares")     # debug and docs are not installed; the installer is removed from installed systems
 
+FORGES = ("github.com", "gitlab.com", "codeberg.org", "bitbucket.org", "gitlab.archlinux.org", "gitlab.gnome.org", "gitlab.freedesktop.org", "invent.kde.org")
+SUFFIX = re.compile(r"(-(bin|git|stable|appimage|nightly|beta|svn|hg|dev|devel))+$")   # variants.VARIANT_SUFFIXES of sunshine-handoff
+
+
+def project(url):
+    """(host, owner, repository) of a forge URL, else None."""
+    m = re.match(r"(?:git\+)?https://(?:www\.)?([^/@?#]+)/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)", url)
+    if not m or m[1].lower() not in FORGES:
+        return None
+    return m[1].lower(), m[2].lower(), m[3].lower().removesuffix(".git")
+
+
+def url_aliases(name, srcinfo):
+    """Forge projects among the recipe's sources whose owner or repository is named like the package. Others (vendored libraries, patches,
+    packaging repositories) must not widen what counts as the same program."""
+    squash = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    want, urls, found = squash(SUFFIX.sub("", name)), [], []
+    own = None
+    for line in srcinfo.splitlines():
+        key, _, value = line.strip().partition(" = ")
+        if key == "url":
+            own = project(value)
+        elif key == "source" or key.startswith("source_"):
+            urls.append(value.split("::", 1)[-1])
+    for url in urls:
+        p = project(url)
+        if p and p != own and p[1] != "aur" and want in (squash(p[1]), squash(p[2])):
+            alias = "https://%s/%s/%s" % p
+            if alias not in found:
+                found.append(alias)
+    return sorted(found)
+
+
 repo, out = sys.argv[1:3]
+recipes = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(repo)), "aur")
 names = sorted({re.sub(r"-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$", "", f) for f in os.listdir(repo) if f.endswith(".pkg.tar.zst")})
 names = [n for n in names if not SKIP.search(n)]
 lines = ["# Written when the image was built. These packages are one-time copies: sunshine-sources moves each to its own source.", ""]
@@ -22,6 +59,13 @@ for n in names:
         lines.append(f'git = "{GIT[n][0]}"')
         if GIT[n][1]:
             lines.append(f'subdir = "{GIT[n][1]}"')
+    try:
+        with open(os.path.join(recipes, n, ".SRCINFO"), errors="replace") as f:
+            aliases = url_aliases(n, f.read())
+    except OSError:
+        aliases = []
+    if aliases:
+        lines.append("url_aliases = [" + ", ".join(f'"{a}"' for a in aliases) + "]")
     lines.append("")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, "w").write("\n".join(lines))

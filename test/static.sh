@@ -31,6 +31,14 @@ for f in profile/airootfs/etc/calamares/modules/shellprocess-*.conf; do
 done
 echo "== the installer's app choice"
 python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away" || bad "test/test_installer_apps.py: $(tail -3 /tmp/static.err | tr '\n' ' ')"
+echo "== Calamares order: package sources need the new user account"
+python3 - <<'PY' && ok "shellprocess@sources runs after cleanup (live user removed), users and usershell" || bad "settings.conf: shellprocess@sources must run after shellprocess@cleanup, users and shellprocess@usershell"
+import re, sys
+text = open("profile/airootfs/etc/calamares/settings.conf").read()
+steps = re.findall(r"^\s*- (\S+)\s*$", text.split("- exec:", 1)[1].split("- show:", 1)[0], re.M)
+at = steps.index
+sys.exit(not (steps.count("shellprocess@sources") == 1 and at("shellprocess@cleanup") < at("users") < at("shellprocess@usershell") < at("shellprocess@sources") < at("umount")))
+PY
 echo "== copies of the same file agree (overlay/system is the source of truth)"
 d=0; while IFS= read -r f; do [ -e "profile/airootfs/$f" ] && ! cmp -s "overlay/system/$f" "profile/airootfs/$f" && { bad "drift: $f (run: cp -a overlay/system/. profile/airootfs/)"; d=1; }; done < <(cd overlay/system && find . -type f -not -path '*__pycache__*' | sed 's|^\./||')
 [ $d = 0 ] && ok "no drift between overlay/system and profile/airootfs"
