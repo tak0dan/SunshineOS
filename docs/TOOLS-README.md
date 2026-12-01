@@ -15,6 +15,7 @@ every installed system tomorrow, without a new ISO and without waiting for a pac
 | `sunshine-performance` | one switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal; `bench` shows the numbers |
 | `sunshine-gaming` | graphics stack for the detected GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope, tuning |
 | `sunshine-desktops` | install KDE, GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm, Awesome next to Plasma |
+| `sunshine-sddm-theme` | select the Sunshine SDDM login theme in a drop-in, leave autologin/sessions alone, `undo` puts the old one back |
 | `sunshine-snapshot` | btrfs restore points (snapper), bootable from GRUB |
 | `sunshine-toolbox`, `sunshine-welcome`, `sunshine-apps` | the graphical entry points |
 
@@ -28,3 +29,8 @@ only if its SHA-256 matches the signed manifest **and** its path is one of the S
 
 Convert any Arch system: add the `[sunshine]` repository from [sunshineos-repo](https://github.com/tak0dan/sunshineos-repo), install `sunshine-base`
 (or run `sunshine-converge`), then `sunshine-update` keeps the tools current.
+
+`sunshine-converge --convert` also selects the Sunshine SDDM login theme, in a drop-in under `/etc/sddm.conf.d/` that contains only
+`[Theme] Current=sunshine`. Autologin, the session directory and every other login setting are left alone. If another theme was chosen,
+its file is copied to `<file>.pre-sunshine` first. Undo the change with `sudo sunshine-sddm-theme undo` (or remove
+`/etc/sddm.conf.d/zz-sunshine-theme.conf`); the old theme comes back with the backup.

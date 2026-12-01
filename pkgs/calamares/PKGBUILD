@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=6
+pkgrel=7
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -42,6 +42,7 @@ prepare() {
   patch -Np1 -i "$srcdir/0002-partition-labels-use-theme-text-colour.patch"
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
   cp -r "$srcdir/sunshine-starmap/calamares/sunshinestars" src/modules/
+  cp -r "$startdir/sunshinedbpass" src/modules/
 }
 
 build() {
