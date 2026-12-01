@@ -31,9 +31,12 @@ The visual side of Sunshine OS: the Plasma theme, start menu, top-bar widgets, w
 
 `sunshine-restore-visuals` (the "Restore visuals" button in Sunshine Welcome) pulls this repository and applies it; offline it applies what is
 installed. This repository is generated from the Sunshine OS sources (`tools/publish-assets.sh`); change things there.
+The Global Theme includes the current nine-ray Sunshine splash. After installation, choose **Restore visuals** in Sunshine Welcome or run
+`sunshine-restore-visuals`; offline, it reapplies the installed theme and configuration.
 Theme base: Win11OS-kde by yeyushengfan258 (GPL-3.0), icons: Fluent icon theme by vinceliuice (GPL-3.0). Licence: GPL-3.0-or-later.
 
 ![menu](menu.png)
+![Sunshine OS Plasma splash preview](splash.png)
 MD
 tools/check-retired-splash.sh "$T/stage" || { echo "refusing to publish retired splash files" >&2; exit 1; }
 if [ -n "${DRY:-}" ]; then find "$T/stage" -type f | sed "s#$T/stage/##" | awk 'NR <= 20 { print }'; echo "... $(find "$T/stage" -type f | wc -l) files"; exit 0; fi
