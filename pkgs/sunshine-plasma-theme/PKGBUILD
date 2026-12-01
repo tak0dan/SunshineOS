@@ -7,7 +7,7 @@ arch=('any')
 url="https://github.com/tak0dan/sunshine-plasma-theme"
 license=('GPL-3.0-or-later' 'CC-BY-SA-4.0')
 depends=('plasma-desktop' 'kdeplasma-addons' 'aurorae' 'breeze' 'hicolor-icon-theme')
-makedepends=('git')
+makedepends=('git' 'python-pillow')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
 check() { "$srcdir/$pkgname/tests/run.sh"; }
