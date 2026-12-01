@@ -314,3 +314,6 @@ update_done	Систему оновлено
 update_done_night	Доброго відпочинку, сонечко 🌙
 All done. Have a warm cup of tea and enjoy the sunshine ☀️🍵	Усе готово. Заваріть теплого чаю та насолоджуйтесь сонечком ☀️🍵
 You really should rest now. Take a good care of your health 🌙💤	Вам справді варто відпочити. Бережіть своє здоров'я 🌙💤
+restore points are switched off for this system	точки відновлення вимкнені для цієї системи
+a restore point (snapshot) is booted: restore points are checked after a normal start	завантажено точку відновлення (знімок): точки відновлення перевіряються після звичайного запуску
+restore points are off because their tool could not be set up (install snapper on btrfs, timeshift otherwise, then: sudo sunshine-snapshot setup)	точки відновлення вимкнені, бо інструмент не вдалося налаштувати (встановіть snapper на btrfs, інакше timeshift, потім: sudo sunshine-snapshot setup)
