@@ -14,7 +14,7 @@ BASE=${SUNSHINE_TOOLS_URL:-https://github.com/tak0dan/sunshine-tools/releases/do
 KEY=${SUNSHINE_TOOLS_KEY:-/usr/share/pacman/keyrings/sunshine-tools.gpg}
 STATE=/var/lib/sunshine; mkdir -p "$STATE"
 VERFILE=$STATE/tools-version
-ALLOW='^(usr/local/bin/sunshine-[a-z0-9-]+|usr/local/lib/sunshine/[A-Za-z0-9._/-]+|usr/share/sunshine/[A-Za-z0-9._/@-]+|usr/share/plasma/plasmoids/com\.sunshineos\.[a-z]+/[A-Za-z0-9._/-]+|usr/share/plasma/look-and-feel/com\.sunshineos\.[a-z]+/[A-Za-z0-9._/-]+|usr/share/libalpm/hooks/[0-9]+-sunshine-[a-z-]+\.hook|usr/share/applications/sunshine-[a-z-]+\.desktop)$'
+ALLOW='^(usr/local/bin/sunshine-[a-z0-9-]+|usr/local/lib/sunshine/[A-Za-z0-9._/-]+|usr/share/sunshine/[A-Za-z0-9._/@-]+|usr/share/plasma/plasmoids/com\.sunshineos\.[a-z]+/[A-Za-z0-9._/-]+|usr/share/libalpm/hooks/[0-9]+-sunshine-[a-z-]+\.hook|usr/share/applications/sunshine-[a-z-]+\.desktop)$'
 die() { bad "$*"; exit 1; }
 have_net() { curl -fsS --max-time 8 -o /dev/null -I "$BASE/manifest.json" 2>/dev/null; }
 fetch() { curl -fsSL --max-time 120 --retry 2 -o "$2" "$1"; }
@@ -50,6 +50,8 @@ case "$cmd" in
     mkdir "$T/x"; tar -C "$T/x" -xzf "$T/tools.tgz" --no-same-owner --no-same-permissions 2>/dev/null || die "$(loc "the archive is damaged")"
     BK=$STATE/tools-backup/$(date +%Y%m%d-%H%M%S); n=0; skipped=0
     while IFS=$'\t' read -r path sum mode; do
+      # the Global Theme and its splash come only from sunshine-plasma-theme; older tool releases still list them: leave them out quietly
+      case "$path" in usr/share/plasma/look-and-feel/*) continue;; esac
       printf '%s' "$path" | grep -Eq "$ALLOW" || { echo "$(loc "refused (outside the Sunshine paths)"): $path"; skipped=$((skipped+1)); continue; }
       case "$path" in *..*) skipped=$((skipped+1)); continue;; esac
       # a component handed over to its mainstream package (sunshine-handoff) is not written again
@@ -90,7 +92,8 @@ for p,v in sorted(m["files"].items()): print("%s\t%s\t%s" % (p, v["sha256"], v.g
     bad_n=0; while IFS=$'\t' read -r path sum; do
       [ "$(sha256sum "/$path" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || { bad "$(loc "differs")": /$path; bad_n=$((bad_n+1)); }
     done < <(python3 -c 'import json,sys
-for p,v in sorted(json.load(open(sys.argv[1]))["files"].items()): print("%s\t%s" % (p,v["sha256"]))' "$STATE/tools-manifest.json")
+for p,v in sorted(json.load(open(sys.argv[1]))["files"].items()):
+    if not p.startswith("usr/share/plasma/look-and-feel/"): print("%s\t%s" % (p,v["sha256"]))' "$STATE/tools-manifest.json")
     [ $bad_n = 0 ] && ok "$(loc "every tool matches the manifest")" || exit 1 ;;
   *) sed -n 2,10p "$0"; exit 2 ;;
 esac

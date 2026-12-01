@@ -1,12 +1,12 @@
 # Maintainer: tak0dan
 pkgname=sunshine-plasma-theme
-pkgver=3.0.1
+pkgver=4.0.0
 pkgrel=1
-pkgdesc="Sunshine Plasma 6 Global Theme, widgets, decoration and wallpaper"
+pkgdesc="Sunshine Plasma 6 Global Theme, widgets, decoration, menu icon and wallpaper"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-plasma-theme"
 license=('GPL-3.0-or-later' 'CC-BY-SA-4.0')
-depends=('plasma-desktop' 'kdeplasma-addons')
+depends=('plasma-desktop' 'kdeplasma-addons' 'aurorae' 'breeze' 'hicolor-icon-theme')
 makedepends=('git')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
