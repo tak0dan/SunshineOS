@@ -32,6 +32,7 @@
 <p align="center">
 <a href="#what-it-is">What it is</a> ·
 <a href="#install">Install</a> ·
+<a href="#sunshine-os-in-wsl">WSL</a> ·
 <a href="#whats-inside">What's inside</a> ·
 <a href="#how-the-installer-works">Installer</a> ·
 <a href="#the-sunshine-tools">Tools</a> ·
@@ -80,6 +81,90 @@ Write the ISO to a USB stick and boot it. Nothing on your computer changes until
 | Filesystems | btrfs (with snapshots) or ext4 |
 | Encryption | LUKS, one passphrase prompt, asked by GRUB |
 | Installers | Calamares (graphical) and a text installer |
+
+## Sunshine OS in WSL
+
+Sunshine OS can also run as a **WSL 2 distribution** with KDE Plasma in one WSLg window on the Windows desktop. The builder produces a root filesystem tarball (not an ISO), which WSL imports directly.
+
+### Build the root filesystem
+
+Needs Docker (the default builder), or an Arch host run as root with `arch-install-scripts`, plus network access and a few GB of free space. Nothing is installed on the host by the Docker path.
+
+```sh
+./sunshineos-wsl-build.sh --dry-run      # plan and full package list, no root, nothing built
+./sunshineos-wsl-build.sh                # -> out/sunshineos.rootfs.tar.zst (+ .sha256 and .packages.txt)
+./sunshineos-wsl-build.sh --output /path # write the tarball somewhere else
+```
+
+The package list is read from `profile/packages.x86_64`, never copied into the script. The builder removes what needs a real kernel, firmware, boot loader, disk tools, radios or the live installer, adds `sudo`, `dbus`, `plasma-workspace`, `kwin`, `vulkan-dzn` and `weston`, and lays the files out exactly as `make-iso.sh` does: `profile/airootfs`, then `overlay/system`, `overlay/skel` for the default user, and `overlay/sirius` for Sirius. A local `repo/` from `build-aur.sh` is used automatically when it exists.
+
+`--packages-from DIR` reads the package lists from another directory instead (a package list file, `packages.x86_64`, or `package-list/*.txt`). `SUNSHINE_EDITION=Sirius` builds the Sirius edition. The Docker image and zstd level can be changed with `SUNSHINE_WSL_IMAGE` and `SUNSHINE_WSL_ZSTD_LEVEL`.
+
+### Import into WSL
+
+In PowerShell on Windows, with the tarball in the current directory:
+
+```powershell
+$dest = "$env:LOCALAPPDATA\SunshineOS"
+New-Item -ItemType Directory -Force $dest | Out-Null
+wsl --import SunshineOS $dest .\sunshineos.rootfs.tar.zst --version 2
+```
+
+If the installed WSL version does not read zstd tarballs, decompress it first:
+
+```powershell
+zstd -d .\sunshineos.rootfs.tar.zst -o .\sunshineos.rootfs.tar
+wsl --import SunshineOS $dest .\sunshineos.rootfs.tar --version 2
+```
+
+`wsl --import` has no out-of-box experience. Run the first-start script once as root; it asks for a user name and a password, creates uid 1000, and writes the default user to `/etc/wsl.conf`. The image contains no user and no password anywhere.
+
+```powershell
+wsl -d SunshineOS -u root -- /usr/local/bin/sunshine-wsl-first-run
+wsl --terminate SunshineOS        # so WSL reads the new default user
+wsl -d SunshineOS
+```
+
+The first interactive root shell also runs the setup automatically when no user exists. `sudo` asks for the password created here. `wsl -d SunshineOS -u root` still works afterwards if you need root.
+
+### Start Plasma
+
+Inside the distribution:
+
+```sh
+sunshine-wsl-plasma                       # 1600x900, automatic backend
+sunshine-wsl-plasma --size 1920x1080
+sunshine-wsl-plasma --backend weston      # software fallback when there is no /dev/dri
+sunshine-wsl-plasma --backend plasmashell # last resort: no compositor/window manager
+sunshine-wsl-plasma --check               # display, runtime dir, backend, GPU
+```
+
+The default `kwin` backend is exactly this command, wrapped in a private D-Bus session:
+
+```sh
+dbus-run-session -- kwin_wayland \
+  --wayland-display /mnt/wslg/runtime-dir/wayland-0 \
+  --socket sunshine-plasma-0 \
+  --width 1600 --height 900 \
+  --xwayland --no-lockscreen \
+  --exit-with-session /usr/local/lib/sunshine/wsl-session
+```
+
+The `plasmashell` fallback is:
+
+```sh
+dbus-run-session -- plasmashell --no-respawn
+```
+
+**Caveats**
+
+- WSLg is required: Windows 11, or Windows 10 21H2+ with WSL 2. Run `wsl --update` and check `wsl -l -v` says version 2. WSL 1 has no WSLg.
+- GUI applications must be enabled: do not set `guiApplications=false` in `%UserProfile%\.wslconfig`; after changing it run `wsl --shutdown`.
+- KWin nested mode needs a WSLg render device (`/dev/dri/renderD*`). Without one the helper chooses Weston/pixman automatically; if that fails try `--backend plasmashell`. The latter has no window manager, so application windows behave poorly.
+- This is one Plasma window on the Windows desktop, not a Windows shell replacement. Locking the Windows session does not lock Plasma; the helper disables Plasma's lock screen on purpose. Clipboard and audio are provided by WSLg.
+- Plasma is started with `dbus-run-session`, not as a systemd user unit, so it lives and dies with the window. Log out from the Plasma menu or press Ctrl+C. The log is `~/.cache/sunshine-wsl-plasma.log`.
+- Only one session per user is allowed (a lock file enforces it). `systemd=true` is set in `/etc/wsl.conf` for the system services; NetworkManager, systemd-resolved and systemd-networkd are masked because WSL supplies networking and `/etc/resolv.conf`.
+- The tarball contains no kernel or initramfs: WSL uses the Windows kernel. Re-run the builder to update it; the package cache is kept in `cache/pacman`.
 
 ## What's inside
 
@@ -263,8 +348,9 @@ SITE_DIR=<clone of the site repo> DOWNLOAD_URL=<Worker URL> JSON_ONLY=1 tools/re
 | `pkgs/`, `aur/` | `PKGBUILD`s of packages that are not in the official repositories |
 | `branding/` | Logos, icons, wallpapers, GRUB theme sources |
 | `build.sh`, `make-iso.sh`, `build-aur.sh`, `Dockerfile` | The container build |
+| `sunshineos-wsl-build.sh` | WSL 2 root filesystem builder: packages from `profile/`, overlays from `overlay/`, output `sunshineos.rootfs.tar.zst` |
 | `tools/` | Import, art generation, venv and release scripts |
-| `test/` | `vbox.sh` (a VirtualBox test VM you and the scripts use together: window plus guest control, SSH and shared clipboard), `static.sh` (run before every build: shell syntax, Python apps start, no `tr` shadowing, no `$variables` in Calamares commands, no drift between `overlay/system` and `profile/airootfs`), plus QEMU boot, install and smoke tests with throwaway disks |
+| `test/` | `vbox.sh` (a VirtualBox test VM you and the scripts use together: window plus guest control, SSH and shared clipboard), `static.sh` (run before every build: shell syntax, Python apps start, no `tr` shadowing, no `$variables` in Calamares commands, no drift between `overlay/system` and `profile/airootfs`), `wsl-static.sh` (syntax and unprivileged dry-run of the WSL builder), plus QEMU boot, install and smoke tests with throwaway disks |
 | `worker/` | Cloudflare Worker that serves the ISO as one file |
 
 The website lives in [tak0dan/sunshineos-site](https://github.com/tak0dan/sunshineos-site). The Hyprland configuration comes from [Sunshine_end4_Dots](https://github.com/tak0dan/Sunshine_end4_Dots), based on [end-4's dots-hyprland](https://github.com/end-4/dots-hyprland).
