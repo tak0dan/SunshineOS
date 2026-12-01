@@ -9,18 +9,17 @@ REPO=${SUNSHINE_ASSETS_REPO:-tak0dan/sunshineos-assets}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 O=overlay/system/usr/share; K=overlay/skel/.config
 mkdir -p "$T/stage/share/plasma" "$T/stage/config"
-cp -a $O/plasma/desktoptheme $O/plasma/look-and-feel "$T/stage/share/plasma/"
+cp -a $O/plasma/desktoptheme "$T/stage/share/plasma/"     # the Global Theme and splash are only in the sunshine-plasma-theme package
 mkdir -p "$T/stage/share/plasma/plasmoids"; cp -a $O/plasma/plasmoids/com.sunshineos.* "$T/stage/share/plasma/plasmoids/"
 mkdir -p "$T/stage/share/aurorae" "$T/stage/share/color-schemes"; cp -a $O/aurorae/themes "$T/stage/share/aurorae/"; cp -a $O/Kvantum "$T/stage/share/"; cp -a $O/color-schemes/Sunshine*.colors "$T/stage/share/color-schemes/"
 for f in kwinrc kdeglobals plasmarc ksplashrc kglobalshortcutsrc katerc darklyrc dolphinrc Kvantum gtk-3.0 gtk-4.0 kando kate kitty konsole; do [ -e "$K/$f" ] && cp -a "$K/$f" "$T/stage/config/"; done
-cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/topbar.png docs/previews/sunshine-theme/splash.png "$T/stage/" 2>/dev/null || true
+cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/topbar.png "$T/stage/" 2>/dev/null || true
 cat > "$T/stage/README.md" <<'MD'
 # Sunshine OS assets
 
-The visual side of Sunshine OS: the Plasma theme, start menu, top-bar widgets, window decoration, Kvantum style, colour scheme, splash
-(look-and-feel) and the default visual configs (kwin, GTK, Kando, Kate, terminals).
+The visual side of Sunshine OS: the Plasma theme, start menu, top-bar widgets, window decoration, Kvantum style, colour scheme and the default visual configs (kwin, GTK, Kando, Kate, terminals).
 
-    share/   goes to ~/.local/share/   (plasma/desktoptheme, plasma/plasmoids, plasma/look-and-feel, aurorae/themes, Kvantum, color-schemes)
+    share/   goes to ~/.local/share/   (plasma/desktoptheme, plasma/plasmoids, aurorae/themes, Kvantum, color-schemes)
     config/  goes to ~/.config/        (kwinrc, kdeglobals, plasmarc, ksplashrc, kglobalshortcutsrc, gtk-3.0, gtk-4.0, kando, ...)
 
 `sunshine-restore-visuals` (the "Restore visuals" button in Sunshine Welcome) pulls this repository and applies it; offline it applies what is

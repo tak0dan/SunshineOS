@@ -19,7 +19,7 @@ for root in profile/airootfs overlay/system; do
       mkdir -p "$S/files/$(dirname "$f")"; cp -p "$root/$f" "$S/files/$f"
     done
   done
-  for pl in "$root"/usr/share/plasma/plasmoids/com.sunshineos.* "$root"/usr/share/plasma/look-and-feel/com.sunshineos.*; do
+  for pl in "$root"/usr/share/plasma/plasmoids/com.sunshineos.*; do
     [ -d "$pl" ] || continue; rel=${pl#"$root"/}; mkdir -p "$S/files/$(dirname "$rel")"; cp -a "$pl" "$S/files/$(dirname "$rel")/"
   done
   [ -f "$root/usr/share/sunshine/catalogue.toml" ] && { mkdir -p "$S/files/usr/share/sunshine"; cp -p "$root/usr/share/sunshine/catalogue.toml" "$S/files/usr/share/sunshine/"; }
