@@ -28,7 +28,7 @@ ENV=${ENV/\/dev\/sda/$disk}
 $D ssh "$N" "umask 077; printf sunshine > /tmp/.sp; printf sunshine-luks > /tmp/.sl" >/dev/null 2>&1
 $D ssh "$N" "sudo env $ENV nohup sunshine-install > /tmp/install.out 2>&1; echo INSTALL_RC=\$? >> /tmp/install.out" >/dev/null 2>&1 &
 ipid=$!
-for i in $(seq 1 240); do
+for i in $(seq 1 ${INSTALL_WAIT:-600}); do   # the sources step alone may take its full hour
   sleep 10
   out=$($D ssh "$N" 'tail -3 /tmp/install.out 2>/dev/null' 2>/dev/null) || continue
   printf '%s\n' "$out" | grep -q INSTALL_RC && break
