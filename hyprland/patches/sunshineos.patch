@@ -63,7 +63,7 @@ index eb86432..9b7296c 100644
          "title",
          "separator",
 diff --git a/dots/.config/fastfetch/custom-info.json b/dots/.config/fastfetch/custom-info.json
-index 39a526b..949edb9 100644
+index 39a526b..da3b1b5 100644
 --- a/dots/.config/fastfetch/custom-info.json
 +++ b/dots/.config/fastfetch/custom-info.json
 @@ -1,9 +1,9 @@
@@ -74,11 +74,45 @@ index 39a526b..949edb9 100644
 -      "since": "2024-01-01",
 -      "units": ["years", "months"],
 +      "title": "Running Sunshine OS",
-+      "since": "2026-11-11",
++      "since": "install",
 +      "units": ["days"],
        "mode": "combined"
      }
    ]
+diff --git a/dots/.config/fastfetch/custom-info.sh b/dots/.config/fastfetch/custom-info.sh
+index 6f4c1ed..33259e7 100755
+--- a/dots/.config/fastfetch/custom-info.sh
++++ b/dots/.config/fastfetch/custom-info.sh
+@@ -80,6 +80,13 @@ def combined(start, now, units):
+         parts.append(plural(0, smallest))
+     return " ".join(parts)
+ 
++def install_date():
++    import os, subprocess
++    # birth times of directories made by the installation and never replaced by updates; else machine-id, written once at install
++    out = subprocess.run(["stat", "-c", "%W", "/", "/etc", "/usr", "/var"], capture_output=True, text=True).stdout.split()
++    born = [int(t) for t in out if t.isdigit() and int(t) > 0]
++    return datetime.fromtimestamp(min(born) if born else os.path.getmtime("/etc/machine-id")).date().isoformat()
++
+ try:
+     with open(sys.argv[1]) as f:
+         data = json.load(f)
+@@ -93,12 +100,14 @@ for entry in data.get("entries", []):
+     units = [u for u in entry.get("units", ["years", "months"]) if u in ORDER] or ["years", "months"]
+     mode = entry.get("mode", "combined")
+     try:
++        if since == "install":
++            since = install_date()
+         start = datetime.fromisoformat(since)
+         if mode == "total":
+             lines = [plural(total(start, now, u), u) for u in units]
+         else:
+             lines = [combined(start, now, units)]
+-    except ValueError:
++    except (ValueError, OSError):
+         lines = ["invalid date"]
+     print(f"{title}|{since}|" + "\t".join(lines))
+ PY
 diff --git a/dots/.config/fish/config.fish b/dots/.config/fish/config.fish
 index be18b17..4a84d57 100755
 --- a/dots/.config/fish/config.fish
