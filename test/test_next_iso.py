@@ -65,5 +65,44 @@ class SourcesInstall(Tmp):
         self.assertIn(["pacman", "-S", "--noconfirm", "chaotic-aur/x"], calls)
 
 
+class Greeting(Tmp):
+    def test_default_carries_no_date(self):
+        patch = (ROOT / "hyprland/patches/sunshineos.patch").read_text(errors="replace")
+        self.assertIn('+      "since": "install",', patch)
+        self.assertIsNone(re.search(r'^\+.*"since": "\d', patch, re.M))
+
+    @unittest.skipUnless((ROOT / "cache/end4-up/.git").exists() and (ROOT / "cache/sunshine-end4/patch").exists(), "no end-4 cache")
+    def test_patched_greeting(self):
+        tree = self.tmp / "tree"
+        ff = tree / "dots/.config/fastfetch"
+        ff.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(tree)], check=True)
+        for name in ("custom-info.sh", "custom-info.json"):
+            r = subprocess.run(["git", "-C", str(ROOT / "cache/end4-up"), "show", f"{PIN}:dots/.config/fastfetch/{name}"], capture_output=True)
+            if r.returncode == 0:
+                (ff / name).write_bytes(r.stdout)
+        for p in (ROOT / "cache/sunshine-end4/patch/dots-hyprland.patch", ROOT / "hyprland/patches/sunshineos.patch"):
+            subprocess.run(["git", "-C", str(tree), "apply", "--whitespace=nowarn", "--include=dots/.config/fastfetch/custom-info.*", str(p)], check=True)
+
+        def greet(born, home=self.tmp / "home"):
+            script(self.bin / "stat", f"printf '%s\\n' {born}")
+            r = subprocess.run(["bash", str(ff / "custom-info.sh")], env=self.env(HOME=str(home)), capture_output=True, text=True, check=True)
+            return re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)
+
+        then = int(time.time()) - 5 * 86400
+        out = greet(f"0 {then} {then + 86400 * 3} 0")                  # the oldest known birth time wins, unknown (0) ignored
+        self.assertIn(f"Running Sunshine OS (since {date.fromtimestamp(then)})", out)
+        self.assertRegex(out, r"└[45] days")                          # 4 or 5 across a clock change
+        self.assertIn(f"(since {date.today()})", greet(str(int(time.time()))))
+        if os.path.exists("/etc/machine-id"):                          # no birth times on this filesystem
+            self.assertIn(f"(since {date.fromtimestamp(os.path.getmtime('/etc/machine-id'))})", greet("0 0 0 0"))
+        own = self.tmp / "own/.config/fastfetch/from_tak_0"
+        own.mkdir(parents=True)
+        (own / "custom-info.json").write_text('{"entries":[{"title":"Mine","since":"2020-01-01","units":["years"]},{"title":"Bad","since":"soon"}]}')
+        out = greet(str(then), self.tmp / "own")
+        self.assertIn("Mine (since 2020-01-01)", out)
+        self.assertIn("invalid date", out)
+
+
 if __name__ == "__main__":
     unittest.main()
