@@ -5,7 +5,7 @@
 # Every step reports what really happened: a step that failed is shown as failed and the exit status is 1.
 # usage: sunshine-fix-pacman [--reset-keys]
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; t() { printf '%s' "${2:-$1}"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; t() { printf '%s' "${2:-$1}"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; Y=; G=; R=; B=; N=; }
 fails=0
 fail() { fails=$((fails + 1)); bad "$*"; }
 
@@ -47,9 +47,9 @@ else fail "pacman-key --populate failed"; fi
 sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
 cp -n /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.sunshine-backup
 new=$(mktemp)
-if command -v rate-mirrors >/dev/null && rate-mirrors --allow-root --protocol https --save="$new" arch >/dev/null 2>&1 && grep -q '^Server' "$new"; then
+if command -v rate-mirrors >/dev/null && sun_wait "Ranking the mirrors" /dev/null rate-mirrors --allow-root --protocol https --save="$new" arch && grep -q '^Server' "$new"; then
   install -m644 "$new" /etc/pacman.d/mirrorlist && ok "mirrors ranked (rate-mirrors)"
-elif command -v reflector >/dev/null && reflector --latest 20 --protocol https --sort rate --save "$new" >/dev/null 2>&1 && grep -q '^Server' "$new"; then
+elif command -v reflector >/dev/null && sun_wait "Ranking the mirrors" /dev/null reflector --latest 20 --protocol https --sort rate --save "$new" && grep -q '^Server' "$new"; then
   install -m644 "$new" /etc/pacman.d/mirrorlist && ok "mirrors ranked (reflector)"
 else echo "$(loc "mirror ranking was not possible (no tool, or no network): keeping the current list")"; fi
 rm -f "$new"
