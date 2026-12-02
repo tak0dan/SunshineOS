@@ -81,13 +81,28 @@ open(os.path.join(cfg, "fastfetch/custom-info.json"), "w").write('''{
   "entries": [
     {
       "title": "Running Sunshine OS",
-      "since": "2026-11-11",
+      "since": "install",
       "units": ["days"],
       "mode": "combined"
     }
   ]
 }
 ''')
+# "since": "install" means the day this system was installed, found when the greeting runs; written dates keep working
+cs = os.path.join(cfg, "fastfetch/custom-info.sh")
+sub(cs, "try:\n    with open(sys.argv[1]) as f:", '''def install_date():
+    import os, subprocess
+    # birth times of directories made by the installation and never replaced by updates; else machine-id, written once at install
+    out = subprocess.run(["stat", "-c", "%W", "/", "/etc", "/usr", "/var"], capture_output=True, text=True).stdout.split()
+    born = [int(t) for t in out if t.isdigit() and int(t) > 0]
+    return datetime.fromtimestamp(min(born) if born else os.path.getmtime("/etc/machine-id")).date().isoformat()
+
+try:
+    with open(sys.argv[1]) as f:''')
+sub(cs, "        start = datetime.fromisoformat(since)\n", '''        if since == "install":
+            since = install_date()
+        start = datetime.fromisoformat(since)\n''')
+sub(cs, "    except ValueError:\n        lines = [\"invalid date\"]", "    except (ValueError, OSError):\n        lines = [\"invalid date\"]")
 print("edits applied")
 
 # 8. ls with icons: lsd (Nerd Font icons) instead of eza, in end-4's fish config
