@@ -84,7 +84,17 @@ rm -rf profile/airootfs/etc/skel; mkdir -p profile/airootfs/etc/skel; cp -a over
 echo "overlay/system and overlay/skel synced into the profile"
 
 log "3/4 Hyprland payload"
-if [ $CLEAN = 1 ] || [ ! -d "$PAY/root/etc/skel" ]; then
+# a finished payload is rebuilt when the package list changed or the payload repo lacks a locally built package of that list
+payload_stale() {
+  local f n
+  cmp -s hyprland/packages.txt "$PAY/packages.txt" || return 0
+  for f in repo/*.pkg.tar.zst; do
+    n=$(basename "$f" | sed -E 's/-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$//')
+    grep -qx "$n" hyprland/packages.txt && [ ! -f "$PAY/repo/${f##*/}" ] && return 0
+  done
+  return 1
+}
+if [ $CLEAN = 1 ] || [ ! -d "$PAY/root/etc/skel" ] || payload_stale; then
   retry $TRIES tools/import-end4.sh >"$LOG/import-end4.log" 2>&1 || { tail -20 "$LOG/import-end4.log"; die "tools/import-end4.sh failed"; }
   grep -E "payload repo|skeleton ready|LUA SYNTAX" "$LOG/import-end4.log"
 else echo "skeleton present"; fi

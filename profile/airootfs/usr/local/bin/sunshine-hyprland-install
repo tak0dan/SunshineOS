@@ -2,7 +2,7 @@
 # Installer step (Calamares shellprocess@hyprland, run from the live system, NOT inside the chroot):
 # puts the Sunshine Hyprland desktop onto the freshly unpacked target system.
 #   1. copies the payload files: dotfiles (/etc/skel), session files, Python venv (/opt)
-#   2. installs the Hyprland package list inside the target in one transaction, then isolates failures if needed
+#   2. installs the Hyprland package list inside the target in one transaction, then leaves out only the packages that block it
 #      (AUR-built packages come from the offline repo next to the payload, the rest from the mirrors)
 #   3. if the essential packages could not be installed, the target keeps Plasma as its default session
 # usage: sunshine-hyprland-install <target-root>
@@ -16,41 +16,60 @@ echo "== Sunshine Hyprland install into $ROOT ($(date))"
 # network inside the chroot: reuse the live system's resolver
 [ -e "$ROOT/etc/resolv.conf" -o -L "$ROOT/etc/resolv.conf" ] && mv "$ROOT/etc/resolv.conf" "$ROOT/etc/resolv.conf.sunshine-bak"
 cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || echo "nameserver 1.1.1.1" > "$ROOT/etc/resolv.conf"
-restore() { rm -f "$ROOT/etc/resolv.conf" "$ROOT/tmp/pm-hypr.conf"; [ -e "$ROOT/etc/resolv.conf.sunshine-bak" -o -L "$ROOT/etc/resolv.conf.sunshine-bak" ] && mv "$ROOT/etc/resolv.conf.sunshine-bak" "$ROOT/etc/resolv.conf"; }
+restore() { rm -rf "$ROOT/etc/resolv.conf" "$ROOT/tmp/pm-hypr.conf" "$ROOT/tmp/pm-hypr.out" "$ROOT/tmp/sunshine-hypr-hooks"; [ -e "$ROOT/etc/resolv.conf.sunshine-bak" -o -L "$ROOT/etc/resolv.conf.sunshine-bak" ] && mv "$ROOT/etc/resolv.conf.sunshine-bak" "$ROOT/etc/resolv.conf"; }
 trap restore EXIT
 
 # 1. payload files
 rsync -aH --keep-dirlinks "$PAY/root/" "$ROOT/" || echo "WARN: payload copy reported errors"
 
 # 2. packages
-{ cat "$ROOT/etc/pacman.conf"
-  printf '\n[sunshine-hypr]\nSigLevel = Optional TrustAll\nServer = file://%s/repo\n' "$PAY"; } > "$ROOT/tmp/pm-hypr.conf"
+# Restore points, PackageKit and the doctor's boot-file check mean nothing on a half-installed system: these hooks are masked
+# for this step only (the initramfs, module, user and cache hooks all still run).
+HOOKS=$ROOT/tmp/sunshine-hypr-hooks; mkdir -p "$HOOKS"
+for h in 01-sunshine-snapshot-pre 05-snap-pac-pre 90-packagekit-refresh 98-sunshine-state 99-sunshine-snapshot-post zz-snap-pac-post zz-sunshine-report; do
+  ln -sfn /dev/null "$HOOKS/$h.hook"
+done
+# The offline repository goes FIRST: pacman takes a package from the first repository that lists it, and the copy on the
+# image needs no download.
+awk -v server="file://$PAY/repo" '
+  function offline() { if (!done) print "[sunshine-hypr]\nSigLevel = Optional TrustAll\nServer = " server "\n"; done = 1 }
+  /^\[/ && !/^\[options\]/ { offline() }
+  { print }
+  /^\[options\]/ { print "HookDir = /etc/pacman.d/hooks/\nHookDir = /tmp/sunshine-hypr-hooks/" }
+  END { offline() }' "$ROOT/etc/pacman.conf" > "$ROOT/tmp/pm-hypr.conf"
 CH() { chroot "$ROOT" "$@"; }
 CH pacman-key --init >/dev/null 2>&1; CH pacman-key --populate >/dev/null 2>&1
-n=0; fails=()
+fails=()
 mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$')
 # Fully automatic: no prompts and NO package is ever removed or overwritten to make room. Install the list as one
 # transaction first: this lets pacman resolve dependencies once and avoids 100+ separate database/network operations.
-# If one package blocks the transaction, refresh once and retry, then isolate remaining package errors in a single pass.
+# If something blocks the transaction, refresh once and retry, then halve the list until only the culprits are left out.
 PM="pacman --config /tmp/pm-hypr.conf --noconfirm --disable-download-timeout"
-if CH $PM -Sy >/tmp/sunshine-hypr-pkg.log 2>&1 && CH $PM -S --needed "${PKGS[@]}" >>/tmp/sunshine-hypr-pkg.log 2>&1; then
+PLOG=$LOGDIR/hyprland-pacman.log      # every pacman run, complete; never overwritten
+pm() { # pm ARGS...: one pacman run; on failure its error lines also go into the install log
+  local out=$ROOT/tmp/pm-hypr.out rc
+  CH $PM "$@" >"$out" 2>&1; rc=$?
+  { echo "== pacman $1, $(($# - 1)) arguments, exit $rc"; cat "$out"; } >>"$PLOG"
+  [ $rc = 0 ] || grep -iE '^error|^warning: failed|conflict|exists in filesystem' "$out" | head -n 15
+  return $rc
+}
+install() { pm -S --needed "$@"; }
+isolate() { # isolate PKG...: these failed together; install each half, descend only into a half that fails
+  if [ $# = 1 ]; then echo "SKIPPED: $1"; fails+=("$1"); return; fi
+  local half=$(($# / 2))
+  install "${@:1:half}" || isolate "${@:1:half}"
+  install "${@:half+1}" || isolate "${@:half+1}"
+}
+if pm -Sy && install "${PKGS[@]}"; then
   echo "Installed all ${#PKGS[@]} Hyprland packages in one pacman transaction."
 else
-  echo "Bulk transaction failed; refreshing package databases and retrying once."
-  CH $PM -Syy >/tmp/sunshine-hypr-pkg.log 2>&1 || true
-  if CH $PM -S --needed "${PKGS[@]}" >>/tmp/sunshine-hypr-pkg.log 2>&1; then
+  echo "Bulk transaction failed (full output: /var/log/sunshine/hyprland-pacman.log); refreshing package databases and retrying once."
+  pm -Syy
+  if install "${PKGS[@]}"; then
     echo "Installed all ${#PKGS[@]} Hyprland packages after database refresh."
   else
-    echo "Bulk retry failed; checking package availability individually without fixed delays."
-    for p in "${PKGS[@]}"; do
-      n=$((n+1))
-      if CH $PM -S --needed "$p" >/tmp/sunshine-hypr-pkg.log 2>&1; then
-        echo "[$n/${#PKGS[@]}] $p ok"
-      else
-        echo "[$n/${#PKGS[@]}] $p SKIPPED: $(grep -m1 -i 'error\|conflict' /tmp/sunshine-hypr-pkg.log | cut -c1-110)"
-        fails+=("$p")
-      fi
-    done
+    echo "Bulk retry failed; narrowing down the packages that block it."
+    isolate "${PKGS[@]}"
   fi
 fi
 echo "failed packages: ${fails[*]:-none}"

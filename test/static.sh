@@ -29,6 +29,8 @@ for f in profile/airootfs/etc/calamares/modules/shellprocess-*.conf; do
   v=$(grep -E '^\s*-\s*command:' "$f" | grep -oE '\$\{?[A-Za-z_][A-Za-z0-9_]*' | grep -v -E '^\$\{?(ROOT|USER)$' | sort -u | tr '\n' ' ')
   [ -z "$v" ] && ok "$(basename "$f")" || bad "$f uses $v (Calamares substitutes these: move the logic into a script)"
 done
+echo "== the Hyprland install step"
+test/hyprland-install.sh >/tmp/static.err 2>&1 && ok "one blocked package keeps the reason in the log and costs a few transactions, not one per package" || bad "hyprland install: $(grep FAIL /tmp/static.err | tr '\n' ' ')"
 echo "== the installer's app choice"
 python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py test/test_db_password.py test/test_sddm_theme.py test/test_register_base.py test/test_install_secrets.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings" || bad "installer tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
 echo "== Calamares order: package sources need the new user account"
