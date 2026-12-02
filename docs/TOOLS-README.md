@@ -21,9 +21,10 @@ every installed system tomorrow, without a new ISO and without waiting for a pac
 
 ## How a release works
 
-`tools/publish-tools.sh` in the Sunshine OS repository collects the files, writes `manifest.json` (version + SHA-256 and mode of every file),
-signs the manifest and the archive with the Sunshine OS key and replaces the assets of the release `tools`.
-`sunshine-toolsync update` downloads the manifest, verifies the signature against `/usr/share/pacman/keyrings/sunshine.gpg`, and installs a file
+`tools/publish-tools.sh` in the Sunshine OS repository collects the files, writes `manifest.json` (version + SHA-256 and mode of every file)
+and signs the manifest and the archive (`--build`, with the key directory given as a parameter); `--publish` replaces the assets of the release
+`tools-2026`. `sunshine-toolsync update` downloads the manifest, verifies the signature with `repo-keys` against the keys this system trusts
+now (pins of the `sunshine-keyring` package and accepted key statements), and installs a file
 only if its SHA-256 matches the signed manifest **and** its path is one of the Sunshine paths. Changed files are backed up
 (`/var/lib/sunshine/tools-backup`) so `sunshine-toolsync rollback` puts the previous ones back.
 
@@ -34,3 +35,5 @@ Convert any Arch system: add the `[sunshine]` repository from [sunshineos-repo](
 `[Theme] Current=sunshine`. Autologin, the session directory and every other login setting are left alone. If another theme was chosen,
 its file is copied to `<file>.pre-sunshine` first. Undo the change with `sudo sunshine-sddm-theme undo` (or remove
 `/etc/sddm.conf.d/zz-sunshine-theme.conf`); the old theme comes back with the backup.
+
+The earlier release `tools` stays as it is, for systems that still trust the earlier key; they move over through a package update.

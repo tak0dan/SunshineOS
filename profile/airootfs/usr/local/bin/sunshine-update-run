@@ -54,7 +54,14 @@ trap _sun_report_timings EXIT
 if declare -f say >/dev/null; then eval "$(declare -f say | sed '1s/^say /_say_ui /')"; say() { _sun_stage "$*"; _say_ui "$@"; }; fi
 if ! sun_online; then bad "$(sun_net_explain)"; finish 1; fi
 [ -n "${SUN_NET_METHOD:-}" ] && ok "Internet reachable ($SUN_NET_METHOD)"
-/usr/local/bin/sunshine-repo ensure --quiet || { bad "The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery."; finish 1; }
+# Pre-update hooks of packages (the repository key check of sunshine-keyring is the first): any failure stops the update
+# before pacman touches anything.
+say "Checks of the update sources"
+for hook in "${SUNSHINE_PRE_UPDATE_DIR:-/usr/lib/sunshine/pre-update.d}"/*; do
+  [ -x "$hook" ] || continue
+  "$hook" || { bad "The update is not started: the check $(basename "$hook") failed (see above). Run sunshine-fix-pacman for recovery."; finish 1; }
+done
+SUNSHINE_KEYS_CHECKED=1 /usr/local/bin/sunshine-repo ensure --quiet || { bad "The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery."; finish 1; }
 
 if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ]; then
   say "Checks before updating"
@@ -147,7 +154,8 @@ run_update() {
       unknown=""
       while IFS= read -r path; do
         case "$path" in
-          /usr/lib/systemd/system/sunshine-rescue-boot.service|/usr/share/pacman/keyrings/sunshine-trusted|/usr/share/sunshine/rescue/sunshineos-rescue.iso)
+          /usr/lib/systemd/system/sunshine-rescue-boot.service|/usr/share/pacman/keyrings/sunshine-trusted|/usr/share/sunshine/rescue/sunshineos-rescue.iso|\
+          /usr/share/sunshine/channels.conf|/usr/share/repo-keys/sunshine.pins|/usr/share/pacman/keyrings/sunshine-2026.gpg|/usr/share/pacman/keyrings/sunshine-2026-trusted)
             extra+=(--overwrite "$path") ;;
           /usr/lib/python*/site-packages/*/__pycache__/*.pyc)
             extra+=(--overwrite '/usr/lib/python*/site-packages/*/__pycache__/*.pyc') ;;
