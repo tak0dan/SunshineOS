@@ -21,7 +21,7 @@ python3 tools/gen-preinstalled.py repo profile/airootfs/usr/share/sunshine/prein
 mkdir -p profile/airootfs/var/lib/sunshine
 printf '%s.%s\n' "$(date +%Y.%m.%d)" "$(git rev-list --count HEAD 2>/dev/null || echo 0)" > profile/airootfs/var/lib/sunshine/tools-version
 
-docker run --rm --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
+docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
   -v "$PWD/profile:/profile-src:ro" -v "$PWD/repo:/repo:ro" -v "$PWD/out:/out" -v sunshineos-work:/work \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$PWD/tools:/tools:ro" -v "$PWD/overlay/sirius:/sirius:ro" \
   sunshineos-builder bash -c '
