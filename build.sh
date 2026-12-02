@@ -35,7 +35,7 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     if [ "${SUNSHINE_EDITION,,}" != sirius ]; then
       sed -i "/^nix$/d" /profile/packages.x86_64; rm -f /profile/airootfs/etc/systemd/system/multi-user.target.wants/nix-daemon.service
       echo "edition: ${SUNSHINE_EDITION} (no Nix)"
-    else cp -a /sirius/. /profile/airootfs/; sed -i "s/\"1.5\"/\"0.3\"/; s/Sunshine OS 1.5/Sunshine OS Sirius 0.3/; s/Sunshine 1.5/Sunshine Sirius 0.3/" /profile/airootfs/etc/calamares/branding/sunshine/branding.desc; echo "edition: Sirius (declarative: Nix and sunshine-declare included)"; fi
+    else cp -a /sirius/. /profile/airootfs/; sed -i -E "s/(ersion: *)\"[0-9.]+\"/\1\"0.3\"/I; s/Sunshine OS [0-9.]+/Sunshine OS Sirius 0.3/; s/Sunshine [0-9.]+/Sunshine Sirius 0.3/" /profile/airootfs/etc/calamares/branding/sunshine/branding.desc; echo "edition: Sirius (declarative: Nix and sunshine-declare included)"; fi
     rm -rf /work/* /work/.[!.]*
     out=/out
     if [ -n "$FAST" ]; then   # test build: light compression (minutes, not an hour), bigger image, written to out/fast/

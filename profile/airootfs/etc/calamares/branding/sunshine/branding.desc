@@ -10,10 +10,10 @@ navigation: widget
 strings:
   productName: Sunshine OS
   shortProductName: Sunshine
-  version: "1.5"
-  shortVersion: "1.5"
-  versionedName: Sunshine OS 1.5
-  shortVersionedName: Sunshine 1.5
+  version: "1.8"
+  shortVersion: "1.8"
+  versionedName: Sunshine OS 1.8
+  shortVersionedName: Sunshine 1.8
   bootloaderEntryName: Sunshine OS
   productUrl: https://github.com/tak0dan
   supportUrl: https://wiki.archlinux.org/
