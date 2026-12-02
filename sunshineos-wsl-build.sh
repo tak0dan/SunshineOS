@@ -46,7 +46,7 @@ WSL_SKIP=(
   'b43-fwcutter' 'bolt' 'dhcpcd' 'iw' 'iwd' 'modemmanager' 'ppp' 'wireless_tools' 'wpa_supplicant' 'systemd-resolvconf'
   'networkmanager' 'network-manager-applet' 'plasma-nm' 'plasma-firewall' 'ufw' 'reflector'
   'bluez' 'bluez-utils' 'bluedevil' 'librepods' 'fwupd' 'thermald' 'power-profiles-daemon' 'powerdevil' 'brightnessctl'
-  'ddcutil' 'kscreen' 'lm_sensors' 'zram-generator' 'earlyoom' 'sddm' 'sddm-kcm' 'gpm'
+  'ddcutil' 'kscreen' 'lm_sensors' 'zram-generator' 'earlyoom' 'sddm' 'sddm-kcm' 'sunshine-sddm-sunrise' 'gpm'
   'open-vm-tools' 'qemu-guest-agent' 'virtualbox-guest-utils-nox'
   'vulkan-(radeon|intel)' 'intel-media-driver' 'xf86-input-libinput' 'xorg-server'
   'cups' 'cups-pdf' 'print-manager' 'system-config-printer' 'gutenprint' 'ghostscript' 'hplip' 'ipp-usb' 'sane' 'sane-airscan' 'skanpage'
