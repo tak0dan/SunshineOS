@@ -3,9 +3,10 @@
 # updates. The files are already in place: --overwrite takes ownership. Lives in a script because Calamares substitutes $variables
 # in the YAML of a shellprocess command (a `for p in ...` loop there fails with "Missing variables: p,p"). Never fails the installation.
 set -u
-for p in /usr/share/sunshine/pkgs/sunshine-base-*.pkg.tar.zst; do
-  [ -f "$p" ] || continue
-  pacman -U --noconfirm --overwrite '*' "$p" || echo "sunshine-register-base: could not register $p (continuing)" >&2
-done
+dir=${SUNSHINE_PKG_DIR:-/usr/share/sunshine/pkgs}                  # the variable is for tests
+pkgs=()
+# one transaction: sunshine-base depends on sunshine-update (the owner of /usr/bin/sunshine-update), and the installer may be offline
+for p in "$dir"/sunshine-base-*.pkg.tar.zst "$dir"/sunshine-update-*.pkg.tar.zst; do [ -f "$p" ] && pkgs+=("$p"); done
+[ ${#pkgs[@]} -eq 0 ] || pacman -U --noconfirm --overwrite '*' "${pkgs[@]}" || echo "sunshine-register-base: could not register ${pkgs[*]} (continuing)" >&2
 rm -f /var/lib/sunshine/initramfs_error      # the state hook ran before the first initramfs existed: not a real problem
 exit 0
