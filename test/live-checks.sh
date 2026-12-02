@@ -16,7 +16,7 @@ chk "kernel command line: pastel palette"        grep -q 'vt.default_red=' /proc
 [ $LIVE = 1 ] && { chk "kernel command line: cow_spacesize=4G (or the persistent dev disk)" grep -qE 'cow_spacesize=4G|cow_persistent=P' /proc/cmdline
   sz=$(df -BM --output=size /run/archiso/cowspace 2>/dev/null | tail -1 | tr -dc 0-9); [ "${sz:-0}" -ge 1000 ] && ok "live overlay is ${sz} MiB" || bad "live overlay is ${sz:-?} MiB (want 1024)"; }
 chk "system font cache is present"                bash -c 'ls /var/cache/fontconfig/*.cache-*'
-chk "the start-up splash did not time out"        bash -c '! journalctl -b --no-pager | grep -q "plasma-ksplash.service: Faile[d]"'
+chk "the start-up splash did not time out"        bash -c '! journalctl -b -t systemd --no-pager | grep -q "plasma-ksplash.service: Failed"'
 chk "pacman-init / keyring usable"               pacman-key --list-keys
 chk "Sunshine repository key is trusted"         bash -c 'repo-keys status --name sunshine --populate-trusted /usr/share/pacman/keyrings/$(sed -n "s/^SUNSHINE_KEYRING=//p" /usr/share/sunshine/channels.conf)-trusted'
 echo "== repositories"
