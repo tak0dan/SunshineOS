@@ -135,6 +135,12 @@ class Undo(Base):
         self.assertIn("nothing to undo", r.stdout)
 
 
+class RealSystem(Base):
+    def test_an_empty_root_means_the_real_system(self):
+        r = subprocess.run(["bash", str(HELPER), "--root", "", "--help"], capture_output=True, text=True, timeout=20)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 class Safety(Base):
     def test_a_symlinked_drop_in_is_not_written_through(self):
         outside = self.write("outside.conf", "[Theme]\nCurrent=breeze\n")
