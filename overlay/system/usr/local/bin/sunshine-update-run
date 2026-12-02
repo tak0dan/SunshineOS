@@ -255,7 +255,7 @@ say "Health check"
 if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; else ok "$(t all_done "All done")"; fi
 [ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update >/dev/null 2>&1 &
 [ "$(sun_conf visuals_on_update off 2>/dev/null)" = on ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-restore-visuals >/dev/null 2>&1
-# The success sun ends with the tool-specific message (night: a blue/pink sun and a rest message).
+# The logo animation ends with the tool-specific message (night: a blue/pink logo and a rest message).
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done
 finish 0
