@@ -20,14 +20,6 @@ LITE = '--lite' in ARGS
 SPLASH = '--splash' in ARGS
 ONCE = '--once' in ARGS
 MODE = next((a.split('=', 1)[1] for a in ARGS if a.startswith('--mode=')), None)
-# Tool mode: a compact, in-place version of the website animation for the Sunshine command-line tools.
-# The middle text starts as "Sunshine OS" and becomes the tool-specific message on success. There is no
-# failure mode here: tools only call it after a successful run; failures print the error and a fix hint.
-TOOL = '--tool' in ARGS
-TOOL_TITLE = next((a.split('=', 1)[1] for a in ARGS if a.startswith('--title=')), '')
-NIGHT = '--night' in ARGS
-TOOL_SECONDS = float(next((a.split('=', 1)[1] for a in ARGS if a.startswith('--seconds=')), '2.6'))
-MAX_TEXT = int(next((a.split('=', 1)[1] for a in ARGS if a.startswith('--max-text=')), '15'))
 M = json.load(open(os.path.join(HERE, 'sprite-lite.json' if LITE else 'sprite.json')))
 FPS, FW, FH, COLS = M['fps'], M['frame_w'], M['frame_h'], M['cols']
 INTRO_N, LOOP_N = M['intro']['frames'], M['loop']['frames']
@@ -292,110 +284,10 @@ def run_client(mode, rows, cols, cw, ch):
         if ONCE and now > INTRO_DUR + 10.5: break
     return cleanup
 
-# ---------------------------------------------------------------- tool mode (success animation)
-def fit_text(text, limit=None):
-    """Keep the strip text inside the line: collapse whitespace, then truncate with an ellipsis.
-
-    Tool output is often a full sentence; the middle line of the logo only has room
-    for about two short words, so the caller bounds it before drawing.
-    """
-    limit = MAX_TEXT if limit is None else limit
-    s = ' '.join(str(text or '').split())
-    if len(s) <= limit:
-        return s
-    return s[:max(1, limit - 1)].rstrip() + '…'
-
-
-def tool_tint(frame):
-    """Recolour the sprite with the day (gold/orange) or night (rose-pine pastel blue/pink) palette."""
-    a = frame[..., 3] > 0
-    h, w = a.shape
-    x = np.arange(w)[None, :]
-    lum = (frame[..., 0].astype(np.float32) + frame[..., 1] + frame[..., 2]) / (3 * 255)
-    if NIGHT:
-        base = np.stack([np.where(x < w / 2, 156, 234),
-                         np.where(x < w / 2, 207, 154),
-                         np.where(x < w / 2, 216, 151)], -1)
-        hi = np.array([196, 167, 231], np.float32)     # iris
-    else:
-        base = np.stack([np.full((1, w), 255),
-                         np.full((1, w), 196),
-                         np.full((1, w), 61)], -1)
-        hi = np.array([255, 122, 26], np.float32)      # warm orange
-    t = np.clip(lum * 0.7, 0, 1)[..., None]
-    rgb = np.clip(base.astype(np.float32) * (1 - t) + hi * t, 0, 255).astype(np.uint8)
-    out = frame.copy()
-    out[..., :3] = rgb
-    out[..., 3] = np.where(a, 255, 0).astype(np.uint8)
-    return out
-
-
-def run_tool():
-    """One-shot success animation: half sun, rising A, rays, then a line with the tool text.
-
-    Nothing repeats and there is no key/prompt wait. The final frame stays on screen
-    with the bounded tool message centred in the strip line.
-    """
-    rows, cols, _, _ = winsize()
-    fi = sheet_frames('intro')
-    y0, y1, x0, x1 = crop_box(fi)
-    fi = [f[y0:y1, x0:x1] for f in fi]
-    if not fi:
-        return
-    h, wd = fi[0].shape[:2]
-    d = 1
-    while (-(-h // d) + 1) // 2 + 3 > rows or -(-wd // d) > min(cols, 44):
-        d += 1
-        if d > 8:
-            raise SystemExit('terminal too small for the logo animation')
-    if d > 1:
-        fi = [f[::d, ::d] for f in fi]
-        h, wd = fi[0].shape[:2]
-    r_cells = (h + 1) // 2
-    top = max(1, (rows - r_cells - 3) // 2 + 1)
-    left = max(1, (cols - wd) // 2 + 1)
-    midrow = top + max(1, r_cells // 2)
-    bl = Blocks()
-    colour = '\x1b[38;2;196;167;231m' if NIGHT else '\x1b[38;2;255;196;61m'
-    room = max(4, min(MAX_TEXT, wd - 2))
-    brand = fit_text('SUNSHINE OS', room)
-    end = fit_text(TOOL_TITLE or 'All done', room)
-    n = min(len(fi), max(4, int(TOOL_SECONDS * FPS)))
-    mid = n // 2
-
-    def draw_strip(msg, reveal, line_reveal):
-        shown = msg[:max(0, int(len(msg) * reveal))]
-        span = max(0, min(wd, int(wd * line_reveal)))
-        pad = max(0, wd - len(shown))
-        left_pad = pad // 2
-        right_pad = pad - left_pad
-        prefix = '─' * min(left_pad, span // 2)
-        suffix = '─' * min(right_pad, span - len(prefix))
-        w(f'\x1b[{midrow};{left}H{colour}{prefix}{shown}{suffix}\x1b[0m')
-
-    w('\x1b[?25l')
-    try:
-        for i in range(0, n, 2):
-            bl.render(tool_tint(fi[i]), top, left)
-            if i >= mid:
-                p = (i - mid) / max(1, n - mid - 1)
-                draw_strip(end, max(0.0, min(1.0, (p - 0.3) / 0.7)),
-                           max(0.0, min(1.0, p * 2)))
-            out.flush()
-            if i + 2 < n:
-                time.sleep(min(0.09, 2 / FPS))
-        draw_strip(end, 1.0, 1.0)
-    finally:
-        w('\x1b[0m\x1b[?25h\n')
-        out.flush()
-
-
 # ---------------------------------------------------------------- main
 def main():
     if not sys.stdout.isatty():
         print('run this in a terminal'); return
-    if TOOL:
-        run_tool(); return
     rows, cols, _, _ = winsize()
     old = termios.tcgetattr(IN); tty.setcbreak(IN)
     cleanup = lambda: None
