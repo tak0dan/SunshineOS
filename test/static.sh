@@ -47,6 +47,9 @@ awk -F'\t' 'NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit
 echo "== the live boot does not wait for the keyring"
 u=profile/airootfs/etc/systemd/system/pacman-init.service
 grep -qx 'DefaultDependencies=no' $u && grep -q '^After=.*time-sync\.target' $u && ok "pacman-init: outside multi-user.target's ordering, still after the clock sync" || bad "$u: needs DefaultDependencies=no (or multi-user.target waits for it) and After=time-sync.target"
+echo "== the splash has time to finish on a slow cold start"
+t=$(sed -n 's/^TimeoutStartSec=//p' overlay/system/etc/systemd/user/plasma-ksplash.service.d/timeout.conf 2>/dev/null)
+[ "${t:-0}" -ge 90 ] && ok "plasma-ksplash start limit is $t s" || bad "plasma-ksplash needs a TimeoutStartSec drop-in of at least 90 s (stock: 40)"
 echo "== boot parameters"
 for f in profile/grub/grub.cfg profile/grub/loopback.cfg profile/syslinux/archiso_sys-linux.cfg profile/efiboot/loader/entries/01-archiso-linux.conf; do grep -q cow_spacesize "$f" && ok "$f: cow_spacesize" || bad "$f: no cow_spacesize (the live overlay would be 256 MiB)"; done
 echo
