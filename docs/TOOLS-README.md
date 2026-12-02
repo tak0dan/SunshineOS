@@ -16,8 +16,10 @@ every installed system tomorrow, without a new ISO and without waiting for a pac
 | `sunshine-gaming` | graphics stack for the detected GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope, tuning |
 | `sunshine-desktops` | install KDE, GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm, Awesome next to Plasma |
 | `sunshine-sddm-theme` | select the Sunshine SDDM login theme in a drop-in, leave autologin/sessions alone, `undo` puts the old one back |
-| `sunshine-snapshot` | btrfs restore points (snapper), bootable from GRUB |
-| `sunshine-toolbox`, `sunshine-welcome`, `sunshine-apps` | the graphical entry points |
+| `sunshine-welcome`, `sunshine-apps` | graphical entry points |
+
+Restore points (`sunshine-snapshot`) and the toolbox (`sunshine-toolbox`) are separate packages in `[sunshine]`, not files of this repository.
+This repository is generated: change this text in `docs/TOOLS-README.md` of the Sunshine OS repository.
 
 ## How a release works
 
@@ -37,3 +39,7 @@ its file is copied to `<file>.pre-sunshine` first. Undo the change with `sudo su
 `/etc/sddm.conf.d/zz-sunshine-theme.conf`); the old theme comes back with the backup.
 
 The earlier release `tools` stays as it is, for systems that still trust the earlier key; they move over through a package update.
+
+## Licence
+
+Code: GPL-3.0-or-later ([text](https://github.com/tak0dan/SunshineOS/blob/main/LICENSE)). Third-party material keeps its own notices.
