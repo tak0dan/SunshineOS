@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
 # Real installation test in VirtualBox (window for the owner, ssh for the scripts): boot the ISO, install to a blank disk with sunshine-install
 # in automatic mode, shut down, boot the installed system from the disk, wait for it to come up.
-#   test/install-test.sh NAME ISO [FS] [ENCRYPT]     FS: ext4 | btrfs (default btrfs), ENCRYPT: yes|no (default no)
+#   test/install-test.sh NAME ISO [FS] [ENCRYPT] [SWAP] [SIZE]     FS: ext4 | btrfs (default btrfs), ENCRYPT: yes|no (default no),
+#                    SWAP: none | swap | hibernate (default none), SIZE: ram | 2xram | GiB (default ram). hibernate also hibernates the
+#                    installed system, starts it again and checks that the same session came back.   VM_MB=3072: the VM's memory
 # Afterwards:  SSH_PORT=2223 test/dev-vm.sh ssh NAME 'command'   (user sunshine, password sunshine; sudo is passwordless)
 set -uo pipefail
 cd "$(dirname "$0")/.."
-N=${1:?VM name}; ISO=${2:?iso}; FS=${3:-btrfs}; ENC=${4:-no}
+N=${1:?VM name}; ISO=${2:?iso}; FS=${3:-btrfs}; ENC=${4:-no}; SWAP=${5:-none}; SWAP_SIZE=${6:-ram}
 PORT=${SSH_PORT:-2223}; export SSH_PORT=$PORT
 VB=test/vbox.sh; D=test/dev-vm.sh
 ts() { date +%H:%M:%S; }
+passphrase() { [ "$ENC" = yes ] || return 0; sleep 25; VBoxManage controlvm "$N" keyboardputstring "sunshine-luks"; sleep 1; $VB key "$N" enter; echo "$(ts) passphrase typed"; }   # GRUB asks (LUKS1 + key file in the initramfs: asked once)
 wait_ssh() { local i; for i in $(seq 1 ${2:-90}); do $D ssh "$N" true 2>/dev/null && return 0; sleep 5; done; return 1; }
 
 VBoxManage list vms | grep -q "\"$N\"" && { echo "$N exists: delete it first (VBoxManage unregistervm $N --delete)"; exit 1; }
-SSHPORT=$PORT $VB create "$N" "$ISO" 24 >/dev/null || exit 1
+# the disk grows with the swap (for ram and 2xram: the VM's memory in GiB, rounded up)
+ram_gib=$(( (${VM_MB:-4096} + 1023) / 1024 ))
+case "$SWAP:$SWAP_SIZE" in none:*) extra=0;; *:ram) extra=$ram_gib;; *:2xram) extra=$((2 * ram_gib));; *) extra=$SWAP_SIZE;; esac
+SSHPORT=$PORT $VB create "$N" "$ISO" $((24 + extra)) >/dev/null || exit 1
 echo "$(ts) created $N (ssh $PORT)"
 $VB start "$N" >/dev/null; sleep 6; $VB key "$N" enter      # first entry: live session
 echo "$(ts) booting the live session ..."
 wait_ssh "$N" 120 || { echo "live session did not answer on ssh"; exit 1; }
 sleep 30       # let the live setup finish before the installer takes the disk
-echo "$(ts) installing ($FS, encrypt=$ENC) ..."
-ENV="SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/sda SUNSHINE_USER=sunshine SUNSHINE_PASS_FILE=/tmp/.sp SUNSHINE_HOSTNAME=sunshine-test SUNSHINE_TZ=Europe/Kyiv SUNSHINE_LOCALE=en_US.UTF-8 SUNSHINE_KEYMAP=us SUNSHINE_FS=$FS"
+echo "$(ts) installing ($FS, encrypt=$ENC, swap=$SWAP $SWAP_SIZE) ..."
+ENV="SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/sda SUNSHINE_USER=sunshine SUNSHINE_PASS_FILE=/tmp/.sp SUNSHINE_HOSTNAME=sunshine-test SUNSHINE_TZ=Europe/Kyiv SUNSHINE_LOCALE=en_US.UTF-8 SUNSHINE_KEYMAP=us SUNSHINE_FS=$FS SUNSHINE_SWAP=$SWAP SUNSHINE_SWAP_SIZE=$SWAP_SIZE"
 [ "$ENC" = yes ] && ENV="$ENV SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS_FILE=/tmp/.sl"
 lsblk_out=$($D ssh "$N" 'lsblk -dpno NAME,SIZE,TYPE | grep disk')
 disk=$(printf '%s\n' "$lsblk_out" | awk '{print $1}' | while read -r d; do [ "$($D ssh "$N" "lsblk -no MOUNTPOINTS $d | grep -c .")" = 0 ] && echo "$d" && break; done)
@@ -43,7 +49,21 @@ echo "$(ts) shutting down, detaching the ISO, booting from the disk ..."
 $D ssh "$N" 'sudo poweroff' >/dev/null 2>&1; sleep 20; VBoxManage controlvm "$N" poweroff >/dev/null 2>&1; sleep 3
 VBoxManage storageattach "$N" --storagectl SATA --port 0 --device 0 --type dvddrive --medium emptydrive >/dev/null 2>&1
 $VB start "$N" >/dev/null
-if [ "$ENC" = yes ]; then   # GRUB asks for the passphrase (LUKS1 + key file in the initramfs: asked once)
-  sleep 25; VBoxManage controlvm "$N" keyboardputstring "sunshine-luks"; sleep 1; $VB key "$N" enter; echo "$(ts) passphrase typed"
-fi
+passphrase
 wait_ssh "$N" 120 && echo "$(ts) installed system is up" || { echo "installed system did not answer on ssh"; exit 1; }
+[ "$SWAP" != none ] || exit 0
+$D ssh "$N" 'swapon --show=NAME,SIZE,PRIO; cat /proc/cmdline; grep -E "swap|zram" /etc/fstab'
+$D ssh "$N" 'swapon --show=NAME --noheadings | grep -q swapfile' || { echo "FAIL: the swapfile is not active"; exit 1; }
+[ "$SWAP" = hibernate ] || exit 0
+before=$($D ssh "$N" 'echo kept > /dev/shm/hibernate-marker; cat /proc/sys/kernel/random/boot_id')
+echo "$(ts) hibernating ..."
+$D ssh "$N" 'sudo systemctl hibernate' || { echo "FAIL: systemctl hibernate refused"; exit 1; }
+off() { VBoxManage showvminfo "$N" --machinereadable | grep -q '^VMState="poweroff"'; }
+for i in $(seq 1 60); do off && break; sleep 5; done
+off || { echo "FAIL: the VM did not power off"; exit 1; }
+$VB start "$N" >/dev/null
+passphrase
+wait_ssh "$N" 60 || { echo "FAIL: no ssh after resume"; exit 1; }
+after=$($D ssh "$N" 'cat /proc/sys/kernel/random/boot_id /dev/shm/hibernate-marker')
+[ "$after" = "$before
+kept" ] && echo "$(ts) hibernate and resume OK (same boot, memory kept)" || { echo "FAIL: this is a fresh boot, not a resume"; exit 1; }

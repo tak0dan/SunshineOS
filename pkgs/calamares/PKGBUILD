@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=7
+pkgrel=8
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -43,6 +43,7 @@ prepare() {
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
   cp -r "$srcdir/sunshine-starmap/calamares/sunshinestars" src/modules/
   cp -r "$startdir/sunshinedbpass" src/modules/
+  cp -r "$startdir/sunshineswap" src/modules/
 }
 
 build() {

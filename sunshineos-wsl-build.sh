@@ -60,7 +60,7 @@ WSL_EXTRA=(sudo dbus plasma-workspace plasma-desktop kwin vulkan-dzn weston)
 WSL_DROP_FILES=(
   'usr/local/bin/choose-mirror' 'usr/local/bin/livecd-sound' 'usr/local/share/livecd-sound'
   'usr/local/bin/sunshine-install' 'usr/local/bin/sunshine-installer' 'usr/local/bin/sunshine-live-setup'
-  'usr/local/bin/sunshine-post-install' 'usr/local/bin/sunshine-hyprland-install' 'usr/local/bin/sunshine-crypt-setup'
+  'usr/local/bin/sunshine-post-install' 'usr/local/bin/sunshine-hyprland-install' 'usr/local/bin/sunshine-crypt-setup' 'usr/local/bin/sunshine-swap'
   'usr/share/applications/sunshine-install.desktop' 'usr/share/applications/sunshine-rescue.desktop'
   'usr/share/applications/sunshine-pods.desktop' 'usr/share/grub' 'usr/share/sddm' 'usr/share/sunshine/hyprland'
   'usr/share/sunshine/pkgs' 'usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook'
