@@ -23,7 +23,8 @@ Tests: `test/test_db_password.py` (hash, ask, handover into the root-only file, 
 ## 2. Converting an Arch system: the Sunshine SDDM login theme
 
 - `sunshine-sddm-theme` (shipped from `overlay/system/usr/local/bin/` and `profile/airootfs/usr/local/bin/`, identical): `apply` writes
-  `/etc/sddm.conf.d/zz-sunshine-theme.conf` with only `[Theme] Current=sunshine`; the file that currently wins is backed up as
+  `/etc/sddm.conf.d/zz-sunshine-theme.conf` with only `[Theme] Current=sunshine-sunrise` (package `sunshine-sddm-sunrise`; refused when
+  the theme is not installed; our own drop-in naming the retired `sunshine` theme is replaced without a backup); the file that currently wins is backed up as
   `<file>.pre-sunshine` first, the rest of the login settings (autologin, sessions, other keys) are never rewritten,
   `check`/`status`/`--dry-run`/`undo` (restore the backup, else remove the drop-in) exist, re-runs are no-ops and symlinked drop-ins are refused.
 - `sunshine-converge` (`--convert`, in the sunshineos-repo checkout; `--theme-only`, `--root` for tests) calls that helper as step 6.
@@ -34,7 +35,8 @@ Tests: `test/test_sddm_theme.py` (fake root), plus the same suite in the sunshin
 
 - No ISO, no package build, no live system or VM tests; `bash -n`, the unit tests and `test/static.sh` are the verification so far.
 - The theme step only runs for SDDM; `sunshine-converge` warns when another display manager is enabled.
-- The Sunshine theme itself ships with the packages; this selects it.
+- The theme itself is the `sunshine-sddm-sunrise` package (`pkgs/sunshine-sddm-sunrise`); this selects it. The old `sunshine`
+  theme directory is still shipped, unselected, so that upgraded systems that name it keep a login screen.
 - `src` and the sunshineos-repo are two checkouts of the same work; the theme helper is duplicated on purpose and must be kept in sync.
 
 ## 3. WSL root filesystem builder

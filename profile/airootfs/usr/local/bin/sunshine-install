@@ -361,7 +361,7 @@ install -d "$MNT/etc/X11/xorg.conf.d"
 # Plasma/X keyboard follows console keymap when possible
 cat > "$MNT/etc/sddm.conf.d/10-sunshine.conf" <<EOF
 [Theme]
-Current=sunshine
+Current=sunshine-sunrise
 EOF
 
 # initramfs: standard (non-archiso) preset
