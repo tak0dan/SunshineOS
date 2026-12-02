@@ -24,7 +24,7 @@ retry() { local n=$1; shift; local t; for t in $(seq "$n"); do "$@" && return 0;
 
 # Containers write as root/uid 1000: hand every output tree back to the invoking user (needs only docker, no sudo).
 fix_owner() {
-  docker run --rm -v "$PWD:/w" sunshineos-builder bash -c \
+  docker run --rm --network host -v "$PWD:/w" sunshineos-builder bash -c \
     "for d in repo aur out build logs cache $PAY; do [ -e /w/\$d ] && chown -R $(id -u):$(id -g) /w/\$d; done; chmod -R a+rwX /w/cache/pacman 2>/dev/null; true" >/dev/null 2>&1
 }
 
