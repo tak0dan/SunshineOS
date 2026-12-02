@@ -32,7 +32,7 @@ done
 echo "== the Hyprland install step"
 test/hyprland-install.sh >/tmp/static.err 2>&1 && ok "one blocked package keeps the reason in the log and costs a few transactions, not one per package" || bad "hyprland install: $(grep FAIL /tmp/static.err | tr '\n' ' ')"
 echo "== the installer's app choice"
-python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py test/test_db_password.py test/test_sddm_theme.py test/test_register_base.py test/test_install_secrets.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings" || bad "installer tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
+python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py test/test_db_password.py test/test_sddm_theme.py test/test_register_base.py test/test_install_secrets.py test/test_preinstalled.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings" || bad "installer tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
 echo "== Calamares order: package sources need the new user account"
 python3 - <<'PY' && ok "shellprocess@sources runs after cleanup (live user removed), users and usershell" || bad "settings.conf: shellprocess@sources must run after shellprocess@cleanup, users and shellprocess@usershell"
 import re, sys
