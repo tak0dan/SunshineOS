@@ -19,12 +19,13 @@ echo "$(ts) booting the live session ..."
 wait_ssh "$N" 120 || { echo "live session did not answer on ssh"; exit 1; }
 sleep 30       # let the live setup finish before the installer takes the disk
 echo "$(ts) installing ($FS, encrypt=$ENC) ..."
-ENV="SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/sda SUNSHINE_USER=sunshine SUNSHINE_PASS=sunshine SUNSHINE_HOSTNAME=sunshine-test SUNSHINE_TZ=Europe/Kyiv SUNSHINE_LOCALE=en_US.UTF-8 SUNSHINE_KEYMAP=us SUNSHINE_FS=$FS"
-[ "$ENC" = yes ] && ENV="$ENV SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS=sunshine-luks"
+ENV="SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/sda SUNSHINE_USER=sunshine SUNSHINE_PASS_FILE=/tmp/.sp SUNSHINE_HOSTNAME=sunshine-test SUNSHINE_TZ=Europe/Kyiv SUNSHINE_LOCALE=en_US.UTF-8 SUNSHINE_KEYMAP=us SUNSHINE_FS=$FS"
+[ "$ENC" = yes ] && ENV="$ENV SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS_FILE=/tmp/.sl"
 lsblk_out=$($D ssh "$N" 'lsblk -dpno NAME,SIZE,TYPE | grep disk')
 disk=$(printf '%s\n' "$lsblk_out" | awk '{print $1}' | while read -r d; do [ "$($D ssh "$N" "lsblk -no MOUNTPOINTS $d | grep -c .")" = 0 ] && echo "$d" && break; done)
 [ -n "$disk" ] || { echo "no blank disk found: $lsblk_out"; exit 1; }
 ENV=${ENV/\/dev\/sda/$disk}
+$D ssh "$N" "umask 077; printf sunshine > /tmp/.sp; printf sunshine-luks > /tmp/.sl" >/dev/null 2>&1
 $D ssh "$N" "sudo env $ENV nohup sunshine-install > /tmp/install.out 2>&1; echo INSTALL_RC=\$? >> /tmp/install.out" >/dev/null 2>&1 &
 ipid=$!
 for i in $(seq 1 240); do
