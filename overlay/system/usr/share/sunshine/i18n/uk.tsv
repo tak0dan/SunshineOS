@@ -317,3 +317,10 @@ You really should rest now. Take a good care of your health 🌙💤	Вам сп
 restore points are switched off for this system	точки відновлення вимкнені для цієї системи
 a restore point (snapshot) is booted: restore points are checked after a normal start	завантажено точку відновлення (знімок): точки відновлення перевіряються після звичайного запуску
 restore points are off because their tool could not be set up (install snapper on btrfs, timeshift otherwise, then: sudo sunshine-snapshot setup)	точки відновлення вимкнені, бо інструмент не вдалося налаштувати (встановіть snapper на btrfs, інакше timeshift, потім: sudo sunshine-snapshot setup)
+Ranking the mirrors	Впорядковую дзеркала
+Ranking the arch mirrors	Впорядковую дзеркала Arch
+Ranking the chaotic-aur mirrors	Впорядковую дзеркала Chaotic-AUR
+Cloning the Sunshine assets	Клоную матеріали Sunshine
+Plasma theme, window frame, widgets, colours	Тема Plasma, рамка вікон, віджети, кольори
+Visuals restored	Вигляд відновлено
+System updated	Систему оновлено
