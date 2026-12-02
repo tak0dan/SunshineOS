@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later  (a network service: changed versions must offer their source to its users)
 // Cloudflare Worker: serves the newest Sunshine OS ISO as ONE file.
 // GitHub Releases refuse files of 2 GiB or more, so the ISO is stored there in parts. This Worker looks up the newest
 // ISO of the asked edition and channel (default: Sol, Release) in the website's release.json and streams its parts back to back as a single download
