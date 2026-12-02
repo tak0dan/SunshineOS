@@ -124,7 +124,7 @@ class Setup(Base):
         for d in ("bin", "run/systemd/system", "var/lib/mysql/mysql", "var/lib/sunshine/secrets"):
             (self.t / d).mkdir(parents=True)
         for name, body in (("systemctl", "exit 0"), ("mariadb-admin", "exit 0"), ("systemd-detect-virt", "exit 1"),
-                           ("mariadb", 'echo "$#" >"$T/argc"; cat >"$T/sql"; if [ -e "$T/fail" ]; then echo "ERROR 1064 near $(grep -o "\'\\*[0-9A-F]*\'" "$T/sql" | head -1)" >&2; exit 1; fi')):
+                           ("mariadb", 'echo "$#" >"$T/argc"; env >"$T/env"; cat >"$T/sql"; if [ -e "$T/fail" ]; then echo "ERROR 1064 near $(grep -o "\'\\*[0-9A-F]*\'" "$T/sql" | head -1)" >&2; exit 1; fi')):
             p = self.t / "bin" / name
             p.write_text(f"#!/bin/sh\n{body}\n")
             p.chmod(0o755)
@@ -143,6 +143,7 @@ class Setup(Base):
         self.assertIn(f"ALTER USER 'neo'@'localhost' IDENTIFIED BY PASSWORD '{HASH}';", sql)
         self.assertNotIn("unix_socket", sql)
         self.assertEqual((self.t / "argc").read_text(), "0\n")
+        self.assertNotIn(HASH[1:], (self.t / "env").read_text())
         self.assertNotIn(HASH[1:], r.stdout + r.stderr)
         self.assertFalse(self.file.exists())
 
