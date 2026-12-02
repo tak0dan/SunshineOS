@@ -105,7 +105,7 @@ Needs Docker (the default builder), or an Arch host run as root with `arch-insta
 ./sunshineos-wsl-build.sh --output /path # write the tarball somewhere else
 ```
 
-The package list is read from `profile/packages.x86_64`, never copied into the script. The builder removes what needs a real kernel, firmware, boot loader, disk tools, radios or the live installer, adds `sudo`, `dbus`, `plasma-workspace`, `kwin`, `vulkan-dzn` and `weston`, and lays the files out exactly as `make-iso.sh` does: `profile/airootfs`, then `overlay/system`, `overlay/skel` for the default user, and `overlay/sirius` for Sirius. A local `repo/` from `build-aur.sh` is used automatically when it exists.
+The package list is read from `profile/packages.x86_64`, never copied into the script. The builder removes what needs a real kernel, firmware, boot loader, disk tools, radios or the live installer, adds `sudo`, `dbus`, `plasma-workspace`, `kwin`, `vulkan-dzn` and `weston`, and lays the files out exactly as `make-iso.sh` does: `profile/airootfs`, then `overlay/system`, `overlay/skel` for the default user, and `overlay/sirius` for Sirius. A local `repo/` from `build-aur.sh` is used automatically when it exists. The online `[sunshine]` repository is always verified; its keys come from the `sunshine-keyring` package in `repo/`, or without one from a `sunshine-keyring` checkout named in `SUNSHINE_KEYRING_SRC`.
 
 `--packages-from DIR` reads the package lists from another directory instead (a package list file, `packages.x86_64`, or `package-list/*.txt`). `SUNSHINE_EDITION=Sirius` builds the Sirius edition. The Docker image and zstd level can be changed with `SUNSHINE_WSL_IMAGE` and `SUNSHINE_WSL_ZSTD_LEVEL`.
 
