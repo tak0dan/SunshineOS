@@ -11,11 +11,12 @@ GIT = {name: (f"https://github.com/tak0dan/{repo}.git", "") for name, repo in {
     "sunshine-snapshot": "sunshine-snapshot", "sunshine-pacman-guard": "sunshine-pacman-guard", "sunshine-preflight": "sunshine-preflight",
     "sunshine-mirrors": "sunshine-mirrors", "sunshine-handoff": "sunshine-handoff", "sunshine-toolbox": "sunshine-toolbox-qt",
     "sunshine-evolution": "sunshine-evolution", "sunshine-upgrade": "sunshine-upgrade", "sunshine-unison": "sunshine-unison", "sunshine-starmap": "sunshine-starmap", "sunshine-plasma-theme": "sunshine-plasma-theme", "uni-pkg-git": "UNI-pkg-manager"}.items()}
-for name in ("illogical-impulse-quickshell-git", "illogical-impulse-microtex-git", "illogical-impulse-bibata-modern-classic-bin", "sunshine-icon-theme"):
+for name in ("illogical-impulse-quickshell-git", "illogical-impulse-microtex-git", "illogical-impulse-bibata-modern-classic-bin"):
     GIT[name] = (SOS, f"pkgs/{name}")
 # debug and docs are not installed; the installer is removed from installed systems. The trust packages are never handed to
 # another source: they come only from the signed [sunshine] repository (a same-named AUR package must not replace them).
-SKIP = re.compile(r"(-debug|-docs)$|^calamares|^(repo-keys|sunshine-keyring)$")
+# The icon theme exists nowhere else prebuilt: handing it over means building it from git for 15+ minutes inside the installer.
+SKIP = re.compile(r"(-debug|-docs)$|^calamares|^(repo-keys|sunshine-keyring|sunshine-icon-theme)$")
 
 FORGES = ("github.com", "gitlab.com", "codeberg.org", "bitbucket.org", "gitlab.archlinux.org", "gitlab.gnome.org", "gitlab.freedesktop.org", "invent.kde.org")
 SUFFIX = re.compile(r"(-(bin|git|stable|appimage|nightly|beta|svn|hg|dev|devel))+$")   # variants.VARIANT_SUFFIXES of sunshine-handoff
