@@ -58,7 +58,7 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 
 Запишіть ISO на флешку й завантажтеся з неї. Нічого на вашому комп’ютері не зміниться, доки ви не натиснете **Install**.
 
-1. **Завантажте ISO** кнопкою вище або зі [сторінки випусків](https://github.com/tak0dan/SunshineOS/releases/latest). Файл називається `SunshineOS_<версія>_Release_<дата>.iso` (близько 2,9 ГБ).
+1. **Завантажте ISO** кнопкою вище або зі [сторінки випусків](https://github.com/tak0dan/SunshineOS/releases/latest). Файл називається `SunshineOS_<версія>_Release_<дата>.iso` (кілька гігабайтів; 13.4.7.1.7 займає 4,7 ГБ).
 2. **Перевірте його** (необов’язково, але бажано): порівняйте SHA-256 на сайті або з файлом `.sha256` випуску.
 3. **Запишіть на флешку.** Підійде будь-яка програма. У Linux — за допомогою `dd`:
    ```sh
@@ -78,6 +78,18 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 | Файлові системи | btrfs (зі знімками) або ext4 |
 | Шифрування | LUKS, одна парольна фраза, яку запитує GRUB |
 | Інсталятори | Calamares (графічний) і текстовий |
+
+Якщо знайдено вже встановлену Sunshine OS, графічний інсталятор додає сторінку **оновлення** (`sunshine-upgrade`).
+
+**Автоматичне встановлення з терміналу.** `sunshine-install` приймає `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` і `SUNSHINE_PASS_FILE` (файл, перший рядок якого є паролем); з `SUNSHINE_ENCRYPT=yes` — ще `SUNSHINE_LUKS_PASS_FILE`. Паролі не читаються зі значень змінних середовища чи аргументів.
+
+Що нового: [нотатки до випуску 1.8](docs/RELEASE-NOTES-1.8.md) (англійською).
+
+## Sunshine OS у WSL
+
+> **Стан: на Windows не перевірено.** Перевірено лише `test/wsl-static.sh` (синтаксис і пробний запуск). Збирач ще не читає налаштування каналів 2026 року, тож повна збірка, найімовірніше, зупиниться на репозиторії `[sunshine]`.
+
+`./sunshineos-wsl-build.sh --dry-run` показує план; без параметра створюється `out/sunshineos.rootfs.tar.zst` для `wsl --import`. Подробиці — в [англійському README](README.md#sunshine-os-in-wsl).
 
 ## Що всередині
 
@@ -99,7 +111,7 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 | Мережа | NetworkManager, iwd, BlueZ, `ufw` |
 | Живлення та пам’ять | `power-profiles-daemon`, `zram-generator` |
 | Оболонка | fish із запрошенням starship, термінал `foot`, доступний zsh; `btop`, `eza`, `ripgrep` |
-| Пакети | `pacman`, `yay`, `paru`, Flatpak, а Sunshine Store — єдиний інтерфейс |
+| Пакети | `pacman`, `paru`, Flatpak, а Sunshine Store — єдиний інтерфейс |
 | Теми | `matugen` виводить колірну схему зі шпалер і застосовує її в оболонці, терміналі та програмах |
 | Додатково | KDE Connect, заряд і шумозаглушення AirPods (`librepods`), Sunshine pet і toolbox |
 
@@ -107,11 +119,11 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 
 | | |
 | --- | --- |
-| Пакетів у живому образі | 271 (`profile/packages.x86_64`) |
+| Пакетів у живому образі | 313 у списку `profile/packages.x86_64` (Sol не бере `nix`) |
 | Пакетів у корисному навантаженні Hyprland | 115 (`hyprland/packages.txt`), постачаються як офлайн-репозиторій |
-| Команд і допоміжних скриптів Sunshine | 29 скриптів у `profile/airootfs/usr/local/bin` |
-| Локально зібрані пакети | 6 `PKGBUILD` у `pkgs/`, 2 рецепти AUR у `aur/` |
-| Образ | SquashFS, `xz` із блоками по 1 МіБ |
+| Команд і допоміжних скриптів Sunshine | 58 скриптів `sunshine-*` у `profile/airootfs/usr/local/bin`, плюс інструменти в окремих пакетах |
+| Рецепти локальних пакетів | 21 `PKGBUILD` у `pkgs/` |
+| Образ | SquashFS; типово `xz`, зі змінною `ZSTD_LEVEL` — `zstd` (випуски: 15) |
 
 ### Вигляд
 
@@ -130,16 +142,15 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 ```mermaid
 flowchart LR
   A[welcome · locale · keyboard] --> B[partition]
-  B --> C[users · summary]
-  C --> D[mount · unpackfs]
-  D --> E[machineid · fstab · luksbootkeyfile]
-  E --> F[shellprocess@cleanup]
-  F --> G[shellprocess@hyprland]
-  G --> H[users · shellprocess@usershell]
-  H --> I[shellprocess@crypt · shellprocess@snapshots]
-  I --> J[networkcfg · hwclock · services-systemd]
-  J --> K[initcpio · grubcfg · bootloader]
-  K --> L[umount · finished]
+  B --> C[users · netinstall · star map · database password · summary]
+  C --> D[mount · unpackfs · machineid · fstab · luksbootkeyfile]
+  D --> E[locale · keyboard · localecfg · location · cleanup]
+  E --> F[sunshineapps · hyprland]
+  F --> G[netup · packages · netdown · ownbase · flavor]
+  G --> H[users · usershell · crypt · snapshots · sources]
+  H --> I[networkcfg · hwclock · services-systemd]
+  I --> J[initcpio · grubcfg · bootloader]
+  J --> K[umount · finished]
 ```
 
 | Крок | Що робить |
@@ -150,12 +161,14 @@ flowchart LR
 | `shellprocess@crypt` | `sunshine-crypt-setup` кладе `/crypto_keyfile.bin` від Calamares в initramfs, щоб парольну фразу запитував лише GRUB, один раз |
 | `shellprocess@snapshots` | `sunshine-snapshots-setup` створює конфігурацію snapper для `/`, таймери знімків і очищення та перший знімок |
 
+Інсталятор також переносить вибрані застосунки (`sunshineapps`), встановлює вибрані пакети, позичаючи мережу живої системи (`netup`, `packages`, `netdown`), реєструє пакет `sunshine-base` (`ownbase`), налаштовує вибране на зоряній карті (`flavor`) і переносить попередньо встановлені пакети до їхніх джерел (`sources`; без мережі — під час першого оновлення). Якщо позначено базу даних, окрема сторінка питає пароль і зберігає лише хеш.
+
 ## Видання, репозиторії та стільниця Plasma
 
 - **Sol** — основне видання; **Sirius** додає декларативне налаштування (`sunshine-declare`, Nix і його демон). Інших відмінностей немає. `build.sh` прибирає Nix для Sol (`SUNSHINE_EDITION`).
 - **Репозиторії.** `[sunshine]` підписаний і стоїть першим у `/etc/pacman.conf`; `sunshine-repo` тримає його там і додає **Chaotic-AUR** під час першого оновлення. `sunshine-update` ранжує дзеркала через `rate-mirrors`.
-- **Стільниця.** Сеанс Plasma має власний вигляд: меню «Пуск» у стилі Windows 11, верхня панель із кнопками вікна, глобальним меню, годинником і живими графіками мережі, диска, CPU та GPU, віджет оновлень на панелі завдань, тема Plasma, рамка вікна та стиль Kvantum. Джерела — у `overlay/system/usr/share/`, їх публікує в [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) `tools/publish-assets.sh`.
-- **Канали підпису (2026).** Репозиторій `[sunshine]` і інструменти публікуються як підписані релізи `repo-2026` та `tools-2026`, ключ `E748DE96A5233ECCEA291583D3967EB8630509CB`. Пакет `sunshine-keyring` містить ключ, його відбиток і `channels.conf`; `repo-keys` отримує та міняє ключі. Старі релізи `repo` і `tools` залишаються без змін для систем, що ще довіряють попередньому ключу.
+- **Стільниця.** Сеанс Plasma має власний вигляд: меню «Пуск» у стилі Windows 11, верхня панель із глобальним меню, годинником по центру та живими графіками мережі, диска, CPU та GPU, віджет оновлень на панелі завдань, тема Plasma (пакет `sunshine-plasma-theme`), рамка вікна та стиль Kvantum. Ресурси публікує в [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) `tools/publish-assets.sh`.
+- **Канали підпису (2026).** Репозиторій `[sunshine]` і інструменти публікуються як підписані релізи `repo-2026` та `tools-2026`, ключ `E748DE96A5233ECCEA291583D3967EB8630509CB`. Пакет `sunshine-keyring` містить ключ, його відбиток і `channels.conf`; `repo-keys` перевіряє та міняє ключі. Старі релізи `repo` і `tools` залишаються без змін; системам, що довіряють попередньому ключу, потрібен перехідний пакет, який ще не опубліковано.
 - **Дизайн.** Кольори, шрифти, відступи, радіуси, тіні та рух у нових застосунках виводяться з формул (поворот відтінку в OKLCH, модульна шкала, вкладений радіус = зовнішній радіус − відступ − рамка), а не підбираються вручну.
 - **Інтерфейс інструментів.** Усі shell-інструменти використовують `usr/local/lib/sunshine/ui.sh` (привітні повідомлення, ASCII-графік під час роботи, сонце з символів Брайля після успіху, український словник `uk.tsv`); налаштування — `/etc/sunshine/tools.conf`.
 
@@ -165,6 +178,10 @@ flowchart LR
 
 | Команда | Призначення |
 | --- | --- |
+| `sunshine-upgrade` | Оновлює встановлену Sunshine OS із живої системи, зберігаючи `/home`, вибрані пакети та користувачів |
+| `sunshine-preflight`, `sunshine-mirrors`, `sunshine-pacman-guard` | Перевірки перед оновленням, ранжування дзеркал із резервними копіями, запобіжники навколо транзакцій pacman |
+| `sunshine-handoff`, `sunshine-evolution` | Перенесення компонентів до їхніх справжніх джерел; міграція системи на основі Arch до поточної Sunshine OS |
+| `sunshine-toolbox`, `sunshine-unison` | Черга інструментів обслуговування; один набір налаштувань для кількох середовищ |
 | `sunshine-doctor` | Перевірка ідентичності, менеджера пакетів, середовища, файлів завантаження, служб і точок відновлення. `--fix` виправляє те, що безпечно виправляти, і ніколи не видаляє ваших пакетів чи файлів; `--quiet` показує лише проблеми |
 | `sunshine-rescue` | З живого сеансу: знаходить встановлену систему (LUKS, btrfs `@`, ext4, XFS), монтує її так, як fstab, і лагодить базу пакетів, ядро, initramfs, GRUB, fstab; скидання пароля, fsck, chroot |
 | `sunshine-toolsync` | Отримує найновіші інструменти з [sunshine-tools](https://github.com/tak0dan/sunshine-tools) (підписаний маніфест, SHA-256 для кожного файлу, відкат); `sunshine-update` запускає його першим |
@@ -177,7 +194,7 @@ flowchart LR
 | `sunshine-boot-repair` | Перебудовує initramfs, перевіряє образ ядра, відновлює GRUB і його меню на встановленій системі |
 | `sunshine-fix-pacman` | Прибирає застарілі блокування, лагодить в’язку ключів, оновлює застарілі дзеркала, відбудовує пошкоджені бази |
 | `sunshine-cleanup` | Звільняє місце: старі файли пакетів, невикористані пакети (спитає), старі журнали, старі точки відновлення |
-| `sunshine-update` | Графічна точка входу: відкриває термінал, що запускає `sunshine-update-run` із запитом пароля polkit |
+| `sunshine-update` | Графічна точка входу: відкриває термінал із `sunshine-update-run` під запитом polkit: блокування, перевірка ключів і передумов, ранжування дзеркал (`rate-mirrors`), оновлення системи, AUR, Flatpak (на Sirius і Nix), міграції |
 | `sunshine-update-notifier` | Таймер користувача, що повідомляє про доступні оновлення |
 | `sunshine-identity` | Залишає `os-release`, `lsb-release`, `issue` і `motd` як Sunshine OS; хук pacman запускає його після кожного оновлення `filesystem` |
 | `sunshine-info` | Відомості про систему, які можна вставити у звернення по допомогу |
@@ -225,7 +242,7 @@ flowchart LR
 
 ## Зберіть самі
 
-Потрібні: Docker (ваш користувач у групі `docker`), `git`, `rsync`, близько 25 ГБ вільного місця на диску та мережа. Нічого не встановлюється на вашу систему й не змінюється в ній.
+Потрібні: Docker (ваш користувач у групі `docker`), `git`, `rsync`, близько 30 ГБ вільного місця (нижче 25 ГБ збірка попереджає) на диску та мережа. Нічого не встановлюється на вашу систему й не змінюється в ній.
 
 ```sh
 git clone https://github.com/tak0dan/SunshineOS
@@ -247,9 +264,13 @@ cd SunshineOS
 
 Якщо залежність AUR зникне, додайте заміну до `DEAD_DEP` на початку `make-iso.sh` (або виправте `PKGBUILD` у `pkgs/`).
 
+### Збірка через Docker Compose
+
+`docker/` збирає ISO зі щойно отриманих джерел і перевіряє завантаження; див. [docker/README.md](docker/README.md).
+
 ### Перевірка перед повільною збіркою
 
-Випуск ISO збирається довго через стиснення `xz`. Більшість проблем видно і без нього:
+Випуск ISO збирається значно довше за тестовий через стиснення. Більшість проблем видно і без нього:
 
 ```sh
 FAST=1 ./build.sh     # тестовий образ, легке стиснення, пишеться в out/fast/
@@ -280,12 +301,12 @@ SITE_DIR=<клон репозиторію сайту> DOWNLOAD_URL=<адреса
 | `profile/airootfs/usr/local/bin/` | Команди Sunshine і кроки інсталятора |
 | `profile/airootfs/etc/calamares/` | Налаштування інсталятора, модулі та брендинг |
 | `hyprland/` | Список пакетів навантаження Hyprland |
-| `overlay/` | Файли, накладені на систему: конфігурація Quickshell, skel, логотип fastfetch |
-| `pkgs/`, `aur/` | `PKGBUILD` пакетів, яких немає в офіційних репозиторіях |
+| `overlay/` | Джерело правди для файлів, накладених на систему: `system/` (копіюється в `profile/airootfs/` під час кожної збірки), `skel/` (налаштування користувача), `sirius/` (лише Sirius) |
+| `pkgs/` | `PKGBUILD` локальних пакетів |
 | `branding/` | Логотипи, значки, шпалери, джерела теми GRUB |
 | `build.sh`, `make-iso.sh`, `build-aur.sh`, `Dockerfile` | Збірка в контейнері |
 | `tools/` | Скрипти імпорту, генерації графіки, venv і випуску |
-| `test/` | Тести завантаження, встановлення та smoke в QEMU з одноразовими дисками |
+| `test/` | `static.sh` (перед кожною збіркою; потрібні `SUNSHINE_KEYRING_SRC` і `SUNSHINE_REPO_SRC`), `wsl-static.sh`, а також тести завантаження, встановлення та smoke в QEMU з одноразовими дисками |
 | `worker/` | Cloudflare Worker, що віддає ISO одним файлом |
 
 Сайт — у [tak0dan/sunshineos-site](https://github.com/tak0dan/sunshineos-site). Конфігурація Hyprland походить із [Sunshine_end4_Dots](https://github.com/tak0dan/Sunshine_end4_Dots), створеного на основі [dots-hyprland від end-4](https://github.com/end-4/dots-hyprland).
