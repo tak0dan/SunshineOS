@@ -14,7 +14,7 @@ import sys
 
 from PyQt6.QtCore import QFileSystemWatcher, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
-from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMenu, QPushButton, QSystemTrayIcon, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "librepods", "status.json")
 UNKNOWN = -1
@@ -208,7 +208,13 @@ def main():
         panel.update_from(st); panel.resize(400, 460); panel.show(); app.processEvents()
         panel.grab().save(args[args.index("--render") + 1]); return 0
     import shutil
-    if "--background" in args and not shutil.which("librepods-ctl"):     # the AirPods daemon is optional: no tray icon without it
+    if not shutil.which("librepods-ctl"):                    # the AirPods daemon is optional and not on the ISO
+        if "--background" in args:
+            return 0                                         # no tray icon without it
+        if QMessageBox.question(None, "AirPods", "AirPods support is not installed yet.\nInstall it now (package librepods)?") == QMessageBox.StandardButton.Yes:
+            subprocess.Popen(["konsole", "-e", "sh", "-c", "(sudo pacman -S --needed librepods || sudo pacman -Syu --needed librepods) "
+                              "&& systemctl --user enable --now librepods.service && { sunshine-pods >/dev/null 2>&1 & sleep 1; } "
+                              "|| { echo 'Not installed.'; read -r _; }"])
         return 0
     app.setQuitOnLastWindowClosed(False)
     server = single_instance("sunshine-pods", lambda: (panel.show(), panel.raise_(), panel.activateWindow()))
