@@ -16,6 +16,7 @@ Every command below exists in Sunshine OS and was run in a virtual machine. Star
 | **Games run badly** | `sudo sunshine-gaming install`, `sudo sunshine-performance on`; in Steam launch options: `sunshine-game-run %command%`. |
 | **I want another desktop** | `sudo sunshine-desktops list`, `sudo sunshine-desktops install gnome`; choose it at the login screen. |
 | **I want to protect my files** | `sunshine-backup init /path/to/backup-folder`, then `sunshine-backup run`; `sunshine-backup schedule on` for a daily backup. |
+| **Free the 1.1 GB of the on-disk rescue image** ("SunshineOS Live Rescue" in the boot menu; only older installations have it, updates keep it) | `sudo sunshine-rescue-boot remove` deletes the image and its boot entries; they do not come back. Use this instead of deleting the file by hand, which leaves a boot entry that cannot start. |
 
 ## Good to know
 - `sudo sunshine-doctor --fix` takes a restore point first (btrfs), repairs only what is safe and never removes your files.

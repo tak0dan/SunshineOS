@@ -16,6 +16,7 @@
 | **Ігри працюють погано** | `sudo sunshine-gaming install`, `sudo sunshine-performance on`; у параметрах запуску Steam: `sunshine-game-run %command%`. |
 | **Я хочу інше середовище** | `sudo sunshine-desktops list`, `sudo sunshine-desktops install gnome`; оберіть його на екрані входу. |
 | **Я хочу захистити свої файли** | `sunshine-backup init /path/to/backup-folder`, потім `sunshine-backup run`; `sunshine-backup schedule on` — для щоденної копії. |
+| **Звільнити 1,1 ГБ від образу відновлення на диску** («SunshineOS Live Rescue» у меню завантаження; є лише на старіших установках, оновлення його зберігають) | `sudo sunshine-rescue-boot remove` видаляє образ і його пункти завантаження; вони не повертаються. Користуйтеся цією командою, а не видаляйте файл вручну: інакше лишиться пункт меню, який не запускається. |
 
 ## Добре знати
 
