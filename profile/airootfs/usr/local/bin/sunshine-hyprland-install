@@ -40,7 +40,8 @@ awk -v server="file://$PAY/repo" '
 CH() { chroot "$ROOT" "$@"; }
 CH pacman-key --init >/dev/null 2>&1; CH pacman-key --populate >/dev/null 2>&1
 fails=()
-mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$')
+# what the image already has is left alone: with the offline repository first, an older copy there would downgrade it
+mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$' | grep -vxF -f <(CH pacman -Qq 2>/dev/null))
 # Fully automatic: no prompts and NO package is ever removed or overwritten to make room. Install the list as one
 # transaction first: this lets pacman resolve dependencies once and avoids 100+ separate database/network operations.
 # If something blocks the transaction, refresh once and retry, then halve the list until only the culprits are left out.

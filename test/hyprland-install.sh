@@ -8,11 +8,12 @@ S=${1:-profile/airootfs/usr/local/bin/sunshine-hyprland-install}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/root/etc" "$T/root/tmp" "$T/pay/root" "$T/pay/repo"
 printf '[options]\nArchitecture = auto\n[sunshine]\nServer = https://example.invalid\n[extra]\nServer = https://example.invalid\n' > "$T/root/etc/pacman.conf"
-{ for i in $(seq 1 114); do echo "pkg$i"; done; echo gtksourceviewmm; } > "$T/pay/packages.txt"
+{ for i in $(seq 1 114); do echo "pkg$i"; done; echo gtksourceviewmm; echo darkly-bin; } > "$T/pay/packages.txt"
 cat > "$T/bin/chroot" <<'FAKE'
 #!/usr/bin/env bash
 root=$1; shift
 [ "$1" = pacman ] || exit 0
+case " $* " in *" -Qq "*) echo darkly-bin; exit 0;; *" darkly-bin "*) echo darkly-bin >> "$T/touched";; esac
 case " $* " in
   *" -S --needed "*)
     echo x >> "$T/transactions"
@@ -32,6 +33,7 @@ check "only the culprit is reported" grep -qx 'failed packages: gtksourceviewmm'
 check "one culprit costs at most 20 transactions (used $n)" test "$n" -le 20
 check "the reason is in the install log" grep -q '404' "$T/root/var/log/sunshine/hyprland-install.log"
 check "the first bulk output survives" grep -q ', 116 arguments, exit 1' "$T/root/var/log/sunshine/hyprland-pacman.log"
+check "an installed package is not reinstalled (no downgrade)" test ! -e "$T/touched"
 check "the offline repo comes first" test "$(grep '^\[' "$T/conf" | sed -n 2p)" = '[sunshine-hypr]'
 for h in 05-snap-pac-pre zz-snap-pac-post 90-packagekit-refresh 98-sunshine-state; do check "hook $h masked" grep -q "$h.hook -> /dev/null" "$T/hooks"; done
 check "initramfs hook not masked" bash -c '! grep -q mkinitcpio "$1"' _ "$T/hooks"

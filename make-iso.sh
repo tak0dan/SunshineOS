@@ -84,13 +84,13 @@ rm -rf profile/airootfs/etc/skel; mkdir -p profile/airootfs/etc/skel; cp -a over
 echo "overlay/system and overlay/skel synced into the profile"
 
 log "3/4 Hyprland payload"
-# a finished payload is rebuilt when the package list changed or the payload repo lacks a locally built package of that list
+# a finished payload is rebuilt when the package list changed or a locally built package of that list is missing from the payload repo or differs
 payload_stale() {
   local f n
   cmp -s hyprland/packages.txt "$PAY/packages.txt" || return 0
   for f in repo/*.pkg.tar.zst; do
     n=$(basename "$f" | sed -E 's/-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$//')
-    grep -qx "$n" hyprland/packages.txt && [ ! -f "$PAY/repo/${f##*/}" ] && return 0
+    grep -qx "$n" hyprland/packages.txt && ! cmp -s "$f" "$PAY/repo/${f##*/}" && return 0
   done
   return 1
 }
