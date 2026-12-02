@@ -21,7 +21,7 @@
 ![UEFI + BIOS](https://img.shields.io/badge/завантаження-UEFI%20%2B%20BIOS-d9531e?style=flat-square&labelColor=151024)
 ![Hyprland](https://img.shields.io/badge/середовище-Hyprland%20%2B%20Plasma-ffd25c?style=flat-square&labelColor=151024)
 ![btrfs](https://img.shields.io/badge/знімки-btrfs%20%2B%20snapper-ffb12e?style=flat-square&labelColor=151024)
-[![Випуск](https://img.shields.io/github/v/release/tak0dan/SunshineOS?style=flat-square&labelColor=151024&color=ff8a3a)](https://github.com/tak0dan/SunshineOS/releases/latest)
+[![Випуск](https://img.shields.io/github/v/release/tak0dan/SunshineOS?filter=v13*&style=flat-square&labelColor=151024&color=ff8a3a)](https://github.com/tak0dan/SunshineOS/releases)
 
 <img src="docs/img/palette.svg" width="720" alt="">
 
@@ -58,7 +58,9 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 
 Запишіть ISO на флешку й завантажтеся з неї. Нічого на вашому комп’ютері не зміниться, доки ви не натиснете **Install**.
 
-1. **Завантажте ISO** кнопкою вище або зі [сторінки випусків](https://github.com/tak0dan/SunshineOS/releases/latest). Файл називається `SunshineOS_<версія>_Release_<дата>.iso` (кілька гігабайтів; 13.4.7.1.7 займає 4,7 ГБ).
+> **Яку версію ви отримаєте.** Кнопка завантаження та сторінка випусків віддають найновіший *опублікований* ISO. Ця сторінка описує поточний код, версію 1.8. Доки там немає випуску 1.8, завантажується 13.4.7.1.7, у якому є не все описане тут.
+
+1. **Завантажте ISO** кнопкою вище або зі [сторінки випусків](https://github.com/tak0dan/SunshineOS/releases) (найновіший запис `Sunshine OS`; там є й випуски теми). Файл називається `SunshineOS_<версія>_Release_<дата>.iso` (кілька гігабайтів; 13.4.7.1.7 займає 4,7 ГБ).
 2. **Перевірте його** (необов’язково, але бажано): порівняйте SHA-256 на сайті або з файлом `.sha256` випуску.
 3. **Запишіть на флешку.** Підійде будь-яка програма. У Linux — за допомогою `dd`:
    ```sh
@@ -83,7 +85,7 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 
 **Автоматичне встановлення з терміналу.** `sunshine-install` приймає `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` і `SUNSHINE_PASS_FILE` (файл, перший рядок якого є паролем); з `SUNSHINE_ENCRYPT=yes` — ще `SUNSHINE_LUKS_PASS_FILE`. Паролі не читаються зі значень змінних середовища чи аргументів.
 
-Що нового: [нотатки до випуску 1.8](docs/RELEASE-NOTES-1.8.md) (англійською).
+Що змінюється у 1.8: [нотатки до випуску 1.8](docs/RELEASE-NOTES-1.8.md) (англійською).
 
 ## Sunshine OS у WSL
 
@@ -113,16 +115,16 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 | Оболонка | fish із запрошенням starship, термінал `foot`, доступний zsh; `btop`, `eza`, `ripgrep` |
 | Пакети | `pacman`, `paru`, Flatpak, а Sunshine Store — єдиний інтерфейс |
 | Теми | `matugen` виводить колірну схему зі шпалер і застосовує її в оболонці, терміналі та програмах |
-| Додатково | KDE Connect, заряд і шумозаглушення AirPods (`librepods`), Sunshine pet і toolbox |
+| Додатково | KDE Connect, Sunshine pet і toolbox. Немає на ISO: підтримка AirPods (плитка AirPods у Welcome пропонує встановити `librepods`) і погодний оверлей Windfall |
 
 ### Цифри
 
 | | |
 | --- | --- |
-| Пакетів у живому образі | 313 у списку `profile/packages.x86_64` (Sol не бере `nix`) |
-| Пакетів у корисному навантаженні Hyprland | 115 (`hyprland/packages.txt`), постачаються як офлайн-репозиторій |
+| Пакетів у живому образі | 312 у списку `profile/packages.x86_64` (Sol не бере `nix`) |
+| Пакетів у корисному навантаженні Hyprland | 114 (`hyprland/packages.txt`), постачаються як офлайн-репозиторій |
 | Команд і допоміжних скриптів Sunshine | 58 скриптів `sunshine-*` у `profile/airootfs/usr/local/bin`, плюс інструменти в окремих пакетах |
-| Рецепти локальних пакетів | 21 `PKGBUILD` у `pkgs/` |
+| Рецепти локальних пакетів | 20 `PKGBUILD` у `pkgs/` |
 | Образ | SquashFS; типово `xz`, зі змінною `ZSTD_LEVEL` — `zstd` (випуски: 15) |
 
 ### Вигляд
@@ -167,8 +169,8 @@ flowchart LR
 
 - **Sol** — основне видання; **Sirius** додає декларативне налаштування (`sunshine-declare`, Nix і його демон). Інших відмінностей немає. `build.sh` прибирає Nix для Sol (`SUNSHINE_EDITION`).
 - **Репозиторії.** `[sunshine]` підписаний і стоїть першим у `/etc/pacman.conf`; `sunshine-repo` тримає його там і додає **Chaotic-AUR** під час першого оновлення. `sunshine-update` ранжує дзеркала через `rate-mirrors`.
-- **Стільниця.** Сеанс Plasma має власний вигляд: меню «Пуск» у стилі Windows 11, верхня панель із глобальним меню, годинником по центру та живими графіками мережі, диска, CPU та GPU, віджет оновлень на панелі завдань, тема Plasma (пакет `sunshine-plasma-theme`), рамка вікна та стиль Kvantum. Ресурси публікує в [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) `tools/publish-assets.sh`.
-- **Канали підпису (2026).** Репозиторій `[sunshine]` і інструменти публікуються як підписані релізи `repo-2026` та `tools-2026`, ключ `E748DE96A5233ECCEA291583D3967EB8630509CB`. Пакет `sunshine-keyring` містить ключ, його відбиток і `channels.conf`; `repo-keys` перевіряє та міняє ключі. Старі релізи `repo` і `tools` залишаються без змін; системам, що довіряють попередньому ключу, потрібен перехідний пакет, який ще не опубліковано.
+- **Стільниця.** Сеанс Plasma має власний вигляд: меню «Пуск» у стилі Windows 11, верхня панель із глобальним меню, годинником по центру та живими графіками мережі, диска, CPU та GPU, віджет оновлень на панелі завдань, тема Plasma (пакет `sunshine-plasma-theme`, рецепт 4.1.0, з додатковими шпалерами), рамка вікна та стиль Kvantum. Ресурси публікує в [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) `tools/publish-assets.sh`.
+- **Канали підпису (2026).** Репозиторій `[sunshine]` і інструменти публікуються як підписані релізи `repo-2026` та `tools-2026`, ключ `E748DE96A5233ECCEA291583D3967EB8630509CB`. Пакет `sunshine-keyring` містить ключ, його відбиток і `channels.conf`; `repo-keys` перевіряє та міняє ключі. Пакети в `repo-2026` до наступної публікації можуть бути старішими за рецепти в цьому коді. Старі релізи `repo` і `tools` залишаються без змін; системам, що довіряють попередньому ключу, потрібен перехідний пакет, який ще не опубліковано.
 - **Дизайн.** Кольори, шрифти, відступи, радіуси, тіні та рух у нових застосунках виводяться з формул (поворот відтінку в OKLCH, модульна шкала, вкладений радіус = зовнішній радіус − відступ − рамка), а не підбираються вручну.
 - **Інтерфейс інструментів.** Усі shell-інструменти використовують `usr/local/lib/sunshine/ui.sh` (привітні повідомлення, ASCII-графік під час роботи, сонце з символів Брайля після успіху, український словник `uk.tsv`); налаштування — `/etc/sunshine/tools.conf`.
 
@@ -190,7 +192,7 @@ flowchart LR
 | `sunshine-gaming` | Графічний стек для виявленої GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope та налаштування продуктивності |
 | `sunshine-drivers` | Виявляє обладнання й встановлює драйвери: NVIDIA (відкриті модулі, DKMS для кожного ядра, налаштування Wayland, PRIME), Wi-Fi Broadcom, допоміжні програми для ноутбуків, інструменти для гостьових систем |
 | `sunshine-desktops` | Встановлює GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm чи Awesome поруч із Plasma |
-| `sunshine-snapshot` | Точки відновлення (знімки btrfs) простими словами: перегляд, створення, видалення |
+| `sunshine-snapshot` | Точки відновлення з одним механізмом на систему (snapper на btrfs, timeshift на ext4 та інших): перегляд, створення, видалення, відновлення |
 | `sunshine-boot-repair` | Перебудовує initramfs, перевіряє образ ядра, відновлює GRUB і його меню на встановленій системі |
 | `sunshine-fix-pacman` | Прибирає застарілі блокування, лагодить в’язку ключів, оновлює застарілі дзеркала, відбудовує пошкоджені бази |
 | `sunshine-cleanup` | Звільняє місце: старі файли пакетів, невикористані пакети (спитає), старі журнали, старі точки відновлення |
@@ -310,6 +312,13 @@ SITE_DIR=<клон репозиторію сайту> DOWNLOAD_URL=<адреса
 | `worker/` | Cloudflare Worker, що віддає ISO одним файлом |
 
 Сайт — у [tak0dan/sunshineos-site](https://github.com/tak0dan/sunshineos-site). Конфігурація Hyprland походить із [Sunshine_end4_Dots](https://github.com/tak0dan/Sunshine_end4_Dots), створеного на основі [dots-hyprland від end-4](https://github.com/end-4/dots-hyprland).
+
+## Ліцензії
+
+- **Код:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Мережева служба** (`worker/`, Worker завантаження): AGPL-3.0-or-later ([worker/LICENSE](worker/LICENSE)).
+- **Зображення** та інші графічні елементи: [SunshineOS Image License](https://github.com/tak0dan/sunshine-plasma-theme/blob/main/usr/share/licenses/sunshine-plasma-theme/WALLPAPERS-LICENSE), а не ліцензії коду.
+- Сторонні матеріали зберігають ліцензії та повідомлення своїх авторів.
 
 ---
 
