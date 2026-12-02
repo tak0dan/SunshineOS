@@ -207,6 +207,9 @@ def main():
         st = json.load(open(args[args.index("--status") + 1])) if "--status" in args else None
         panel.update_from(st); panel.resize(400, 460); panel.show(); app.processEvents()
         panel.grab().save(args[args.index("--render") + 1]); return 0
+    import shutil
+    if "--background" in args and not shutil.which("librepods-ctl"):     # the AirPods daemon is optional: no tray icon without it
+        return 0
     app.setQuitOnLastWindowClosed(False)
     server = single_instance("sunshine-pods", lambda: (panel.show(), panel.raise_(), panel.activateWindow()))
     if server is None:

@@ -265,7 +265,6 @@ timeshift
 inotify-tools
 paru-bin
 lsd
-librepods
 kdeconnect
 sshfs
 nix

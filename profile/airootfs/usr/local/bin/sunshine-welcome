@@ -96,7 +96,7 @@ class Welcome(QWidget):
             (tr("⚙  Settings\nLook, keyboard, language, network"), lambda: run(["systemsettings"])),
             (tr("🧰  Toolbox\nHealth check, clean up, repair"), lambda: run(["sunshine-toolbox"])),
             (tr("📱  Phone\nPair a phone: files, notifications"), lambda: run(["kdeconnect-app"])),
-            (tr("🎧  AirPods\nBattery and noise control"), lambda: run(["sunshine-pods"])),
+            *([(tr("🎧  AirPods\nBattery and noise control"), lambda: run(["sunshine-pods"]))] if shutil.which("librepods-ctl") else []),
             (tr("🐣  Pet\nYour virtual pet"), lambda: run(["sunshine-pet"])),
             (tr("❓  Help && tips\nWhat to do if something is wrong"), self.tips),
         ]
