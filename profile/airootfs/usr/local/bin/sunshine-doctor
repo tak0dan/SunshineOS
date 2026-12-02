@@ -11,6 +11,7 @@ Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
 fails=0; warns=0; fixed=0
 LIVE=0; [ -d /run/archiso ] && LIVE=1
 RESCUE=0; [ -n "${SUNSHINE_IN_RESCUE:-}" ] && { RESCUE=1; LIVE=0; }   # running inside sunshine-rescue's chroot: the installed system's files, but no running systemd or network state      # the live ISO: root is a RAM overlay, there is no /boot, no GRUB, no snapshots to check
+WSL=0; [ -f "${SUNSHINE_WSL_RELEASE:-/etc/sunshine/wsl-release}" ] && WSL=1   # Windows provides the kernel, boot and network
 ok()   { [ "$Q" = 1 ] || printf '  %s✔%s %s\n' "$G" "$N" "$(loc "$*")"; }
 warn() { warns=$((warns+1)); printf '  %s!%s %s\n' "$Y" "$N" "$(loc "$*")"; }
 bad()  { fails=$((fails+1)); printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }
@@ -62,8 +63,10 @@ if [ $RESCUE = 0 ] && command -v zstd >/dev/null; then
 fi
 # the packages without which the system cannot boot or log in (a broken removal, a bad cleanup): --fix puts them back from the repositories
 core_missing=
-for p in base linux-firmware mkinitcpio grub sudo networkmanager sddm plasma-desktop pipewire pacman sunshine-base; do pacman -Qq "$p" >/dev/null 2>&1 || core_missing="$core_missing $p"; done
-pacman -Qq 2>/dev/null | grep -qE '^linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos[a-z-]*)?$' || core_missing="$core_missing linux"
+core="base linux-firmware mkinitcpio grub sudo networkmanager sddm plasma-desktop pipewire pacman sunshine-base"
+[ $WSL = 1 ] && core="base sudo plasma-desktop pipewire pacman"
+for p in $core; do pacman -Qq "$p" >/dev/null 2>&1 || core_missing="$core_missing $p"; done
+[ $WSL = 1 ] || pacman -Qq 2>/dev/null | grep -qE '^linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos[a-z-]*)?$' || core_missing="$core_missing linux"
 if [ -z "$core_missing" ]; then ok "core packages are installed"
 else bad "core packages missing:$core_missing"
   if [ $FIX = 1 ]; then
@@ -78,7 +81,7 @@ if /usr/local/bin/sunshine-repo check --quiet; then ok "[sunshine] repository is
 else bad "the [sunshine] package repository is missing or wrong in /etc/pacman.conf"
   [ $FIX = 1 ] && /usr/local/bin/sunshine-repo ensure --quiet && fx "[sunshine] repository restored"; fi
 if grep -q '^\[sunshine-hypr\]' /etc/pacman.conf 2>/dev/null; then warn "installer leftover [sunshine-hypr] in pacman.conf"; fi
-for p in sddm plasma-desktop; do pacman -Qq $p >/dev/null 2>&1 || warn "expected package not installed: $p"; done
+for p in $([ $WSL = 1 ] || echo sddm) plasma-desktop; do pacman -Qq $p >/dev/null 2>&1 || warn "expected package not installed: $p"; done
 
 sec "Desktop"
 if pacman -Qq ttf-material-symbols-variable >/dev/null 2>&1; then
@@ -108,7 +111,8 @@ if { command -v start-hyprland >/dev/null || command -v Hyprland >/dev/null; } &
 elif [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-sessions ]; then /usr/local/bin/sunshine-sessions sync >/dev/null 2>&1; fi
 
 sec "Boot"
-if [ $LIVE = 1 ]; then ok "live session: boot files are checked on the installed system"
+if [ $WSL = 1 ]; then ok "WSL: Windows provides the kernel and boot"
+elif [ $LIVE = 1 ]; then ok "live session: boot files are checked on the installed system"
 else
 # every installed kernel (linux, linux-lts, linux-zen ...) needs its image and its initramfs
 nk=0
@@ -201,8 +205,8 @@ if [ "${use:-0}" -ge 95 ]; then bad "root disk ${use}% full"
     fx "freed $freed MB (old package files and journal)"
   fi
 elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root disk ${use}% used"; fi
-[ $RESCUE = 1 ] || { [ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running" ; }
-[ $RESCUE = 1 ] || { [ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it" ; }
+[ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running" ; }
+[ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it" ; }
 
 if [ $LIVE = 0 ]; then
   # lessons from other distributions' health tools and AI reviews: things that leave a system "booting but unusable"

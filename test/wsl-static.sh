@@ -42,6 +42,14 @@ fi
 grep -qx 'wsl-static-only-package' "$tmp/custom.txt" && ok "custom package list is used" \
   || bad "custom package list is not used"
 
+echo "== [sunshine] stays signed in the build"
+[ "$(grep -c 'SigLevel = .*TrustAll' sunshineos-wsl-build.sh)" = 1 ] && ok "only [sunshine-local] is unsigned" \
+  || bad "the builder trusts more than the local repository without signatures"
+grep -q 'releases/download' sunshineos-wsl-build.sh && bad "the builder carries its own repository address" \
+  || ok "repository address comes from profile pacman.conf"
+sed -n '/^\[sunshine\]$/,/^$/p' profile/airootfs/etc/pacman.conf | grep -qx 'SigLevel = PackageRequired DatabaseOptional' \
+  && ok "profile [sunshine] requires signed packages" || bad "profile [sunshine] does not require signatures"
+
 echo
 if [ "$fail" = 0 ]; then echo "WSL static checks passed"; else echo "WSL static checks FAILED"; fi
 [ "$(id -u)" = 0 ] && echo "note: run as a normal user to prove --dry-run needs no root" || true
