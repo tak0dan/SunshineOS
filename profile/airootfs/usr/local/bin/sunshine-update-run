@@ -2,7 +2,7 @@
 # Safe, friendly full-system update. Runs as root: sudo in a terminal, polkit from a launcher.
 set -uo pipefail
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; }
 finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
 
 # A terminal asks for the password in that terminal; only a desktop launcher uses the polkit prompt.
@@ -124,7 +124,7 @@ refresh_mirrors() {   # rate-mirrors ranks the mirrors by speed; the old list is
   for target in arch:/etc/pacman.d/mirrorlist chaotic-aur:/etc/pacman.d/chaotic-mirrorlist; do
     [ -f "${target#*:}" ] || continue
     new=$(mktemp); cp -n "${target#*:}" "${target#*:}.sunshine-backup" 2>/dev/null
-    if rate-mirrors --allow-root --protocol https --save="$new" "${target%%:*}" >/dev/null 2>&1 && grep -q '^Server' "$new"; then
+    if sun_wait "Ranking the ${target%%:*} mirrors" /dev/null rate-mirrors --allow-root --protocol https --save="$new" "${target%%:*}" && grep -q '^Server' "$new"; then
       install -m644 "$new" "${target#*:}" && ok "${target%%:*} mirrors ranked"
     else bad "could not rank the ${target%%:*} mirrors: keeping the current list"; fi
     rm -f "$new"
@@ -255,7 +255,7 @@ say "Health check"
 if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; else ok "$(t all_done "All done")"; fi
 [ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update >/dev/null 2>&1 &
 [ "$(sun_conf visuals_on_update off 2>/dev/null)" = on ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-restore-visuals >/dev/null 2>&1
-# The logo animation ends with the tool-specific message (night: a blue/pink logo and a rest message).
+# The success sun ends with the tool-specific message (night: a blue/pink sun and a rest message).
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done
 finish 0

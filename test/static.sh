@@ -44,6 +44,9 @@ at = steps.index
 a = at("sunshineswapjob@apply")
 sys.exit(not (at("mount") < at("sunshineswapjob@check") < at("unpackfs") and max(at("fstab"), at("shellprocess@cleanup"), at("shellprocess@crypt")) < a < min(at("initcpio"), at("grubcfg")) and "  - sunshineswap\n" in text))
 PY
+
+echo "== terminal animations (ui.sh in a pseudo-terminal)"
+python3 -m unittest -q test/test_ui_anim.py test/test_logo_anim.py 2>/tmp/static.err && ok "plain without a terminal, one line at 40 columns, status and Ctrl+C kept, the sun stays whole" || bad "animation tests: $(tail -15 /tmp/static.err)"
 echo "== Calamares order: package sources need the new user account"
 python3 - <<'PY' && ok "shellprocess@sources runs after cleanup (live user removed), users and usershell" || bad "settings.conf: shellprocess@sources must run after shellprocess@cleanup, users and shellprocess@usershell"
 import re, sys
