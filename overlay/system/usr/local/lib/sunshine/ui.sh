@@ -3,7 +3,7 @@
  # t KEY                          the text for KEY in the selected language
  # sun_run "label" command...     runs a command behind a moving graph, then an ok line, or on failure the output and a fix hint
  # sun_wait "label" LOG command...  the graph only, command output in LOG; the caller prints the result line
- # sun_success_anim [message]     the braille sun of the website's Tools tab
+ # sun_success_anim [message]     the website's logo animation with the message in its name strip
  # Animation needs a terminal; NO_COLOR, TERM=dumb/linux or animation=off give plain text.
  # sun_exec_priv cmd...           re-exec a tool with terminal sudo when started from a terminal, polkit only from a launcher
  [ -n "${SUN_UI_LOADED:-}" ] && return 0; SUN_UI_LOADED=1
@@ -71,9 +71,9 @@
    for ((k=0; k<w; k++)); do g+=${h[$(( (i + k*3 + (k%4)*2) % ${#h[@]} ))]}; done
    printf '%s' "$g"
  }
- # ---- animations (the website's Tools tab): a moving graph while a step works, the braille sun after success ----
+ # ---- animations as on the website: a moving graph while a step works, the logo animation after success ----
  _sun_fancy() { [ "$SUN_ANIM" = on ] && [ -t 1 ] && [ -z "${NO_COLOR:-}" ] || return 1
-   case ${TERM:-dumb} in dumb|linux) return 1 ;; esac; }          # the Linux console font has no braille
+   case ${TERM:-dumb} in dumb|linux) return 1 ;; esac; }          # the Linux console font lacks these characters
  _sun_size() { local s; { s=$(stty size <&3 2>/dev/null) || s=; } 3>&1; SUN_ROWS=${s% *}; SUN_COLS=${s#* }
    [ "${SUN_ROWS:-0}" -gt 0 ] 2>/dev/null || SUN_ROWS=24; [ "${SUN_COLS:-0}" -gt 0 ] 2>/dev/null || SUN_COLS=80; }
  # Cursor hidden between guard and unguard; Ctrl+C, TERM or HUP stop the child, show the cursor and then act as they would have.
@@ -117,48 +117,16 @@
    *) loc "All done" ;;
  esac; }
 
- _SUN_ART=(
-   ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⡆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣾⣷⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠰⣦⣄⠀⠀⠘⣧⡀⠀⣿⣿⠀⢀⣼⠃⠀⠀⣠⣴⠆⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠀⠙⢿⣷⣤⡀⢻⡷⠀⠿⠿⠀⢾⡟⢀⣤⣾⡿⠋⠀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⣀⠀⠀⠻⣿⠛⠀⢀⣠⣤⣤⣄⡀⠀⠛⣿⠟⠀⠀⣀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠉⠻⢿⡶⠀⢀⣾⣿⣿⣿⣿⣿⣿⣷⡀⠀⢶⡿⠟⠉⠀⠀⠀⠀⠀
-   ⠀⢀⣀⣠⣤⣤⣤⣤⡄⠀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣷⠀⢠⣤⣤⣤⣤⣄⣀⡀⠀
-   ⠀⠈⠉⠙⠛⠛⠛⠛⠃⠀⢿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠀⠘⠛⠛⠛⠛⠋⠉⠁⠀
-   ⠀⠀⠀⠀⠀⣀⣴⣾⠷⠀⠈⢿⣿⣿⣿⣿⣿⣿⡿⠁⠀⠾⣷⣦⣀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠉⠀⠀⣴⣿⣤⠀⠈⠙⠛⠛⠋⠁⠀⣤⣿⣦⠀⠀⠉⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠀⣠⣾⡿⠛⠁⣼⡷⠀⣶⣶⠀⢾⣧⠈⠛⢿⣷⣄⠀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠰⠟⠋⠀⠀⢠⡟⠁⠀⣿⣿⠀⠈⢻⡄⠀⠀⠙⠻⠆⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-   ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
- )
- # Ring colours, centre to rim: 7 equal OKLCH steps (design-math) between the site's --hover #ffd25c and --dim #d9531e;
- # at night through the site's rose-pine pine #9ccfd8, iris #c4a7e7, rose #ea9a97.
- _SUN_DAY=('255;210;92' '252;189;69' '248;169;49' '242;147;32' '235;126;21' '227;105;22' '217;83;30')
- _SUN_NIGHT_RINGS=('156;207;216' '153;198;232' '170;184;240' '196;167;231' '216;159;209' '230;154;181' '234;154;151')
- # The braille sun with rings of colour travelling outwards. Drawn line by line below the earlier output (it scrolls like any
- # other text), the message goes under it, and the cursor ends after both, so nothing printed later can land inside the picture.
+ # The website's logo animation (its hero), the name strip reading the tool's text. The player (stdlib python, shared with UNI)
+ # draws below the earlier output and leaves the cursor under the whole picture, so nothing printed later can land inside it.
+ SUN_LOGO_DIR=/usr/share/sunshine/logo-anim      # set here, never taken from the environment: the tools run it as root
  sun_success_anim() {
    [ "$SUN_ANIM" = on ] && [ -t 1 ] || return 0
-   local msg=${1:-${SUN_SUCCESS_MSG:-}} n q d k pad c=$Y
+   local msg=${1:-${SUN_SUCCESS_MSG:-}} c=$Y when=--day
    [ -n "$msg" ] || msg=$(_tool_message)
-   msg=$(loc "$msg"); [ "$SUN_NIGHT" = 1 ] && c=$IRIS
-   _sun_size
-   if ! _sun_fancy || [ "$SUN_COLS" -le 30 ] || [ "$SUN_ROWS" -le 15 ]; then printf '%s%s  %s%s\n' "$c" "$(_cozy ☀ 🌙)" "$msg" "$N"; return 0; fi
-   local -a rings=("${_SUN_DAY[@]}"); [ "$SUN_NIGHT" = 1 ] && rings=("${_SUN_NIGHT_RINGS[@]}")
-   _sun_guard
-   for ((n = 0; n <= 24; n++)); do        # 24 = two periods of 12: the last frame is the plain gradient, bright centre to dark rim
-     [ "$n" -gt 0 ] && { sleep 0.07; printf '\e[14A'; }
-     for ((q = 0; q < 14; q++)); do
-       d=$((q < 7 ? 6 - q : q - 7)); k=$(((d - n + 24) % 12)); [ "$k" -gt 6 ] && k=$((12 - k))
-       printf '\r\e[38;2;%sm%s\e[0m\n' "${rings[k]}" "${_SUN_ART[q]}"
-     done
-   done
-   [ ${#msg} -ge "$SUN_COLS" ] && msg=${msg:0:SUN_COLS-2}…
-   pad=$(((30 - ${#msg}) / 2)); [ "$pad" -lt 0 ] && pad=0
-   printf '%*s%s%s%s\n' "$pad" '' "$c" "$msg" "$N"
-   _sun_unguard
+   msg=$(loc "$msg"); [ "$SUN_NIGHT" = 1 ] && { c=$IRIS; when=--night; }
+   _sun_fancy && python3 -I "$SUN_LOGO_DIR/sunshine_anim.py" --success "$msg" "$when" 2>/dev/null && return 0
+   printf '%s%s  %s%s\n' "$c" "$(_cozy ☀ 🌙)" "$msg" "$N"           # plain terminal, too small, or no python
  }
 
  sun_run() {            # sun_run "label" cmd args...
