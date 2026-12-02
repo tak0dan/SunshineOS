@@ -256,7 +256,7 @@ write_build_pacman_conf() {
   if [ -n "${SUNSHINE_WSL_KEYRING:-}" ]; then
     cp "$SUNSHINE_WSL_KEYRING"/*.gpg "$SUNSHINE_WSL_KEYRING"/*-trusted "$kr/" || die "no keyring in $SUNSHINE_WSL_KEYRING"
   else
-    pkg=$(ls "$repo_dir"/sunshine-keyring-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
+    pkg=$(ls "$repo_dir"/sunshine-keyring-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -1 || true)
     [ -n "$pkg" ] || die "no sunshine-keyring package in $repo_dir; set SUNSHINE_KEYRING_SRC to a sunshine-keyring checkout"
     bsdtar -xf "$pkg" -C "$kr" usr/share/pacman/keyrings || die "cannot read the keyring from $pkg"
     mv "$kr"/usr/share/pacman/keyrings/* "$kr/"
@@ -402,6 +402,11 @@ self_check() {
   if grep -rhs '^[^#]*NOPASSWD' "$rootfs/etc/sudoers" "$rootfs/etc/sudoers.d" 2>/dev/null | grep -q .; then
     fail "a NOPASSWD sudo rule shipped"
   fi
+
+  [ "$(sed -n '/^\[sunshine\]$/,/^$/s/^SigLevel *= *//p' "$rootfs/etc/pacman.conf")" = 'PackageRequired DatabaseOptional' ] \
+    || fail "the image's [sunshine] repository does not require signed packages"
+  ! grep -q '^[^#]*TrustAll\|^\[sunshine-local\]' "$rootfs/etc/pacman.conf" || fail "the image trusts unsigned repositories"
+  [ -s "$rootfs/usr/share/pacman/keyrings/sunshine-2026.gpg" ] || fail "no sunshine-2026 keyring (sunshine-keyring package)"
 
   [ ! -e "$rootfs/etc/resolv.conf" ] || fail "etc/resolv.conf shipped"
   [ ! -e "$rootfs/etc/pacman.d/gnupg" ] || fail "a private pacman keyring shipped"

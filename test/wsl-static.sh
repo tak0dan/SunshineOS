@@ -43,7 +43,7 @@ grep -qx 'wsl-static-only-package' "$tmp/custom.txt" && ok "custom package list 
   || bad "custom package list is not used"
 
 echo "== [sunshine] stays signed in the build"
-[ "$(grep -c 'TrustAll' sunshineos-wsl-build.sh)" = 1 ] && ok "only [sunshine-local] is unsigned" \
+[ "$(grep -c 'SigLevel = .*TrustAll' sunshineos-wsl-build.sh)" = 1 ] && ok "only [sunshine-local] is unsigned" \
   || bad "the builder trusts more than the local repository without signatures"
 grep -q 'releases/download' sunshineos-wsl-build.sh && bad "the builder carries its own repository address" \
   || ok "repository address comes from profile pacman.conf"
