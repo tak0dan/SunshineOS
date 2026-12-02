@@ -4,6 +4,7 @@ Operation = Upgrade
 Type = Package
 Target = pacman
 Target = sunshine-base
+Target = sunshine-keyring
 
 [Action]
 Description = Making sure the [sunshine] package repository is still in pacman.conf...
