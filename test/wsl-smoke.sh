@@ -103,9 +103,16 @@ t "sunshine-info" runuser -u tester -- sunshine-info
 t "sunshine-health-scan" sunshine-health-scan
 t "sunshine-evolve --help" sunshine-evolve --help
 t "sudo works for the new user" runuser -u tester -- bash -c 'echo Smoke-Pw-91x | sudo -S -k id -u | grep -qx 0'
-if SUNSHINE_UPDATE_HERE=1 timeout 600 sunshine-update >/tmp/t.log 2>&1 </dev/null; then ok "sunshine-update (full run)"; else bad "sunshine-update (full run) rc=$?"; fi
-tail -30 /tmp/t.log > /mnt/shots/update-tail.log
-t "sunshine-base installs from [sunshine] (no file conflicts)" pacman -S --noconfirm --needed sunshine/sunshine-base
+# on a terminal, as the user types it; SUN_INHIBITED: the chroot has no logind for systemd-inhibit
+pacman -Qq >/tmp/before.txt
+if SUN_INHIBITED=1 timeout 600 script -qefc sunshine-update /dev/null >/tmp/t.log 2>&1; then ok "sunshine-update (full run)"; else bad "sunshine-update (full run) rc=$?: $(tail -5 /tmp/t.log | tr '\n' ' ')"; fi
+cp /tmp/t.log /mnt/shots/update.log
+added=$(pacman -Qq | grep -vxFf /tmp/before.txt | tr '\n' ' ')
+echo "    packages added by the update: ${added:-none}"
+echo " $added" | grep -qE ' (linux|linux-firmware[a-z-]*|mkinitcpio|grub|sddm|networkmanager) ' && bad "the update installs kernel/boot/login packages into WSL" || ok "the update installs no kernel, boot loader, firmware or login manager"
+t "sunshine-doctor --fix runs in WSL" sunshine-doctor --fix; sed 's/^/    /' /tmp/t.log | head -60
+pacman -Qq | grep -qxE 'linux|linux-firmware|mkinitcpio|grub|sddm|networkmanager' && bad "doctor --fix installed kernel/boot/login packages" || ok "doctor --fix installs no kernel, boot loader or login manager"
+t "sunshine-base registers from [sunshine] (as sunshine-apps does)" pacman -S --noconfirm --needed --overwrite '*' sunshine/sunshine-base
 
 echo "== Plasma against a headless stand-in for WSLg (weston backend)"
 install -d -m 700 -o tester -g tester /tmp/wslg
@@ -117,13 +124,15 @@ sleep 90
 for p in weston kwin_wayland plasmashell; do pgrep -x "$p" >/dev/null && ok "$p is running after 90 s" || bad "$p is not running"; done
 ( cd /tmp/wslg && runuser -u tester -- env XDG_RUNTIME_DIR=/tmp/wslg WAYLAND_DISPLAY=wayland-0 bash -c 'cd /tmp/wslg && timeout 20 weston-screenshooter' ) && cp /tmp/wslg/*.png /mnt/shots/plasma.png && ok "screenshot taken" || echo "    no screenshot"
 cp /home/tester/.cache/sunshine-wsl-plasma.log /mnt/shots/ 2>/dev/null
-chmod -R a+rw /mnt/shots
+chown -R "@HOST@" /mnt/shots
 echo; [ $fail = 0 ] && echo "WSL smoke test passed" || echo "WSL smoke test FAILED"
 exit $fail
 EOF
+sed -i "s/@HOST@/$(id -u):$(id -g)/" "$inner"
 chmod 644 "$inner"
-# SYS_ADMIN (for /proc and bind mounts), not --privileged: no host devices inside
-docker run --rm --name "wsl-smoke-$$" --memory 2g --network host --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
+# SYS_ADMIN (for /proc and bind mounts), not --privileged: no host devices inside. SYS_NICE: kwin_wayland
+# carries that file capability and cannot be executed without it in the bounding set (WSL has it).
+docker run --rm --name "wsl-smoke-$$" --memory 2g --network host --cap-add SYS_ADMIN --cap-add SYS_NICE --security-opt apparmor=unconfined \
   -v "$tarball:/rootfs.tar.zst:ro" -v "$repo:/repo:ro" -v "$shots:/shots" -v "$inner:/inner.sh:ro" \
   archlinux:latest bash -ec '
     mkdir /r && bsdtar -xpf /rootfs.tar.zst --numeric-owner -C /r
