@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""The installer registers sunshine-base and the sunshine-update it depends on in one offline pacman transaction."""
+import os
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "profile/airootfs/usr/local/bin/sunshine-register-base"
+
+
+class Register(unittest.TestCase):
+    def test_both_packages_in_one_transaction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = pathlib.Path(tmp)
+            names = ["sunshine-base-0.9-9-any.pkg.tar.zst", "sunshine-update-1.0.0-3-x86_64.pkg.tar.zst"]
+            for name in names:
+                (t / name).touch()
+            for name, body in (("pacman", 'echo "$@" >>"$T/calls"'), ("rm", "exit 0")):      # rm: the real script clears a state file
+                (t / name).write_text(f"#!/bin/sh\n{body}\n")
+                (t / name).chmod(0o755)
+            env = {"PATH": f"{t}:{os.environ['PATH']}", "T": tmp, "SUNSHINE_PKG_DIR": tmp}
+            r = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=20)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual((t / "calls").read_text().splitlines(),
+                             ["-U --noconfirm --overwrite * " + " ".join(str(t / n) for n in names)])
+
+
+if __name__ == "__main__":
+    unittest.main()

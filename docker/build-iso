@@ -56,9 +56,13 @@ set -euo pipefail
 cd "$TOOLS"
 scripts/stage-src.sh "\$1"
 id builder &>/dev/null || useradd -m builder
-rm -rf /tmp/sb && cp -r packages/sunshine-base /tmp/sb && chown -R builder /tmp/sb
-( cd /tmp/sb && sudo -H -u builder makepkg -df --noconfirm )
-mkdir -p out/repo && rm -f out/repo/sunshine-base-*.pkg.tar.zst && cp /tmp/sb/sunshine-base-*.pkg.tar.zst out/repo/
+command -v cargo >/dev/null || pacman -Sy --noconfirm --needed rust
+mkdir -p out/repo
+for p in sunshine-base sunshine-update; do
+  rm -rf /tmp/sb && cp -r packages/\$p /tmp/sb && chown -R builder /tmp/sb
+  ( cd /tmp/sb && sudo -H -u builder makepkg -df --noconfirm )
+  rm -f out/repo/\$p-[0-9]*.pkg.tar.zst && cp /tmp/sb/\$p-[0-9]*.pkg.tar.zst out/repo/
+done
 HOOK
 chmod 755 /usr/local/bin/sunshine-base-hook
 

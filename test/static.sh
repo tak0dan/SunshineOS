@@ -30,7 +30,7 @@ for f in profile/airootfs/etc/calamares/modules/shellprocess-*.conf; do
   [ -z "$v" ] && ok "$(basename "$f")" || bad "$f uses $v (Calamares substitutes these: move the logic into a script)"
 done
 echo "== the installer's app choice"
-python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py test/test_db_password.py test/test_sddm_theme.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings" || bad "installer tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
+python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py test/test_db_password.py test/test_sddm_theme.py test/test_register_base.py test/test_install_secrets.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings" || bad "installer tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
 echo "== Calamares order: package sources need the new user account"
 python3 - <<'PY' && ok "shellprocess@sources runs after cleanup (live user removed), users and usershell" || bad "settings.conf: shellprocess@sources must run after shellprocess@cleanup, users and shellprocess@usershell"
 import re, sys

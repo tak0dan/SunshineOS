@@ -105,7 +105,15 @@ mkdir -p profile/airootfs/usr/share/sunshine/pkgs
 # optional: a command that (re)builds sunshine-base now that the payload exists (the Docker Compose builder uses this)
 if [ -n "${SUNSHINE_BASE_HOOK:-}" ]; then $SUNSHINE_BASE_HOOK "$PWD" >"$LOG/sunshine-base.log" 2>&1 || { tail -20 "$LOG/sunshine-base.log"; die "building sunshine-base failed"; }; fi
 SBPKG=$(ls -t "$PWD"/../scratch/repo/out/repo/sunshine-base-*.pkg.tar.zst 2>/dev/null | head -1)
-if [ -n "$SBPKG" ]; then rm -f profile/airootfs/usr/share/sunshine/pkgs/sunshine-base-*; cp "$SBPKG" profile/airootfs/usr/share/sunshine/pkgs/ && { [ ! -f "$SBPKG.sig" ] || cp "$SBPKG.sig" profile/airootfs/usr/share/sunshine/pkgs/; } && log "sunshine-base for the installer: $(basename "$SBPKG")"; fi
+if [ -n "$SBPKG" ]; then
+  rm -f profile/airootfs/usr/share/sunshine/pkgs/sunshine-{base,update}-*
+  # sunshine-base depends on sunshine-update: both are shipped, so the installer can register them offline
+  SUPKG=$(ls -t "$(dirname "$SBPKG")"/sunshine-update-*.pkg.tar.zst 2>/dev/null | head -1)
+  [ -n "$SUPKG" ] || die "no sunshine-update package next to $(basename "$SBPKG")"
+  for f in "$SBPKG" "$SUPKG"; do
+    cp "$f" profile/airootfs/usr/share/sunshine/pkgs/ && { [ ! -f "$f.sig" ] || cp "$f.sig" profile/airootfs/usr/share/sunshine/pkgs/; } && log "for the installer: $(basename "$f")"
+  done
+fi
 rm -f $OUTDIR/*.iso
 for t in $(seq $((TRIES + 2))); do
   ./build.sh >"$LOG/iso.log" 2>&1; fix_owner
