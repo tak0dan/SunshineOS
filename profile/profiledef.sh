@@ -28,6 +28,7 @@ file_permissions=(
   ["/usr/local/bin/choose-mirror"]="0:0:755"
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/usr/local/bin/sunshine-install"]="0:0:755"
+  ["/usr/local/bin/sunshine-swap"]="0:0:755"
   ["/usr/local/bin/sunshine-welcome"]="0:0:755"
   ["/usr/local/bin/sunshine-update"]="0:0:755"
   ["/usr/local/bin/awww-daemon"]="0:0:755"

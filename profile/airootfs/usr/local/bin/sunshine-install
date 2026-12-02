@@ -4,7 +4,8 @@
 #   SUNSHINE_DISK=/dev/xxx SUNSHINE_USER=name SUNSHINE_PASS_FILE=/path/to/secret
 #   [SUNSHINE_HOSTNAME=.. SUNSHINE_TZ=Europe/Madrid SUNSHINE_LOCALE=en_US.UTF-8
 #    SUNSHINE_KEYMAP=us SUNSHINE_FS=ext4|btrfs SUNSHINE_ENCRYPT=yes
-#    SUNSHINE_LUKS_PASS_FILE=/path/to/secret]
+#    SUNSHINE_LUKS_PASS_FILE=/path/to/secret
+#    SUNSHINE_SWAP=none|swap|hibernate (default none: zram only) SUNSHINE_SWAP_SIZE=ram|2xram|<GiB> (default ram)]
 # Secrets are read from files, never from command-line arguments or environment values.
 set -uo pipefail
 
@@ -117,6 +118,10 @@ FS=${SUNSHINE_FS:-btrfs}
 FLAVOR=${SUNSHINE_FLAVOR:-sol}          # which star the system becomes: sunshine-flavor list
 ENCRYPT=${SUNSHINE_ENCRYPT:-no}        # yes: LUKS-encrypt the system (passphrase asked at every boot)
 LUKSPASS=
+SWAP=${SUNSHINE_SWAP:-none}            # disk swap, a file inside the root filesystem: none | swap | hibernate
+SWAP_SIZE=${SUNSHINE_SWAP_SIZE:-ram}   # ram | 2xram | whole GiB
+SWAP_GIB=0
+SWAPCTL=/usr/local/bin/sunshine-swap
 if [ -n "${SUNSHINE_LUKS_PASS_FILE:-}" ]; then LUKSPASS=$(read_secret_file "$SUNSHINE_LUKS_PASS_FILE") || exit 1; fi
 
 if [ "$AUTO" != 1 ]; then
@@ -166,7 +171,24 @@ if [ "$AUTO" != 1 ]; then
       dialog --title "$TITLE" --msgbox "The passphrases are empty or do not match. Try again." 7 56
     done
   fi
-  dialog --title "$TITLE" --yesno "Ready to install:\n\n  Disk:      $DISK  (ERASED)\n  Boot mode: $BOOT\n  Hostname:  $HOSTNAME_\n  User:      $USERNAME\n  Time zone: $TZ_\n  Language:  $LOCALE\n  Keyboard:  $KEYMAP\n  Filesystem: $FS\n  Flavor:    $FLAVOR\n  Encrypted:  $ENCRYPT\n\nContinue?" 18 60 || { cleanup; exit 130; }
+  ram=$("$SWAPCTL" ramgib) || die "Cannot read the memory size."
+  while :; do
+    SWAP=$(dialog --stdout --title "$TITLE" --default-item "$SWAP" --menu "Swap on the disk (compressed swap in memory is always on).\nThis computer has $ram GiB of RAM." 14 72 3 \
+      none "No disk swap" swap "Swap, without hibernation" hibernate "Swap with hibernation (save to disk and power off)") || { cleanup; exit 130; }
+    [ "$SWAP" = none ] && break
+    SWAP_SIZE=$(dialog --stdout --title "$TITLE" --menu "Swap size:" 12 60 3 \
+      ram "Same as RAM: $ram GiB" 2xram "Twice the RAM: $((2 * ram)) GiB" custom "Another amount") || continue
+    if [ "$SWAP_SIZE" = custom ]; then
+      SWAP_SIZE=$(dialog --stdout --title "$TITLE" --inputbox "Swap size in GiB (whole number):" 9 50 "$ram") || continue
+    fi
+    n=$("$SWAPCTL" size "$SWAP_SIZE" 2>/dev/null) || { dialog --title "$TITLE" --msgbox "Enter a whole number of GiB, 1 or more." 7 46; continue; }
+    if [ "$SWAP" = hibernate ] && [ "$n" -lt "$ram" ]; then
+      dialog --title "$TITLE" --defaultno --yesno "$n GiB of swap is less than the $ram GiB of RAM.\nHibernation fails whenever the memory in use does not fit.\n\nKeep this size?" 11 62 || continue
+    fi
+    break
+  done
+  swapline=$SWAP; [ "$SWAP" = none ] || swapline="$SWAP, $("$SWAPCTL" size "$SWAP_SIZE") GiB"
+  dialog --title "$TITLE" --yesno "Ready to install:\n\n  Disk:      $DISK  (ERASED)\n  Boot mode: $BOOT\n  Hostname:  $HOSTNAME_\n  User:      $USERNAME\n  Time zone: $TZ_\n  Language:  $LOCALE\n  Keyboard:  $KEYMAP\n  Filesystem: $FS\n  Flavor:    $FLAVOR\n  Encrypted:  $ENCRYPT\n  Disk swap:  $swapline\n\nContinue?" 19 60 || { cleanup; exit 130; }
 fi
 [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "Invalid username '$USERNAME'."
 [ -n "$PASS" ] || die "Empty password."
@@ -175,6 +197,14 @@ if [ "$ENCRYPT" = yes ] && [ -z "$LUKSPASS" ]; then
   LUKSPASS=$PASS
 fi
 case "$FS" in ext4|btrfs) ;; *) die "Unsupported filesystem $FS";; esac
+case "$SWAP" in
+  none) ;;
+  swap|hibernate)
+    SWAP_GIB=$("$SWAPCTL" size "$SWAP_SIZE") || die "Bad SUNSHINE_SWAP_SIZE '$SWAP_SIZE' (ram, 2xram or whole GiB)."
+    ram=$("$SWAPCTL" ramgib)
+    [ "$SWAP" != hibernate ] || [ "$SWAP_GIB" -ge "$ram" ] || echo "WARNING: $SWAP_GIB GiB of swap is less than the $ram GiB of RAM: hibernation fails when the memory in use does not fit." ;;
+  *) die "Unsupported SUNSHINE_SWAP '$SWAP' (none, swap, hibernate).";;
+esac
 [ -e "/usr/share/zoneinfo/$TZ_" ] || die "Unknown time zone $TZ_"
 
 # Keep the LUKS passphrase in a root-only temporary file so cryptsetup never sees it on a pipe.
@@ -189,9 +219,14 @@ if [ "$PREPARED" != 1 ]; then
 # The copy is the UNCOMPRESSED system (several times the ISO size). Check before erasing anything and say it plainly.
 need=$(df -B1 --output=used "$SRC" 2>/dev/null | tail -1 | tr -dc 0-9); need=${need:-0}
 have=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
-want=$(( need + need / 8 + 3 * 1024 * 1024 * 1024 ))      # system + 12% + ESP/boot/free space
+want=$(( need + need / 8 + (3 + SWAP_GIB) * 1073741824 ))      # system + 12% + ESP/boot/free space + swap
+if [ "$SWAP_GIB" -gt 0 ]; then
+  # $need is the squashfs' compressed size: with swap, also keep the room the system is declared to need (welcome.conf)
+  req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
+  floor=$(( (${req:-0} + SWAP_GIB) * 1073741824 )); [ "$want" -ge "$floor" ] || want=$floor
+fi
 if [ "$have" -gt 0 ] && [ "$need" -gt 0 ] && [ "$have" -lt "$want" ]; then
-  die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of files plus working room). Pick a bigger disk."
+  die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of files plus working room, $SWAP_GIB GiB of swap). Pick a bigger disk or less swap."
 fi
 fi
 
@@ -378,10 +413,11 @@ chpasswd < /root/.sunshine-cred
 shred -u /root/.sunshine-cred
 EOS
 if [ "$ENCRYPT" = yes ]; then
-  cat >> "$MNT/root/.sunshine-chroot.sh" <<EOS
-sed -i '/^#\?GRUB_ENABLE_CRYPTODISK=/d;/^GRUB_CMDLINE_LINUX=/d' /etc/default/grub
-printf '%s\n' 'GRUB_ENABLE_CRYPTODISK=y' 'GRUB_CMDLINE_LINUX="cryptdevice=UUID=$LUKS_UUID:cryptroot root=/dev/mapper/cryptroot cryptkey=rootfs:/crypto_keyfile.bin"' >> /etc/default/grub
-EOS
+  sed -i '/^#\?GRUB_ENABLE_CRYPTODISK=/d;/^GRUB_CMDLINE_LINUX=/d' "$MNT/etc/default/grub"
+  printf '%s\n' 'GRUB_ENABLE_CRYPTODISK=y' "GRUB_CMDLINE_LINUX=\"cryptdevice=UUID=$LUKS_UUID:cryptroot root=/dev/mapper/cryptroot cryptkey=rootfs:/crypto_keyfile.bin\"" >> "$MNT/etc/default/grub"
+fi
+if [ "$SWAP" != none ]; then
+  sun_run "Creating $SWAP_GIB GiB of swap" "$SWAPCTL" apply "$MNT" "$SWAP_GIB" "$SWAP" || die "Creating the swap failed (see $LOG)"
 fi
 if [ "$BOOT" = uefi ]; then
   cat >> "$MNT/root/.sunshine-chroot.sh" <<'EOS'

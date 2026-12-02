@@ -33,6 +33,17 @@ echo "== the Hyprland install step"
 test/hyprland-install.sh >/tmp/static.err 2>&1 && ok "one blocked package keeps the reason in the log and costs a few transactions, not one per package" || bad "hyprland install: $(grep FAIL /tmp/static.err | tr '\n' ' ')"
 echo "== the installer's app choice"
 python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py test/test_db_password.py test/test_sddm_theme.py test/test_register_base.py test/test_install_secrets.py test/test_preinstalled.py 2>/tmp/static.err && ok "ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings" || bad "installer tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
+echo "== disk swap and hibernation"
+python3 -m unittest -q test/test_swap.py 2>/tmp/static.err && ok "sizes from the RAM; fstab, initramfs hooks and resume= on fake roots" || bad "swap tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
+out=$(test/swap-page.sh 2>&1) && ok "$(printf '%s' "$out" | tail -1)" || bad "swap page: $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
+python3 - <<'PY' && ok "settings.conf: the swap job runs after fstab, cleanup and crypt, before initcpio and grubcfg" || bad "settings.conf: swap steps missing or out of order"
+import re, sys
+text = open("profile/airootfs/etc/calamares/settings.conf").read()
+steps = re.findall(r"^\s*- (\S+)\s*$", text.split("- exec:", 1)[1].split("- show:", 1)[0], re.M)
+at = steps.index
+a = at("sunshineswapjob@apply")
+sys.exit(not (at("mount") < at("sunshineswapjob@check") < at("unpackfs") and max(at("fstab"), at("shellprocess@cleanup"), at("shellprocess@crypt")) < a < min(at("initcpio"), at("grubcfg")) and "  - sunshineswap\n" in text))
+PY
 echo "== Calamares order: package sources need the new user account"
 python3 - <<'PY' && ok "shellprocess@sources runs after cleanup (live user removed), users and usershell" || bad "settings.conf: shellprocess@sources must run after shellprocess@cleanup, users and shellprocess@usershell"
 import re, sys

@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Disk swap for a new system, shared by both installers (zram stays as it is and keeps the higher priority).
+#   sunshine-swap size ram|2xram|N       prints the size in GiB (N: whole GiB)
+#   sunshine-swap ramgib                 prints the RAM size in whole GiB, rounded up
+#   sunshine-swap check ROOT GIB BYTES   fails when ROOT cannot hold GIB of swap plus BYTES of other files
+#   sunshine-swap apply ROOT GIB swap|hibernate
+# The swap is always a file inside the root filesystem, so on an encrypted system it is encrypted with it (no second passphrase).
+# "apply hibernate" must run after the installer wrote the initramfs HOOKS and the encryption lines of /etc/default/grub.
+set -euo pipefail
+GiB=1073741824
+die() { echo "sunshine-swap: $*" >&2; exit 1; }
+
+ramgib() { awk '/^MemTotal:/ {printf "%d\n", int(($2 + 1048575) / 1048576)}' "${SUNSHINE_MEMINFO:-/proc/meminfo}"; }
+
+size() {
+  case "$1" in
+    ram) ramgib ;;
+    2xram) echo $(( 2 * $(ramgib) )) ;;
+    *) [[ "$1" =~ ^[1-9][0-9]{0,3}$ ]] || die "swap size must be ram, 2xram or whole GiB (1-9999), not '$1'"; echo "$1" ;;
+  esac
+}
+
+check() { # root gib other_bytes
+  local avail need
+  avail=$(df -B1 --output=avail "$1" | tail -1 | tr -dc 0-9)
+  need=$(( $2 * GiB + $3 ))
+  [ "$avail" -ge "$need" ] || die "not enough room for $2 GiB of swap: the target has $(( avail / GiB )) GiB free and needs $(( (need + GiB - 1) / GiB )) GiB. Choose a smaller swap or a bigger disk."
+}
+
+apply() { # root gib mode
+  local root=${1%/} gib=$2 mode=$3 file path fstype uuid offset dev tmp
+  [[ "$gib" =~ ^[1-9][0-9]{0,3}$ ]] || die "bad size '$gib'"
+  case "$mode" in swap|hibernate) ;; *) die "bad mode '$mode'";; esac
+  [ -f "$root/etc/fstab" ] || die "$root/etc/fstab missing"
+  check "$root" "$gib" "$GiB"
+  if [ "$(findmnt -no FSTYPE -T "$root")" = btrfs ]; then
+    # own top-level subvolume: snapshots of @ do not include it (btrfs cannot snapshot an active swapfile)
+    path=/swap/swapfile
+    if ! mountpoint -q "$root/swap"; then
+      dev=$(findmnt -no SOURCE -T "$root"); dev=${dev%%\[*}
+      tmp=$(mktemp -d)
+      mount -o subvolid=5 "$dev" "$tmp" || die "cannot mount the top of $dev"
+      [ -d "$tmp/@swap" ] || btrfs subvolume create "$tmp/@swap" >/dev/null || { umount "$tmp"; die "cannot create the @swap subvolume"; }
+      umount "$tmp"; rmdir "$tmp"
+      mkdir -p "$root/swap"
+      mount -o subvol=@swap,noatime "$dev" "$root/swap" || die "cannot mount @swap"
+    fi
+    file=$root$path
+    rm -f "$file"
+    btrfs filesystem mkswapfile --size "${gib}g" --uuid clear "$file" >/dev/null || die "cannot create $path"
+  else
+    path=/swapfile; file=$root$path
+    rm -f "$file"
+    mkswap -U clear --size "${gib}G" --file "$file" >/dev/null || die "cannot create $path"
+  fi
+  chmod 600 "$file"
+  uuid=$(findmnt -no UUID -T "$file"); [ -n "$uuid" ] || die "no filesystem UUID for $path"
+  fstype=$(findmnt -no FSTYPE -T "$file")
+  if [ "$fstype" = btrfs ] && ! awk '$1 !~ /^#/ && $2 == "/swap" {f=1} END {exit !f}' "$root/etc/fstab"; then
+    echo "UUID=$uuid /swap btrfs subvol=/@swap,defaults,noatime 0 0" >> "$root/etc/fstab"
+  fi
+  awk -v p="$path" '$1 == p {f=1} END {exit !f}' "$root/etc/fstab" || echo "$path none swap defaults 0 0" >> "$root/etc/fstab"
+  [ "$mode" = hibernate ] || { echo "swap: $gib GiB in $path"; return 0; }
+
+  # where the file starts on the device, in pages: the kernel reads the hibernation image from there
+  if [ "$fstype" = btrfs ]; then
+    offset=$(btrfs inspect-internal map-swapfile -r "$file") || die "cannot locate $path on the disk"
+  else
+    offset=$(filefrag -b"$(getconf PAGESIZE)" -v "$file" | awk -F: '$1 ~ /^ *0$/ {split($3, a, "."); gsub(/ /, "", a[1]); print a[1]}')
+  fi
+  [[ "$offset" =~ ^[0-9]+$ ]] || die "cannot locate $path on the disk (got '$offset')"
+
+  # resume must come after the disk is unlocked (encrypt) and before the root filesystem is touched
+  local hooks=$root/etc/mkinitcpio.conf.d/sunshine.conf
+  grep -qE '^HOOKS=\(.*\bfilesystems\b' "$hooks" 2>/dev/null || die "no HOOKS with 'filesystems' in $hooks"
+  grep -qE '^HOOKS=\(.*[( ]resume[ )]' "$hooks" || sed -i -E '/^HOOKS=/ s/\bfilesystems\b/resume filesystems/' "$hooks"
+
+  local g=$root/etc/default/grub p="resume=UUID=$uuid resume_offset=$offset"
+  [ -f "$g" ] || die "$g missing"
+  sed -i -E '/^GRUB_CMDLINE_LINUX(_DEFAULT)?=/ s/ *\<resume(_offset)?=[^ "'\'']*//g' "$g"
+  if grep -qE '^GRUB_CMDLINE_LINUX=".*"' "$g"; then sed -i -E "s|^(GRUB_CMDLINE_LINUX=\".*)\"|\1 $p\"|" "$g"
+  elif grep -qE "^GRUB_CMDLINE_LINUX=" "$g" && ! grep -qE "^GRUB_CMDLINE_LINUX=(''|\"\")?$" "$g"; then die "unexpected GRUB_CMDLINE_LINUX line in $g"
+  else sed -i '/^GRUB_CMDLINE_LINUX=/d' "$g"; echo "GRUB_CMDLINE_LINUX=\"$p\"" >> "$g"; fi
+  echo "swap: $gib GiB in $path, hibernation wired ($p)"
+}
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  ramgib) ramgib ;;
+  size) size "${1:?size}" ;;
+  check) check "${1:?root}" "${2:?GiB}" "${3:?bytes}" ;;
+  apply) apply "${1:?root}" "${2:?GiB}" "${3:?mode}" ;;
+  *) sed -n 2,8p "$0" >&2; exit 2 ;;
+esac
