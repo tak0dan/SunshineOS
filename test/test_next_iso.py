@@ -104,5 +104,38 @@ class Greeting(Tmp):
         self.assertIn("invalid date", out)
 
 
+class BuildAur(Tmp):
+    def build(self, recipe, *built):
+        work = self.tmp / "w"
+        (work / "pkgs/x").mkdir(parents=True, exist_ok=True)
+        (work / "repo").mkdir(exist_ok=True)
+        for old in (work / "repo").iterdir():
+            old.unlink()
+        for f in built:
+            (work / "repo" / f"x-{f}-any.pkg.tar.zst").touch()
+        (work / "build-aur.sh").write_bytes((ROOT / "build-aur.sh").read_bytes())
+        (work / "pkgs/x/PKGBUILD").write_text(recipe)
+        script(self.bin / "docker", "exit 0")
+        r = subprocess.run(["bash", str(work / "build-aur.sh"), "x"], env=self.env(SUNSHINE_CACHE=str(self.tmp / "cache")), capture_output=True, text=True, check=True)
+        return "nothing to build" not in r.stdout
+
+    def test_fixed_version_follows_the_recipe(self):
+        recipe = "pkgname=x\npkgver=1.2.0\npkgrel=1\n"
+        self.assertTrue(self.build(recipe))
+        self.assertFalse(self.build(recipe, "1.2.0-1"))
+        self.assertTrue(self.build(recipe, "1.1.0-1"))
+
+    def test_git_version_follows_upstream(self):
+        up = self.tmp / "up"
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@localhost", "-C", str(up)]
+        subprocess.run(["git", "init", "-q", str(up)], check=True)
+        subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "a"], check=True)
+        head = subprocess.run(git + ["rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip()
+        recipe = f'pkgname=x\npkgver=0.6.0\npkgrel=1\nurl="file://{up}"\nsource=("$pkgname::git+$url")\npkgver() {{ :; }}\n'
+        self.assertTrue(self.build(recipe, "r21.76cfcd0-1"))
+        self.assertFalse(self.build(recipe, f"0.6.0.r45.g{head}-1"))
+        self.assertFalse(self.build(recipe.replace(f"file://{up}", f"file://{up}-gone"), "r21.76cfcd0-1"))   # offline: keep
+
+
 if __name__ == "__main__":
     unittest.main()
