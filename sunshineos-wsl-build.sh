@@ -6,6 +6,7 @@
 #   ./sunshineos-wsl-build.sh --output DIR          write the tarball (and its .sha256) to DIR
 #   ./sunshineos-wsl-build.sh --packages-from DIR   read package lists from DIR instead of profile/
 #   SUNSHINE_EDITION=Sirius ./sunshineos-wsl-build.sh
+#   SUNSHINE_KEYRING_SRC=DIR (sunshine-keyring checkout) is needed when there is no local repo/
 #
 # The package list is never copied into this script: it is assembled from profile/packages.x86_64
 # (or --packages-from), with the packages that make no sense inside WSL filtered out. Files come
@@ -97,6 +98,8 @@ Environment:
   SUNSHINE_EDITION      Sol (default) or Sirius (adds Nix and overlay/sirius)
   SUNSHINE_WSL_IMAGE    Docker image to build in (default: archlinux:latest)
   SUNSHINE_WSL_CACHE    package cache (default: cache/pacman)
+  SUNSHINE_KEYRING_SRC  sunshine-keyring checkout with the [sunshine] keys (default: the package in repo/)
+  SUNSHINE_WSL_DOCKER_ARGS  extra "docker run" arguments, e.g. "--memory 2g --name wsl-build"
   SUNSHINE_WSL_ZSTD_LEVEL  zstd level for the rootfs tarball (default: 12)
 
 The build uses Docker when it is installed. On an Arch host without Docker, run as root and it
@@ -238,56 +241,41 @@ fi
 
 # --- builder helpers ---------------------------------------------------------------------------
 
-# A build-only pacman.conf: the final /etc/pacman.conf is the signed online one from the profile.
-# A local repository in repo/ (from build-aur.sh) is inserted first when it exists, so a checkout
-# that already built the AUR packages does not need to download them again.
+# A build-only pacman.conf: the profile's own (signed, online [sunshine]) with a local repository in
+# repo/ (from build-aur.sh) inserted before it, so a checkout that already built the packages uses them.
+# [sunshine] is always verified: its keys come from the sunshine-keyring package of the local
+# repository, or from SUNSHINE_WSL_KEYRING (the keyrings/ directory of a sunshine-keyring checkout).
 write_build_pacman_conf() {
-  local conf=$1 src kr online sig repo_dir
+  local conf=$1 src repo_dir kr pkg f
   src=$ROOT/profile/airootfs/etc/pacman.conf
-  [ -f "$src" ] || src=$ROOT/profile/pacman.conf
   [ -f "$src" ] || die "no pacman.conf in the repository"
-  online=$(sed -n 's/^URL=${SUNSHINE_REPO_URL:-\(.*\)}$/\1/p' "$ROOT/profile/airootfs/usr/local/bin/sunshine-repo" 2>/dev/null | head -1)
-  [ -n "$online" ] || online=https://github.com/tak0dan/sunshineos-repo/releases/download/repo
-  kr=$ROOT/overlay/system/usr/share/pacman/keyrings
-  [ -d "$kr" ] || kr=$ROOT/profile/airootfs/usr/share/pacman/keyrings
-
-  sig='PackageRequired DatabaseOptional'
-  if [ -f "$kr/sunshine.gpg" ] && [ -f "$kr/sunshine-trusted" ]; then
-    cp -f "$kr"/sunshine* /usr/share/pacman/keyrings/ 2>/dev/null || true
-    if ! pacman-key --populate sunshine >/dev/null 2>&1; then
-      note "the repository key could not be loaded; the build trusts [sunshine] for this run"
-      sig='Optional TrustAll'
-    fi
-  else
-    note "the repository keyring is missing; the build trusts [sunshine] for this run"
-    sig='Optional TrustAll'
-  fi
-
+  grep -qx '\[sunshine\]' "$src" || die "$src has no [sunshine] section"
   repo_dir=${SUNSHINE_LOCAL_REPO:-/repo}
-  awk -v online="$online" -v sig="$sig" -v lcl="${HAVE_LOCAL:-}" -v repo="$repo_dir" '
-    /^\[sunshine\]/ { skip=1; next }
-    /^\[/           { skip=0 }
-    /^\[core\]/ && !done {
-      if (lcl) print "[sunshine-local]\nSigLevel = Optional TrustAll\nServer = file:///repo-local\n";
-      print "[sunshine]\nSigLevel = " sig "\nServer = " online "\n";
-      done=1
-    }
-    !skip { print }
-    END {
-      if (!done) {
-        if (lcl) print "[sunshine-local]\nSigLevel = Optional TrustAll\nServer = file:///repo-local\n";
-        print "[sunshine]\nSigLevel = " sig "\nServer = " online "\n";
-      }
-    }
-  ' "$src" > "$conf"
 
-  if [ -n "${HAVE_LOCAL:-}" ]; then
-    [ -f "$repo_dir/sunshine.db.tar.gz" ] || die "HAVE_LOCAL is set but $repo_dir/sunshine.db.tar.gz is missing"
-    mkdir -p /repo-local
-    ln -sf "$repo_dir"/* /repo-local/ 2>/dev/null || true
-    ln -sf "$repo_dir/sunshine.db.tar.gz" /repo-local/sunshine-local.db
-    ln -sf "$repo_dir/sunshine.db.tar.gz" /repo-local/sunshine-local.db.tar.gz
+  kr=$(mktemp -d)
+  if [ -n "${SUNSHINE_WSL_KEYRING:-}" ]; then
+    cp "$SUNSHINE_WSL_KEYRING"/*.gpg "$SUNSHINE_WSL_KEYRING"/*-trusted "$kr/" || die "no keyring in $SUNSHINE_WSL_KEYRING"
+  else
+    pkg=$(ls "$repo_dir"/sunshine-keyring-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
+    [ -n "$pkg" ] || die "no sunshine-keyring package in $repo_dir; set SUNSHINE_KEYRING_SRC to a sunshine-keyring checkout"
+    bsdtar -xf "$pkg" -C "$kr" usr/share/pacman/keyrings || die "cannot read the keyring from $pkg"
+    mv "$kr"/usr/share/pacman/keyrings/* "$kr/"
   fi
+  for f in "$kr"/*-trusted; do
+    f=${f##*/}; f=${f%-trusted}
+    cp "$kr/$f.gpg" "$kr/$f-trusted" /usr/share/pacman/keyrings/ && pacman-key --populate "$f" >/dev/null 2>&1 \
+      || die "the repository key '$f' could not be loaded"
+  done
+  rm -rf "$kr"
+
+  if [ -z "${HAVE_LOCAL:-}" ]; then cp "$src" "$conf"; return; fi
+  [ -f "$repo_dir/sunshine.db.tar.gz" ] || die "HAVE_LOCAL is set but $repo_dir/sunshine.db.tar.gz is missing"
+  awk '$0=="[sunshine]" { print "[sunshine-local]\nSigLevel = Optional TrustAll\nServer = file:///repo-local\n" } { print }' "$src" > "$conf"
+  # A copy: pacman downloads as the user "alpm", which cannot read a repository with 640 modes.
+  rm -rf /repo-local
+  cp -r "$repo_dir" /repo-local || die "cannot copy the local repository"
+  chmod -R a+rX /repo-local
+  ln -sf sunshine.db.tar.gz /repo-local/sunshine-local.db
 }
 
 # --- root filesystem assembly -----------------------------------------------------------------
@@ -368,6 +356,10 @@ configure_rootfs() {
 
   local verfile=$ROOT/VERSION
   [ "${EDITION,,}" = sirius ] && verfile=$ROOT/VERSION.sirius
+  # As build.sh does for the ISO: without it sunshine-toolsync would replace these tools with an older release.
+  mkdir -p "$rootfs/var/lib/sunshine"
+  printf '%s.%s\n' "$(date -u +%Y.%m.%d)" "${COMMIT_COUNT:-0}" > "$rootfs/var/lib/sunshine/tools-version"
+
   mkdir -p "$rootfs/etc/sunshine"
   printf 'edition=%s\nversion=%s\nbuilt=%s\ncommit=%s\n' \
     "$EDITION" "$(head -1 "$verfile" 2>/dev/null || echo unknown)" \
@@ -846,7 +838,10 @@ build_with_docker() {
   mkdir -p "$OUT_DIR" "$cache" || die "cannot create the output or cache directory"
   chmod -R a+rwX "$cache" 2>/dev/null || true
 
-  local -a args=(run --rm --privileged
+  local -a extra=()
+  read -r -a extra <<<"${SUNSHINE_WSL_DOCKER_ARGS:-}"
+  local -a args=(run --rm --privileged --network host "${extra[@]}"
+    -e COMMIT="$COMMIT" -e COMMIT_COUNT="$COMMIT_COUNT"
     -e SUNSHINE_SRC=/src -e SUNSHINE_OUT=/out -e SUNSHINE_WSL_INSIDE=1
     -e SUNSHINE_EDITION="$EDITION" -e SUNSHINE_WSL_WORK=/work
     -e HOST_UID="$host_uid" -e HOST_GID="$host_gid"
@@ -865,6 +860,9 @@ build_with_docker() {
   if [ -f "$ROOT/repo/sunshine.db.tar.gz" ]; then
     note "using the local package repository: $ROOT/repo"
     args+=(-v "$ROOT/repo:/repo:ro" -e HAVE_LOCAL=1 -e SUNSHINE_LOCAL_REPO=/repo)
+  fi
+  if [ -n "${SUNSHINE_KEYRING_SRC:-}" ]; then
+    args+=(-v "$(abspath "$SUNSHINE_KEYRING_SRC/keyrings"):/keyring:ro" -e SUNSHINE_WSL_KEYRING=/keyring)
   fi
   args+=("$image" bash /src/sunshineos-wsl-build.sh --inside)
 
@@ -885,6 +883,8 @@ build_with_pacstrap() {
   export SUNSHINE_EDITION=$EDITION
   export SUNSHINE_WSL_WORK=${SUNSHINE_WSL_WORK:-${TMPDIR:-/tmp}/sunshineos-wsl-work}
   export HOST_UID=${SUDO_UID:-$(id -u)} HOST_GID=${SUDO_GID:-$(id -g)}
+  export COMMIT COMMIT_COUNT
+  [ -z "${SUNSHINE_KEYRING_SRC:-}" ] || export SUNSHINE_WSL_KEYRING=$SUNSHINE_KEYRING_SRC/keyrings
   [ -z "$PACKAGES_FROM" ] || export SUNSHINE_PACKAGES_FROM=$PACKAGES_FROM
   if [ -f "$ROOT/repo/sunshine.db.tar.gz" ]; then
     note "using the local package repository: $ROOT/repo"
@@ -897,7 +897,9 @@ build_with_pacstrap() {
   cat "$OUT_DIR/$NAME.sha256"
 }
 
-COMMIT=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
+# In the builder container there is no git; the host passes both values in.
+COMMIT=${COMMIT:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)}
+COMMIT_COUNT=${COMMIT_COUNT:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)}
 
 if [ "$INSIDE" = 1 ] || [ "${SUNSHINE_WSL_INSIDE:-0}" = 1 ]; then
   inside_build
