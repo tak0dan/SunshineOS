@@ -44,6 +44,9 @@ d=0; while IFS= read -r f; do [ -e "profile/airootfs/$f" ] && ! cmp -s "overlay/
 [ $d = 0 ] && ok "no drift between overlay/system and profile/airootfs"
 echo "== word list"
 awk -F'\t' 'NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit bad}' overlay/system/usr/share/sunshine/i18n/uk.tsv && ok "uk.tsv is two columns" || bad "uk.tsv malformed"
+echo "== the live boot does not wait for the keyring"
+u=profile/airootfs/etc/systemd/system/pacman-init.service
+grep -qx 'DefaultDependencies=no' $u && grep -q '^After=.*time-sync\.target' $u && ok "pacman-init: outside multi-user.target's ordering, still after the clock sync" || bad "$u: needs DefaultDependencies=no (or multi-user.target waits for it) and After=time-sync.target"
 echo "== boot parameters"
 for f in profile/grub/grub.cfg profile/grub/loopback.cfg profile/syslinux/archiso_sys-linux.cfg profile/efiboot/loader/entries/01-archiso-linux.conf; do grep -q cow_spacesize "$f" && ok "$f: cow_spacesize" || bad "$f: no cow_spacesize (the live overlay would be 256 MiB)"; done
 echo
