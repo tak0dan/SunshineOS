@@ -88,6 +88,7 @@ log "3/4 Hyprland payload"
 payload_stale() {
   local f n
   cmp -s hyprland/packages.txt "$PAY/packages.txt" || return 0
+  [ hyprland/patches/sunshineos.patch -nt "$PAY/packages.txt" ] && return 0   # copied when the payload was built
   for f in repo/*.pkg.tar.zst; do
     n=$(basename "$f" | sed -E 's/-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$//')
     grep -qx "$n" hyprland/packages.txt && ! cmp -s "$f" "$PAY/repo/${f##*/}" && return 0

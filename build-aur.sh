@@ -9,8 +9,23 @@ CACHE=${SUNSHINE_CACHE:-$PWD/cache}   # downloads are kept here between builds
 mkdir -p repo aur pkgs "$CACHE/pacman" "$CACHE/aur-src"
 chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true   # the container's unprivileged download user must be able to write here
 if [ $# -eq 0 ]; then mapfile -t pk < <(tools/aur-list.sh); set -- "${pk[@]}"; fi
-if [ -z "${FORCE:-}" ]; then   # skip what is already built (file name: <name>-<ver>-<rel>-<arch>.pkg.tar.zst)
-  todo=(); for p in "$@"; do ls repo | grep -qE "^$p-[^-]+-[0-9]+-(any|x86_64)\.pkg\.tar\.zst$" || todo+=("$p"); done
+# is the package in ./repo still what its recipe builds? (file name: <name>-<ver>-<rel>-<arch>.pkg.tar.zst)
+current() {
+  local built recipe=pkgs/$1/PKGBUILD url head
+  built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
+  [ -n "$built" ] || return 1
+  [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
+  if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
+    grep -qxF "$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' _ "$recipe")" <<<"$built"; return
+  fi
+  # version computed from git: an unpinned source must be built from upstream's newest commit (unreachable: keep what is there)
+  for url in $(bash -c '. "$1"; printf "%s\n" "${source[@]}"' _ "$recipe" | sed -n 's/.*git+//p' | grep -v '#'); do
+    head=$(git ls-remote "$url" HEAD 2>/dev/null | cut -c1-7)
+    [ -z "$head" ] || grep -qF "$head" <<<"$built" || return 1
+  done
+}
+if [ -z "${FORCE:-}" ]; then   # skip what is already built
+  todo=(); for p in "$@"; do current "$p" || todo+=("$p"); done
   set -- ${todo[@]+"${todo[@]}"}
 fi
 [ $# -gt 0 ] || { echo "build-aur: nothing to build"; exit 0; }
@@ -31,6 +46,7 @@ docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
       if [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
       cd $p
       BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) makepkg -sCf --noconfirm --needed --skippgpcheck
+      ls /repo | grep -E \"^$p(-debug)?-[^-]+-[0-9]+-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
       cp -f *.pkg.tar.zst /repo/" || { echo "### FAILED: $p"; failed+=("$p"); }
   done
   cd /repo && rm -f sunshine.db* sunshine.files* && repo-add sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")
