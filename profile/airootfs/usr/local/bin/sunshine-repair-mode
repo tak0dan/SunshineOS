@@ -2,6 +2,7 @@
 # Sunshine OS repair mode: the menu of the "repair mode" boot entries (live medium and installed system). It only puts the existing tools in one
 # place; every action that writes to a disk asks first (here, in sunshine-rescue or in sunshine-boot-repair).
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+export SUNSHINE_REPAIR_SHOWN=1      # a shell opened from the menu must not open the menu again (sudo drops the variable)
 # shellcheck disable=SC2034
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf '%s' "$*"; }; }
 LIVE=0; [ -d "${SUNSHINE_ARCHISO:-/run/archiso}" ] && LIVE=1
