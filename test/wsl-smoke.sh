@@ -113,6 +113,10 @@ echo " $added" | grep -qE ' (linux|linux-firmware[a-z-]*|mkinitcpio|grub|sddm|ne
 t "sunshine-doctor --fix runs in WSL" sunshine-doctor --fix; sed 's/^/    /' /tmp/t.log | head -60
 pacman -Qq | grep -qxE 'linux|linux-firmware|mkinitcpio|grub|sddm|networkmanager' && bad "doctor --fix installed kernel/boot/login packages" || ok "doctor --fix installs no kernel, boot loader or login manager"
 t "sunshine-base registers from [sunshine] (as sunshine-apps does)" pacman -S --noconfirm --needed --overwrite '*' sunshine/sunshine-base
+# sunshine-base 0.9-10 depends on the login theme, which brings sddm: the package may be there, the service must stay off
+t "login theme package installs" bash -c 'pacman -U --noconfirm --needed /mnt/repo/sunshine-sddm-sunrise-*-any.pkg.tar.zst'
+sunshine-doctor --fix >/tmp/t.log 2>&1
+pacman -Qq sddm >/dev/null 2>&1 && [ ! -e /etc/systemd/system/display-manager.service ] && ok "doctor --fix leaves sddm off in WSL" || bad "sddm missing or enabled by doctor --fix: $(grep -i sddm /tmp/t.log | head -3 | tr '\n' ' ')"
 
 echo "== Plasma against a headless stand-in for WSLg (weston backend)"
 install -d -m 700 -o tester -g tester /tmp/wslg
