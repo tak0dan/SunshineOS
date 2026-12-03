@@ -63,9 +63,7 @@ This repository is the hub for SunshineOS. The Store, UNI engine, system package
 
 Write the ISO to a USB stick and boot it. Nothing on your computer changes until you press **Install**.
 
-> **Which version you get.** The download button and the releases page give the newest *published* ISO. This page describes the current sources, version 1.8. As long as no 1.8 release is listed there, the download is 13.4.7.1.7, which does not have everything described here.
-
-1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The file is named `SunshineOS_<version>_Release_<date>.iso` (several GB; 13.4.7.1.7 is 4.7 GB).
+1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The file is named `SunshineOS_<version>_Release_<date>.iso` (several GB; 13.4.7.1.8 is 4.0 GB).
 2. **Verify it** (optional, recommended): compare the SHA-256 shown on the website, or from the release's `.sha256` file.
 3. **Write it to a USB stick.** Any tool works. On Linux, with `dd`:
    ```sh
@@ -89,7 +87,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 **Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments.
 
-What changes in 1.8: [release notes 1.8](docs/RELEASE-NOTES-1.8.md).
+What changed in this version: [release notes 1.8](docs/RELEASE-NOTES-1.8.md).
 
 ## Sunshine OS in WSL
 
