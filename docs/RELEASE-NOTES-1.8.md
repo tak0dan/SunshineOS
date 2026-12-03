@@ -2,6 +2,20 @@
 
 Changes since the previous published release, 13.4.7.1.7. Please read **Known limits** before upgrading or installing.
 
+## Also in 1.8 (final build, 2026-12-03)
+- **Sunrise**, a new login screen theme based on KDE Breeze (`sunshine-sddm-sunrise` 1.0.0). It replaces the login theme described below on new installs.
+- **Wallpapers:** `sunshine-plasma-theme` 4.1.1 ships the Sunshine OS wallpapers (watermarked, ASCII, black-red, logo) and fixes the broken window frames.
+- **Sunshine Store 0.10.0** and **UNI 0.6.0** as packages (the old built-in copy is gone).
+- **Swap choice** in both installers: none, swap, or swap with hibernation; RAM size, twice RAM, or your own size. Not yet tested on a real install.
+- **Faster installation:** packages are no longer built from source inside the installer (about half the time in our VM).
+- The success animation is the website's logo animation with the tool's own text; loading graphs match the website.
+- AirPods support and Windfall are not on the ISO; the AirPods tile offers to install it.
+- Licensing: code GPL-3.0-or-later; images under the SunshineOS Image License. Material we may not redistribute was removed or redrawn; because of it, earlier ISO downloads were withdrawn.
+- The live boot menu's theme condition was a GRUB syntax error; fixed.
+
+## Not tested in this build
+Swap and hibernation, encrypted installation, the live boot menu on real firmware, Ventoy, real Nvidia/AMD hardware, upgrading real old installations.
+
 ## Installer
 - **Upgrade an installed Sunshine OS.** When the graphical installer finds an installed system, it adds an **Upgrade** page (package `sunshine-upgrade` 1.1.0): upgrade in place from the live system, keeping `/home`, chosen packages and users.
 - **Choose your Sun.** A star map page (`sunshine-starmap`) for choosing the flavor.
@@ -13,7 +27,7 @@ Changes since the previous published release, 13.4.7.1.7. Please read **Known li
 ## Login and desktop
 - **Login screen theme 2.0**: user selector, a session list that follows the installed desktops, Qt 6 greeter. The last user is remembered.
 - The session list is kept in step with what is really installed (this fixes Hyprland disappearing after a failed first install).
-- **Plasma theme as a package** (`sunshine-plasma-theme` 4.0.0). Retired start-up splash versions are removed from publishing and from installed systems (migration 0009; a copy you modified yourself is kept, replaced copies are backed up).
+- **Plasma theme as a package** (`sunshine-plasma-theme`). Retired start-up splash versions are removed from publishing and from installed systems (migration 0009; a copy you modified yourself is kept, replaced copies are backed up).
 - **Sunshine Unison** (`sunshine-unison`): one set of settings for several desktops.
 - The Sunshine4 shell was removed; it is being redone as an extension of end-4.
 - The terminal success animation runs once and its text is bounded.
