@@ -192,6 +192,8 @@ if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunsh
   command -v sunshine-flavor >/dev/null && sunshine-flavor finish || true      # a flavor installed offline gets its remaining setup
 fi
 # with a release source: one checked, journaled and reversible transaction instead of the plain pacman run
+# keep a copy of the working system first (does nothing unless the boot guard is switched on)
+[ ! -x /usr/local/bin/sunshine-bootguard ] || [ -n "${SUNSHINE_IN_RESCUE:-}" ] || /usr/local/bin/sunshine-bootguard arm || bad "This update is not protected by the boot guard (reason above)."
 system_update() {
   if [ -n "$STATE_UPDATES" ]; then sunshine-state apply; else run_update; fi
 }
