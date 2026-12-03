@@ -36,14 +36,16 @@ The Global Theme includes the current nine-ray Sunshine splash. After installati
 
 ## Licences
 
-Code, configuration and theme SVGs: GPL-3.0-or-later (the Plasma theme carries its own `NOTICE`). Other images (logo art, splash sheets,
-screenshots): [SunshineOS Image License](https://github.com/tak0dan/sunshine-plasma-theme/blob/main/usr/share/licenses/sunshine-plasma-theme/WALLPAPERS-LICENSE);
+Code, configuration and theme SVGs: GPL-3.0-or-later ([LICENSE](LICENSE); the Plasma theme carries its own `NOTICE`). Other images (logo art, splash sheets,
+screenshots): [SunshineOS Image License](IMAGES-LICENSE);
 copies already released under another licence keep it. Third-party material keeps its owners' notices: the Kvantum style follows
 Win11OS-kde by yeyushengfan258 and work by Vince Liuice (GPL-3.0); icons: Fluent icon theme by vinceliuice (GPL-3.0).
 
 ![menu](menu.png)
 ![Sunshine OS Plasma splash preview](splash.png)
 MD
+# the licence texts travel with the files (the image licence asks for it)
+cp LICENSE "$T/stage/LICENSE"; cp branding/IMAGES-LICENSE "$T/stage/IMAGES-LICENSE"
 tools/check-retired-splash.sh "$T/stage" || { echo "refusing to publish retired splash files" >&2; exit 1; }
 if [ -n "${DRY:-}" ]; then find "$T/stage" -type f | sed "s#$T/stage/##" | awk 'NR <= 20 { print }'; echo "... $(find "$T/stage" -type f | wc -l) files"; exit 0; fi
 if [ -n "${SUNSHINE_ASSETS_DIR:-}" ]; then
