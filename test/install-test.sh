@@ -2,12 +2,12 @@
 # Real installation test in VirtualBox (window for the owner, ssh for the scripts): boot the ISO, install to a blank disk with sunshine-install
 # in automatic mode, shut down, boot the installed system from the disk, wait for it to come up.
 #   test/install-test.sh NAME ISO [FS] [ENCRYPT] [SWAP] [SIZE]     FS: ext4 | btrfs (default btrfs), ENCRYPT: yes|no (default no),
-#                    SWAP: none | swap | hibernate (default none), SIZE: ram | 2xram | GiB (default ram). hibernate also hibernates the
+#                    SWAP: swap | hibernate | none (default swap), SIZE: ram | 2xram (default ram). hibernate also hibernates the
 #                    installed system, starts it again and checks that the same session came back.   VM_MB=3072: the VM's memory
 # Afterwards:  SSH_PORT=2223 test/dev-vm.sh ssh NAME 'command'   (user sunshine, password sunshine; sudo is passwordless)
 set -uo pipefail
 cd "$(dirname "$0")/.."
-N=${1:?VM name}; ISO=${2:?iso}; FS=${3:-btrfs}; ENC=${4:-no}; SWAP=${5:-none}; SWAP_SIZE=${6:-ram}
+N=${1:?VM name}; ISO=${2:?iso}; FS=${3:-btrfs}; ENC=${4:-no}; SWAP=${5:-swap}; SWAP_SIZE=${6:-ram}
 PORT=${SSH_PORT:-2223}; export SSH_PORT=$PORT
 VB=test/vbox.sh; D=test/dev-vm.sh
 ts() { date +%H:%M:%S; }
@@ -17,7 +17,7 @@ wait_ssh() { local i; for i in $(seq 1 ${2:-90}); do $D ssh "$N" true 2>/dev/nul
 VBoxManage list vms | grep -q "\"$N\"" && { echo "$N exists: delete it first (VBoxManage unregistervm $N --delete)"; exit 1; }
 # the disk grows with the swap (for ram and 2xram: the VM's memory in GiB, rounded up)
 ram_gib=$(( (${VM_MB:-4096} + 1023) / 1024 ))
-case "$SWAP:$SWAP_SIZE" in none:*) extra=0;; *:ram) extra=$ram_gib;; *:2xram) extra=$((2 * ram_gib));; *) extra=$SWAP_SIZE;; esac
+case "$SWAP:$SWAP_SIZE" in none:*) extra=0;; *:ram) extra=$ram_gib;; *:2xram) extra=$((2 * ram_gib));; *) echo "SIZE: ram or 2xram"; exit 2;; esac
 SSHPORT=$PORT $VB create "$N" "$ISO" $((24 + extra)) >/dev/null || exit 1
 echo "$(ts) created $N (ssh $PORT)"
 $VB start "$N" >/dev/null; sleep 6; $VB key "$N" enter      # first entry: live session

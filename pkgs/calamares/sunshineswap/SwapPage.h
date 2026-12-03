@@ -8,20 +8,19 @@
 class QGroupBox;
 class QLabel;
 class QRadioButton;
-class QSpinBox;
 
-// Disk swap: none, with or without hibernation; as large as the RAM, twice the RAM, or any whole number of GiB.
+// Disk swap: none, with or without hibernation; as large as the RAM (the default, without hibernation) or twice the RAM.
 class SwapPage : public QWidget
 {
     Q_OBJECT
 
 public:
-    SwapPage( quint64 ramBytes, quint64 largestDiskBytes, QWidget* parent = nullptr );
+    explicit SwapPage( quint64 ramBytes, QWidget* parent = nullptr );
 
     static int wholeGiB( quint64 bytes );  // rounded up: the kernel reports a little less than the fitted RAM
-    static quint64 largestDisk( const QString& sysBlock );
 
-    void setRequiredGiB( double gib );  // what the system itself needs on the disk
+    // what the system itself needs, and the size of the chosen root partition (0: unknown)
+    void setSpace( double requiredGiB, quint64 rootBytes );
     bool complete() const;
     QString mode() const;  // none | swap | hibernate
     int sizeGiB() const;   // 0 without disk swap
@@ -35,7 +34,7 @@ private:
     void update_();
 
     int m_ram;
-    int m_disk;  // 0: unknown
+    int m_target = 0;  // GiB of the chosen root partition, 0: unknown
     double m_required = 0;
     QRadioButton* m_none;
     QRadioButton* m_swap;
@@ -43,8 +42,6 @@ private:
     QGroupBox* m_sizes;
     QRadioButton* m_same;
     QRadioButton* m_double;
-    QRadioButton* m_custom;
-    QSpinBox* m_spin;
     QLabel* m_note;
     QLabel* m_warning;
 };

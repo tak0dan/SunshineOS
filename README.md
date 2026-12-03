@@ -85,7 +85,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | Installers | Calamares (graphical) and a text installer |
 | Upgrade | When an installed Sunshine OS is found, the graphical installer adds an **Upgrade** page (`sunshine-upgrade`) |
 
-**Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments.
+**Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments. Disk swap: `SUNSHINE_SWAP=swap` (default) `|hibernate|none` and `SUNSHINE_SWAP_SIZE=ram` (default) `|2xram`; if the swap does not fit, the installer stops before erasing.
 
 What changed in this version: [release notes 1.8](docs/RELEASE-NOTES-1.8.md).
 
