@@ -1,0 +1,35 @@
+  # │ Type   │ Pre # │ Date                     │ User │ Cleanup  │ Description                                                                │ Userdata
+────┼────────┼───────┼──────────────────────────┼──────┼──────────┼────────────────────────────────────────────────────────────────────────────┼─────────
+  0 │ single │       │                          │ root │          │ current                                                                    │
+  1 │ single │       │ dom 22 nov 2026 17:53:35 │ root │          │ Fresh install                                                              │
+ 24 │ single │       │ lun 23 nov 2026 00:00:01 │ root │ timeline │ timeline                                                                   │
+ 60 │ single │       │ mar 24 nov 2026 15:27:30 │ root │          │ before sunshine-doctor --fix                                               │
+ 67 │ single │       │ mar 24 nov 2026 15:29:37 │ root │          │ before sunshine-doctor --fix                                               │
+ 68 │ single │       │ mar 24 nov 2026 15:31:54 │ root │          │ before sunshine-doctor --fix                                               │
+ 69 │ single │       │ mar 24 nov 2026 15:31:58 │ root │          │ before sunshine-doctor --fix                                               │
+ 88 │ single │       │ mar 24 nov 2026 16:00:04 │ root │ timeline │ timeline                                                                   │
+ 89 │ single │       │ mar 24 nov 2026 16:02:37 │ root │          │ before sunshine-doctor --fix                                               │
+ 90 │ single │       │ mar 24 nov 2026 16:02:45 │ root │          │ before sunshine-doctor --fix                                               │
+ 91 │ single │       │ mar 24 nov 2026 16:11:28 │ root │          │ before diagnostics fix 20261124-161127 (pacman db dedup + store launchers) │
+ 92 │ single │       │ mar 24 nov 2026 16:15:33 │ root │          │ before sunshine-doctor --fix                                               │
+ 93 │ single │       │ mar 24 nov 2026 16:15:39 │ root │          │ before sunshine-doctor --fix                                               │
+ 98 │ single │       │ mar 24 nov 2026 20:25:22 │ root │          │ before sunshine-doctor --fix                                               │
+ 99 │ single │       │ mar 24 nov 2026 20:25:59 │ root │          │ before sunshine-doctor --fix                                               │
+104 │ single │       │ mar 24 nov 2026 21:00:22 │ root │ timeline │ timeline                                                                   │
+105 │ pre    │       │ mar 24 nov 2026 21:05:26 │ root │ number   │ pacman --sync --noconfirm -- extra/python-docutils                         │
+106 │ post   │   105 │ mar 24 nov 2026 21:05:27 │ root │ number   │ python-docutils                                                            │
+107 │ pre    │       │ mar 24 nov 2026 21:05:46 │ root │ number   │ pacman --upgrade --noconfirm -- /home/sunshine/.cache/paru/clone/git-hub   │
+108 │ post   │   107 │ mar 24 nov 2026 21:05:47 │ root │ number   │ git-hub                                                                    │
+109 │ pre    │       │ mar 24 nov 2026 21:06:04 │ root │ number   │ pacman --sync -- github-cli                                                │
+110 │ post   │   109 │ mar 24 nov 2026 21:06:06 │ root │ number   │ github-cli                                                                 │
+111 │ pre    │       │ mar 24 nov 2026 21:09:10 │ root │ number   │ pacman --sync -- vscode                                                    │
+112 │ post   │   111 │ mar 24 nov 2026 21:09:23 │ root │ number   │ code electron42                                                            │
+113 │ single │       │ vie 27 nov 2026 15:00:00 │ root │ timeline │ timeline                                                                   │
+114 │ pre    │       │ vie 27 nov 2026 15:06:47 │ root │ number   │ pacman --sync -y -y -u -- hyprland kitty quickshell                        │
+115 │ post   │   114 │ vie 27 nov 2026 15:09:51 │ root │ number   │ ada alsa-card-profiles amd-ucode ani-cli btrfs-assistant claude-code cup   │
+116 │ pre    │       │ vie 27 nov 2026 15:12:15 │ root │ number   │ pacman --sync --noconfirm -- extra/aws-c-common extra/aws-c-cal extra/aw   │
+117 │ post   │   116 │ vie 27 nov 2026 15:12:19 │ root │ number   │ aws-c-auth aws-c-cal aws-c-common aws-c-compression aws-c-event-stream a   │
+118 │ pre    │       │ vie 27 nov 2026 15:12:36 │ root │ number   │ pacman --sync --noconfirm -- extra/cbindgen extra/imake extra/nasm extra   │
+119 │ post   │   118 │ vie 27 nov 2026 15:12:41 │ root │ number   │ cbindgen cpuinfo imake nasm onnxruntime-cpu wasi-compiler-rt wasi-libc w   │
+120 │ pre    │       │ vie 27 nov 2026 15:20:39 │ root │ number   │ pacman --upgrade --noconfirm -- /home/sunshine/.cache/paru/clone/nil-git   │
+121 │ post   │   120 │ vie 27 nov 2026 15:20:40 │ root │ number   │ nil-git                                                                    │

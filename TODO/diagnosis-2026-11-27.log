@@ -1,0 +1,100 @@
+Sunshine OS diagnosis, vie 27 nov 2026 15:32:13 CET
+Kernel: 7.3.5-zen1-1-zen   Uptime: up 36 minutes
+
+=== Performance ===
+Load: 14.63 13.44 10.78
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       7,5Gi       496Mi       778Mi       8,5Gi       8,0Gi
+    PID COMMAND         %CPU %MEM
+  64460 clang++         84.0  0.6
+  59690 rustc           83.8  6.2
+  64414 clang++         78.4  1.0
+  62840 rustc           75.7  8.1
+  63995 rustc           71.5  3.5
+
+=== Temperatures ===
+Composite:    +28.9°C  (low  = -273.1°C, high = +85.8°C)
+                       (crit = +92.8°C)
+Sensor 1:     +28.9°C  (low  = -273.1°C, high = +65261.8°C)
+Sensor 2:     +29.9°C  (low  = -273.1°C, high = +65261.8°C)
+Package id 0:  +70.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 0:        +69.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 1:        +70.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 2:        +68.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 3:        +69.0°C  (high = +100.0°C, crit = +100.0°C)
+Composite:    +20.9°C  (low  = -273.1°C, high = +69.8°C)
+                       (crit = +79.8°C)
+temp1:        +57.5°C  
+
+=== Disk space ===
+Filesystem     Type   Size  Used Avail Use% Mounted on
+/dev/sda2      btrfs  215G   31G  184G  15% /
+/dev/sda2      btrfs  215G   31G  184G  15% /var/tmp
+/dev/sda2      btrfs  215G   31G  184G  15% /root
+/dev/sda2      btrfs  215G   31G  184G  15% /srv
+/dev/sda2      btrfs  215G   31G  184G  15% /var/cache
+/dev/sda2      btrfs  215G   31G  184G  15% /var/log
+/dev/sda2      btrfs  215G   31G  184G  15% /home
+/dev/sda1      vfat   2,0G  720K  2,0G   1% /boot/efi
+/dev/nvme1n1p2 btrfs  460G  376G   79G  83% /run/media/sunshine/13bf48af-811e-4bd0-a29d-374e2724c33f
+
+/dev/sda2           0     0     0     - /
+
+=== File system sanity ===
+btrfs rw,noatime,compress=zstd:3,space_cache=v2,subvolid=256,subvol=/@
+btrfs device stats: no errors
+
+=== Packages ===
+Installed: 1494   Explicit: 360   Foreign (AUR): 5
+Pending updates: 0
+
+=== Package integrity ===
+No database errors have been found!
+File check (changed or missing files, first 15):
+intel-ucode /boot/intel-ucode.img
+memtest86+ /boot/memtest86+/
+memtest86+ /boot/memtest86+/memtest.bin
+memtest86+-efi /boot/memtest86+/
+memtest86+-efi /boot/memtest86+/memtest86ia32.efi
+memtest86+-efi /boot/memtest86+/memtest86x64.efi
+
+=== Conflicts and orphans ===
+Orphans: 13
+cbindgen
+cronie
+imake
+libgee
+lua54
+nasm
+nix
+python-docutils
+vte3
+wasi-libc++
+.pacnew/.pacsave files:
+/etc/nix/nix.conf.pacnew
+
+=== Services and daemons ===
+Failed units above (none listed = none failed)
+
+=== Boot (initramfs / dracut) ===
+21248816 /boot/initramfs-linux.img
+26039589 /boot/initramfs-linux-lts.img
+26100648 /boot/initramfs-linux-zen.img
+/boot/initramfs-linux.img: readable
+/boot/initramfs-linux-lts.img: readable
+/boot/initramfs-linux-zen.img: readable
+
+=== Snapshots ===
+File system: btrfs  ->  snapper
+Set up: yes (32 restore points)
+
+=== Journal: errors this boot ===
+nov 27 14:56:18 LizaPC kernel: x86/cpu: SGX disabled or unsupported by BIOS.
+nov 27 14:56:18 LizaPC kernel: virt/tdx: TDX not supported by the host platform
+nov 27 14:56:28 LizaPC kernel: uvcvideo 1-5:1.0: Failed to query (GET_CUR) UVC control 9 on unit 6: 0 (exp. 4).
+nov 27 14:56:30 LizaPC kernel: Bluetooth: hci0: Reading supported features failed (-16)
+nov 27 14:56:34 LizaPC wpa_supplicant[766]: wlan0: nl80211: kernel reports: multicast RX registrations are not supported
+nov 27 14:56:34 LizaPC wpa_supplicant[766]: p2p-dev-wlan0: nl80211: kernel reports: multicast RX registrations are not supported
+nov 27 14:57:06 LizaPC sddm-helper[2646]: gkr-pam: unable to locate daemon control file
+nov 27 15:15:37 LizaPC kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A (start=71389 end=71390) time 424 us, min 1073, max 1079, scanline start 1052, end 1080
+nov 27 15:26:40 LizaPC kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A (start=111204 end=111205) time 418 us, min 1073, max 1079, scanline start 1052, end 1080
