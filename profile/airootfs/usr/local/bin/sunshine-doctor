@@ -229,11 +229,11 @@ fi
 if [ $LIVE = 0 ]; then
   bad_hooks=$(. /etc/mkinitcpio.conf 2>/dev/null; for h in "${HOOKS[@]}"; do [ -e "/usr/lib/initcpio/install/$h" ] || [ -e "/etc/initcpio/install/$h" ] || printf '%s ' "$h"; done)
   [ -z "$bad_hooks" ] && ok "mkinitcpio hooks all exist" || { bad "mkinitcpio.conf names hooks that do not exist: $bad_hooks (the next kernel update would fail to build an initramfs)"; }
-  for svc in NetworkManager sddm; do
+  for svc in $([ $WSL = 1 ] || echo NetworkManager sddm); do
     pacman -Qq "$([ $svc = sddm ] && echo sddm || echo networkmanager)" >/dev/null 2>&1 || continue
     systemctl is-enabled --quiet "$svc" 2>/dev/null && ok "$svc is enabled" || { bad "$svc is not enabled"; [ $FIX = 1 ] && systemctl enable "$svc" >/dev/null 2>&1 && fx "$svc enabled"; }
   done
-[ $RESCUE = 1 ] || { systemctl is-active --quiet NetworkManager 2>/dev/null || { warn "NetworkManager is not running"; [ $FIX = 1 ] && systemctl start NetworkManager >/dev/null 2>&1 && fx "NetworkManager started"; } ; }
+[ $RESCUE = 1 ] || [ $WSL = 1 ] || { systemctl is-active --quiet NetworkManager 2>/dev/null || { warn "NetworkManager is not running"; [ $FIX = 1 ] && systemctl start NetworkManager >/dev/null 2>&1 && fx "NetworkManager started"; } ; }
   if command -v visudo >/dev/null; then
     if visudo -c >/dev/null 2>&1; then ok "sudo configuration is valid"
     else bad "sudo configuration has a syntax error (sudo would refuse to work)"
