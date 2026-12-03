@@ -40,11 +40,13 @@ nv=$(entry sunshine-nvidia "Sunshine OS: NVIDIA driver (modesetting)" "$cmdline 
 # hidden when the disk is started on a computer without an NVIDIA card (shown when GRUB cannot tell)
 cat <<'EOF'
 set sunshine_nvidia=unknown
-if insmod setpci ; then
+insmod setpci
+set sunshine_pci=
+setpci -s 00:00.0 -v sunshine_pci VENDOR_ID
+if [ -n "${sunshine_pci}" ]; then
   set sunshine_nv_id=
-  if setpci -d 10de: -v sunshine_nv_id VENDOR_ID ; then
-    if [ -n "${sunshine_nv_id}" ]; then set sunshine_nvidia=yes; else set sunshine_nvidia=no; fi
-  fi
+  setpci -d 10de: -v sunshine_nv_id VENDOR_ID
+  if [ -n "${sunshine_nv_id}" ]; then set sunshine_nvidia=yes; else set sunshine_nvidia=no; fi
 fi
 if [ "${sunshine_nvidia}" != no ]; then
 EOF
