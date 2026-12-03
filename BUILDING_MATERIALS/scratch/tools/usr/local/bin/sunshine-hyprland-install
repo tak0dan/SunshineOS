@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Installer step (Calamares shellprocess@hyprland, run from the live system, NOT inside the chroot):
+# puts the Sunshine Hyprland desktop onto the freshly unpacked target system.
+#   1. copies the payload files: dotfiles (/etc/skel), session files, Python venv (/opt)
+#   2. installs the Hyprland package list inside the target in one transaction, then leaves out only the packages that block it
+#      (AUR-built packages come from the offline repo next to the payload, the rest from the mirrors)
+#   3. if the essential packages could not be installed, the target keeps Plasma as its default session
+# usage: sunshine-hyprland-install <target-root>
+set -u
+ROOT=${1:?target root}
+PAY=/usr/share/sunshine/hyprland
+LOGDIR="$ROOT/var/log/sunshine"; mkdir -p "$LOGDIR"
+exec > >(tee -a "$LOGDIR/hyprland-install.log") 2>&1
+echo "== Sunshine Hyprland install into $ROOT ($(date))"
+
+# network inside the chroot: reuse the live system's resolver
+[ -e "$ROOT/etc/resolv.conf" -o -L "$ROOT/etc/resolv.conf" ] && mv "$ROOT/etc/resolv.conf" "$ROOT/etc/resolv.conf.sunshine-bak"
+cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || echo "nameserver 1.1.1.1" > "$ROOT/etc/resolv.conf"
+restore() { rm -rf "$ROOT/etc/resolv.conf" "$ROOT/tmp/pm-hypr.conf" "$ROOT/tmp/pm-hypr.out" "$ROOT/tmp/sunshine-hypr-hooks"; [ -e "$ROOT/etc/resolv.conf.sunshine-bak" -o -L "$ROOT/etc/resolv.conf.sunshine-bak" ] && mv "$ROOT/etc/resolv.conf.sunshine-bak" "$ROOT/etc/resolv.conf"; }
+trap restore EXIT
+
+# 1. payload files
+rsync -aH --keep-dirlinks "$PAY/root/" "$ROOT/" || echo "WARN: payload copy reported errors"
+
+# 2. packages
+# Restore points, PackageKit and the doctor's boot-file check mean nothing on a half-installed system: these hooks are masked
+# for this step only (the initramfs, module, user and cache hooks all still run).
+HOOKS=$ROOT/tmp/sunshine-hypr-hooks; mkdir -p "$HOOKS"
+for h in 01-sunshine-snapshot-pre 05-snap-pac-pre 90-packagekit-refresh 98-sunshine-state 99-sunshine-snapshot-post zz-snap-pac-post zz-sunshine-report; do
+  ln -sfn /dev/null "$HOOKS/$h.hook"
+done
+# The offline repository goes FIRST: pacman takes a package from the first repository that lists it, and the copy on the
+# image needs no download.
+awk -v server="file://$PAY/repo" '
+  function offline() { if (!done) print "[sunshine-hypr]\nSigLevel = Optional TrustAll\nServer = " server "\n"; done = 1 }
+  /^\[/ && !/^\[options\]/ { offline() }
+  { print }
+  /^\[options\]/ { print "HookDir = /etc/pacman.d/hooks/\nHookDir = /tmp/sunshine-hypr-hooks/" }
+  END { offline() }' "$ROOT/etc/pacman.conf" > "$ROOT/tmp/pm-hypr.conf"
+CH() { chroot "$ROOT" "$@"; }
+CH pacman-key --init >/dev/null 2>&1; CH pacman-key --populate >/dev/null 2>&1
+fails=()
+# what the image already has is left alone: with the offline repository first, an older copy there would downgrade it
+mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$' | grep -vxF -f <(CH pacman -Qq 2>/dev/null))
+# Fully automatic: no prompts and NO package is ever removed or overwritten to make room. Install the list as one
+# transaction first: this lets pacman resolve dependencies once and avoids 100+ separate database/network operations.
+# If something blocks the transaction, refresh once and retry, then halve the list until only the culprits are left out.
+PM="pacman --config /tmp/pm-hypr.conf --noconfirm --disable-download-timeout"
+PLOG=$LOGDIR/hyprland-pacman.log      # every pacman run, complete; never overwritten
+pm() { # pm ARGS...: one pacman run; on failure its error lines also go into the install log
+  local out=$ROOT/tmp/pm-hypr.out rc
+  CH $PM "$@" >"$out" 2>&1; rc=$?
+  { echo "== pacman $1, $(($# - 1)) arguments, exit $rc"; cat "$out"; } >>"$PLOG"
+  [ $rc = 0 ] || grep -iE '^error|^warning: failed|conflict|exists in filesystem' "$out" | head -n 15
+  return $rc
+}
+install() { pm -S --needed "$@"; }
+isolate() { # isolate PKG...: these failed together; install each half, descend only into a half that fails
+  if [ $# = 1 ]; then echo "SKIPPED: $1"; fails+=("$1"); return; fi
+  local half=$(($# / 2))
+  install "${@:1:half}" || isolate "${@:1:half}"
+  install "${@:half+1}" || isolate "${@:half+1}"
+}
+if pm -Sy && install "${PKGS[@]}"; then
+  echo "Installed all ${#PKGS[@]} Hyprland packages in one pacman transaction."
+else
+  echo "Bulk transaction failed (full output: /var/log/sunshine/hyprland-pacman.log); refreshing package databases and retrying once."
+  pm -Syy
+  if install "${PKGS[@]}"; then
+    echo "Installed all ${#PKGS[@]} Hyprland packages after database refresh."
+  else
+    echo "Bulk retry failed; narrowing down the packages that block it."
+    isolate "${PKGS[@]}"
+  fi
+fi
+echo "failed packages: ${fails[*]:-none}"
+
+# groups end-4 needs (brightness, input devices); the user is added to them by the users step
+CH groupadd -f i2c; CH groupadd -f input
+# dconf defaults (dark mode, GTK theme) are compiled into the system database
+CH dconf update >/dev/null 2>&1 || true
+
+# fastfetch with the native Sunshine / Sunshine_OS logos (patch on top of the installed version; never fails the install)
+CH /usr/local/bin/sunshine-fastfetch-patch || true
+
+# 3. essential pieces missing? keep Plasma as the default session
+essential=(hyprland quickshell matugen foot)
+broken=0
+for e in "${essential[@]}"; do CH pacman -Q "$e" >/dev/null 2>&1 || broken=1; done
+if [ $broken = 1 ]; then
+  echo "Hyprland could not be fully installed: the system keeps Plasma as its default session."
+  rm -f "$ROOT/var/lib/sddm/state.conf"
+  printf '[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\n' > "$ROOT/var/lib/sddm/state.conf"
+  mkdir -p "$ROOT/var/lib/sunshine"; echo "${fails[*]}" > "$ROOT/var/lib/sunshine/hyprland-failed"
+  # a Plasma-only home: drop the Hyprland dotfiles from the skeleton
+  rm -rf "$ROOT/etc/skel/.config/hypr" "$ROOT/etc/skel/.config/quickshell"
+fi
+# the login screen follows what is really installed (a Hyprland installed later, from any source, appears by itself)
+SUNSHINE_ROOT="$([ "$ROOT" = / ] || echo "$ROOT")" /usr/local/bin/sunshine-sessions sync 2>/dev/null || true
+# keep the tested icon font package: sunshine-doctor --fix can reinstall it if an update replaces it
+mkdir -p "$ROOT/usr/share/sunshine/pkgs"; cp -f "$ROOT$PAY"/repo/ttf-material-symbols-variable-*.pkg.tar.zst "$ROOT/usr/share/sunshine/pkgs/" 2>/dev/null
+# the payload is only needed during installation: free the space on the target
+rm -rf "$ROOT$PAY" 2>/dev/null
+echo "== done"
+exit 0

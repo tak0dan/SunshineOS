@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# The NVIDIA driver carried on the live medium.
+#   sunshine-live-nvidia start     (NVIDIA boot entry) load it; fall back to nouveau when it does not take a card
+#   sunshine-live-nvidia cleanup   (installer, inside the new system) drop the live-only pieces; the driver packages stay only when
+#                                  this computer is running on them right now (otherwise sunshine-drivers installs what fits)
+SYS=${SUNSHINE_SYS:-/sys}
+ETC=${SUNSHINE_ETC:-/etc}
+CMDLINE=${SUNSHINE_CMDLINE:-/proc/cmdline}
+in_use() { compgen -G "$SYS/bus/pci/drivers/nvidia/0000:*" >/dev/null; }
+case ${1:-} in
+  start)
+    modprobe nvidia_drm modeset=1 fbdev=1; udevadm settle --timeout=20
+    in_use && exit 0
+    echo "sunshine-live-nvidia: no card taken by the NVIDIA driver (not NVIDIA, or older than GTX 16 / RTX): using nouveau" >&2
+    modprobe -r nvidia_uvm nvidia_drm nvidia_modeset nvidia 2>/dev/null
+    modprobe nouveau ;;
+  cleanup)
+    rm -f "$ETC/modprobe.d/nvidia-utils.conf" "$ETC/systemd/system/sunshine-live-nvidia.service"
+    grep -qw sunshine.nvidia "$CMDLINE" && in_use && exit 0
+    have=(); for p in nvidia-open nvidia-utils; do pacman -Qq "$p" >/dev/null 2>&1 && have+=("$p"); done
+    [ ${#have[@]} -eq 0 ] || pacman -Rns --noconfirm "${have[@]}" || echo "sunshine-live-nvidia: could not remove ${have[*]} (continuing)" >&2 ;;
+  *) echo "usage: sunshine-live-nvidia start|cleanup" >&2; exit 2 ;;
+esac

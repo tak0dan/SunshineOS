@@ -1,0 +1,1288 @@
+[0m
+> build · big-pickle
+I'll start by exploring the repository structure and research directory, then read all required files fully before writing anything.
+[0m$ [0mfind profile/airootfs/etc/calamares -type f | sort
+profile/airootfs/etc/calamares/branding/sunshine/branding.desc
+profile/airootfs/etc/calamares/branding/sunshine/logo.png
+profile/airootfs/etc/calamares/branding/sunshine/show.qml
+profile/airootfs/etc/calamares/branding/sunshine/stylesheet.qss
+profile/airootfs/etc/calamares/branding/sunshine/welcome.png
+profile/airootfs/etc/calamares/modules/bootloader.conf
+profile/airootfs/etc/calamares/modules/finished.conf
+profile/airootfs/etc/calamares/modules/grubcfg.conf
+profile/airootfs/etc/calamares/modules/initcpio.conf
+profile/airootfs/etc/calamares/modules/locale.conf
+profile/airootfs/etc/calamares/modules/mount.conf
+profile/airootfs/etc/calamares/modules/netinstall.conf
+profile/airootfs/etc/calamares/modules/packages.conf
+profile/airootfs/etc/calamares/modules/partition.conf
+profile/airootfs/etc/calamares/modules/services-systemd.conf
+profile/airootfs/etc/calamares/modules/shellprocess-cleanup.conf
+profile/airootfs/etc/calamares/modules/shellprocess-crypt.conf
+profile/airootfs/etc/calamares/modules/shellprocess-hyprland.conf
+profile/airootfs/etc/calamares/modules/shellprocess-location.conf
+profile/airootfs/etc/calamares/modules/shellprocess-netdown.conf
+profile/airootfs/etc/calamares/modules/shellprocess-netup.conf
+profile/airootfs/etc/calamares/modules/shellprocess-ownbase.conf
+profile/airootfs/etc/calamares/modules/shellprocess-snapshots.conf
+profile/airootfs/etc/calamares/modules/shellprocess-usershell.conf
+profile/airootfs/etc/calamares/modules/unpackfs.conf
+profile/airootfs/etc/calamares/modules/users.conf
+profile/airootfs/etc/calamares/modules/welcome.conf
+profile/airootfs/etc/calamares/settings.conf
+[0m$ [0mfind /home/tak/sunshineos-build/research -maxdepth 3 -type d | sort | head -100
+/home/tak/sunshineos-build/research
+/home/tak/sunshineos-build/research/cachyos-calamares
+/home/tak/sunshineos-build/research/cachyos-calamares/3rdparty
+/home/tak/sunshineos-build/research/cachyos-calamares/3rdparty/kdsingleapplication
+/home/tak/sunshineos-build/research/cachyos-calamares/3rdparty/pybind11
+/home/tak/sunshineos-build/research/cachyos-calamares/ci
+/home/tak/sunshineos-build/research/cachyos-calamares/ci/libcalamares
+/home/tak/sunshineos-build/research/cachyos-calamares/CMakeModules
+/home/tak/sunshineos-build/research/cachyos-calamares/data
+/home/tak/sunshineos-build/research/cachyos-calamares/data/completion
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage
+/home/tak/sunshineos-build/research/cachyos-calamares/data/example-root
+/home/tak/sunshineos-build/research/cachyos-calamares/data/images
+/home/tak/sunshineos-build/research/cachyos-calamares/.git
+/home/tak/sunshineos-build/research/cachyos-calamares/.git/hooks
+/home/tak/sunshineos-build/research/cachyos-calamares/.github
+/home/tak/sunshineos-build/research/cachyos-calamares/.github/ISSUE_TEMPLATE
+/home/tak/sunshineos-build/research/cachyos-calamares/.github/workflows
+/home/tak/sunshineos-build/research/cachyos-calamares/.git/info
+/home/tak/sunshineos-build/research/cachyos-calamares/.git/logs
+/home/tak/sunshineos-build/research/cachyos-calamares/.git/objects
+/home/tak/sunshineos-build/research/cachyos-calamares/.git/refs
+/home/tak/sunshineos-build/research/cachyos-calamares/lang
+/home/tak/sunshineos-build/research/cachyos-calamares/lang/python
+/home/tak/sunshineos-build/research/cachyos-calamares/LICENSES
+/home/tak/sunshineos-build/research/cachyos-calamares/man
+/home/tak/sunshineos-build/research/cachyos-calamares/.reuse
+/home/tak/sunshineos-build/research/cachyos-calamares/src
+/home/tak/sunshineos-build/research/cachyos-calamares/src/branding
+/home/tak/sunshineos-build/research/cachyos-calamares/src/calamares
+/home/tak/sunshineos-build/research/cachyos-calamares/src/images
+/home/tak/sunshineos-build/research/cachyos-calamares/src/libcalamares
+/home/tak/sunshineos-build/research/cachyos-calamares/src/libcalamaresui
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules
+/home/tak/sunshineos-build/research/cachyos-calamares/src/qml
+/home/tak/sunshineos-build/research/cachyos-calamares/src/scripts
+/home/tak/sunshineos-build/research/cachyos-calamares/.tx
+/home/tak/sunshineos-build/research/CachyOS-Settings
+/home/tak/sunshineos-build/research/CachyOS-Settings/etc
+/home/tak/sunshineos-build/research/CachyOS-Settings/etc/debuginfod
+/home/tak/sunshineos-build/research/CachyOS-Settings/etc/security
+/home/tak/sunshineos-build/research/CachyOS-Settings/.git
+/home/tak/sunshineos-build/research/CachyOS-Settings/.git/hooks
+/home/tak/sunshineos-build/research/CachyOS-Settings/.git/info
+/home/tak/sunshineos-build/research/CachyOS-Settings/.git/logs
+/home/tak/sunshineos-build/research/CachyOS-Settings/.git/objects
+/home/tak/sunshineos-build/research/CachyOS-Settings/.git/refs
+/home/tak/sunshineos-build/research/CachyOS-Settings/usr
+/home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin
+/home/tak/sunshineos-build/research/CachyOS-Settings/usr/lib
+/home/tak/sunshineos-build/research/CachyOS-Settings/usr/share
+/home/tak/sunshineos-build/research/calamares
+/home/tak/sunshineos-build/research/calamares/3rdparty
+/home/tak/sunshineos-build/research/calamares/3rdparty/kdsingleapplication
+/home/tak/sunshineos-build/research/calamares/3rdparty/pybind11
+/home/tak/sunshineos-build/research/calamares/ci
+/home/tak/sunshineos-build/research/calamares/ci/libcalamares
+/home/tak/sunshineos-build/research/calamares/CMakeModules
+/home/tak/sunshineos-build/research/calamares/data
+/home/tak/sunshineos-build/research/calamares/data/completion
+/home/tak/sunshineos-build/research/calamares/data/config-appimage
+/home/tak/sunshineos-build/research/calamares/data/eos
+/home/tak/sunshineos-build/research/calamares/data/example-root
+/home/tak/sunshineos-build/research/calamares/data/images
+/home/tak/sunshineos-build/research/calamares/.git
+/home/tak/sunshineos-build/research/calamares/.git/hooks
+/home/tak/sunshineos-build/research/calamares/.github
+/home/tak/sunshineos-build/research/calamares/.github/ISSUE_TEMPLATE
+/home/tak/sunshineos-build/research/calamares/.github/workflows
+/home/tak/sunshineos-build/research/calamares/.git/info
+/home/tak/sunshineos-build/research/calamares/.git/logs
+/home/tak/sunshineos-build/research/calamares/.git/objects
+/home/tak/sunshineos-build/research/calamares/.git/refs
+/home/tak/sunshineos-build/research/calamares/lang
+/home/tak/sunshineos-build/research/calamares/lang/python
+/home/tak/sunshineos-build/research/calamares/LICENSES
+/home/tak/sunshineos-build/research/calamares/man
+/home/tak/sunshineos-build/research/calamares/.reuse
+/home/tak/sunshineos-build/research/calamares/src
+/home/tak/sunshineos-build/research/calamares/src/branding
+/home/tak/sunshineos-build/research/calamares/src/calamares
+/home/tak/sunshineos-build/research/calamares/src/libcalamares
+/home/tak/sunshineos-build/research/calamares/src/libcalamaresui
+/home/tak/sunshineos-build/research/calamares/src/modules
+/home/tak/sunshineos-build/research/calamares/src/qml
+/home/tak/sunshineos-build/research/calamares/.tx
+/home/tak/sunshineos-build/research/chwd
+/home/tak/sunshineos-build/research/chwd/.git
+/home/tak/sunshineos-build/research/chwd/.git/hooks
+/home/tak/sunshineos-build/research/chwd/.github
+/home/tak/sunshineos-build/research/chwd/.github/workflows
+/home/tak/sunshineos-build/research/chwd/.git/info
+/home/tak/sunshineos-build/research/chwd/.git/logs
+/home/tak/sunshineos-build/research/chwd/.git/objects
+/home/tak/sunshineos-build/research/chwd/.git/refs
+/home/tak/sunshineos-build/research/chwd/i18n
+/home/tak/sunshineos-build/research/chwd/i18n/ar
+/home/tak/sunshineos-build/research/chwd/i18n/bg
+/home/tak/sunshineos-build/research/chwd/i18n/cs
+/home/tak/sunshineos-build/research/chwd/i18n/de
+[0m$ [0mgit status --short && git branch --show-current
+agent/tak-7a-calam
+> build · big-pickle
+[0m$ [0mwc -l profile/airootfs/etc/calamares/settings.conf profile/airootfs/etc/calamares/modules/* profile/airootfs/etc/calamares/branding/sunshine/branding.desc profile/airootfs/usr/share/sunshine/netinstall.yaml profile/airootfs/usr/share/sunshine/catalogue.toml profile/airootfs/usr/local/bin/sunshine-install
+78 profile/airootfs/etc/calamares/settings.conf
+   12 profile/airootfs/etc/calamares/modules/bootloader.conf
+    4 profile/airootfs/etc/calamares/modules/finished.conf
+   13 profile/airootfs/etc/calamares/modules/grubcfg.conf
+    2 profile/airootfs/etc/calamares/modules/initcpio.conf
+    4 profile/airootfs/etc/calamares/modules/locale.conf
+  133 profile/airootfs/etc/calamares/modules/mount.conf
+    8 profile/airootfs/etc/calamares/modules/netinstall.conf
+   10 profile/airootfs/etc/calamares/modules/packages.conf
+   15 profile/airootfs/etc/calamares/modules/partition.conf
+   20 profile/airootfs/etc/calamares/modules/services-systemd.conf
+    5 profile/airootfs/etc/calamares/modules/shellprocess-cleanup.conf
+    7 profile/airootfs/etc/calamares/modules/shellprocess-crypt.conf
+    7 profile/airootfs/etc/calamares/modules/shellprocess-hyprland.conf
+    9 profile/airootfs/etc/calamares/modules/shellprocess-location.conf
+    5 profile/airootfs/etc/calamares/modules/shellprocess-netdown.conf
+    8 profile/airootfs/etc/calamares/modules/shellprocess-netup.conf
+   11 profile/airootfs/etc/calamares/modules/shellprocess-ownbase.conf
+    7 profile/airootfs/etc/calamares/modules/shellprocess-snapshots.conf
+    5 profile/airootfs/etc/calamares/modules/shellprocess-usershell.conf
+    5 profile/airootfs/etc/calamares/modules/unpackfs.conf
+   14 profile/airootfs/etc/calamares/modules/users.conf
+   10 profile/airootfs/etc/calamares/modules/welcome.conf
+   33 profile/airootfs/etc/calamares/branding/sunshine/branding.desc
+  283 profile/airootfs/usr/share/sunshine/netinstall.yaml
+  329 profile/airootfs/usr/share/sunshine/catalogue.toml
+  343 profile/airootfs/usr/local/bin/sunshine-install
+ 1380 total
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/etc/calamares/settings.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/branding/sunshine/branding.desc 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/bootloader.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/finished.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/grubcfg.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/initcpio.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/locale.conf 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/mount.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/netinstall.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/packages.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/partition.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/services-systemd.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/unpackfs.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/users.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/welcome.conf 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-cleanup.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-crypt.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-hyprland.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-location.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-netup.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-netdown.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-ownbase.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-usershell.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-snapshots.conf 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/share/sunshine/netinstall.yaml 
+[0m→ [0mRead profile/airootfs/usr/share/sunshine/catalogue.toml [90m[limit=80][0m
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-install 
+> build · big-pickle
+[0m$ [0mfind /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares -type f | sort
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/branding.desc
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/Endeavour-horizontal-white.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/endeavouros-icon.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_ar.qm
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_ar.ts
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_en.qm
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_en.ts
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_eo.qm
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_eo.ts
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_fr.qm
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_fr.ts
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_nl.qm
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/lang/calamares-default_nl.ts
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/release-name-logo.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/show.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/side-bar.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/slide-discover.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/slide-forum.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/slide-trust.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/slide-welcome-app.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/stylesheet.qss
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/branding/endeavouros/worldmap.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/calamares-translations.txt
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/budgie.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/cinnamon.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/endeavouros.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/gnome.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/i3wm.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/kde.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/lxde.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/lxqt.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/mate.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/de_images/xfce4.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/files/endeavouros-wallpaper.png
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/files/environment
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/displaymanager.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_script_chrooted_cleaner.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_script_cleaner.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_script_user_commands.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/finished.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/fsresizer.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/fstab.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/grubcfg.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/keyboard.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/locale.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/luksbootkeyfile.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/machineid.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/mount.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooser.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooserq.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_online.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/pacstrap.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/partition.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/preservefiles.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/rawfs.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/removeuser.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/services-systemd.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_copyfiles.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_fixes_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_removepackagefiles.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_removeucode.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_xfcewall.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/umount.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/unpackfs.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/userpkglist.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/users.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/usersq.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/welcome_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/welcome_online.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/windowsbootentry.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/zfs.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/BackButton.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/ForwardButton.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/NavButton.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/Presentation.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/qmldir
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/qmldir.license
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/SlideCounter.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/qml/calamares/slideshow/Slide.qml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/cleaner_script.sh
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/generate-xfce4-desktop-xml
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/pacstrap_calamares
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds -maxdepth 3 -type d | sort | head -100
+/home/tak/sunshineos-build/research/g-pkgbuilds
+/home/tak/sunshineos-build/research/g-pkgbuilds/alsa-support
+/home/tak/sunshineos-build/research/g-pkgbuilds/alsa-support/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/asian-fonts
+/home/tak/sunshineos-build/research/g-pkgbuilds/asian-fonts/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/beautyline
+/home/tak/sunshineos-build/research/g-pkgbuilds/beautyline/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/bluetooth-support
+/home/tak/sunshineos-build/research/g-pkgbuilds/bluetooth-support/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/.ci
+/home/tak/sunshineos-build/research/g-pkgbuilds/.ci/awk
+/home/tak/sunshineos-build/research/g-pkgbuilds/connman-support
+/home/tak/sunshineos-build/research/g-pkgbuilds/connman-support/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/dracut
+/home/tak/sunshineos-build/research/g-pkgbuilds/dracut/keys
+/home/tak/sunshineos-build/research/g-pkgbuilds/dracut/keys/pgp
+/home/tak/sunshineos-build/research/g-pkgbuilds/dracut/LICENSES
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-bin
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-bin/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-catppuccin
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-catppuccin-bin
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-catppuccin-bin/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-catppuccin/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/firedragon/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/firefly-package-manager
+/home/tak/sunshineos-build/research/g-pkgbuilds/firefly-package-manager/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-backgrounds
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-backgrounds/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-bash-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-bash-config/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/bin
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/lib
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/share
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-browser-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-browser-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cinnamon-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cinnamon-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-config-agent
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-config-agent/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cosmic-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cosmic-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized-git
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized-git/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dracut-support
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dracut-support/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-firefox
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-firefox/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-fish-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-fish-config/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-gnome-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-gnome-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-tool
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-tool/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-health
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-health/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hyprland-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hyprland-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-i3-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-i3-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-icons
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-icons/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-libs
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-libs/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-live
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-live/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mate-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mate-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-migrations
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-migrations/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mokka
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mokka/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-network-assistant
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-network-assistant/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-nix-subsystem
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-nix-subsystem/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-qtile-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-qtile-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-reduce-verbosity
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-reduce-verbosity/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-setup-assistant
+[0m$ [0mfind /home/tak/sunshineos-build/research/cachyos-calamares -maxdepth 4 \( -name 'settings.conf' -o -name '*.conf' \) -type f | grep -v '/.git/' | sort | head -150
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/displaymanager.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/finished.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/keyboard.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/locale.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/users.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/welcome.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_online.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/libcalamares/testdata/yaml-list.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/bootloader/bootloader.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/contextualprocess/contextualprocess.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/displaymanager/displaymanager.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/dracut/dracut.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/dummycpp/dummycpp.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/dummypython/dummypython.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/finished/finished.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/finishedq/finishedq.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/fsresizer/fsresizer.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/fstab/fstab.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/grubcfg/grubcfg.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/initcpiocfg/initcpiocfg.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/initcpio/initcpio.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/initramfs/initramfs.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/interactiveterminal/interactiveterminal.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/keyboard/keyboard.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/keyboardq/keyboardq.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/license/license.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/locale/locale.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/localeq/localeq.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/luksbootkeyfile/luksbootkeyfile.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/luksopenswaphookcfg/luksopenswaphookcfg.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/machineid/machineid.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/mount/mount.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/netinstall.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/notesqml/notesqml.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/oemid/oemid.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/openrcdmcryptcfg/openrcdmcryptcfg.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_bootloader.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_desktop.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooserq/packagechooserq.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packages/packages.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packages/packages_offline.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packages/packages_online.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/pacstrap/pacstrap.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/partition/partition.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/plasmalnf/plasmalnf.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/plymouthcfg/plymouthcfg.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/preservefiles/preservefiles.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/rawfs/rawfs.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/removeuser/removeuser.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/services-openrc/services-openrc.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/services-systemd/services-systemd.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess-before.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess-before-online.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_btrfs_snapshot.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_cleanup_calamares.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_enable_ufw.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_initialize_pacman.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_modify_mk_hook.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_reset_mk_hook.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/tracking/tracking.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/umount/umount.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/unpackfsc/unpackfsc.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/unpackfs/unpackfs.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/usersq/usersq.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/users/users.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/welcomeq/welcomeq.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/welcome/welcome.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/welcome/welcome_online.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/zfs/zfs.conf
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/settings.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/settings_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/settings_online.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf 
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools -type f | grep -v '/.git/' | sort
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0001-welcome-Add-efi-check.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0002-partition-report-Next-state-after-loading.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.CI/config
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.gitignore
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.SRCINFO
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/.CI/config
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/.SRCINFO
+> build · big-pickle
+[0m$ [0mgrep -rl --include='settings*.conf' 'sequence:' /home/tak/sunshineos-build/research --exclude-dir=.git 2>/dev/null | sort
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_online.conf
+/home/tak/sunshineos-build/research/calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/calamares/data/eos/settings_offline.conf
+/home/tak/sunshineos-build/research/calamares/data/eos/settings_online.conf
+/home/tak/sunshineos-build/research/calamares/settings.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+> build · big-pickle
+[0m$ [0mls -1 /home/tak/sunshineos-build/research
+cachyos-calamares
+CachyOS-Settings
+calamares
+chwd
+EndeavourOS-ISO
+eos-bash-shared
+eos-iso
+garuda-assistant
+garuda-boot-repair
+garuda-common-settings
+garuda-tools
+g-garuda-nix
+g-garuda-system-maintenance
+g-garuda-tools
+g-pkgbuilds
+NOTES-tak-7a.md
+tak-7a-breakage-catalogue.md
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/tak-7a-breakage-catalogue.md 
+[0m→ [0mRead /home/tak/sunshineos-build/research/NOTES-tak-7a.md 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/PKGBUILD 
+> build · big-pickle
+[0m$ [0mgrep -rl 'exec:' /home/tak/sunshineos-build/research --include='*.conf' --exclude-dir=.git 2>/dev/null | sort
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_online.conf
+/home/tak/sunshineos-build/research/calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/calamares/data/eos/settings_offline.conf
+/home/tak/sunshineos-build/research/calamares/data/eos/settings_online.conf
+/home/tak/sunshineos-build/research/calamares/settings.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf 
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda -type f | grep -v '/.git/' | sort | head -60
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.CI/config
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.nvchecker.toml
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.SRCINFO
+> build · big-pickle
+[0m$ [0mgrep -rn --include='*.conf' --include='*.yaml' --include='*.patch' --include='PKGBUILD' -i 'branding: garuda\|garuda.*sequence\|systemd-boot' /home/tak/sunshineos-build/research/g-pkgbuilds /home/tak/sunshineos-build/research/g-garuda-nix /home/tak/sunshineos-build/research/g-garuda-tools 2>/dev/null | grep -v '/.git/' | head -80
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:1:Subject: [PATCH] bootloader: install systemd-boot in the target and check it
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:6:  systemd-boot, machine ID and kernel-install configuration of the new
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:40:     Creates systemd-boot configuration files based on given parameters.
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:64:+    # In the target, so bootctl uses the systemd-boot, machine ID and
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/PKGBUILD:26:  0004-bootloader-install-systemd-boot-in-the-target.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:3:pkgname=garuda-systemd-boot
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:6:pkgdesc='systemd-boot with unified kernel images (UKI) for Garuda Linux'
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:20:  '80-garuda-systemd-boot.preset')
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:38:  install -Dm644 80-garuda-systemd-boot.preset "$pkgdir/usr/lib/systemd/system-preset/80-garuda-systemd-boot.preset"
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf:4:# again. Only used on systemd-boot systems, see that script.
+/home/tak/sunshineos-build/research/g-pkgbuilds/snapper-support-sdboot/PKGBUILD:6:pkgdesc='Support package for enabling Snapper with snap-pac and bootable snapshots in systemd-boot'
+/home/tak/sunshineos-build/research/g-pkgbuilds/snapper-support-sdboot/PKGBUILD:10:depends=(snapper snap-pac garuda-systemd-boot util-linux)
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf:145:branding: garuda
+> build · big-pickle
+[0m$ [0mgrep -rl -- '- exec:' /home/tak/sunshineos-build/research --exclude-dir=.git 2>/dev/null | sort | head -60
+/home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/settings_online.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/libcalamares/Tests.cpp
+/home/tak/sunshineos-build/research/calamares/data/config-appimage/settings.conf
+/home/tak/sunshineos-build/research/calamares/data/eos/settings_offline.conf
+/home/tak/sunshineos-build/research/calamares/data/eos/settings_online.conf
+/home/tak/sunshineos-build/research/calamares/settings.conf
+/home/tak/sunshineos-build/research/calamares/src/libcalamares/Tests.cpp
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
+/home/tak/sunshineos-build/research/garuda-tools/lib/util-yaml.sh
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+/home/tak/sunshineos-build/research/g-garuda-tools/lib/util-yaml.sh
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooser.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooserq.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/partition.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/zfs.conf 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/cleaner_script.sh 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_script_cleaner.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_script_chrooted_cleaner.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_removeucode.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/windowsbootentry.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/finished.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/preservefiles.conf 
+> build · big-pickle
+[0m$ [0mgrep -rn -i 'nvidia\|ucode\|limine\|refind\|systemd-boot' /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares --include='*.conf' --include='*.sh' --include='*.yaml' | grep -v '/.git/' | head -60
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf:10:# systemd-boot configuration files settings, set kernel search path, kernel name
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf:14:# loaderEntries is an array of options to add to loader.conf for systemd-boot
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf:21:# systemd-boot and refind support custom kernel params
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf:24:# A list of kernel names that refind should accept as kernels
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf:25:refindKernelList: [ "linux","linux-lts","linux-zen","linux-hardened" ]
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf:23:    - name: systemd-boot
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf:25:    - name: refind
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf:26:      packages: [ refind, eos-dracut ]
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader_offline.conf:27:    - name: systemd-boot
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader_offline.conf:29:    - name: refind
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader_offline.conf:30:      packages: [ refind, eos-dracut ]
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooserq.conf:77:packageChoice: systemd-boot
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/pacstrap.conf:68:  - "/etc/calamares/scripts/remove-ucode"
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_removeucode.conf:12:  - /etc/calamares/scripts/remove-ucode
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_removeucode.conf:16:  name: Remove unneeded ucode
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh:11:# 04-2025 use 'nvidia-inst' to install the Nvidia packages now - @manuel
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh:12:# 07-2025 adding logic to install nvidia-lts if needed - @killajoe/joekamprad
+/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh:14:# 01-2026 changing to only use nvidia-open - @killajoe/joekamprad
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/pacstrap.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/pacstrap_calamares 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_online.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/userpkglist.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_fixes_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_copyfiles.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/welcome_offline.conf 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_bootloader.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_desktop.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/bootloader/bootloader.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/partition/partition.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_initialize_pacman.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess-before-online.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess-before.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_cleanup_calamares.conf 
+> build · big-pickle
+[0m$ [0mfind /home/tak/sunshineos-build/research/cachyos-calamares -maxdepth 3 -type f \( -name '*netinstall*' -o -name '*.yaml' \) | grep -v '/.git/' | sort | head -40
+(no output)
+[0m$ [0mgrep -rn 'chwd\|nvidia\|zram\|hibernate\|resume=' /home/tak/sunshineos-build/research/cachyos-calamares/src/modules /home/tak/sunshineos-build/research/cachyos-calamares/data --include='*.conf' --include='*.sh' --include='*.yaml' 2>/dev/null | grep -v '/.git/' | head -60
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/license/license.conf:25:- id:       nvidia
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/license/license.conf:29:  url:      http://developer.download.nvidia.com/cg/Cg_3.0/license.pdf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/netinstall.yaml:17:     - chwd
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/pacstrap/pacstrap.conf:46:  - chwd
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/pacstrap/pacstrap.conf:69:  - "/usr/local/bin/remove-nvidia"
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/preservefiles/preservefiles.conf:40:#     not exist in the host system (e.g. nvidia configuration files that
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/preservefiles/preservefiles.conf:62:# - src: /var/log/nvidia.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/preservefiles/preservefiles.conf:63:#   dest: /var/log/Calamares-nvidia.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess-before.conf:43:    - command: "/usr/local/bin/remove-nvidia"
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess-before.conf:46:    - "-rm /usr/local/bin/remove-nvidia"
+> build · big-pickle
+[0m$ [0mfind /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall -type f | sort
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/CMakeLists.txt
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/Config.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/Config.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/groupstreeview.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/groupstreeview.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/LoaderQueue.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/LoaderQueue.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/netinstall.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/NetInstallPage.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/NetInstallPage.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/netinstall.schema.yaml
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/NetInstallViewStep.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/NetInstallViewStep.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/netinstall.yaml
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/PackageModel.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/PackageModel.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/PackageTreeItem.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/PackageTreeItem.h
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/page_netinst.ui
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1a-single-bad.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1a-single-empty.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1a-single-error.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1b-single-large.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1b-single-small.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1c-none.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1c-unset.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1d-fallback-bad.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1d-fallback-large.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1d-fallback-mixed.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/1d-fallback-small.conf
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/Tests.cpp
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/data-empty.yaml
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/data-error.yaml
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/data-large.yaml
+/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/tests/data-small.yaml
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/netinstall/netinstall.yaml [90m[limit=120][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/finished/finished.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packages/packages_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_btrfs_snapshot.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_modify_mk_hook.conf 
+> build · big-pickle
+[0m$ [0mgrep -rn -i 'zram\|hibernat\|resume=\|swapfile' /home/tak/sunshineos-build/research/cachyos-calamares/src/modules /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares /home/tak/sunshineos-build/research/calamares/src/modules --include='*.conf' --include='*.yaml' --include='*.sh' 2>/dev/null | grep -v '/.git/' | head -80
+/home/tak/sunshineos-build/research/calamares/src/modules/mount/mount.conf:44:# Separate subvolume for swapfile is handled separately and automatically.
+/home/tak/sunshineos-build/research/calamares/src/modules/mount/mount.conf:63:# The name of the btrfs subvolume holding the swapfile.  This only used when
+/home/tak/sunshineos-build/research/calamares/src/modules/mount/mount.conf:64:# a swapfile is selected and the root filesystem is btrfs
+/home/tak/sunshineos-build/research/calamares/src/modules/mount/mount.conf:78:#   - If the fs is btrfs and the subvolume is for the swapfile,
+/home/tak/sunshineos-build/research/calamares/src/modules/mount/mount.conf:93:# the EFI partition and the subvolume holding the btrfs swapfile.  All other
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/settings.conf [90m[limit=60][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/removeuser/removeuser.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/luksbootkeyfile/luksbootkeyfile.conf 
+[0m$ [0mls -1 /home/tak/sunshineos-build/research/calamares/src/modules
+bootloader
+CMakeLists.txt
+contextualprocess
+copy_kernel
+displaymanager
+dracut
+dracutlukscfg
+dummycpp
+dummyprocess
+dummypython
+eos_arm
+eos_bootloader
+eos_pacman
+eos_script
+finished
+finishedq
+fsresizer
+fstab
+grubcfg
+hardwaredetect
+hostinfo
+hwclock
+initcpio
+initcpiocfg
+initramfs
+initramfscfg
+interactiveterminal
+keyboard
+keyboardq
+license
+locale
+localecfg
+localeq
+luksbootkeyfile
+luksopenswaphookcfg
+machineid
+mkinitfs
+mount
+netinstall
+networkcfg
+notesqml
+oemid
+openrcdmcryptcfg
+packagechooser
+packagechooserq
+packages
+pacstrap
+partition
+plasmalnf
+plymouthcfg
+preservefiles
+rawfs
+README.md
+removeuser
+services-openrc
+services-systemd
+shellprocess
+summary
+summaryq
+tracking
+umount
+unpackfs
+unpackfsc
+userpkglist
+users
+usersq
+welcome
+welcomeq
+windowsbootentry
+zfs
+zfshostid
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/tracking/tracking.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/initcpiocfg/initcpiocfg.conf 
+[0m✗ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/hardwaredetect/hardwaredetect.conf failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/research/calamares/src/modules/hardwaredetect/hardwaredetect.conf
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/preservefiles/preservefiles.conf [90m[limit=40][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/displaymanager/displaymanager.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/luksopenswaphookcfg/luksopenswaphookcfg.conf 
+> build · big-pickle
+[0m$ [0mwc -l /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/*.patch /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf
+90 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0001-welcome-Add-efi-check.patch
+   26 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0002-partition-report-Next-state-after-loading.patch
+  144 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch
+   72 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch
+   76 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch
+  757 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch
+    6 /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf
+ 1171 total
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf 
+[0m$ [0mgrep -n -i 'lime\|refind\|grub\|nvidia\|zram\|swap\|bootloader\|luks' /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch | head -70
+174:Subject: [PATCH 2/8] grubcfg: Adjust parameters when using plymouth
+177: src/modules/grubcfg/main.py | 2 +-
+180:diff --git a/src/modules/grubcfg/main.py b/src/modules/grubcfg/main.py
+182:--- a/src/modules/grubcfg/main.py
+183:+++ b/src/modules/grubcfg/main.py
+184:@@ -171,7 +171,7 @@ def modify_grub_default(partitions, root_mount_point, distributor):
+414:Subject: [PATCH 5/8] bootloader: Remove dependency on partition module
+417: src/modules/bootloader/module.desc | 3 ---
+420:diff --git a/src/modules/bootloader/module.desc b/src/modules/bootloader/module.desc
+422:--- a/src/modules/bootloader/module.desc
+423:+++ b/src/modules/bootloader/module.desc
+426: name:       "bootloader"
+519:Subject: [PATCH 7/8] partition: Make LUKS2 with argon2id the default
+522:Switch the default LUKS generation to luks2 and explicitly request the
+524:The luksbootkeyfile keyslot is also set to argon2id by default.
+526: src/modules/luksbootkeyfile/luksbootkeyfile.conf    |  2 +-
+535:diff --git a/src/modules/luksbootkeyfile/luksbootkeyfile.conf b/src/modules/luksbootkeyfile/luksbootkeyfile.conf
+537:--- a/src/modules/luksbootkeyfile/luksbootkeyfile.conf
+538:+++ b/src/modules/luksbootkeyfile/luksbootkeyfile.conf
+543:-luks2Hash: default
+544:+luks2Hash: argon2id
+550:         = luksGenerationNames().find( Calamares::getString( configurationMap, "luksGeneration" ), nameFound );
+553:-        cWarning() << "Partition-module setting *luksGeneration* not found or invalid. Defaulting to luks1.";
+554:-        luksGeneration = Config::LuksGeneration::Luks1;
+555:+        cWarning() << "Partition-module setting *luksGeneration* not found or invalid. Defaulting to luks2.";
+556:+        luksGeneration = Config::LuksGeneration::Luks2;
+558:     m_luksFileSystemType = luksGeneration;
+559:     gs->insert( "luksFileSystemType", luksGenerationNames().find( luksGeneration ) );
+565:     SwapChoiceSet m_swapChoices;
+566:     SwapChoice m_initialSwapChoice = NoSwap;
+567:     SwapChoice m_swapChoice = NoSwap;
+568:-    LuksGeneration m_luksFileSystemType = LuksGeneration::Luks1;
+569:+    LuksGeneration m_luksFileSystemType = LuksGeneration::Luks2;
+580: #include <kpmcore/fs/luks.h>
+581:+#include <kpmcore/fs/luks2.h>
+589:+    if ( luksFsType == Config::LuksGeneration::Luks2 )
+591:+        // LUKS2 defaults to the argon2id PBKDF in cryptsetup; be explicit
+593:+        dynamic_cast< FS::luks2* >( fs )->setPbkdf( QStringLiteral( "argon2id" ) );
+606:-    Config::LuksGeneration luksFsType = Config::LuksGeneration::Luks1;  // optional ("luks", "luks2")
+607:+    Config::LuksGeneration luksFsType = Config::LuksGeneration::Luks2;  // optional ("luks", "luks2")
+608:     QString luksPassphrase;  // optional
+619:-            Config::luksGenerationNames().find( luksFsType, Config::LuksGeneration::Luks1 ),
+620:+            Config::luksGenerationNames().find( luksFsType, Config::LuksGeneration::Luks2 ),
+621:             luksPassphrase,
+628:@@ -90,16 +90,15 @@ userSwapChoices:
+629: # This setting specifies the LUKS generation (i.e LUKS1, LUKS2) used internally by
+632:-# This option is set to luks1 by default, as grub doesn't support LUKS2 + Argon2id
+633:-# currently. On the other hand grub does support LUKS2 with PBKDF2 and could therefore be
+634:-# also set to luks2. Also there are some patches for grub and Argon2.
+635:-# See: https://aur.archlinux.org/packages/grub-improved-luks2-git
+636:+# The default is luks2, which cryptsetup formats with the argon2id PBKDF.
+637:+# grub only supports LUKS2 with PBKDF2 (or a patched grub with argon2id),
+638:+# see: https://aur.archlinux.org/packages/grub-improved-luks2-git
+640: # Choices: luks1, luks2 (in addition, "luks" means "luks1")
+642:-# The default is luks1
+643:+# The default is luks2
+645:-luksGeneration: luks1
+646:+luksGeneration: luks2
+665:is what the drive natively supports. The LUKS container and its
+726:     FileSystem::Type luksType = luksGenerationToFSName( luksFsType );
+728:     FS::luks* fs = dynamic_cast< FS::luks* >(
+729:-        FileSystemFactory::create( luksType, firstSector, lastSector, device.logicalSize() ) );
+730:+        FileSystemFactory::create( luksType, firstSector, lastSector, sectorSizeForDevice( device ) ) );
+733:         cError() << "cannot create LUKS filesystem. Giving up.";
+> build · big-pickle
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config -type f | sort
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/finished.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/keyboard.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/locale.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/mount.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/netinstall-features.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/partition.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/users.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/welcome.conf
+/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/finished.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/partition.conf [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf [90m[limit=80][0m
+> build · big-pickle
+[0m$ [0mwc -l /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml && grep -n -i 'kernel\|nvidia\|zram\|limine\|grub\|refind\|systemd-boot' /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml | head -40
+229 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml
+184:- name: "LTS kernel in addition"
+185:  description: "Adding Long Term Supported kernel in addition to main one"
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml [90m[offset=175, limit=55][0m
+> build · big-pickle
+[0m$ [0mls -1 profile/airootfs/usr/local/bin/ | grep -E 'sunshine-(post-install|crypt-setup|hyprland-install|detect-location|register-base|snapshots-setup|set-shell)' || true
+sunshine-crypt-setup
+sunshine-detect-location
+sunshine-hyprland-install
+sunshine-post-install
+sunshine-register-base
+sunshine-set-shell
+sunshine-snapshots-setup
+> build · big-pickle
+[0m$ [0mwc -l profile/airootfs/usr/local/bin/sunshine-{post-install,hyprland-install,crypt-setup,snapshots-setup,detect-location,register-base,set-shell}
+40 profile/airootfs/usr/local/bin/sunshine-post-install
+   74 profile/airootfs/usr/local/bin/sunshine-hyprland-install
+   12 profile/airootfs/usr/local/bin/sunshine-crypt-setup
+   84 profile/airootfs/usr/local/bin/sunshine-snapshots-setup
+   11 profile/airootfs/usr/local/bin/sunshine-detect-location
+   10 profile/airootfs/usr/local/bin/sunshine-register-base
+    6 profile/airootfs/usr/local/bin/sunshine-set-shell
+  237 total
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-post-install 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-hyprland-install 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-snapshots-setup 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-crypt-setup 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/umount/umount.conf [90m[limit=30][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/keyboard/keyboard.conf [90m[limit=30][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/machineid/machineid.conf [90m[limit=25][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/fstab/fstab.conf [90m[limit=30][0m
+[0m✗ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/hwclock/hwclock.conf failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/research/calamares/src/modules/hwclock/hwclock.conf
+[0m✗ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/networkcfg/networkcfg.conf failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/research/calamares/src/modules/networkcfg/networkcfg.conf
+[0m✗ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/localecfg/localecfg.conf failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/research/calamares/src/modules/localecfg/localecfg.conf
+[0m✗ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/summary/summary.conf failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/research/calamares/src/modules/summary/summary.conf
+
+Did you mean one of these?
+/home/tak/sunshineos-build/research/calamares/src/modules/summary/SummaryPage.h
+/home/tak/sunshineos-build/research/calamares/src/modules/summary/SummaryModel.h
+/home/tak/sunshineos-build/research/calamares/src/modules/summary/SummaryPage.cpp
+> build · big-pickle
+I’ll continue from the research checkpoint: re-verify the exact file/line evidence, then write the requested docs, validate every snippet, and commit only the new documentation files.
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/settings.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules 
+[0m→ [0mRead profile/airootfs/etc/calamares/settings.conf 
+[0m$ [0mls -la docs/team docs/team/research docs/team/reports 2>/dev/null || true
+docs/team:
+total 24
+drwxrws---+ 1 tak takshare   118 лис 19 02:36 .
+drwxrws---+ 1 tak takshare   102 лис 19 02:36 ..
+-rw-rw----+ 1 tak takshare 12359 лис 19 02:36 breakage-catalogue.md
+drwxrws---+ 1 tak takshare    38 лис 19 02:36 inbox
+-rw-rw----+ 1 tak takshare  3205 лис 19 02:36 JOIN.md
+drwxrws---+ 1 tak takshare    36 лис 19 02:36 log
+drwxrws---+ 1 tak takshare   428 лис 19 02:36 reports
+drwxrws---+ 1 tak takshare    30 лис 19 02:36 research
+-rw-rw----+ 1 tak takshare  1696 лис 19 02:36 TASKS.md
+
+docs/team/reports:
+total 116
+drwxrws---+ 1 tak takshare   428 лис 19 02:36 .
+drwxrws---+ 1 tak takshare   118 лис 19 02:36 ..
+-rw-rw----+ 1 tak takshare   245 лис 19 02:36 96-sunshine-partial-upgrade.hook
+-rw-rw----+ 1 tak takshare 10037 лис 19 02:36 doctor-gaps-main.patch
+-rw-rw----+ 1 tak takshare 10829 лис 19 02:36 doctor-gaps-night-run.patch
+-rw-rw----+ 1 tak takshare  7236 лис 19 02:36 lint-agent-opencode.md
+-rw-rw----+ 1 tak takshare 13489 лис 19 02:36 rescue-fixes-night-run.patch
+-rw-rw----+ 1 tak takshare 36048 лис 19 02:36 rescue-review.md
+-rw-rw----+ 1 tak takshare  9805 лис 19 02:36 tak-7a-doctor-REPORT.md
+-rw-rw----+ 1 tak takshare  4432 лис 19 02:36 tak-7a-review-REPORT.md
+-rw-rw----+ 1 tak takshare  6232 лис 19 02:36 tak-7a-scen-REPORT.md
+
+docs/team/research:
+total 16
+drwxrws---+ 1 tak takshare    30 лис 19 02:36 .
+drwxrws---+ 1 tak takshare   118 лис 19 02:36 ..
+-rw-rw----+ 1 tak takshare 13449 лис 19 02:36 tak-7a-NOTES.md
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf 
+[0m$ [0mgit status --short --branch
+## agent/tak-7a-calam
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/finished.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/bootloader.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/grubcfg.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/locale.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/initcpio.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/packages.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/netinstall.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/partition.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/services-systemd.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/users.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/unpackfs.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/mount.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/welcome.conf 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-cleanup.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-crypt.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-hyprland.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-location.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-netup.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-netdown.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-ownbase.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-usershell.conf 
+[0m→ [0mRead profile/airootfs/etc/calamares/modules/shellprocess-snapshots.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooserq.conf [90m[offset=70, limit=20][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/bootloader.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/partition.conf [90m[offset=1, limit=25][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooser.conf [90m[limit=60][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_bootloader.conf [90m[offset=1, limit=45][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_desktop.conf [90m[offset=20, limit=35][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/bootloader/bootloader.conf [90m[limit=40][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/partition/partition.conf [90m[offset=28, limit=60][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_initialize_pacman.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess_btrfs_snapshot.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/finished/finished.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/src/modules/shellprocess/shellprocess.conf [90m[offset=85, limit=25][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh [90m[offset=240, limit=20][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/chrooted_cleaner_script.sh [90m[offset=50, limit=130][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_offline.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/scripts/cleaner_script.sh [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/finished.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_copyfiles.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_online.conf 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch [90m[offset=515, limit=140][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD [90m[limit=60][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf [90m[limit=20][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/settings.conf [90m[limit=60][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf [90m[limit=40][0m
+[0m✱ [0mGlob "src/modules/**/*.conf" [90min /home/tak/sunshineos-build/research/calamares · 115 matches[0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/finished.conf [90m[limit=12][0m
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/removeuser/removeuser.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/displaymanager/displaymanager.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/initcpiocfg/initcpiocfg.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/preservefiles/preservefiles.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/luksbootkeyfile/luksbootkeyfile.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/finished/finished.conf [90m[limit=40][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/locale/locale.conf [90m[limit=40][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/netinstall/netinstall.conf [90m[limit=50][0m
+[0m✗ [0mRead profile/airootfs/etc/calamares/catalogue.toml failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/agents/wt-tak7a-calam/profile/airootfs/etc/calamares/catalogue.toml
+[0m✗ [0mRead profile/airootfs/etc/calamares/netinstall.yaml failed
+[91m[1mError: [0mFile not found: /home/tak/sunshineos-build/agents/wt-tak7a-calam/profile/airootfs/etc/calamares/netinstall.yaml
+[0m→ [0mRead profile/airootfs/etc/calamares/branding/sunshine/branding.desc 
+> build · big-pickle
+[0m✱ [0mGlob "**/sunshine-install" [90min . · 1 match[0m
+[0m✱ [0mGlob "**/sunshine-post-install" [90min . · 1 match[0m
+[0m✱ [0mGlob "**/catalogue.toml" [90min . · 1 match[0m
+[0m✱ [0mGlob "**/netinstall.yaml" [90min . · 1 match[0m
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/share/sunshine/catalogue.toml [90m[limit=80][0m
+[0m→ [0mRead profile/airootfs/usr/share/sunshine/netinstall.yaml [90m[limit=80][0m
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-install 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-post-install 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-hyprland-install [90m[limit=80][0m
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-crypt-setup 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-snapshots-setup 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-set-shell [90m[limit=60][0m
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-detect-location [90m[limit=60][0m
+> build · big-pickle
+[0m→ [0mRead docs/team/TASKS.md 
+[0m→ [0mRead docs/team/research/tak-7a-NOTES.md [90m[limit=120][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/tak-7a-breakage-catalogue.md [90m[limit=120][0m
+> build · big-pickle
+[0m$ [0mls -la docs/team/log
+total 8
+drwxrws---+ 1 tak takshare   36 лис 19 02:36 .
+drwxrws---+ 1 tak takshare  118 лис 19 02:36 ..
+-rw-rw----+ 1 tak takshare 2145 лис 19 02:36 senior.md
+-rw-rw----+ 1 tak takshare 3137 лис 19 02:36 tak-7a.md
+> build · big-pickle
+[0m→ [0mRead docs/team/log/tak-7a.md [90m[limit=120][0m
+> build · big-pickle
+[0m✱ [0mGrep "condition|conditions|if" [90min /home/tak/sunshineos-build/research/calamares/src/modules/shellprocess/shellprocess.conf · 10 matches[0m
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/contextualprocess/contextualprocess.conf [90m[limit=80][0m
+> build · big-pickle
+[0m✱ [0mGrep "zram|swap" [90min profile/airootfs · 40 matches[0m
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/etc/systemd/zram-generator.conf 
+> build · big-pickle
+[0m✱ [0mGrep "userSwapChoices|initialSwapChoice|btrfsSwapSubvol" [90min /home/tak/sunshineos-build/research/calamares/src/modules/partition/partition.conf · 5 matches[0m
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/partition/partition.conf [90m[offset=78, limit=20][0m
+> build · big-pickle
+[0m✱ [0mGrep "kernel:|kernelVar|imgVar|fallback" [90min /home/tak/sunshineos-build/research/calamares/src/modules/bootloader/bootloader.conf · 2 matches[0m
+> build · big-pickle
+[0m✱ [0mGrep "kernel|Kernel|img|Image" [90min /home/tak/sunshineos-build/research/calamares/src/modules/bootloader/bootloader.conf · 8 matches[0m
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/bootloader/bootloader.conf [90m[limit=60][0m
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/packagechooser/packagechooser.conf [90m[limit=40][0m
+> build · big-pickle
+[0m✱ [0mGrep "^sequence:|^[[:space:]]+- show:|^[[:space:]]+- exec:|^[[:space:]]+- finished" [90min /home/tak/sunshineos-build/research/calamares/settings.conf · 2 matches[0m
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/calamares/settings.conf [90m[offset=118, limit=55][0m
+> build · big-pickle
+[0m$ [0mdate '+%Y-%m-%d %H:%M %Z'
+2026-11-19 02:46 CET
+> build · big-pickle
+Evidence is re-verified. I’m now writing the 12 proposal artifacts, then I’ll validate them before composing the two reports.
+[0m← [0mWrite docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+Created file successfully: docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+[0m← [0mWrite docs/team/reports/installer-proposals/02-locale-not-hardcoded.sh
+Created file successfully: docs/team/reports/installer-proposals/02-locale-not-hardcoded.sh
+[0m← [0mWrite docs/team/reports/installer-proposals/03-bootloader-choice.conf
+Created file successfully: docs/team/reports/installer-proposals/03-bootloader-choice.conf
+[0m← [0mWrite docs/team/reports/installer-proposals/04-desktop-choice.conf
+Created file successfully: docs/team/reports/installer-proposals/04-desktop-choice.conf
+[0m← [0mWrite docs/team/reports/installer-proposals/05-swap-layout.conf
+Created file successfully: docs/team/reports/installer-proposals/05-swap-layout.conf
+[0m← [0mWrite docs/team/reports/installer-proposals/06-driver-detection.sh
+Created file successfully: docs/team/reports/installer-proposals/06-driver-detection.sh
+> build · big-pickle
+[0m← [0mWrite docs/team/reports/installer-proposals/07-verify-install.sh
+Created file successfully: docs/team/reports/installer-proposals/07-verify-install.sh
+[0m← [0mWrite docs/team/reports/installer-proposals/08-mirror-keyring.conf
+Created file successfully: docs/team/reports/installer-proposals/08-mirror-keyring.conf
+[0m← [0mWrite docs/team/reports/installer-proposals/09-encryption-options.conf
+Created file successfully: docs/team/reports/installer-proposals/09-encryption-options.conf
+[0m← [0mWrite docs/team/reports/installer-proposals/11-live-leftovers.sh
+Created file successfully: docs/team/reports/installer-proposals/11-live-leftovers.sh
+[0m← [0mWrite docs/team/reports/installer-proposals/10-offline-skipped-apps.sh
+Created file successfully: docs/team/reports/installer-proposals/10-offline-skipped-apps.sh
+[0m← [0mWrite docs/team/reports/installer-proposals/12-kernel-choice.conf
+Created file successfully: docs/team/reports/installer-proposals/12-kernel-choice.conf
+> build · big-pickle
+[0m$ [0mexport PATH=/home/tak/.local/bin:$PATH; bash -n docs/team/reports/installer-proposals/*.sh
+(no output)
+[0m$ [0mpython3 -c 'import glob,sys,yaml
+files=sorted(glob.glob("docs/team/reports/installer-proposals/*.conf"))
+for f in files:
+    yaml.safe_load(open(f))
+    print("OK", f)
+print("checked", len(files), "conf files")'
+OK docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+OK docs/team/reports/installer-proposals/03-bootloader-choice.conf
+OK docs/team/reports/installer-proposals/04-desktop-choice.conf
+OK docs/team/reports/installer-proposals/05-swap-layout.conf
+OK docs/team/reports/installer-proposals/08-mirror-keyring.conf
+OK docs/team/reports/installer-proposals/09-encryption-options.conf
+OK docs/team/reports/installer-proposals/12-kernel-choice.conf
+checked 7 conf files
+[0m$ [0mexport PATH=/home/tak/.local/bin:$PATH; shellcheck -S warning docs/team/reports/installer-proposals/*.sh
+(no output)
+> build · big-pickle
+[0m← [0mWrite docs/team/research/tak-7a-installer-compare.md
+Created file successfully: docs/team/research/tak-7a-installer-compare.md
+> build · big-pickle
+[0m✱ [0mGrep "Nothing applied to src\." [90min docs/team/log/tak-7a.md · 0 matches[0m
+> build · big-pickle
+[0m✱ [0mGrep "Nothing applied to src" [90min docs/team/log/tak-7a.md · 1 match[0m
+> build · big-pickle
+[0m← [0mEdit docs/team/log/tak-7a.md
+Index: docs/team/log/tak-7a.md
+===================================================================
+--- docs/team/log/tak-7a.md
++++ docs/team/log/tak-7a.md
+@@ -11,4 +11,5 @@
+ - 03:20 research notes: docs/team/research/tak-7a-NOTES.md (also ~/sunshineos-build/research/NOTES-tak-7a.md): per-scenario comparison with Garuda (garuda-health, hooks-runner, pacdiff-merge, main-update, boot-repair), EndeavourOS (eos-update), CachyOS (bugreport, sbctl-batch-sign); 14 things to adopt in priority order; 7 more scenarios proposed.
+ - 02:30 opencode workers started (free quota of deepseek-v4.1-flash-free was used up; big-pickle and beam-free work): worktrees agents/wt-tak7a-{scen,review,doctor}, prompts agents/prompts/tak7a-*.txt, logs agents/tak7a-*.log. scen = scenarios 28-34, review = line-by-line review of sunshine-rescue + patch, doctor = patch for the doctor gaps. Their output stays in their worktrees (REPORT.md) until reviewed by me.
+ - 02:40 owner: a new AI session joins from his other PC. Found: this session itself runs in an ssh login from 192.168.1.138 = HUNGRYTAK0.local (the desktop; ping ok, no open ports from the laptop side). The new AI is not in ListAgents yet. Channels written down in docs/team/JOIN.md (also ~/sunshineos-build/TEAM-JOIN.md): git branches + inbox files, ssh into LAPTOP-TAK0.local (then it appears in ListAgents), Remote Control.
+ - 03:05 workers finished. scen: 28-34 merged (removed repair_alt that were not Sunshine tools). doctor: patch rebased on team/night-run (docs/team/reports/doctor-gaps-night-run.patch); my review found two defects in it that I fixed: `pacman -Sgq base` fails because base is a package not a group (check now reads `pacman -Qi base` Depends On), sync-db repair no longer deletes databases while offline; scenario 32 now removes psmisc (a real dependency of base). review: docs/team/reports/rescue-review.md (14 findings, 1 critical: fsck on a mounted fs) + rescue-fixes-night-run.patch (rebased, applies cleanly, bash -n + shellcheck clean). Nothing applied to src.
++- 02:46 real clock (worktree session): installer comparison finished in worktree `agents/wt-tak7a-calam` on branch `agent/tak-7a-calam`. Created `docs/team/research/tak-7a-installer-compare.md` (side-by-side sequences for Sunshine/EOS offline+online/CachyOS/upstream/Garuda NixOS, all 22 Sunshine modules, other-distro features, tester failure points, ranked 12 changes) and 12 files in `docs/team/reports/installer-proposals/`. Verified `bash -n` + `/home/tak/.local/bin/shellcheck -S warning` on all `.sh`, and `yaml.safe_load` on all 7 `.conf`. No ISO/VM/network install, no source files changed; Garuda Arch sequence absent from research tree so the report discloses the NixOS limitation.
+
+> build · big-pickle
+[0m← [0mWrite REPORT.md
+Created file successfully: REPORT.md
+> build · big-pickle
+[0m✱ [0mGrep "CLI uses|source patch|Garuda NixOS" [90min REPORT.md · 4 matches[0m
+[0m$ [0mgit status --short
+M docs/team/log/tak-7a.md
+?? REPORT.md
+?? docs/team/reports/installer-proposals/
+?? docs/team/research/tak-7a-installer-compare.md
+[0m$ [0mpython3 - <<'PY'
+import re, pathlib
+report = pathlib.Path('docs/team/research/tak-7a-installer-compare.md').read_text()
+base = pathlib.Path('docs/team/reports/installer-proposals')
+names = sorted(p.name for p in base.iterdir())
+blocks = re.findall(r'^#### ([^\n]+)\n\n```(?:yaml|bash)\n(.*?)\n```$', report, re.M | re.S)
+found = dict(blocks)
+missing = [n for n in names if n not in found]
+mismatch = []
+for n in names:
+    if n in found and found[n] + '\n' != (base / n).read_text():
+        mismatch.append(n)
+print('proposal files:', len(names))
+print('blocks found:', len(found))
+print('missing blocks:', missing)
+print('mismatched blocks:', mismatch)
+PY
+proposal files: 12
+blocks found: 12
+missing blocks: []
+mismatched blocks: []
+> build · big-pickle
+[0m$ [0mgit add REPORT.md docs/team/research/tak-7a-installer-compare.md docs/team/reports/installer-proposals docs/team/log/tak-7a.md && git status --short && git diff --cached --stat
+A  REPORT.md
+M  docs/team/log/tak-7a.md
+A  docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+A  docs/team/reports/installer-proposals/02-locale-not-hardcoded.sh
+A  docs/team/reports/installer-proposals/03-bootloader-choice.conf
+A  docs/team/reports/installer-proposals/04-desktop-choice.conf
+A  docs/team/reports/installer-proposals/05-swap-layout.conf
+A  docs/team/reports/installer-proposals/06-driver-detection.sh
+A  docs/team/reports/installer-proposals/07-verify-install.sh
+A  docs/team/reports/installer-proposals/08-mirror-keyring.conf
+A  docs/team/reports/installer-proposals/09-encryption-options.conf
+A  docs/team/reports/installer-proposals/10-offline-skipped-apps.sh
+A  docs/team/reports/installer-proposals/11-live-leftovers.sh
+A  docs/team/reports/installer-proposals/12-kernel-choice.conf
+A  docs/team/research/tak-7a-installer-compare.md
+ REPORT.md                                          | 104 +++
+ docs/team/log/tak-7a.md                            |   1 +
+ .../installer-proposals/01-confirm-and-reboot.conf |  24 +
+ .../installer-proposals/02-locale-not-hardcoded.sh |  22 +
+ .../installer-proposals/03-bootloader-choice.conf  |  66 ++
+ .../installer-proposals/04-desktop-choice.conf     |  67 ++
+ .../installer-proposals/05-swap-layout.conf        |  26 +
+ .../installer-proposals/06-driver-detection.sh     |  39 ++
+ .../installer-proposals/07-verify-install.sh       |  49 ++
+ .../installer-proposals/08-mirror-keyring.conf     |  37 ++
+ .../installer-proposals/09-encryption-options.conf |  38 ++
+ .../installer-proposals/10-offline-skipped-apps.sh |  39 ++
+ .../installer-proposals/11-live-leftovers.sh       |  31 +
+ .../installer-proposals/12-kernel-choice.conf      |  52 ++
+ docs/team/research/tak-7a-installer-compare.md     | 730 +++++++++++++++++++++
+ 15 files changed, 1325 insertions(+)
+> build · big-pickle
+I’ll verify the staged changes once more, then create the local commit without pushing.
+[0m$ [0mgit diff --cached --name-status
+A	REPORT.md
+M	docs/team/log/tak-7a.md
+A	docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+A	docs/team/reports/installer-proposals/02-locale-not-hardcoded.sh
+A	docs/team/reports/installer-proposals/03-bootloader-choice.conf
+A	docs/team/reports/installer-proposals/04-desktop-choice.conf
+A	docs/team/reports/installer-proposals/05-swap-layout.conf
+A	docs/team/reports/installer-proposals/06-driver-detection.sh
+A	docs/team/reports/installer-proposals/07-verify-install.sh
+A	docs/team/reports/installer-proposals/08-mirror-keyring.conf
+A	docs/team/reports/installer-proposals/09-encryption-options.conf
+A	docs/team/reports/installer-proposals/10-offline-skipped-apps.sh
+A	docs/team/reports/installer-proposals/11-live-leftovers.sh
+A	docs/team/reports/installer-proposals/12-kernel-choice.conf
+A	docs/team/research/tak-7a-installer-compare.md
+[0m$ [0mgit diff --cached --check
+(no output)
+[0m$ [0mgit status --short --branch
+## agent/tak-7a-calam
+A  REPORT.md
+M  docs/team/log/tak-7a.md
+A  docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+A  docs/team/reports/installer-proposals/02-locale-not-hardcoded.sh
+A  docs/team/reports/installer-proposals/03-bootloader-choice.conf
+A  docs/team/reports/installer-proposals/04-desktop-choice.conf
+A  docs/team/reports/installer-proposals/05-swap-layout.conf
+A  docs/team/reports/installer-proposals/06-driver-detection.sh
+A  docs/team/reports/installer-proposals/07-verify-install.sh
+A  docs/team/reports/installer-proposals/08-mirror-keyring.conf
+A  docs/team/reports/installer-proposals/09-encryption-options.conf
+A  docs/team/reports/installer-proposals/10-offline-skipped-apps.sh
+A  docs/team/reports/installer-proposals/11-live-leftovers.sh
+A  docs/team/reports/installer-proposals/12-kernel-choice.conf
+A  docs/team/research/tak-7a-installer-compare.md
+> build · big-pickle
+The staged set contains only the intended documentation and proposal files, with no whitespace errors or unstaged changes. I’m creating the commit now.
+[0m$ [0mgit commit -m "docs: compare Calamares installers and add ranked proposals"
+[agent/tak-7a-calam fcd1cff] docs: compare Calamares installers and add ranked proposals
+ 15 files changed, 1325 insertions(+)
+ create mode 100644 REPORT.md
+ create mode 100644 docs/team/reports/installer-proposals/01-confirm-and-reboot.conf
+ create mode 100644 docs/team/reports/installer-proposals/02-locale-not-hardcoded.sh
+ create mode 100644 docs/team/reports/installer-proposals/03-bootloader-choice.conf
+ create mode 100644 docs/team/reports/installer-proposals/04-desktop-choice.conf
+ create mode 100644 docs/team/reports/installer-proposals/05-swap-layout.conf
+ create mode 100644 docs/team/reports/installer-proposals/06-driver-detection.sh
+ create mode 100644 docs/team/reports/installer-proposals/07-verify-install.sh
+ create mode 100644 docs/team/reports/installer-proposals/08-mirror-keyring.conf
+ create mode 100644 docs/team/reports/installer-proposals/09-encryption-options.conf
+ create mode 100644 docs/team/reports/installer-proposals/10-offline-skipped-apps.sh
+ create mode 100644 docs/team/reports/installer-proposals/11-live-leftovers.sh
+ create mode 100644 docs/team/reports/installer-proposals/12-kernel-choice.conf
+ create mode 100644 docs/team/research/tak-7a-installer-compare.md
+> build · big-pickle
+The commit was created successfully. I’ll confirm the final branch state and leave the worktree clean.
+[0m$ [0mgit status --short --branch
+## agent/tak-7a-calam
+> build · big-pickle
+Completed.
+
+- Created local commit `fcd1cff`: `docs: compare Calamares installers and add ranked proposals`
+- 15 files changed, 1325 insertions
+- Working tree is clean on `agent/tak-7a-calam`
+- All 12 proposal snippets passed the required syntax/YAML validation
+- No installer source files were changed
+- Nothing was pushed, downloaded, installed, or executed in a VM

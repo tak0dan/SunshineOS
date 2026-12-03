@@ -1,0 +1,14 @@
+[Wallpaper]
+defaultWallpaperTheme=Sunshine
+defaultFileSuffix=.png
+defaultWidth=1920
+defaultHeight=1080
+
+[AdaptiveTransparency]
+enabled=true
+
+[ContrastEffect]
+enabled=true
+contrast=0.20
+intensity=0.9
+saturation=1.5

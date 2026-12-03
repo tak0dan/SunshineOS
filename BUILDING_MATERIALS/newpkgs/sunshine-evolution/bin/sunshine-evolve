@@ -1,0 +1,8 @@
+#!/bin/sh
+# The Sunshine Evolution Engine: discover, plan, apply and verify the migration of an Arch-based system to the Sunshine OS target.
+#   sunshine-evolve --check --unverified     what is here (looks only)
+#   sunshine-evolve --plan --unverified      what would change (review only; a plan made this way cannot be applied)
+#   sunshine-evolve --apply --trust-index ...  transform; verified Stage A trust data is required
+ENGINE=${SUNSHINE_EVOLUTION_DIR:-/usr/lib/sunshine-evolution}
+[ -f "$ENGINE/src/engine.py" ] || ENGINE=$(dirname "$(readlink -f "$0")")/../engine
+PYTHONDONTWRITEBYTECODE=1 exec /usr/bin/python3 "$ENGINE/src/engine.py" "$@"

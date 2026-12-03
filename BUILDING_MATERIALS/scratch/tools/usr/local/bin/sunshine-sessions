@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# The login screen lists only /usr/share/sunshine/{wayland-,x}sessions (so the stock Hyprland entries, which have no safety net, stay out).
+# This keeps those folders matching what is REALLY installed, whatever the source (Arch, [sunshine], Chaotic-AUR or the AUR):
+#   * the Sunshine (Hyprland) session whenever a Hyprland is installed;
+#   * every other installed desktop or window manager; a Hyprland from outside the repositories (AUR) is listed under its own name too.
+#   sunshine-sessions sync     update the lists (run by a pacman hook after every change of sessions)
+#   sunshine-sessions list     what the login screen shows
+set -u
+R=${SUNSHINE_ROOT:-}
+W=$R/usr/share/sunshine/wayland-sessions
+X=$R/usr/share/sunshine/xsessions
+TEMPLATE=$R/usr/share/sunshine/sessions/sunshine-hyprland.desktop
+# The safety-net wrapper belongs to the Hyprland payload and stays under /usr/local, also when this tool is packaged into /usr/bin
+# (the path is spelled in two parts so the packaging step, which rewrites tool paths, leaves it alone).
+LOCAL=/usr/local
+WRAPPER=$LOCAL/bin/sunshine-hyprland-session
+
+bin_exists() { # command word of an Exec/TryExec line
+  case "$1" in /*) [ -x "$R$1" ] ;; *) [ -x "$R/usr/bin/$1" ] || [ -x "$R/usr/local/bin/$1" ] ;; esac
+}
+runnable() { # a .desktop file whose program is installed
+  local e
+  e=$(sed -n 's/^TryExec=//p' "$1" | head -1)
+  [ -n "$e" ] || e=$(sed -n 's/^Exec=//p' "$1" | head -1)
+  e=${e%% *}; e=${e#\"}; e=${e%\"}
+  [ -n "$e" ] && bin_exists "$e"
+}
+foreign_hyprland() { # the installed Hyprland does not come from a repository (AUR or built by hand)
+  local owner
+  command -v pacman >/dev/null || return 1
+  for b in /usr/bin/Hyprland /usr/bin/start-hyprland; do
+    owner=$(pacman ${R:+--root "$R"} -Qoq "$b" 2>/dev/null | head -1)
+    [ -n "$owner" ] && { pacman ${R:+--root "$R"} -Qmq "$owner" >/dev/null 2>&1; return; }
+  done
+  return 1
+}
+sync_() {
+  [ -d "$R/usr/share/sunshine" ] || return 0
+  mkdir -p "$W" "$X"
+  local safe=0 f name dir
+  if { bin_exists start-hyprland || bin_exists Hyprland; } && bin_exists "$WRAPPER" && [ -f "$TEMPLATE" ]; then
+    safe=1; install -m644 "$TEMPLATE" "$W/sunshine-hyprland.desktop"
+  else
+    rm -f "$W/sunshine-hyprland.desktop"
+  fi
+  for f in "$R"/usr/share/wayland-sessions/*.desktop "$R"/usr/share/xsessions/*.desktop; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f"); case "$f" in */wayland-sessions/*) dir=$W;; *) dir=$X;; esac
+    [ -f "$dir/$name" ] && [ ! -L "$dir/$name" ] && continue      # a Sunshine-provided entry of the same name (Plasma) stays as it is
+    if ! runnable "$f"; then rm -f "$dir/$name"; continue; fi
+    if [[ $name == hyprland*.desktop ]] && [ $safe = 1 ] && ! foreign_hyprland; then rm -f "$dir/$name"; continue; fi
+    ln -sfn "${f#"$R"}" "$dir/$name"
+  done
+  # entries whose desktop was removed
+  for f in "$W"/*.desktop "$X"/*.desktop; do
+    [ -L "$f" ] && [ ! -e "$R$(readlink "$f")" ] && rm -f "$f"
+  done
+  return 0
+}
+case "${1:-sync}" in
+  sync) [ "$(id -u)" -eq 0 ] || [ -n "$R" ] || exec sudo "$0" sync; sync_ ;;
+  list) for f in "$W"/*.desktop "$X"/*.desktop; do [ -e "$f" ] || [ -L "$f" ] || continue; printf '  %-32s %s\n' "$(basename "$f" .desktop)" "$(sed -n 's/^Name=//p' "$R$(readlink "$f" 2>/dev/null || echo "${f#"$R"}")" 2>/dev/null | head -1)"; done ;;
+  *) sed -n 2,9p "$0"; exit 2 ;;
+esac

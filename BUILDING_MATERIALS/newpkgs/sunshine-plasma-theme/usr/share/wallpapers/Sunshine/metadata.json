@@ -1,0 +1,9 @@
+{
+  "KPlugin": {
+    "Id": "Sunshine",
+    "Name": "Sunshine Flower",
+    "Description": "The original Sunshine OS flower and night-sky wallpaper.",
+    "Authors": [{"Name": "Sunshine OS"}],
+    "License": "All rights reserved"
+  }
+}

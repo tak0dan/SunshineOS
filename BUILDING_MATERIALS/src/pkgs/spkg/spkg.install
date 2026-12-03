@@ -1,0 +1,8 @@
+post_install() {
+  echo "spkg: 'sudo spkg on' enables the pacman styling, 'sudo spkg off' disables it."
+}
+
+pre_remove() {
+  [ "$(readlink usr/local/bin/pacman)" = /usr/bin/spkg ] && rm -f usr/local/bin/pacman
+  rm -f etc/spkg.off
+}

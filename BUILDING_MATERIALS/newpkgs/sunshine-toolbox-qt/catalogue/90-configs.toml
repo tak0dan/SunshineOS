@@ -1,0 +1,60 @@
+[category]
+id = "configs"
+title = "Reset configurations"
+icon = "↺"
+order = 90
+
+[[section]]
+title = "Back to the Sunshine defaults (your current file is kept as a backup)"
+  [[section.action]]
+  id = "reset.bash"
+  title = "Bash"
+  description = "~/.bashrc"
+  run = [["sunshine-toolbox-sys", "reset-config", "bash"]]
+  root = false
+  confirm = "Replace your bash settings with the defaults? A backup is kept."
+  [[section.action]]
+  id = "reset.fish"
+  title = "Fish"
+  description = "~/.config/fish"
+  run = [["sunshine-toolbox-sys", "reset-config", "fish"]]
+  root = false
+  confirm = "Replace your fish settings with the defaults? A backup is kept."
+  [[section.action]]
+  id = "reset.zsh"
+  title = "Zsh"
+  description = "~/.zshrc"
+  run = [["sunshine-toolbox-sys", "reset-config", "zsh"]]
+  root = false
+  confirm = "Replace your zsh settings with the defaults? A backup is kept."
+  [[section.action]]
+  id = "reset.starship"
+  title = "Starship prompt"
+  description = "~/.config/starship.toml"
+  run = [["sunshine-toolbox-sys", "reset-config", "starship"]]
+  root = false
+  [[section.action]]
+  id = "reset.gtk"
+  title = "GTK apps"
+  description = "~/.config/gtk-3.0 and gtk-4.0"
+  run = [["sunshine-toolbox-sys", "reset-config", "gtk"]]
+  root = false
+  [[section.action]]
+  id = "reset.kvantum"
+  title = "Kvantum style"
+  description = "~/.config/Kvantum"
+  run = [["sunshine-toolbox-sys", "reset-config", "kvantum"]]
+  root = false
+  [[section.action]]
+  id = "reset.konsole"
+  title = "Konsole"
+  description = "~/.config/konsolerc"
+  run = [["sunshine-toolbox-sys", "reset-config", "konsole"]]
+  root = false
+  [[section.action]]
+  id = "reset.hypr"
+  title = "Hyprland"
+  description = "~/.config/hypr"
+  confirm = "Replace your Hyprland settings with the defaults? A backup is kept."
+  run = [["sunshine-toolbox-sys", "reset-config", "hypr"]]
+  root = false

@@ -1,0 +1,146 @@
+# The shared settings. An adapter says how (and whether) a desktop or program can express each of them.
+[[category]]
+id = "appearance"
+name = "Appearance"
+[[category]]
+id = "windows"
+name = "Windows"
+[[category]]
+id = "motion"
+name = "Motion"
+[[category]]
+id = "input"
+name = "Keyboard & pointer"
+[[category]]
+id = "files"
+name = "Files"
+
+[settings."appearance.color_scheme"]
+name = "Light or dark"
+type = "choice"
+choices = ["dark", "light"]
+[settings."appearance.accent_color"]
+name = "Accent colour"
+type = "color"
+default = "#f5a97f"
+[settings."appearance.gtk_theme"]
+name = "GTK theme"
+type = "theme"
+from = "gtk"
+[settings."appearance.icon_theme"]
+name = "Icons"
+type = "theme"
+from = "icons"
+[settings."appearance.cursor_theme"]
+name = "Cursor"
+type = "theme"
+from = "cursors"
+[settings."appearance.cursor_size"]
+name = "Cursor size"
+type = "int"
+min = 16
+max = 96
+default = 24
+[settings."appearance.font"]
+name = "Interface font"
+type = "font"
+default = "Noto Sans"
+[settings."appearance.font_size"]
+name = "Font size"
+type = "int"
+min = 7
+max = 24
+default = 10
+[settings."appearance.mono_font"]
+name = "Fixed-width font"
+type = "font"
+default = "JetBrains Mono"
+[settings."appearance.wallpaper"]
+name = "Wallpaper"
+type = "path"
+
+[settings."windows.gaps"]
+name = "Space between windows"
+type = "int"
+min = 0
+max = 40
+default = 6
+[settings."windows.corner_radius"]
+name = "Rounded corners"
+type = "int"
+min = 0
+max = 30
+default = 12
+[settings."windows.border_width"]
+name = "Border width"
+type = "int"
+min = 0
+max = 8
+default = 1
+[settings."windows.inactive_opacity"]
+name = "Opacity of inactive windows"
+type = "float"
+min = 0.5
+max = 1.0
+default = 1.0
+[settings."windows.blur"]
+name = "Blur behind windows"
+type = "bool"
+default = true
+[settings."windows.shadows"]
+name = "Shadows"
+type = "bool"
+default = true
+[settings."windows.workspaces"]
+name = "Number of workspaces"
+type = "int"
+min = 1
+max = 10
+default = 4
+
+[settings."motion.animations"]
+name = "Animations"
+type = "bool"
+default = true
+[settings."motion.speed"]
+name = "Animation speed"
+help = "2 is twice as fast as usual"
+type = "float"
+min = 0.25
+max = 4.0
+default = 1.0
+
+[settings."input.keyboard_layouts"]
+name = "Keyboard layouts"
+help = "comma separated, for example us,ua,es"
+type = "layouts"
+default = "us"
+[settings."input.repeat_rate"]
+name = "Key repeat (per second)"
+type = "int"
+min = 5
+max = 80
+default = 30
+[settings."input.repeat_delay"]
+name = "Delay before repeat (ms)"
+type = "int"
+min = 150
+max = 1500
+default = 400
+[settings."input.natural_scroll"]
+name = "Natural scrolling (touchpad)"
+type = "bool"
+default = true
+[settings."input.tap_to_click"]
+name = "Tap to click"
+type = "bool"
+default = true
+
+[settings."files.single_click"]
+name = "Open files with one click"
+type = "bool"
+default = false
+[settings."files.show_hidden"]
+name = "Show hidden files"
+type = "bool"
+default = false

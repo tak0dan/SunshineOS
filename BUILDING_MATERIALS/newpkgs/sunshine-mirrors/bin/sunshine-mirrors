@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Rank the pacman mirror lists safely: a new list is used only when it is complete, HTTPS-only and its first mirror really answers.
+#   sunshine-mirrors status                     age and size of the lists, whether the first mirrors answer
+#   sunshine-mirrors refresh [arch|chaotic|all] rank, validate, back up the old list, install the new one
+#   sunshine-mirrors restore [arch|chaotic]     put back the previous list
+set -u
+R=${SUNSHINE_ROOT:-}                       # test seam
+D=$R/etc/pacman.d
+KEEP=3
+say() { printf '%s\n' "$*"; }
+die() { printf '%s\n' "$*" >&2; exit 1; }
+list_of() { case "$1" in arch) echo "$D/mirrorlist";; chaotic) echo "$D/chaotic-mirrorlist";; *) die "unknown list: $1";; esac; }
+min_of() { case "$1" in arch) echo "${SUNSHINE_MIN_ARCH:-5}";; chaotic) echo 1;; esac; }
+servers() { sed -n 's/^[[:space:]]*Server[[:space:]]*=[[:space:]]*//p' "$1" 2>/dev/null; }
+probe_url() { # list url-template -> a small file that every working mirror has
+  local u=$2
+  case "$1" in
+    arch) u=${u//\$repo/core}; u=${u//\$arch/x86_64}; echo "$u/core.db" ;;
+    chaotic) u=${u//\$repo/chaotic-aur}; u=${u//\$arch/x86_64}; echo "$u/chaotic-aur.db" ;;
+  esac
+}
+answers() { curl -fsS --max-time 12 -r 0-1023 -o /dev/null "$(probe_url "$1" "$2")"; }
+
+validate() { # kind file -> reason on stdout when invalid
+  local n bad s ok=0
+  n=$(servers "$2" | grep -c .)
+  [ "$n" -ge "$(min_of "$1")" ] || { echo "only $n mirrors (at least $(min_of "$1") needed)"; return 1; }
+  bad=$(servers "$2" | grep -vc '^https://')
+  [ "$bad" = 0 ] || { echo "$bad mirror(s) are not HTTPS"; return 1; }
+  while read -r s; do answers "$1" "$s" && { ok=1; break; }; done < <(servers "$2" | head -3)
+  [ $ok = 1 ] || { echo "none of the first three mirrors answers"; return 1; }
+}
+
+rank() { # kind outfile
+  case "$1" in
+    arch)
+      if command -v rate-mirrors >/dev/null; then rate-mirrors --allow-root --protocol=https --save="$2" arch --max-delay=21600 >/dev/null 2>&1 && [ -s "$2" ] && return 0; fi
+      command -v reflector >/dev/null && reflector --protocol https --latest 20 --age 6 --sort rate --number 12 --save "$2" >/dev/null 2>&1 && [ -s "$2" ] ;;
+    chaotic)
+      command -v rate-mirrors >/dev/null && rate-mirrors --allow-root --protocol=https --save="$2" chaotic-aur >/dev/null 2>&1 && [ -s "$2" ] ;;
+  esac
+}
+
+refresh_one() {
+  local kind=$1 list tmp reason
+  list=$(list_of "$kind")
+  if [ "$kind" = chaotic ] && [ ! -f "$list" ]; then say "$kind: this system does not use that list"; return 0; fi
+  tmp=$(mktemp) || return 1
+  say "$kind: ranking mirrors (this can take a minute)..."
+  if ! rank "$kind" "$tmp"; then rm -f "$tmp"; say "$kind: ranking failed (no rate-mirrors or reflector, or no network): the current list is kept"; return 1; fi
+  if ! reason=$(validate "$kind" "$tmp"); then rm -f "$tmp"; say "$kind: the new list was rejected: $reason. The current list is kept."; return 1; fi
+  if [ -f "$list" ]; then
+    local i
+    for ((i = KEEP - 1; i >= 1; i--)); do [ -f "$list.sunshine-$i" ] && mv -f "$list.sunshine-$i" "$list.sunshine-$((i + 1))"; done
+    cp -f "$list" "$list.sunshine-1"
+  fi
+  install -m644 "$tmp" "$list.new" && mv -f "$list.new" "$list"; rm -f "$tmp"
+  say "$kind: $(servers "$list" | grep -c .) mirrors installed (previous list: sunshine-mirrors restore $kind)"
+}
+
+need_root() { [ "$(id -u)" -eq 0 ] || [ -n "$R" ] || die "run with sudo"; }
+case "${1:-status}" in
+  status)
+    for kind in arch chaotic; do
+      list=$(list_of $kind); [ -f "$list" ] || { say "$kind: not used"; continue; }
+      first=$(servers "$list" | head -1)
+      say "$kind: $(servers "$list" | grep -c .) mirrors, changed $(( ($(date +%s) - $(stat -c %Y "$list")) / 86400 )) day(s) ago, first mirror $( [ -n "$first" ] && answers $kind "$first" && echo answers || echo "does NOT answer" )"
+    done ;;
+  refresh) need_root; case "${2:-all}" in all) rc=0; refresh_one arch || rc=1; refresh_one chaotic || rc=1; exit $rc;; arch|chaotic) refresh_one "$2";; *) die "refresh arch|chaotic|all";; esac ;;
+  restore) need_root; list=$(list_of "${2:-arch}"); [ -f "$list.sunshine-1" ] || die "no previous list to restore"; cp -f "$list.sunshine-1" "$list"; say "restored the previous ${2:-arch} list" ;;
+  *) sed -n 2,6p "$0"; exit 2 ;;
+esac

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Small, validated system changes used by the toolbox (so the catalogue never needs a root shell with parameters).
+
+dns default|cloudflare|quad9|google     grub-timeout SECONDS      grub-loglevel 3..7
+reset-config NAME                        remove-orphans            reinstall-native
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = os.environ.get("SUNSHINE_ROOT", "")
+DNS = {"cloudflare": ["1.1.1.1#cloudflare-dns.com", "1.0.0.1#cloudflare-dns.com"], "quad9": ["9.9.9.9#dns.quad9.net", "149.112.112.112#dns.quad9.net"],
+       "google": ["8.8.8.8#dns.google", "8.8.4.4#dns.google"]}
+CONFIGS = {"bash": [".bashrc"], "zsh": [".zshrc"], "fish": [".config/fish"], "starship": [".config/starship.toml"], "gtk": [".config/gtk-3.0", ".config/gtk-4.0"],
+           "kvantum": [".config/Kvantum"], "konsole": [".config/konsolerc"], "hypr": [".config/hypr"]}
+
+
+def die(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def write_atomic(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".new", "w") as f:
+        f.write(text)
+    os.replace(path + ".new", path)
+
+
+def dns(name):
+    conf = ROOT + "/etc/systemd/resolved.conf.d/50-sunshine-toolbox-dns.conf"
+    if name == "default":
+        if os.path.exists(conf):
+            os.remove(conf)
+    elif name in DNS:
+        write_atomic(conf, "# written by sunshine-toolbox; choose 'DNS from your network' to remove\n[Resolve]\nDNS=%s\nDomains=~.\nDNSOverTLS=opportunistic\n" % " ".join(DNS[name]))
+    else:
+        die("unknown DNS choice")
+    if not ROOT:
+        if subprocess.call(["systemctl", "is-active", "--quiet", "systemd-resolved"]):
+            subprocess.call(["systemctl", "enable", "--now", "systemd-resolved"])
+        subprocess.check_call(["systemctl", "restart", "systemd-resolved"])
+    print("DNS set:", name)
+
+
+def grub_set(key, transform):
+    path = ROOT + "/etc/default/grub"
+    if not os.path.exists(path):
+        die("this system has no /etc/default/grub")
+    with open(path) as f:
+        text = f.read()
+    new = transform(text)
+    if new == text:
+        print("already set"); return
+    shutil.copy2(path, path + ".toolbox-backup")
+    write_atomic(path, new)
+    if not ROOT:
+        r = subprocess.call(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+        if r:
+            shutil.copy2(path + ".toolbox-backup", path)
+            die("grub-mkconfig failed: the previous settings were put back")
+    print("boot settings updated:", key, "(previous file: /etc/default/grub.toolbox-backup)")
+
+
+def grub_timeout(value):
+    if not re.fullmatch(r"[0-9]|[1-5][0-9]|60", value):
+        die("0 to 60 seconds")
+    def t(text):
+        line = f"GRUB_TIMEOUT={value}"
+        return re.sub(r"(?m)^GRUB_TIMEOUT=.*$", line, text) if re.search(r"(?m)^GRUB_TIMEOUT=", text) else text + line + "\n"
+    grub_set("GRUB_TIMEOUT", t)
+
+
+def grub_loglevel(value):
+    if value not in "34567" or len(value) != 1:
+        die("3 to 7")
+    def t(text):
+        def fix(m):
+            args = [a for a in m.group(2).split() if not a.startswith("loglevel=") and a not in ("quiet", "splash")]
+            return f'{m.group(1)}="{" ".join(["loglevel=" + value] + args)}"'
+        new, n = re.subn(r'(?m)^(GRUB_CMDLINE_LINUX_DEFAULT)="([^"\n]*)"$', fix, text)
+        return new if n else text + f'GRUB_CMDLINE_LINUX_DEFAULT="loglevel={value}"\n'
+    grub_set("loglevel", t)
+
+
+def reset_config(name):
+    if name not in CONFIGS:
+        die("unknown configuration")
+    if os.geteuid() == 0 and not ROOT:
+        die("run this as your own user, not root")
+    home = os.path.expanduser("~")
+    backup = os.path.join(home, ".config", "sunshine-backup", time.strftime("%Y%m%d-%H%M%S") + "-" + name)
+    done = 0
+    for rel in CONFIGS[name]:
+        skel, mine = ROOT + "/etc/skel/" + rel, os.path.join(home, rel)
+        if not os.path.exists(skel):
+            continue   # nothing to restore this from: leave the user's file where it is
+        if os.path.lexists(mine):
+            dest = os.path.join(backup, rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.move(mine, dest)
+        os.makedirs(os.path.dirname(mine), exist_ok=True)
+        shutil.copytree(skel, mine, symlinks=True) if os.path.isdir(skel) else shutil.copy2(skel, mine)
+        done += 1
+    if not done:
+        die(f"there is no default {name} configuration on this system: nothing was changed")
+    print(f"{name}: defaults restored" + (f"; your previous files are in {backup}" if os.path.isdir(backup) else ""))
+
+
+def remove_orphans():
+    out = subprocess.run(["pacman", "-Qtdq"], capture_output=True, text=True).stdout.split()
+    if not out:
+        print("no unused packages"); return
+    print("removing:", " ".join(out), flush=True)
+    sys.exit(subprocess.call(["pacman", "-Rns", "--noconfirm", "--", *out]))
+
+
+def reinstall_native():
+    out = subprocess.run(["pacman", "-Qqn"], capture_output=True, text=True).stdout.split()
+    if not out:
+        die("the package list could not be read")
+    print(f"reinstalling {len(out)} packages", flush=True)
+    sys.exit(subprocess.call(["pacman", "-S", "--noconfirm", "--", *out]))
+
+
+COMMANDS = {"dns": (dns, 1), "grub-timeout": (grub_timeout, 1), "grub-loglevel": (grub_loglevel, 1), "reset-config": (reset_config, 1),
+            "remove-orphans": (remove_orphans, 0), "reinstall-native": (reinstall_native, 0)}
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if not args or args[0] not in COMMANDS or len(args) - 1 != COMMANDS[args[0]][1]:
+        die(__doc__)
+    COMMANDS[args[0]][0](*args[1:])

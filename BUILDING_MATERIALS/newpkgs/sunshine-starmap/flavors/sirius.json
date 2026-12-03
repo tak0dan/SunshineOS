@@ -1,0 +1,24 @@
+{
+ "id": "sirius",
+ "name": "Sirius",
+ "tagline": "Declared, not assembled",
+ "available": true,
+ "order": 2,
+ "color": "#a9c8ff",
+ "x": 0.66,
+ "y": 0.3,
+ "magnitude": 0.9,
+ "description": "Everything in Sol, plus Nix: core packages and services are written in one file and the system is made to match it.",
+ "features": [
+  "Nix package manager",
+  "One file declares packages and services",
+  "Generations: go back to an earlier declaration"
+ ],
+ "packages": [
+  "nix"
+ ],
+ "needs_network": "Nix is downloaded during installation, or at the first update when you install offline.",
+ "after_packages": [
+  "etc/nix"
+ ]
+}

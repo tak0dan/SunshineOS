@@ -1,0 +1,67 @@
+[category]
+id = "services"
+title = "Services and packages"
+icon = "📦"
+order = 95
+
+[[section]]
+title = "Used by the Services and Packages pages"
+  [[section.action]]
+  id = "service.start"
+  title = "Start service"
+  description = "systemctl start"
+  run = [["systemctl", "start", "--", "{unit}"]]
+  params = { unit = "unit" }
+  [[section.action]]
+  id = "service.stop"
+  title = "Stop service"
+  description = "systemctl stop"
+  confirm = "Stopping a system service can break the desktop or network. Continue?"
+  run = [["systemctl", "stop", "--", "{unit}"]]
+  params = { unit = "unit" }
+  [[section.action]]
+  id = "service.restart"
+  title = "Restart service"
+  description = "systemctl restart"
+  run = [["systemctl", "restart", "--", "{unit}"]]
+  params = { unit = "unit" }
+  [[section.action]]
+  id = "service.enable"
+  title = "Start at boot"
+  description = "systemctl enable --now"
+  run = [["systemctl", "enable", "--now", "--", "{unit}"]]
+  params = { unit = "unit" }
+  [[section.action]]
+  id = "service.disable"
+  title = "Do not start at boot"
+  description = "systemctl disable --now"
+  confirm = "Disable this service?"
+  run = [["systemctl", "disable", "--now", "--", "{unit}"]]
+  params = { unit = "unit" }
+  [[section.action]]
+  id = "package.install"
+  title = "Install packages"
+  description = "From the enabled repositories."
+  run = [["pacman", "-S", "--needed", "--noconfirm", "--", "{packages}"]]
+  params = { packages = "packages" }
+  [[section.action]]
+  id = "package.remove"
+  title = "Remove packages"
+  description = "With dependencies nothing else needs."
+  confirm = "Remove these packages?"
+  run = [["pacman", "-Rs", "--noconfirm", "--", "{packages}"]]
+  params = { packages = "packages" }
+  [[section.action]]
+  id = "user.add-group"
+  title = "Add a user to a group"
+  description = "gpasswd -a"
+  confirm = "Group membership can give a user extra power. Continue?"
+  run = [["gpasswd", "-a", "{username}", "{group}"]]
+  params = { username = "username", group = "group" }
+  [[section.action]]
+  id = "user.remove-group"
+  title = "Remove a user from a group"
+  description = "gpasswd -d"
+  confirm = "Remove the user from this group?"
+  run = [["gpasswd", "-d", "{username}", "{group}"]]
+  params = { username = "username", group = "group" }

@@ -1,0 +1,14 @@
+[Unit]
+Description=Install the SunshineOS live rescue boot entry
+ConditionPathExists=|/usr/share/sunshine/rescue/sunshineos-rescue.iso
+ConditionPathExists=|/usr/share/sunshine/rescue/sunshineos-rescue.iso.keep
+After=local-fs.target
+Before=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sunshine-rescue-boot install
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

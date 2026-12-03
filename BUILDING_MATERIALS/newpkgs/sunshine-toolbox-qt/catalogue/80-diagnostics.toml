@@ -1,0 +1,75 @@
+[category]
+id = "diagnostics"
+title = "Diagnostics"
+icon = "🔎"
+order = 80
+
+[[section]]
+title = "Reports stay on this computer"
+  [[section.action]]
+  id = "diag.report"
+  title = "Support report"
+  description = "One file to send to whoever helps you; personal data is removed. Nothing is uploaded."
+  run = [["sunshine-support"]]
+  root = false
+  terminal = true
+  [[section.action]]
+  id = "diag.info"
+  title = "System information"
+  description = "Hardware, kernel, desktop and packages."
+  run = [["sunshine-info"]]
+  root = false
+  live = true
+  [[section.action]]
+  id = "diag.inxi"
+  title = "Hardware details (inxi)"
+  description = "Detailed hardware list without serial numbers."
+  run = [["inxi", "-Fazy"]]
+  root = false
+  requires = ["inxi"]
+  live = true
+  [[section.action]]
+  id = "diag.failed"
+  title = "Failed services"
+  description = "systemd units that failed."
+  run = [["systemctl", "--failed", "--no-pager"]]
+  root = false
+  live = true
+  [[section.action]]
+  id = "diag.journal"
+  title = "Errors since start"
+  description = "Journal messages of priority error."
+  run = [["journalctl", "-b", "-p", "err", "--no-pager", "-n", "200"]]
+  live = true
+  [[section.action]]
+  id = "diag.dmesg"
+  title = "Kernel messages"
+  description = "Warnings and errors from the kernel."
+  run = [["dmesg", "--level=emerg,alert,crit,err,warn"]]
+  live = true
+  [[section.action]]
+  id = "diag.pacmanlog"
+  title = "Recent package changes"
+  description = "The last 200 lines of pacman.log."
+  run = [["tail", "-n", "200", "/var/log/pacman.log"]]
+  root = false
+  live = true
+  [[section.action]]
+  id = "diag.boot-time"
+  title = "Why is starting slow?"
+  description = "Boot time and the slowest services."
+  run = [["systemd-analyze"], ["systemd-analyze", "blame", "--no-pager"]]
+  root = false
+  [[section.action]]
+  id = "diag.handoff"
+  title = "Who provides each component"
+  description = "Sunshine or a mainstream package."
+  run = [["sunshine-handoff", "status"]]
+  root = false
+  requires = ["sunshine-handoff"]
+  [[section.action]]
+  id = "diag.migration"
+  title = "Migration check"
+  description = "Compare this system with the current Sunshine OS target. Changes nothing."
+  run = [["sunshine-evolve", "--check"]]
+  requires = ["sunshine-evolve"]

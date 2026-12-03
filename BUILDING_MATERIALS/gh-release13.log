@@ -1,0 +1,7 @@
+splitting sunshineos-2026.11.12-x86_64.iso into parts of 1900 MiB ...
+-rw-rw----+ 1 tak tak 1992294400 лис 13 10:08 SunshineOS_1.3_Release_2026-11-12.iso.part1
+-rw-rw----+ 1 tak tak  873889792 лис 13 10:08 SunshineOS_1.3_Release_2026-11-12.iso.part2
+-rw-rw----+ 1 tak tak        104 лис 13 10:08 SunshineOS_1.3_Release_2026-11-12.iso.sha256
+https://github.com/tak0dan/SunshineOS/releases/tag/v1.3-2026-11-12
+release: https://github.com/tak0dan/SunshineOS/releases/tag/v1.3-2026-11-12
+exit 0

@@ -1,0 +1,12 @@
+{
+  "releases": [
+    {
+      "version": "2026.11.12",
+      "file": "sunshineos-2026.11.12-x86_64.iso",
+      "size": 100000,
+      "sha256": "ed40a5ceea89036e98cc050b4cde70bf368ef0b7970349fe3b33e551cb6b9d37",
+      "url": "https://downloads.sourceforge.net/project/sunshinelinux/releases/2026.11.12/sunshineos-2026.11.12-x86_64.iso",
+      "date": "2026-11-12"
+    }
+  ]
+}

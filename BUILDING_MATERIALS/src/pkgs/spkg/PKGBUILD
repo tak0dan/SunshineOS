@@ -1,0 +1,25 @@
+# Maintainer: SunshineOS
+pkgname=spkg
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Visual restyle of pacman's terminal output; pipes and scripts see plain pacman"
+arch=('x86_64')
+url="https://github.com/tak0dan/spkg"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'pacman')
+install=spkg.install
+makedepends=('git')
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname"
+  cc $CPPFLAGS $CFLAGS $LDFLAGS -Wall -Wextra -o spkg spkg.c -lutil
+}
+
+package() {
+  cd "$pkgname"
+  umask 022  # parent directories must stay world-readable even when the builder runs with 077
+  install -Dm755 spkg "$pkgdir/usr/bin/spkg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

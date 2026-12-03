@@ -1,0 +1,4 @@
+---
+type:      "view"
+name:      "sunshinedbpass"
+interface: "cpp"

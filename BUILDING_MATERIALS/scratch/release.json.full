@@ -1,0 +1,24 @@
+{
+  "releases": [
+    {
+      "version": "13.4.7.1.3",
+      "channel": "Release",
+      "date": "2026-11-13",
+      "tag": "v13.4.7.1.3-release-2026-11-13",
+      "file": "SunshineOS_13.4.7.1.3_Release_2026-11-13.iso",
+      "size": 2866184192,
+      "sha256": "158253a72b0ba7e56507c0e5f3a4a6639321ae5aa6641e29bb9d23dce9f355b1",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.3-release-2026-11-13/SunshineOS_13.4.7.1.3_Release_2026-11-13.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.3-release-2026-11-13/SunshineOS_13.4.7.1.3_Release_2026-11-13.iso.part2",
+          "size": 873889792
+        }
+      ]
+    }
+  ]
+}

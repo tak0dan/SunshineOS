@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Checks that must hold before a system update. Read-only: nothing on the system is changed.
+
+sunshine-preflight [check] [--json] [--updates PKG...]   0 = fine, 1 = warnings, 2 = a blocker (do not update yet)
+sunshine-preflight run -- CMD ...                         check, then run CMD while sleep and shutdown are held back
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = os.environ.get("SUNSHINE_ROOT", "")
+MIN_ROOT = int(os.environ.get("SUNSHINE_MIN_FREE_MB", "3000"))
+KEYRING_MAX_DAYS = 120
+OK, WARN, BLOCK = "ok", "warn", "block"
+
+
+def p(path):
+    return ROOT + path
+
+
+def sh(*cmd, timeout=30):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return 127, ""
+
+
+def read(path):
+    try:
+        with open(p(path)) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def check_snapshot_boot():
+    cmd = read("/proc/cmdline")
+    if "/.snapshots/" in cmd and "snapshot" in cmd:
+        return BLOCK, "booted from a restore point: restore it first (Btrfs Assistant), then update"
+    return OK, "normal boot"
+
+
+def check_space():
+    try:
+        free = int(os.environ.get("SUNSHINE_FREE_MB") or shutil.disk_usage(ROOT or "/").free // 1_000_000)
+    except OSError:
+        return WARN, "free space could not be read"
+    if free < MIN_ROOT // 3:
+        return BLOCK, f"only {free} MB free on / (an update can fail half way): free space first (paccache -rk1, sunshine-cleanup)"
+    if free < MIN_ROOT:
+        return WARN, f"{free} MB free on /: below the recommended {MIN_ROOT} MB"
+    return OK, f"{free} MB free"
+
+
+def check_lock():
+    lock = p("/var/lib/pacman/db.lck")
+    if not os.path.exists(lock):
+        return OK, "no pacman lock"
+    rc, _ = sh("pgrep", "-x", "pacman")
+    if rc == 0:
+        return BLOCK, "pacman is running now: let it finish"
+    return BLOCK, "a stale pacman lock is left over: sunshine-fix-pacman removes it safely"
+
+
+def check_database():
+    rc, out = sh("pacman", "-Dk", timeout=120)
+    if rc == 127:
+        return WARN, "pacman not available"
+    bad = [line for line in out.splitlines() if line.startswith("error:")]
+    return (WARN, f"{len(bad)} broken dependency record(s): {bad[0]}") if bad else (OK, "package database consistent")
+
+
+def check_keyring():
+    rc, out = sh("pacman", "-Qi", "archlinux-keyring")
+    if rc:
+        return WARN, "archlinux-keyring not found"
+    for line in out.splitlines():
+        if line.startswith("Build Date"):
+            value = line.split(":", 1)[1].strip()
+            rc2, epoch = sh("date", "-d", value, "+%s")
+            if rc2 == 0:
+                days = int((time.time() - int(epoch)) / 86400)
+                if days > KEYRING_MAX_DAYS:
+                    return WARN, f"the Arch keyring is {days} days old: it is updated first, which is normal after a long break"
+                return OK, f"keyring {days} days old"
+    return OK, "keyring present"
+
+
+def pending(updates):
+    if updates:
+        return set(updates)
+    rc, out = sh("checkupdates", "--nocolor", timeout=90)
+    return {line.split()[0] for line in out.splitlines() if line.strip()} if rc in (0, 2) else set()
+
+
+def check_nvidia(updates):
+    """A prebuilt NVIDIA module must move together with its kernel, or the next boot has no graphics."""
+    problems = []
+    todo = None
+    for kernel, module in (("linux", "nvidia-open"), ("linux-lts", "nvidia-open-lts"), ("linux", "nvidia")):
+        if sh("pacman", "-Qq", module)[0] != 0:
+            continue
+        todo = pending(updates) if todo is None else todo
+        if kernel in todo and module not in todo:
+            problems.append(f"{kernel} would update without {module}")
+    if problems:
+        return BLOCK, "; ".join(problems) + ": wait until both are in the mirrors"
+    return OK, "no kernel/NVIDIA mismatch"
+
+
+def check_power():
+    base = p("/sys/class/power_supply")
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return OK, "no battery"
+    online = any(read(f"/sys/class/power_supply/{n}/online").strip() == "1" for n in names if not n.startswith("BAT"))
+    for n in names:
+        if n.startswith("BAT"):
+            cap = read(f"/sys/class/power_supply/{n}/capacity").strip()
+            if cap.isdigit() and not online and int(cap) < 30:
+                return (BLOCK if int(cap) < 15 else WARN), f"on battery at {cap}%: plug in the charger"
+    return OK, "power is fine"
+
+
+def check_network():
+    url = os.environ.get("SUNSHINE_NET_URL", "https://archlinux.org/")
+    rc, _ = sh("curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", url)
+    if rc == 0:
+        return OK, "online"
+    rc, _ = sh("curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "https://geo.mirror.pkgbuild.com/")
+    return (OK, "online (mirror)") if rc == 0 else (BLOCK, "no internet connection over HTTPS")
+
+
+def check_faillock():
+    user = os.environ.get("SUDO_USER") or os.environ.get("USER") or ""
+    rc, out = sh("faillock", "--user", user) if user else (127, "")
+    failed = sum(1 for line in out.splitlines() if line.rstrip().endswith("V"))
+    if rc == 0 and failed >= 5:
+        return WARN, f"{failed} failed password attempts for {user}: sudo may lock for a few minutes"
+    return OK, "no sudo lockout"
+
+
+def run_checks(updates=()):
+    checks = [("snapshot-boot", check_snapshot_boot), ("disk-space", check_space), ("pacman-lock", check_lock), ("database", check_database),
+              ("keyring", check_keyring), ("nvidia-kernel", lambda: check_nvidia(updates)), ("power", check_power), ("network", check_network),
+              ("sudo-lockout", check_faillock)]
+    out = []
+    for name, fn in checks:
+        t = time.monotonic()
+        try:
+            state, text = fn()
+        except Exception as e:  # a broken check must not hide the others
+            state, text = WARN, f"check failed: {e}"
+        out.append({"check": name, "state": state, "message": text, "seconds": round(time.monotonic() - t, 2)})
+    return out
+
+
+def code(results):
+    states = {r["state"] for r in results}
+    return 2 if BLOCK in states else 1 if WARN in states else 0
+
+
+def main(argv):
+    if argv[:1] == ["run"]:
+        cmd = argv[argv.index("--") + 1:] if "--" in argv else argv[1:]
+        if not cmd:
+            print(__doc__); return 2
+        res = run_checks()
+        show(res)
+        if code(res) == 2:
+            print("Not starting: fix the blocker above first.")
+            return 2
+        if shutil.which("systemd-inhibit"):
+            cmd = ["systemd-inhibit", "--what=sleep:shutdown:idle", "--who=Sunshine OS", "--why=System update in progress", "--mode=block"] + cmd
+        return subprocess.call(cmd)
+    if argv[:1] == ["check"]:
+        argv = argv[1:]
+    as_json = "--json" in argv
+    updates = argv[argv.index("--updates") + 1:] if "--updates" in argv else []
+    if argv and not as_json and not updates:
+        print(__doc__); return 2
+    res = run_checks(updates)
+    if as_json:
+        print(json.dumps({"result": code(res), "checks": res}, indent=2))
+    else:
+        show(res)
+    return code(res)
+
+
+def show(res):
+    mark = {OK: "ok  ", WARN: "WARN", BLOCK: "STOP"}
+    for r in res:
+        print(f"  [{mark[r['state']]}] {r['check']:<14} {r['message']}")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

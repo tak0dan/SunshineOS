@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Wallpaper/Images",
+  "KPlugin": {
+    "Id": "SunshineOS-ASCII-Logo",
+    "Name": "Sunshine OS ASCII - Logo",
+    "Authors": [
+      {
+        "Name": "Sunshine OS"
+      }
+    ],
+    "License": "All rights reserved"
+  }
+}

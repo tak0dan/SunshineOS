@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sunshine OS"
+            }
+        ],
+        "Category": "Global Themes (Plasma 6)",
+        "ServiceTypes": [
+            "Plasma/LookAndFeel"
+        ],
+        "EnabledByDefault": true,
+        "Description": "Original Sunshine OS theme with midnight-indigo panels, sunrise accents, its flower wallpaper, and a restorable desktop layout.",
+        "Id": "com.sunshineos.sunshine",
+        "License": "GPL-3.0-or-later",
+        "Name": "Sunshine",
+        "Website": "https://github.com/tak0dan/SunshineOS"
+    }
+}

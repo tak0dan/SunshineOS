@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Wallpaper/Images",
+  "KPlugin": {
+    "Id": "SunshineOS-Watermarked-Lily",
+    "Name": "Sunshine OS - Lily",
+    "Authors": [
+      {
+        "Name": "Sunshine OS"
+      }
+    ],
+    "License": "All rights reserved"
+  }
+}

@@ -1,0 +1,2222 @@
+[0m
+> build · deepseek-v4.1-flash-free
+I'll start by exploring the worktree structure and the relevant files.
+[0m$ [0mls -la overlay/system/usr/local/bin/ 2>/dev/null; echo "---"; ls -la profile/airootfs/usr/local/bin/ 2>/dev/null
+total 136
+drwxrws---+ 1 tak takshare   824 лис 19 02:08 .
+drwxrws---+ 1 tak takshare    12 лис 19 02:08 ..
+-rwxrwx---+ 1 tak takshare  6831 лис 19 02:08 sunshine-desktops
+-rwxrwx---+ 1 tak takshare   777 лис 19 02:08 sunshine-detect-location
+-rwxrwx---+ 1 tak takshare  3024 лис 19 02:08 sunshine-diagnose
+-rwxrwx---+ 1 tak takshare  6644 лис 19 02:08 sunshine-drivers
+-rwxrwx---+ 1 tak takshare  6867 лис 19 02:08 sunshine-fix-pacman
+-rwxrwx---+ 1 tak takshare   804 лис 19 02:08 sunshine-game-run
+-rwxrwx---+ 1 tak takshare  5345 лис 19 02:08 sunshine-gaming
+-rwxrwx---+ 1 tak takshare  5523 лис 19 02:08 sunshine-kernel
+-rwxrwx---+ 1 tak takshare  1285 лис 19 02:08 sunshine-live-setup
+-rwxrwx---+ 1 tak takshare  2044 лис 19 02:08 sunshine-migrate
+-rwxrwx---+ 1 tak takshare  9119 лис 19 02:08 sunshine-performance
+-rwxrwx---+ 1 tak takshare  4200 лис 19 02:08 sunshine-plasma-setup
+-rwxrwx---+ 1 tak takshare   353 лис 19 02:08 sunshine-prompt
+-rwxrwx---+ 1 tak takshare   654 лис 19 02:08 sunshine-register-base
+-rwxrwx---+ 1 tak takshare 14167 лис 19 02:08 sunshine-rescue
+-rwxrwx---+ 1 tak takshare  3420 лис 19 02:08 sunshine-restore-visuals
+-rwxrwx---+ 1 tak takshare   475 лис 19 02:08 sunshine-session-notice
+-rwxrwx---+ 1 tak takshare  1028 лис 19 02:08 sunshine-state-hook
+-rwxrwx---+ 1 tak takshare   667 лис 19 02:08 sunshine-theme-wallpapers
+-rwxrwx---+ 1 tak takshare  6494 лис 19 02:08 sunshine-toolsync
+-rwxrwx---+ 1 tak takshare  2209 лис 19 02:08 sunshine-topbar
+-rwxrwx---+ 1 tak takshare  1943 лис 19 02:08 sunshine-update-check
+---
+total 372
+drwxrws---+ 1 tak takshare  1796 лис 19 02:08 .
+drwxrws---+ 1 tak takshare    22 лис 19 02:08 ..
+-rwxrwx---+ 1 tak takshare   550 лис 19 02:08 awww-daemon
+-rwxrwx---+ 1 tak takshare   615 лис 19 02:08 choose-mirror
+-rwxrwx---+ 1 tak takshare  7020 лис 19 02:08 livecd-sound
+-rwxrwx---+ 1 tak takshare  5947 лис 19 02:08 sunshine-apps
+-rwxrwx---+ 1 tak takshare  2366 лис 19 02:08 sunshine-boot-repair
+-rwxrwx---+ 1 tak takshare  1491 лис 19 02:08 sunshine-cleanup
+-rwxrwx---+ 1 tak takshare   806 лис 19 02:08 sunshine-crypt-setup
+-rwxrwx---+ 1 tak takshare  6831 лис 19 02:08 sunshine-desktops
+-rwxrwx---+ 1 tak takshare   777 лис 19 02:08 sunshine-detect-location
+-rwxrwx---+ 1 tak takshare  3024 лис 19 02:08 sunshine-diagnose
+-rwxrwx---+ 1 tak takshare 15745 лис 19 02:08 sunshine-doctor
+-rwxrwx---+ 1 tak takshare  6644 лис 19 02:08 sunshine-drivers
+-rwxrwx---+ 1 tak takshare  3078 лис 19 02:08 sunshine-fastfetch-patch
+-rwxrwx---+ 1 tak takshare  6867 лис 19 02:08 sunshine-fix-pacman
+-rwxrwx---+ 1 tak takshare   804 лис 19 02:08 sunshine-game-run
+-rwxrwx---+ 1 tak takshare  5345 лис 19 02:08 sunshine-gaming
+-rwxrwx---+ 1 tak takshare  4613 лис 19 02:08 sunshine-hyprland-install
+-rwxrwx---+ 1 tak takshare  1965 лис 19 02:08 sunshine-identity
+-rwxrwx---+ 1 tak takshare  1388 лис 19 02:08 sunshine-info
+-rw-rw----+ 1 tak takshare 19316 лис 19 02:08 sunshine-install
+-rwxrwx---+ 1 tak takshare  5523 лис 19 02:08 sunshine-kernel
+-rwxrwx---+ 1 tak takshare  1285 лис 19 02:08 sunshine-live-setup
+-rwxrwx---+ 1 tak takshare  2044 лис 19 02:08 sunshine-migrate
+-rwxrwx---+ 1 tak takshare   611 лис 19 02:08 sunshine-nixos-grub
+-rwxrwx---+ 1 tak takshare  9119 лис 19 02:08 sunshine-performance
+-rwxrwx---+ 1 tak takshare 41170 лис 19 02:08 sunshine-pet
+-rwxrwx---+ 1 tak takshare  4200 лис 19 02:08 sunshine-plasma-setup
+-rwxrwx---+ 1 tak takshare 12427 лис 19 02:08 sunshine-pods
+-rw-rw----+ 1 tak takshare  3019 лис 19 02:08 sunshine-post-install
+-rwxrwx---+ 1 tak takshare   353 лис 19 02:08 sunshine-prompt
+-rwxrwx---+ 1 tak takshare   654 лис 19 02:08 sunshine-register-base
+-rwxrwx---+ 1 tak takshare  5352 лис 19 02:08 sunshine-repo
+-rwxrwx---+ 1 tak takshare 14167 лис 19 02:08 sunshine-rescue
+-rwxrwx---+ 1 tak takshare  3420 лис 19 02:08 sunshine-restore-visuals
+-rwxrwx---+ 1 tak takshare  1465 лис 19 02:08 sunshine-session
+-rwxrwx---+ 1 tak takshare   475 лис 19 02:08 sunshine-session-notice
+-rwxrwx---+ 1 tak takshare   345 лис 19 02:08 sunshine-set-shell
+-rwxrwx---+ 1 tak takshare  4472 лис 19 02:08 sunshine-snapshot
+-rwxrwx---+ 1 tak takshare  4568 лис 19 02:08 sunshine-snapshots-setup
+-rwxrwx---+ 1 tak takshare  1028 лис 19 02:08 sunshine-state-hook
+-rwxrwx---+ 1 tak takshare  1873 лис 19 02:08 sunshine-term
+-rwxrwx---+ 1 tak takshare   667 лис 19 02:08 sunshine-theme-wallpapers
+-rwxrwx---+ 1 tak takshare  8043 лис 19 02:08 sunshine-toolbox
+-rwxrwx---+ 1 tak takshare  6494 лис 19 02:08 sunshine-toolsync
+-rwxrwx---+ 1 tak takshare  2209 лис 19 02:08 sunshine-topbar
+-rw-rw----+ 1 tak takshare   219 лис 19 02:08 sunshine-update
+-rwxrwx---+ 1 tak takshare  1943 лис 19 02:08 sunshine-update-check
+-rw-rw----+ 1 tak takshare   532 лис 19 02:08 sunshine-update-notifier
+-rw-rw----+ 1 tak takshare  8606 лис 19 02:08 sunshine-update-run
+-rwxrwx---+ 1 tak takshare  2216 лис 19 02:08 sunshine-webapp
+-rw-rw----+ 1 tak takshare  7101 лис 19 02:08 sunshine-welcome
+[0m$ [0mpwd && git status --short && git branch --show-current
+/home/tak/sunshineos-build/agents/wt-translate
+agent/translate
+> build · deepseek-v4.1-flash-free
+[0m$ [0mls -la overlay/system/usr/share/sunshine/i18n/; echo "---"; wc -l overlay/system/usr/share/sunshine/i18n/uk.tsv; echo "---"; head -30 overlay/system/usr/share/sunshine/i18n/uk.tsv
+total 16
+drwxrws---+ 1 tak takshare    12 лис 19 02:08 .
+drwxrws---+ 1 tak takshare    82 лис 19 02:08 ..
+-rw-rw----+ 1 tak takshare 15712 лис 19 02:08 uk.tsv
+---
+182 overlay/system/usr/share/sunshine/i18n/uk.tsv
+---
+Sunshine OS update	Оновлення Sunshine OS
+Latest Arch Linux news (read if something looks important)	Останні новини Arch Linux (прочитайте, якщо щось здається важливим)
+Checking for updates	Перевірка оновлень
+Updating system packages	Оновлення системних пакунків
+System packages are up to date	Системні пакунки оновлено
+All done	Усе готово
+Press Enter to close this window.	Натисніть Enter, щоб закрити це вікно.
+Another update or install is running. Close it and try again.	Зараз виконується інше оновлення чи встановлення. Закрийте його й спробуйте ще раз.
+No internet connection. Connect to Wi-Fi or a cable and try again.	Немає інтернету. Підключіться до Wi-Fi або кабелю й спробуйте ще раз.
+No system package updates right now.	Оновлень системних пакунків зараз немає.
+Lock file	Файл блокування
+Keyring	Ключі пакунків
+Mirrors	Дзеркала
+Databases	Бази даних
+Sunshine repository	Репозиторій Sunshine
+AUR helper	Помічник AUR
+Interrupted updates and cached packages	Перервані оновлення та кешовані пакунки
+stale lock removed	застарілий файл блокування видалено
+no lock	блокування немає
+keyring populated	ключі пакунків оновлено
+keyring recreated and populated	ключі пакунків створено заново
+package database checked	базу пакунків перевірено
+Done. Try the update again.	Готово. Спробуйте оновлення ще раз.
+Sunshine OS doctor*	Лікар Sunshine OS*
+Identity	Ідентичність системи
+Package manager	Менеджер пакунків
+Desktop	Робочий стіл
+Boot	Завантаження
+System	Система
+Restore points	Точки відновлення
+[0m$ [0mgrep -rn "^loc()\|loc()\|^t()" overlay/system/usr/local/bin/sunshine-rescue | head -20; echo "=== search lib ==="; grep -rln "i18n\|uk.tsv" overlay/system/usr/share/sunshine/ overlay/system/usr/local/bin/ 2>/dev/null | head -20
+20:[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+=== search lib ===
+> build · deepseek-v4.1-flash-free
+[0m$ [0msed -n '1,60p' overlay/system/usr/local/bin/sunshine-rescue
+#!/usr/bin/env bash
+# Sunshine OS rescue: repair an installed Linux system from the live session (like Garuda's boot repair, but for the whole system).
+# It finds installed systems on all disks (ext4, btrfs with @ subvolumes, XFS, f2fs; LUKS is opened when you give the passphrase), mounts them the
+# way they are mounted when running (fstab, /boot, the EFI partition), and works inside them with arch-chroot.
+#
+#   sunshine-rescue                   menu
+#   sunshine-rescue list              installed systems found on this computer
+#   sunshine-rescue repair [DEV]      repair the system: file system, package database, kernel, initramfs, boot loader, fstab check, sunshine-doctor --fix
+#   sunshine-rescue bootloader [DEV]  only reinstall GRUB and rebuild its menu
+#   sunshine-rescue initramfs [DEV]   only rebuild the initramfs for every installed kernel
+#   sunshine-rescue passwd USER [DEV] set a new password for a user of the installed system
+#   sunshine-rescue fsck [DEV]        check the file system (while it is not mounted)
+#   sunshine-rescue chroot [DEV]      a shell inside the installed system
+#   sunshine-rescue run [DEV] -- CMD  run a command inside it
+#   sunshine-rescue mount [DEV]       mount it under /mnt/sunshine-rescue and leave it mounted
+#   sunshine-rescue umount            unmount everything this tool mounted
+# DEV is the root partition (for example /dev/sda2); without it the only installed system is used, or you are asked.
+# Environment for scripts: SUNSHINE_LUKS_PASS (passphrase of the encrypted disk), SUNSHINE_NEW_PASS (for passwd), SUNSHINE_RESCUE_FSCK=0 (skip the check).
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+M=${SUNSHINE_RESCUE_MNT:-/mnt/sunshine-rescue}
+STATE=/run/sunshine-rescue; mkdir -p "$STATE"
+LOG=/tmp/sunshine-rescue.log
+die() { bad "$*"; exit 1; }
+need() { command -v "$1" >/dev/null || die "$(loc "missing tool"): $1"; }
+
+# ---------------------------------------------------------------- finding systems
+# One line per installed system: DEVICE[:subvolume] <TAB> FSTYPE <TAB> PRETTY NAME
+open_luks() {   # open every LUKS container (asks for the passphrase in a terminal, or uses SUNSHINE_LUKS_PASS)
+  local d name
+  for d in $(lsblk -rpno NAME,FSTYPE | awk '$2=="crypto_LUKS"{print $1}'); do
+    name=sunshine-luks-$(basename "$d")
+    if [ ! -e "/dev/mapper/$name" ]; then
+      if [ -n "${SUNSHINE_LUKS_PASS:-}" ]; then printf %s "$SUNSHINE_LUKS_PASS" | cryptsetup open "$d" "$name" - 2>/dev/null || { bad "$d: $(loc "could not be opened (wrong passphrase?)")" >&2; continue; }
+      elif [ -t 0 ]; then echo "$d $(loc "is encrypted") ..." >&2; cryptsetup open "$d" "$name" </dev/tty >&2 || continue
+      else continue; fi
+    fi
+    echo "/dev/mapper/$name"
+  done
+}
+scan() {
+  local tmp dev fs sub; tmp=$(mktemp -d)
+  open_luks >/dev/null
+  for dev in $(lsblk -rpno NAME,FSTYPE | awk '$2 ~ /^(ext4|ext3|btrfs|xfs|f2fs)$/{print $1}'); do
+    fs=$(lsblk -rno FSTYPE "$dev" | head -1)
+    case "$(findmnt -rno TARGET -S "$dev" 2>/dev/null | head -1)" in /run/archiso*|/) continue;; esac
+    mount -o ro,noload "$dev" "$tmp" 2>/dev/null || mount -o ro "$dev" "$tmp" 2>/dev/null || continue
+    if [ -f "$tmp/etc/os-release" ] && [ -f "$tmp/etc/fstab" ]; then
+      printf '%s\t%s\t%s\n' "$dev" "$fs" "$(. "$tmp/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"
+    elif [ "$fs" = btrfs ]; then
+      for sub in @ root rootfs; do
+        if [ -f "$tmp/$sub/etc/os-release" ]; then
+          printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"; break
+        fi
+      done
+    fi
+    umount "$tmp" 2>/dev/null
+  done
+  rmdir "$tmp" 2>/dev/null
+}
+[0m$ [0mfind . -path ./.git -prune -o -name "ui.sh" -print 2>/dev/null; echo "---"; grep -rn "uk.tsv" --include="*.sh" . 2>/dev/null | head
+./overlay/system/usr/local/lib/sunshine/ui.sh
+./profile/airootfs/usr/local/lib/sunshine/ui.sh
+---
+./overlay/system/usr/local/lib/sunshine/ui.sh:14:if [ "$SUN_LANG" = uk ] && [ -r ${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/uk.tsv ]; then
+./overlay/system/usr/local/lib/sunshine/ui.sh:15:  while IFS=$'\t' read -r _k _v; do [ -n "$_k" ] && T[$_k]=$_v; done < ${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/uk.tsv
+./profile/airootfs/usr/local/lib/sunshine/ui.sh:14:if [ "$SUN_LANG" = uk ] && [ -r ${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/uk.tsv ]; then
+./profile/airootfs/usr/local/lib/sunshine/ui.sh:15:  while IFS=$'\t' read -r _k _v; do [ -n "$_k" ] && T[$_k]=$_v; done < ${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/uk.tsv
+./test/static.sh:36:awk -F'\t' 'NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit bad}' overlay/system/usr/share/sunshine/i18n/uk.tsv && ok "uk.tsv is two columns" || bad "uk.tsv malformed"
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/lib/sunshine/ui.sh 
+[0m$ [0mcat overlay/system/usr/share/sunshine/i18n/uk.tsv
+Sunshine OS update	Оновлення Sunshine OS
+Latest Arch Linux news (read if something looks important)	Останні новини Arch Linux (прочитайте, якщо щось здається важливим)
+Checking for updates	Перевірка оновлень
+Updating system packages	Оновлення системних пакунків
+System packages are up to date	Системні пакунки оновлено
+All done	Усе готово
+Press Enter to close this window.	Натисніть Enter, щоб закрити це вікно.
+Another update or install is running. Close it and try again.	Зараз виконується інше оновлення чи встановлення. Закрийте його й спробуйте ще раз.
+No internet connection. Connect to Wi-Fi or a cable and try again.	Немає інтернету. Підключіться до Wi-Fi або кабелю й спробуйте ще раз.
+No system package updates right now.	Оновлень системних пакунків зараз немає.
+Lock file	Файл блокування
+Keyring	Ключі пакунків
+Mirrors	Дзеркала
+Databases	Бази даних
+Sunshine repository	Репозиторій Sunshine
+AUR helper	Помічник AUR
+Interrupted updates and cached packages	Перервані оновлення та кешовані пакунки
+stale lock removed	застарілий файл блокування видалено
+no lock	блокування немає
+keyring populated	ключі пакунків оновлено
+keyring recreated and populated	ключі пакунків створено заново
+package database checked	базу пакунків перевірено
+Done. Try the update again.	Готово. Спробуйте оновлення ще раз.
+Sunshine OS doctor*	Лікар Sunshine OS*
+Identity	Ідентичність системи
+Package manager	Менеджер пакунків
+Desktop	Робочий стіл
+Boot	Завантаження
+System	Система
+Restore points	Точки відновлення
+this is Sunshine OS*	це Sunshine OS*
+system identity was changed (an update replaced os-release/issue)	ідентичність системи змінено (оновлення замінило os-release/issue)
+identity restored	ідентичність відновлено
+no lock file	файлу блокування немає
+package keyring present	ключі пакунків на місці
+package keyring missing or empty	ключі пакунків відсутні або порожні
+package database consistent	база пакунків узгоджена
+no pending .pacnew files	файлів .pacnew, що чекають, немає
+[sunshine] repository is configured	репозиторій [sunshine] налаштовано
+kernel image present	образ ядра є
+initramfs present	initramfs є
+GRUB menu present	меню GRUB є
+EFI partition mounted	розділ EFI змонтовано
+/etc/fstab consistent	/etc/fstab узгоджений
+no failed services	збійних служб немає
+network service running	мережева служба працює
+running kernel matches installed modules	працююче ядро відповідає встановленим модулям
+daily restore point timer enabled	щоденний таймер точок відновлення увімкнено
+automatic snapshot before/after every update (snap-pac)	автоматичний знімок до й після кожного оновлення (snap-pac)
+snapshots appear in the GRUB menu	знімки з'являються в меню GRUB
+All good*	Усе добре*
+Old package files	Старі файли пакунків
+Unused packages (installed only as dependencies, nothing needs them)	Непотрібні пакунки (встановлені лише як залежності, ніщо їх не потребує)
+Logs and crash dumps	Журнали та дампи збоїв
+Old restore points	Старі точки відновлення
+downloaded files of removed packages cleaned	завантажені файли видалених пакунків очищено
+crash dumps removed	дампи збоїв видалено
+none	немає
+done (the newest ones are kept)	готово (найновіші залишено)
+Freed about*	Звільнено приблизно*
+Kernel and initramfs	Ядро та initramfs
+GRUB	GRUB
+Run this on the installed system, not from the live ISO.	Запускайте це на встановленій системі, а не з живого ISO.
+Done. Restart to test the boot menu.	Готово. Перезавантажте, щоб перевірити меню завантаження.
+Identity OK*	Ідентичність у порядку*
+Identity restored*	Ідентичність відновлено*
+Keep it healthy	Дбайте про здоров'я системи
+Go back in time	Повернутися в минуле
+Repair	Ремонт
+Know your computer	Дізнайтеся свій комп'ютер
+Devices	Пристрої
+Fun	Розваги
+Apps	Програми
+🔄  Update everything	🔄  Оновити все
+System, apps and extras, with restore points	Система, програми та додатки, з точками відновлення
+🩺  Health check	🩺  Перевірка здоров'я
+Find and repair problems (identity, boot, packages, snapshots)	Знайти й виправити проблеми (ідентичність, завантаження, пакунки, знімки)
+🧹  Clean up	🧹  Прибирання
+Free disk space: old downloads, unused packages, logs	Звільнити місце: старі завантаження, непотрібні пакунки, журнали
+📦  Fix the package manager	📦  Полагодити менеджер пакунків
+Lock file, keyring, mirrors, databases	Блокування, ключі, дзеркала, бази даних
+🛟  Restore points	🛟  Точки відновлення
+Browse, restore or delete snapshots (Btrfs Assistant)	Переглянути, відновити чи видалити знімки (Btrfs Assistant)
+➕  Make a restore point now	➕  Створити точку відновлення зараз
+Save the current state before you try something	Зберегти поточний стан, перш ніж щось пробувати
+🥾  Repair the boot loader	🥾  Полагодити завантажувач
+Reinstall GRUB and rebuild boot files	Перевстановити GRUB і перебудувати файли завантаження
+🪪  Check the system identity	🪪  Перевірити ідентичність системи
+Make sure the system is still Sunshine OS	Переконатися, що система досі Sunshine OS
+🖥  System information	🖥  Відомості про систему
+Hardware, kernel, desktop, packages (paste it when asking for help)	Обладнання, ядро, стіл, пакунки (вставте це, коли просите про допомогу)
+💽  Disks and partitions	💽  Диски та розділи
+Partition Manager	Керування розділами
+🌐  Network	🌐  Мережа
+Wi-Fi, cable, VPN	Wi-Fi, кабель, VPN
+⚙  System settings	⚙  Налаштування системи
+Look, keyboard, language, sound	Вигляд, клавіатура, мова, звук
+📱  Phone	📱  Телефон
+Pair a phone with KDE Connect: files, notifications, clipboard	Підключіть телефон через KDE Connect: файли, сповіщення, буфер обміну
+🎧  AirPods	🎧  AirPods
+Battery of each pod and the case, noise control	Заряд кожного навушника й кейса, шумозаглушення
+🐣  Sunshine Pet	🐣  Улюбленець Sunshine
+Feed it, wash it, play with it	Годуйте, мийте, грайте з ним
+🛍  Sunshine Store	🛍  Крамниця Sunshine
+pacman, AUR and Flatpak in one place	pacman, AUR та Flatpak в одному місці
+🌐  Enable Flathub	🌐  Увімкнути Flathub
+Thousands more apps	Тисячі додаткових програм
+Welcome to Sunshine OS	Ласкаво просимо до Sunshine OS
+💿  Install Sunshine OS\nPut Sunshine OS on this computer	💿  Встановити Sunshine OS\nВстановіть Sunshine OS на цей комп'ютер
+🛍  Get apps\nBrowse and install programs	🛍  Отримати програми\nПереглядайте й встановлюйте програми
+🔄  Update everything\nSystem, apps and extras	🔄  Оновити все\nСистема, програми та додатки
+🛟  Restore points\nUndo a bad change (snapshots)	🛟  Точки відновлення\nСкасуйте невдалу зміну (знімки)
+🎨  Restore visuals\nPull the latest themes and apply them (works offline too)	🎨  Відновити вигляд\nЗавантажте найновіші теми й застосуйте їх (працює й офлайн)
+🌐  Enable Flathub\nThousands more apps	🌐  Увімкнути Flathub\nТисячі додаткових програм
+⚙  Settings\nLook, keyboard, language, network	⚙  Налаштування\nВигляд, клавіатура, мова, мережа
+🧰  Toolbox\nHealth check, clean up, repair	🧰  Інструменти\nПеревірка, прибирання, ремонт
+📱  Phone\nPair a phone: files, notifications	📱  Телефон\nПідключіть телефон: файли, сповіщення
+🎧  AirPods\nBattery and noise control	🎧  AirPods\nЗаряд і шумозаглушення
+🐣  Pet\nYour virtual pet	🐣  Улюбленець\nВаш віртуальний улюбленець
+❓  Help && tips\nWhat to do if something is wrong	❓  Допомога й поради\nЩо робити, якщо щось не так
+Show this window at startup	Показувати це вікно під час запуску
+Close	Закрити
+You are running the live session. Nothing is changed on your computer until you install.	Ви працюєте в живому сеансі. Нічого на вашому комп'ютері не змінюється, доки ви не встановите систему.
+Everything is up to date ☀	Усе актуально ☀
+Sunshine tools	Інструменти Sunshine
+Package keyring is current	Ключі пакунків актуальні
+Final health check	Остаточна перевірка стану
+Less than 1.5 GB is free on the system disk: the update could fail halfway. Free some space first (sunshine-cleanup).	На системному диску вільно менше 1,5 ГБ: оновлення може обірватися. Спершу звільніть місце (sunshine-cleanup).
+installed tools version	встановлена версія інструментів
+repository offers	у сховищі доступно
+tools are up to date	інструменти актуальні
+tools updated	інструменти оновлено
+files changed	файлів змінено
+refused	відхилено
+the manifest signature is not valid: refusing this release	підпис маніфесту недійсний: цей випуск відхилено
+tools repository not reachable: keeping the installed tools	сховище інструментів недоступне: лишаю встановлені
+previous tools put back	попередні інструменти повернено
+No installed Linux system was found.	Встановленої системи Linux не знайдено.
+No installed Linux system was found. If the disk is encrypted, run this in a terminal or set SUNSHINE_LUKS_PASS.	Встановленої системи Linux не знайдено. Якщо диск зашифровано, запустіть у терміналі або задайте SUNSHINE_LUKS_PASS.
+Repair everything (recommended)	Виправити все (рекомендовано)
+Reinstall the boot loader	Перевстановити завантажувач
+Rebuild the initramfs	Перебудувати initramfs
+Reset a user password	Скинути пароль користувача
+Check the file system	Перевірити файлову систему
+Open a shell inside the installed system	Відкрити термінал усередині встановленої системи
+Quit	Вийти
+User name: 	Ім’я користувача: 
+Which one? number: 	Яку саме? номер: 
+mounted at	змонтовано в
+Package database	База даних пакунків
+Kernel and initramfs	Ядро та initramfs
+Boot loader	Завантажувач
+Sunshine doctor	Лікар Sunshine
+package database is consistent	база пакунків узгоджена
+the package database is damaged	базу пакунків пошкоджено
+keyring recreated	ключі створено заново
+initramfs rebuilt for every kernel	initramfs перебудовано для кожного ядра
+boot menu rebuilt	меню завантаження перебудовано
+every fstab entry points to an existing partition	кожен запис fstab вказує на наявний розділ
+file system is clean or was repaired	файлову систему перевірено або виправлено
+Repair finished. Restart and remove the live medium.	Відновлення завершено. Перезавантажте комп’ютер і вийміть живий носій.
+You are inside the installed system. Type exit to leave.	Ви всередині встановленої системи. Введіть exit, щоб вийти.
+Installed kernels	Встановлені ядра
+running now	працює зараз
+Default boot entry	Запис завантаження за замовчуванням
+Kernels in the enabled repositories	Ядра в увімкнених сховищах
+that is the last kernel; the system would not boot	це останнє ядро; система не завантажилась би
+this is the running kernel: boot another one first	це працююче ядро: спершу завантажтеся з іншого
+Hardware	Обладнання
+Would install	Буде встановлено
+Everything this computer needs is already installed.	Усе потрібне для цього комп’ютера вже встановлено.
+Drivers installed.	Драйвери встановлено.
+Restart to use the NVIDIA driver.	Перезавантажте, щоб використовувати драйвер NVIDIA.
+Graphics	Графіка
+Gaming software	Ігрове програмне забезпечення
+Tuning for games	Налаштування для ігор
+Desktops and window managers	Робочі середовища та віконні менеджери
+is already installed	уже встановлено
+installed: pick it at the login screen (the session menu)	встановлено: оберіть його на екрані входу (меню сеансу)
+performance numbers	показники продуктивності
+profile is on	профіль увімкнено
+profile removed (zram swap and the installed packages stay)	профіль вимкнено (zram-своп і встановлені пакунки залишаються)
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+for f in overlay/system/usr/local/bin/sunshine-{rescue,kernel,performance,gaming,drivers,desktops,toolsync,migrate,state-hook,game-run,fix-pacman} profile/airootfs/usr/local/bin/sunshine-update-run; do
+  echo "=== $f"
+  grep -nE '(^|[^A-Za-z0-9_])(loc|t|sec|say|ok|bad|sun_run)[[:space:]]' "$f"
+done
+=== overlay/system/usr/local/bin/sunshine-rescue
+24:die() { bad "$*"; exit 1; }
+25:need() { command -v "$1" >/dev/null || die "$(loc "missing tool"): $1"; }
+34:      if [ -n "${SUNSHINE_LUKS_PASS:-}" ]; then printf %s "$SUNSHINE_LUKS_PASS" | cryptsetup open "$d" "$name" - 2>/dev/null || { bad "$d: $(loc "could not be opened (wrong passphrase?)")" >&2; continue; }
+35:      elif [ -t 0 ]; then echo "$d $(loc "is encrypted") ..." >&2; cryptsetup open "$d" "$name" </dev/tty >&2 || continue
+64:  [ -n "$list" ] || die "$(loc "No installed Linux system was found. If the disk is encrypted, run this in a terminal or set SUNSHINE_LUKS_PASS.")"
+67:    die "$want: $(loc "is not an installed system")"
+71:  [ -t 0 ] || die "$(loc "Several systems found; name one: sunshine-rescue repair /dev/...")"
+73:  read -rp "$(loc "Which one? number: ")" i </dev/tty
+90:  if [ "$fs" = btrfs ]; then mount -o "subvol=${sub:-@}" "$dev" "$M" 2>>"$LOG" || mount "$dev" "$M" 2>>"$LOG" || die "$(loc "could not mount") $dev"
+91:  else mount "$dev" "$M" 2>>"$LOG" || die "$(loc "could not mount") $dev"; fi
+95:    mkdir -p "$M$mp"; mountpoint -q "$M$mp" || mount -t "$type" -o "$opts" "$src" "$M$mp" 2>>"$LOG" || mount "$src" "$M$mp" 2>>"$LOG"
+98:  ok "$(loc "mounted at") $M ($(printf '%s' "$line" | cut -f3))"
+104:fail() { fails=$((fails+1)); bad "$*"; }
+106:  sec "Package database"
+108:  if inchroot pacman -Dk >/dev/null 2>&1; then ok "$(loc "package database is consistent")"; else fail "$(loc "the package database is damaged")"; fi
+110:    inchroot bash -c 'pacman-key --init && pacman-key --populate' >>"$LOG" 2>&1 && ok "$(loc "keyring recreated")" || fail "$(loc "keyring could not be recreated")"
+115:  sec "Kernel and initramfs"
+120:    [ -f "$M/boot/vmlinuz-$base" ] || { [ -f "$k/vmlinuz" ] && cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" && chmod 644 "$M/boot/vmlinuz-$base" && ok "vmlinuz-$base $(loc "restored")"; }
+123:    echo "$(loc "No kernel is installed in that system: installing linux")"
+124:    if inchroot pacman -S --noconfirm --needed linux linux-firmware >>"$LOG" 2>&1; then ok "$(loc "kernel installed")"; else fail "$(loc "the kernel could not be installed (no network?)")"; return; fi
+126:  if inchroot mkinitcpio -P >>"$LOG" 2>&1; then ok "$(loc "initramfs rebuilt for every kernel")"; else fail "$(loc "mkinitcpio failed; see") $LOG"; tail -4 "$LOG"; fi
+129:  sec "fstab"
+133:      UUID=*) id=${src#UUID=}; blkid -U "$id" >/dev/null 2>&1 || { bad "fstab: $mp: $(loc "missing UUID") $id"; n=$((n+1)); };;
+134:      LABEL=*) blkid -L "${src#LABEL=}" >/dev/null 2>&1 || { bad "fstab: $mp: $(loc "missing label") ${src#LABEL=}"; n=$((n+1)); };;
+137:  [ $n = 0 ] && ok "$(loc "every fstab entry points to an existing partition")" || fail "$n $(loc "fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab")"
+139:efi_dir() { local t; for t in /boot/efi /boot /efi; do [ "$(findmnt -rno FSTYPE "$M$t" 2>/dev/null | head -1)" = vfat ] && { echo "$t"; return; }; done; }
+141:  sec "Boot loader"
+145:    [ -n "$efi" ] || { fail "$(loc "the EFI partition of the installed system is not mounted (is it in its fstab?)")"; return; }
+146:    inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --bootloader-id=SunshineOS --recheck >"$LOG.grub" 2>&1 || echo "$(loc "NVRAM entry could not be written (continuing with the fallback path)")"
+147:    if inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --removable --recheck >>"$LOG.grub" 2>&1; then ok "GRUB (UEFI) $(loc "installed on") $efi"; else fail "grub-install: $(tail -2 "$LOG.grub" | tr '\n' ' ')"; return; fi
+152:    [ -n "$disk" ] || { fail "$(loc "cannot find the boot disk")"; return; }
+153:    if inchroot grub-install --target=i386-pc --recheck "/dev/$disk" >"$LOG.grub" 2>&1; then ok "GRUB (BIOS) $(loc "installed on") /dev/$disk"; else fail "grub-install: $(tail -2 "$LOG.grub" | tr '\n' ' ')"; return; fi
+155:  if inchroot grub-mkconfig -o /boot/grub/grub.cfg >"$LOG.grub" 2>&1 && grep -q menuentry "$M/boot/grub/grub.cfg"; then ok "$(loc "boot menu rebuilt")"; else fail "grub-mkconfig: $(tail -2 "$LOG.grub" | tr '\n' ' ')"; fi
+158:  sec "Sunshine doctor"
+160:  else echo "$(loc "sunshine-doctor is not installed in that system")"; fi
+166:  sec "File system check ($fs)"
+168:    ext2|ext3|ext4) e2fsck -fy "$dev" >>"$LOG" 2>&1; rc=$?; [ $rc -le 1 ] && ok "$(loc "file system is clean or was repaired")" || fail "e2fsck: exit $rc (see $LOG)";;
+169:    btrfs) btrfs check --readonly "$dev" >>"$LOG" 2>&1 && ok "$(loc "btrfs is consistent")" || fail "$(loc "btrfs reports problems; see") $LOG ($(loc "btrfs check --repair is a last resort: copy your data first"))";;
+170:    xfs) xfs_repair "$dev" >>"$LOG" 2>&1 && ok "xfs $(loc "is consistent")" || fail "xfs_repair: see $LOG";;
+171:    f2fs) fsck.f2fs -f "$dev" >>"$LOG" 2>&1 && ok "f2fs $(loc "is consistent")" || fail "fsck.f2fs: see $LOG";;
+172:    *) echo "$(loc "no checker for") $fs";;
+177:  inchroot id "$user" >/dev/null 2>&1 || die "$user: $(loc "no such user in the installed system")"
+178:  if [ -n "${SUNSHINE_NEW_PASS:-}" ]; then printf '%s:%s\n' "$user" "$SUNSHINE_NEW_PASS" | inchroot chpasswd && ok "$(loc "password changed for") $user" || die "chpasswd failed"
+186:  list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
+187:  umount) do_umount; ok "$(loc "unmounted")" ;;
+189:  chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
+202:    if [ $fails = 0 ]; then printf '%s\n' "${G}$(loc "Repair finished. Restart and remove the live medium.")${N}"; exit 0
+203:    else bad "$fails $(loc "step(s) failed; the log is") $LOG"; exit 1; fi ;;
+205:    [ -t 0 ] || { sed -n 2,19p "$0"; exit 0; }
+207:    list=$(scan); [ -n "$list" ] || die "$(loc "No installed Linux system was found.")"
+209:    echo; echo "  1) $(loc "Repair everything (recommended)")"; echo "  2) $(loc "Reinstall the boot loader")"; echo "  3) $(loc "Rebuild the initramfs")"
+210:    echo "  4) $(loc "Reset a user password")"; echo "  5) $(loc "Check the file system")"; echo "  6) $(loc "Open a shell inside the installed system")"; echo "  q) $(loc "Quit")"
+213:      4) read -rp "$(loc "User name: ")" u </dev/tty; exec "$0" passwd "$u";; *) exit 0;; esac ;;
+=== overlay/system/usr/local/bin/sunshine-kernel
+11:[ -d /run/archiso ] && { bad "$(loc "Run this on the installed system (kernels of the live session are not managed).")"; exit 1; }
+16:  [ -x /usr/bin/grub-mkconfig ] || { echo "$(loc "no GRUB here: the boot loader menu was not rebuilt")"; return 0; }
+18:  grub-mkconfig -o /boot/grub/grub.cfg >/tmp/sunshine-kernel-grub.log 2>&1 && grep -q menuentry /boot/grub/grub.cfg && ok "$(loc "boot menu rebuilt")" || { bad "grub-mkconfig failed: $(tail -2 /tmp/sunshine-kernel-grub.log | tr '\n' ' ')"; return 1; }
+24:    printf '%s\n' "${Y}${B}$(loc "Installed kernels")${N}"
+26:      printf '  %-22s %-16s %s\n' "$p" "$(pacman -Q "$p" | awk '{print $2}')" "$([ "$p" = "$run" ] && echo "<- $(loc "running now")")"
+28:    d=$(grep -m1 '^GRUB_DEFAULT=' /etc/default/grub 2>/dev/null | cut -d= -f2-); echo; echo "$(loc "Default boot entry"): ${d:-?}" ;;
+30:    echo "${Y}${B}$(loc "Kernels in the enabled repositories")${N}"
+32:      mark=; pacman -Qq "$p" >/dev/null 2>&1 && mark="($(loc "installed"))"
+37:    echo "$k" | grep -Eq "$KRE" || { bad "$k: $(loc "is not a kernel package name this tool manages")"; exit 2; }
+38:    pacman -Si "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)")"; exit 1; }
+39:    sec "Installing $k"
+41:    pacman -S --noconfirm --needed "$k" $hdr || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
+42:    [ -f "/boot/vmlinuz-${k}" ] || { [ -f "/usr/lib/modules/$(ls -t /usr/lib/modules | head -1)/vmlinuz" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"; }
+43:    regen_menu; ok "$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k" ;;
+46:    pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+47:    [ "$k" = "$(running_pkg)" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
+48:    [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
+49:    pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+52:    pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+56:    [ -n "$title" ] || { bad "$(loc "no boot entry found for") $k"; exit 1; }
+59:    grub-set-default "$title" && regen_menu && ok "$(loc "default boot entry"): $title" ;;
+60:  rebuild) mkinitcpio -P >/tmp/sunshine-kernel-mk.log 2>&1 && ok "$(loc "initramfs rebuilt")" || { bad "mkinitcpio: $(tail -2 /tmp/sunshine-kernel-mk.log | tr '\n' ' ')"; exit 1; }; regen_menu ;;
+=== overlay/system/usr/local/bin/sunshine-performance
+26:  sec "Memory and swap"
+45:  sysctl --system >/dev/null 2>&1; ok "$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")"
+48:    systemctl enable --now earlyoom.service >/dev/null 2>&1 && ok "$(loc "earlyoom keeps the desktop alive when memory runs out")"
+49:  else echo "$(loc "earlyoom could not be installed (offline?): skipped")"; fi
+50:  sec "Disk"
+58:  systemctl enable --now fstrim.timer >/dev/null 2>&1 && ok "$(loc "weekly TRIM for SSDs")"
+59:  sec "System"
+84:  ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
+85:  ok "$(loc "watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
+87:    pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
+88:  else echo "$(loc "ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped")"; fi
+89:  ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
+96:  ok "$(loc "profile removed (zram swap and the installed packages stay)")"
+106:  echo "${Y}${B}Sunshine OS $(loc "performance numbers")${N}"
+=== overlay/system/usr/local/bin/sunshine-gaming
+29:  [ ${#want[@]} -gt 0 ] && { pacman -S --noconfirm --needed "${want[@]}" && ok "$(loc "installed"): ${want[*]}" || bad "$(loc "some packages failed to install")"; }
+30:  [ ${#miss[@]} -gt 0 ] && echo "$(loc "not in the enabled repositories (skipped)"): ${miss[*]}"
+33:  sec "Tuning for games"
+35:  ok "$(loc "map count raised (needed by many Proton games), split-lock penalty off")"
+37:  if getent group gamemode >/dev/null && [ -n "$REAL_USER" ]; then usermod -aG gamemode "$REAL_USER" && ok "$REAL_USER $(loc "is in the gamemode group (log out and in)")"; fi
+38:  if pacman -Qq ananicy-cpp >/dev/null 2>&1; then systemctl enable --now ananicy-cpp >/dev/null 2>&1 && ok "ananicy-cpp"; fi
+39:  [ -x /usr/local/bin/sunshine-performance ] && echo "$(loc "More tuning: sunshine-performance on")"
+42:  echo "${Y}${B}$(loc "Graphics")${N}"; gpus | sed 's/^/  /'
+43:  echo "${Y}${B}$(loc "Gaming software")${N}"
+47:  printf '  %s=%s  %s\n' "vm.max_map_count" "$(sysctl -n vm.max_map_count)" "$([ "$(sysctl -n vm.max_map_count)" -ge 1048576 ] && echo ok || echo "$(loc "too low for some games: sunshine-gaming tune")")"
+48:  grep -q '^\[multilib\]' /etc/pacman.conf && ok "multilib" || bad "multilib $(loc "is not enabled")"
+51:  gpu) gpus; echo; echo "$(loc "packages for it"): $(vendor_pkgs | tr '\n' ' ')" ;;
+56:    multilib_on || { bad "$(loc "multilib could not be enabled in /etc/pacman.conf")"; exit 1; }
+57:    ok "multilib"
+58:    sec "Graphics drivers"
+61:    sec "Games"
+67:    ok "$(loc "Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%")"
+=== overlay/system/usr/local/bin/sunshine-drivers
+10:[ -d /run/archiso ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
+53:  echo "${Y}${B}$(loc "Hardware")${N}"
+54:  echo "  CPU: $CPU   $( [ $LAPTOP = 1 ] && echo "($(loc "laptop"))")  $( [ -n "$VIRT" ] && echo "($(loc "virtual machine"): $VIRT)")"
+56:  echo "${Y}${B}$(loc "Would install")${N}"
+57:  plan | while IFS=$'\t' read -r p why; do pacman -Qq "$p" >/dev/null 2>&1 && st="${G}$(loc "installed")${N}" || st=; printf '  %-24s %-60s %s\n' "$p" "$why" "$st"; done
+62:  [ ${#want[@]} -eq 0 ] && { say_ "$(loc "Everything this computer needs is already installed.")"; return 0; }
+65:  [ ${#miss[@]} -gt 0 ] && say_ "$(loc "not in the enabled repositories (skipped)"): ${miss[*]}"
+68:  say_ "$(loc "Installing"): ${avail[*]}"
+69:  pacman -S --noconfirm --needed "${avail[@]}" >/tmp/sunshine-drivers.log 2>&1 || { [ $QUIET = 1 ] || { bad "$(loc "installation failed")"; tail -5 /tmp/sunshine-drivers.log; }; return 1; }
+83:  ok "$(loc "Drivers installed.") $(printf '%s\n' "${avail[@]}" | grep -q '^nvidia' && loc "Restart to use the NVIDIA driver.")"
+=== overlay/system/usr/local/bin/sunshine-desktops
+35:    printf '%s\n' "${Y}${B}$(loc "Desktops and window managers")${N}"
+37:      st=$(loc "available"); avail "$n" || st=$(loc "not in the enabled repositories"); have_session "${SESSION[$n]}" && st="${G}$(loc "installed")${N}"
+41:    n=${2:-}; [ -n "${PKG[$n]:-}" ] || { bad "usage: sunshine-desktops install NAME ($(printf '%s ' "${names[@]}"))"; exit 2; }
+42:    have_session "${SESSION[$n]}" && { ok "$n $(loc "is already installed")"; exit 0; }
+43:    [ -d /run/archiso ] && { bad "$(loc "Install the system first; this tool works on the installed system.")"; exit 1; }
+46:    [ -n "$miss" ] && { bad "$(loc "not available in the enabled repositories"):$miss"; exit 1; }
+47:    if [ "$(findmnt -no FSTYPE /)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then snapper -c root create -d "before sunshine-desktops install $n" >/dev/null 2>&1 && ok "$(loc "restore point made")"; fi
+48:    sec "Installing $n"
+50:    pacman -S --noconfirm --needed ${PKG[$n]} || { bad "$(loc "installation failed")"; exit 1; }
+51:    if have_session "${SESSION[$n]}"; then ok "$n $(loc "installed: pick it at the login screen (the session menu)")"; else bad "$(loc "installed, but no session file appeared")"; exit 1; fi
+52:    systemctl is-enabled sddm >/dev/null 2>&1 || echo "$(loc "No login screen is enabled: sudo systemctl enable sddm")" ;;
+54:    n=${2:-}; [ -n "${PKG[$n]:-}" ] || { bad "usage: sunshine-desktops remove NAME"; exit 2; }
+55:    [ "$n" = kde ] && { bad "$(loc "Plasma is the default desktop and stays")"; exit 1; }
+58:    have_session "${SESSION[$n]}" && bad "$(loc "some of it is still needed by other packages")" || ok "$n $(loc "removed")" ;;
+60:    n=${2:-}; [ -n "${PKG[$n]:-}" ] || { bad "usage: sunshine-desktops default NAME"; exit 2; }
+62:    [ -n "$f" ] || { bad "$n $(loc "is not installed")"; exit 1; }
+64:    ok "$(loc "the login screen starts with") $n" ;;
+=== overlay/system/usr/local/bin/sunshine-toolsync
+17:die() { bad "$*"; exit 1; }
+32:    echo "$(loc "installed tools version"): $(local_version)"
+33:    if have_net; then echo "$(loc "repository offers"): $(remote_version)"; else echo "$(loc "repository: not reachable (offline?)")"; fi ;;
+35:    have_net || { echo "$(loc "tools repository not reachable: keeping the installed tools")"; exit 0; }
+37:    fetch "$BASE/manifest.json" "$T/manifest.json" && fetch "$BASE/manifest.json.sig" "$T/manifest.json.sig" || die "$(loc "could not download the manifest")"
+38:    verify_sig "$T/manifest.json" "$T/manifest.json.sig" || die "$(loc "the manifest signature is not valid: refusing this release")"
+41:    [ "$new" = "$cur" ] && [ "${2:-}" != --force ] && { ok "$(loc "tools are up to date") ($cur)"; exit 0; }
+42:    fetch "$BASE/sunshine-tools.tar.gz" "$T/tools.tgz" || die "$(loc "could not download the tools archive")"
+44:    mkdir "$T/x"; tar -C "$T/x" -xzf "$T/tools.tgz" --no-same-owner --no-same-permissions 2>/dev/null || die "$(loc "the archive is damaged")"
+47:      printf '%s' "$path" | grep -Eq "$ALLOW" || { echo "$(loc "refused (outside the Sunshine paths)"): $path"; skipped=$((skipped+1)); continue; }
+50:      [ -f "$src" ] && [ ! -L "$src" ] || { echo "$(loc "missing in the archive"): $path"; skipped=$((skipped+1)); continue; }
+51:      [ "$(sha256sum "$src" | cut -d' ' -f1)" = "$sum" ] || { echo "$(loc "checksum mismatch, refused"): $path"; skipped=$((skipped+1)); continue; }
+62:    ok "$(loc "tools updated"): $cur -> $new ($n $(loc "files changed"), $skipped $(loc "refused"))"
+66:    BK=$(readlink -f "$STATE/tools-backup/latest" 2>/dev/null); [ -d "$BK" ] || die "$(loc "nothing to roll back")"
+69:    rm -f "$STATE/tools-backup/latest" "$VERFILE"; ok "$(loc "previous tools put back")" ;;
+71:    [ -f "$STATE/tools-manifest.json" ] || die "$(loc "no manifest: tools were never synced (they come from the image)")"
+73:      [ "$(sha256sum "/$path" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || { bad "$(loc "differs")": /$path; bad_n=$((bad_n+1)); }
+76:    [ $bad_n = 0 ] && ok "$(loc "every tool matches the manifest")" || exit 1 ;;
+=== overlay/system/usr/local/bin/sunshine-migrate
+7:# Scripts live in /usr/share/sunshine/migrations/NNNN-name.sh; the state in /var/lib/sunshine/migrations/ (one file per script: ok or failed:N).
+8:# Rules for a migration: safe to run twice, never overwrite a user's own change, say what it did, exit 0 when done or not needed.
+16:  redo) rm -f "$ST/${2:?name}"; ok "$2 $(loc "will run again")" ;;
+24:      if [ $rc = 0 ]; then echo ok > "$ST/$n"; ok "$n${out:+: $out}"; ran=$((ran+1))
+25:      else k=${s#failed:}; [ "$s" = new ] && k=0; echo "failed:$((k+1))" > "$ST/$n"; bad "$n failed ($out)"; fi
+27:    [ $ran = 0 ] || echo "$(loc "migrations applied"): $ran" ;;
+=== overlay/system/usr/local/bin/sunshine-state-hook
+11:  [ -f "/boot/vmlinuz-$base" ] || bad="$bad vmlinuz-$base"
+12:  [ -s "/boot/initramfs-$base.img" ] || bad="$bad initramfs-$base.img"
+14:if [ -n "$bad" ]; then printf 'missing:%s\n' "$bad" > /var/lib/sunshine/initramfs_error; echo "sunshine: the boot files are incomplete:$bad (run: sudo sunshine-doctor --fix)" >&2
+=== overlay/system/usr/local/bin/sunshine-game-run
+=== overlay/system/usr/local/bin/sunshine-fix-pacman
+10:fail() { fails=$((fails + 1)); bad "$*"; }
+12:sec "$(t repair_lock 'Lock file')"
+15:  rm -f /var/lib/pacman/db.lck && ok "stale lock removed" || fail "could not remove /var/lib/pacman/db.lck"
+16:else ok "no lock"; fi
+18:sec "pacman.conf"
+19:if grep -q '^\[core\]' /etc/pacman.conf && grep -q '^\[extra\]' /etc/pacman.conf; then ok "pacman.conf has core and extra"
+20:elif [ -f /etc/pacman.conf.pacnew ]; then cp /etc/pacman.conf /etc/pacman.conf.broken && cp /etc/pacman.conf.pacnew /etc/pacman.conf && ok "core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)"
+28:    ok "removed the obsolete or unstable repository [$r] (backup: pacman.conf.sunshine-backup)"
+31:command -v faillock >/dev/null && for u in $(awk -F: '$3>=1000 && $3<60000{print $1}' /etc/passwd); do faillock --user "$u" 2>/dev/null | grep -q '^[0-9]' && faillock --user "$u" --reset && ok "login lock of $u cleared"; done
+34:sec "$(t repair_keyring 'Keyring')"           # garuda-update: reset the keyring when it is broken
+43:  if reset_keyring; then ok "keyring recreated and populated"; else fail "the keyring could not be recreated (the directory is busy or init failed)"; fi
+44:elif pacman-key --populate >/dev/null 2>&1; then ok "keyring populated"
+47:sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
+51:  install -m644 "$new" /etc/pacman.d/mirrorlist && ok "mirrors ranked (rate-mirrors)"
+53:  install -m644 "$new" /etc/pacman.d/mirrorlist && ok "mirrors ranked (reflector)"
+54:else echo "$(loc "mirror ranking was not possible (no tool, or no network): keeping the current list")"; fi
+56:grep -q '^Server' /etc/pacman.d/mirrorlist || { cp /etc/pacman.d/mirrorlist.sunshine-backup /etc/pacman.d/mirrorlist; grep -q '^Server' /etc/pacman.d/mirrorlist || echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' >> /etc/pacman.d/mirrorlist; bad "no usable mirror: restored the backup / added the Arch geo mirror"; }
+58:sec "Sunshine repository"
+59:/usr/local/bin/sunshine-repo ensure && ok "[sunshine] repository is configured" || fail "could not configure the [sunshine] repository"
+61:sec "$(t repair_db 'Databases')"               # damaged sync databases are removed so they download again
+63:if out=$(pacman -Syy --noconfirm 2>&1); then ok "package databases synchronised"; else fail "could not synchronise the package databases: $(printf '%s' "$out" | tail -1)"; fi
+65:sec "Interrupted updates and cached packages"   # a failed transaction leaves partial downloads and bad cache files
+68:if out=$(pacman -S --needed --noconfirm archlinux-keyring 2>&1); then ok "archlinux-keyring is current"; else fail "archlinux-keyring: $(printf '%s' "$out" | tail -1)"; fi
+69:if out=$(pacman -Dk 2>&1); then ok "package database is consistent"; else fail "package database problems: $(printf '%s' "$out" | head -2 | tr '\n' ' ')"; fi
+71:sec "AUR helper"                                   # paru / yay
+76:  if "$h" --version >/dev/null 2>&1; then ok "$h works"
+78:    bad "$h does not start (broken libalpm after an update?): reinstalling"
+79:    if pacman -S --noconfirm "$h" >/dev/null 2>&1 || pacman -S --noconfirm "$h-bin" >/dev/null 2>&1; then "$h" --version >/dev/null 2>&1 && ok "$h reinstalled" || fail "$h still does not start"
+83:[ $found = 1 ] || echo "$(loc "no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)")"
+86:if [ "$fails" -eq 0 ]; then printf '%s\n' "$(t repair_done 'Done. Try the update again.')"; exit 0
+87:else bad "$fails step(s) failed: the package manager may still be broken (see above)"; exit 1; fi
+=== profile/airootfs/usr/local/bin/sunshine-update-run
+10:say "Sunshine OS update"
+12:if [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
+15:  if pgrep -x pacman >/dev/null; then bad "Another update or install is running. Close it and try again."; finish 1; fi
+16:  bad "A stale lock file was found (no package manager is running); removing it."
+19:ping -c1 -W3 archlinux.org >/dev/null 2>&1 || { bad "No internet connection. Connect to Wi-Fi or a cable and try again."; finish 1; }
+21:say "Latest Arch Linux news (read if something looks important)"
+31:    if not (t and d): continue
+38:say "Checking for updates"
+42:  [ "$n" -gt 0 ] && { echo "$n package update(s) available."; } || echo "$(loc "No system package updates right now.")"
+50:      bad "The update has a new $k but not yet a matching $n: the NVIDIA driver would not load. Try again in a few hours (the mirrors are still syncing)."; finish 1; fi
+53:if command -v faillock >/dev/null && [ -n "${REAL_USER:-}" ] && faillock --user "$REAL_USER" 2>/dev/null | grep -q '^[0-9]'; then faillock --user "$REAL_USER" --reset && ok "Login lock of $REAL_USER cleared (too many wrong passwords earlier)"; fi
+55:  ok "Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)"
+57:/usr/local/bin/sunshine-identity check --quiet || { /usr/local/bin/sunshine-identity apply --quiet && ok "System identity restored"; }
+59:say "Refreshing the mirror list"
+61:  command -v rate-mirrors >/dev/null || { bad "rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list"; return 0; }
+67:      install -m644 "$new" "${target#*:}" && ok "${target%%:*} mirrors ranked"
+68:    else bad "could not rank the ${target%%:*} mirrors: keeping the current list"; fi
+74:say "Updating system packages"
+76:if [ "${free_mb:-9999}" -lt 1500 ]; then bad "Less than 1.5 GB is free on the system disk: the update could fail halfway. Free some space first (sunshine-cleanup)."; finish 1; fi
+78:pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && ok "Package keyring is current"
+79:if pacman -Su; then ok "System packages are up to date"
+81:  rm -f /run/sunshine-repo-changed; /usr/local/bin/sunshine-repo ensure --quiet; [ -e /run/sunshine-repo-changed ] && { say "New repository added: updating again"; pacman -Syu --noconfirm; }
+83:else bad "The system update did not finish. Nothing is broken by stopping; you can run the update again."; finish 1; fi
+87:  say "Declarative setup (Sirius)"
+88:  command -v nix >/dev/null && { nix profile upgrade --all --profile /nix/var/nix/profiles/sunshine >/dev/null 2>&1; nix-channel --update >/dev/null 2>&1; } && ok "Nix packages are up to date"
+93:  say "Updating Flatpak apps"; flatpak update -y --noninteractive || true
+97:  say "Updating AUR (community) packages"; sudo -u "$REAL_USER" "$aurh" -Sua --noconfirm --needed || true
+100:if [ -x /usr/local/bin/sunshine-doctor ]; then say "Final health check"; /usr/local/bin/sunshine-doctor --quiet --fix || true; fi
+101:say "Tidying up"
+102:command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
+106:[ -n "$pn" ] && { echo "$(loc "Config updates waiting for review (*.pacnew):")"; echo "$pn"; }
+110:say "Apps you chose"
+113:say "Health check"
+116:ok "$(t all_done "All done")"
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+sed -n '1,30p' profile/airootfs/usr/local/bin/sunshine-update-run; echo "..."; sed -n '100,120p' profile/airootfs/usr/local/bin/sunshine-update-run
+#!/usr/bin/env bash
+# Safe, friendly full-system update. Runs as root (via pkexec).
+set -u
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
+finish() { echo; read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
+
+[ "$(id -u)" -eq 0 ] || exec pkexec "$0" "$@"
+REAL_USER=${PKEXEC_UID:+$(getent passwd "$PKEXEC_UID" | cut -d: -f1)}
+
+say "Sunshine OS update"
+# the newest Sunshine tools first (signed release from the tools repository): a repair tool fixed yesterday works today, without a new ISO
+if [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
+/usr/local/bin/sunshine-repo ensure --quiet   # the [sunshine] repository must be in pacman.conf (it can be lost with a merged pacman.conf)
+if [ -e /var/lib/pacman/db.lck ]; then
+  if pgrep -x pacman >/dev/null; then bad "Another update or install is running. Close it and try again."; finish 1; fi
+  bad "A stale lock file was found (no package manager is running); removing it."
+  rm -f /var/lib/pacman/db.lck
+fi
+ping -c1 -W3 archlinux.org >/dev/null 2>&1 || { bad "No internet connection. Connect to Wi-Fi or a cable and try again."; finish 1; }
+
+say "Latest Arch Linux news (read if something looks important)"
+curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null \
+  | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' || true
+
+# Arch announces breaking changes in the news ("manual intervention required"): if a recent item says so, stop and make the user read it
+news=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null | python3 -c '
+import sys,re,datetime,email.utils
+x=sys.stdin.read()
+for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
+    t=re.search(r"<title>(.*?)</title>",it,re.S); d=re.search(r"<pubDate>(.*?)</pubDate>",it,re.S); b=re.search(r"<description>(.*?)</description>",it,re.S)
+...
+if [ -x /usr/local/bin/sunshine-doctor ]; then say "Final health check"; /usr/local/bin/sunshine-doctor --quiet --fix || true; fi
+say "Tidying up"
+command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
+orph=$(pacman -Qdtq 2>/dev/null || true)
+[ -n "$orph" ] && echo "Unused packages (you can remove later): $(echo $orph | wc -w)"
+pn=$(find /etc -name '*.pacnew' 2>/dev/null | head -5)
+[ -n "$pn" ] && { echo "$(loc "Config updates waiting for review (*.pacnew):")"; echo "$pn"; }
+if [ -d /usr/lib/modules ] && ! [ -d "/usr/lib/modules/$(uname -r)" ]; then
+  printf '\n%sThe kernel was updated. Please restart your computer when convenient.%s\n' "$Y" "$N"
+fi
+say "Apps you chose"
+/usr/local/bin/sunshine-apps apply 2>&1 | tail -5        # AUR packages, setup and web apps that were waiting for the internet
+/usr/local/bin/sunshine-apps first-update 2>&1 | tail -5 # LibreOffice, Zen ...: offered on the very first update (once)
+say "Health check"
+/usr/local/bin/sunshine-doctor --fix --quiet || true
+[ -n "${REAL_USER:-}" ] && { sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check seen; sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check --quiet; } >/dev/null 2>&1
+ok "$(t all_done "All done")"
+[ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update >/dev/null 2>&1 &
+[ "$(sun_conf visuals_on_update off 2>/dev/null)" = on ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-restore-visuals >/dev/null 2>&1
+sun_success_anim; cozy_done
+finish 0
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+grep -n "repair_lock\|all_done\|cozy_done\|^t \|(t \|	t " overlay/system/usr/share/sunshine/i18n/uk.tsv | head
+echo "=== t usage all listed files"
+grep -nE '(^|[^A-Za-z0-9_$-])t[[:space:]]' overlay/system/usr/local/bin/sunshine-{rescue,kernel,performance,gaming,drivers,desktops,toolsync,migrate,state-hook,game-run,fix-pacman} profile/airootfs/usr/local/bin/sunshine-update-run
+echo "=== drivers helpers"
+sed -n '1,40p' overlay/system/usr/local/bin/sunshine-drivers
+=== t usage all listed files
+overlay/system/usr/local/bin/sunshine-rescue:139:efi_dir() { local t; for t in /boot/efi /boot /efi; do [ "$(findmnt -rno FSTYPE "$M$t" 2>/dev/null | head -1)" = vfat ] && { echo "$t"; return; }; done; }
+overlay/system/usr/local/bin/sunshine-fix-pacman:12:sec "$(t repair_lock 'Lock file')"
+overlay/system/usr/local/bin/sunshine-fix-pacman:34:sec "$(t repair_keyring 'Keyring')"           # garuda-update: reset the keyring when it is broken
+overlay/system/usr/local/bin/sunshine-fix-pacman:47:sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
+overlay/system/usr/local/bin/sunshine-fix-pacman:61:sec "$(t repair_db 'Databases')"               # damaged sync databases are removed so they download again
+overlay/system/usr/local/bin/sunshine-fix-pacman:86:if [ "$fails" -eq 0 ]; then printf '%s\n' "$(t repair_done 'Done. Try the update again.')"; exit 0
+profile/airootfs/usr/local/bin/sunshine-update-run:31:    if not (t and d): continue
+profile/airootfs/usr/local/bin/sunshine-update-run:116:ok "$(t all_done "All done")"
+=== drivers helpers
+#!/usr/bin/env bash
+# Sunshine OS drivers (after Garuda's hardware detection and EndeavourOS's nvidia-inst): looks at the hardware and installs what it needs.
+#   sunshine-drivers detect        what this computer has and what would be installed
+#   sunshine-drivers install       install it (asks nothing; needs internet; a restore point is made first on btrfs)
+#   sunshine-drivers auto          like install, quietly, only for real hardware; used after the first start (never in a virtual machine for GPU drivers)
+# Covers: NVIDIA (open kernel modules for Turing and newer, DKMS for every installed kernel, Wayland/modeset settings, PRIME for hybrid laptops),
+# Broadcom Wi-Fi, laptop power and thermal helpers, network discovery for printers and shares, virtual machine guest tools.
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+[ -d /run/archiso ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
+cmd=${1:-detect}
+QUIET=0; [ "$cmd" = auto ] && QUIET=1
+say_() { [ $QUIET = 1 ] || echo "$@"; }
+VIRT=$(systemd-detect-virt 2>/dev/null || true); [ "$VIRT" = none ] && VIRT=
+CPU=$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')
+PCI=$(lspci -nn 2>/dev/null)
+GPUS=$(printf '%s\n' "$PCI" | grep -E 'VGA|3D|Display')
+HAS_NV=0; HAS_IGPU=0
+printf '%s\n' "$GPUS" | grep -q '\[10de:' && HAS_NV=1
+printf '%s\n' "$GPUS" | grep -qE '\[(8086|1002):' && HAS_IGPU=1
+LAPTOP=0; ls /sys/class/power_supply/BAT* >/dev/null 2>&1 && LAPTOP=1
+nv_generation_ok() { printf '%s\n' "$GPUS" | grep -i nvidia | grep -qE '\b(TU|GA|AD|GB|GH)[0-9]{2,3}'; }   # Turing and newer: the open kernel module supports them
+plan() {   # prints the packages to install, one per line, with the reason after a tab
+  if [ -n "$VIRT" ]; then
+    case "$VIRT" in oracle) echo -e "virtualbox-guest-utils\tVirtualBox guest";; vmware) echo -e "open-vm-tools\tVMware guest";; kvm|qemu) echo -e "qemu-guest-agent\tQEMU guest"; echo -e "spice-vdagent\tQEMU guest";; esac
+    return
+  fi
+  if [ $HAS_NV = 1 ]; then
+    # Prebuilt modules (what EndeavourOS does) for the stock kernels: nothing is compiled during an update, so a kernel update can never leave the screen black.
+    # DKMS only for kernels that have no prebuilt package (zen, hardened ...). Cards before Turing need the legacy driver.
+    if nv_generation_ok; then
+      kk=$(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened|-cachyos[a-z-]*)?$')
+      pre=0; dk=0
+      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux"; pre=1;; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts"; pre=1;; *) dk=1;; esac; done
+      [ $dk = 1 ] && echo -e "nvidia-open-dkms\tNVIDIA modules built for the other kernels (DKMS)"
+    else
+      if pacman -Si nvidia-580xx-dkms >/dev/null 2>&1; then echo -e "nvidia-580xx-dkms\tNVIDIA (older card: legacy driver)"; else echo -e "nvidia-dkms\tNVIDIA"; fi
+    fi
+    echo -e "nvidia-utils\tNVIDIA"; echo -e "nvidia-settings\tNVIDIA"
+    grep -q '^\[multilib\]' /etc/pacman.conf && echo -e "lib32-nvidia-utils\tNVIDIA 32-bit (Steam, Wine)"
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+python3 - <<'PY'
+import re
+files = """overlay/system/usr/local/bin/sunshine-rescue
+overlay/system/usr/local/bin/sunshine-kernel
+overlay/system/usr/local/bin/sunshine-performance
+overlay/system/usr/local/bin/sunshine-gaming
+overlay/system/usr/local/bin/sunshine-drivers
+overlay/system/usr/local/bin/sunshine-desktops
+overlay/system/usr/local/bin/sunshine-toolsync
+overlay/system/usr/local/bin/sunshine-migrate
+overlay/system/usr/local/bin/sunshine-state-hook
+overlay/system/usr/local/bin/sunshine-game-run
+overlay/system/usr/local/bin/sunshine-fix-pacman
+profile/airootfs/usr/local/bin/sunshine-update-run""".split()
+CMD={'loc','t','sec','say','ok','bad','sun_run','say_'}
+
+def matching(text, start, open_ch, close_ch):
+    # start at index of open_ch; return index after matching close
+    depth=0; i=start; n=len(text); q=None
+    while i<n:
+        c=text[i]
+        if q:
+            if c=='\\': i+=2; continue
+            if c==q: q=None
+            i+=1; continue
+        if c in "'\"": q=c; i+=1; continue
+        if c==open_ch: depth+=1
+        elif c==close_ch:
+            depth-=1
+            if depth==0: return i+1
+        i+=1
+    return n
+
+def parse_word(text, i, line):
+    n=len(text); lit=True; buf=[]; nested=[]
+    c=text[i]
+    if c=="'":
+        j=text.find("'",i+1)
+        if j<0: j=n
+        return text[i+1:j], j+1, True, [], text[i+1:j].count('\n')+line
+    if c=='"':
+        i+=1
+        while i<n:
+            c=text[i]
+            if c=='\\':
+                nxt=text[i+1] if i+1<n else ''
+                buf.append(nxt); i+=2; continue
+            if c=='"': return ''.join(buf), i+1, lit, nested, line
+            if c=='$' and i+1<n and text[i+1]=='(':
+                end=matching(text,i+1,'(',')')
+                nested.append((i+2,end-1,line))
+                lit=False; buf.append(text[i:end]); i=end; continue
+            if c=='`':
+                j=text.find('`',i+1)
+                if j<0: j=n
+                nested.append((i+1,j,line)); lit=False; buf.append(text[i:j+1]); i=j+1; continue
+            if c=='$': lit=False
+            if c=='\n': line+=1
+            buf.append(c); i+=1
+        return ''.join(buf), n, lit, nested, line
+    # unquoted
+    while i<n and text[i] not in ' \t\n;|&)#':
+        c=text[i]
+        if c=='\\': buf.append(text[i+1] if i+1<n else ''); i+=2; continue
+        if c=='$' and i+1<n and text[i+1]=='(':
+            end=matching(text,i+1,'(',')')
+            nested.append((i+2,end-1,line)); lit=False; buf.append(text[i:end]); i=end; continue
+        if c=='`':
+            j=text.find('`',i+1)
+            if j<0: j=n
+            nested.append((i+1,j,line)); lit=False; buf.append(text[i:j+1]); i=j+1; continue
+        if c=='$': lit=False
+        buf.append(c); i+=1
+    return ''.join(buf), i, lit, nested, line
+
+calls=[]; dynamic=[]
+
+def scan(text, fname, base_line=1):
+    global calls, dynamic
+    i=0; line=base_line; n=len(text)
+    while i<n:
+        c=text[i]
+        if c=='\n': line+=1; i+=1; continue
+        if c=='#':
+            j=text.find('\n',i)
+            i=n if j<0 else j
+            continue
+        if c.isalpha() or c=='_':
+            j=i
+            while j<n and (text[j].isalnum() or text[j]=='_'): j+=1
+            word=text[i:j]
+            prev=text[i-1] if i>0 else '\n'
+            if word in CMD and not (prev.isalnum() or prev in '_-$.*/'):
+                k=j
+                while k<n and text[k] in ' \t': k+=1
+                if k<n and text[k] not in '\n;|&)#':
+                    # parse args
+                    args=[]; pos=k; aline=line
+                    while pos<n:
+                        while pos<n and text[pos] in ' \t': pos+=1
+                        if pos>=n or text[pos] in '\n;|&)#': break
+                        txt,pos,lit,nested,aline=parse_word(text,pos,aline)
+                        args.append((txt,lit))
+                        for a,b,ln in nested:
+                            scan(text[a:b], fname, ln)
+                    calls.append((fname,line,word,args))
+                    line=aline; i=pos; continue
+            i=j; continue
+        i+=1
+
+for f in files:
+    scan(open(f,encoding='utf-8').read(), f)
+
+seen=set(); out=[]
+for f,ln,cmd,args in calls:
+    if cmd=='t':
+        if len(args)>=2 and args[1][1]:
+            key=args[1][0]
+        elif len(args)==1 and args[0][1]:
+            key=args[0][0]
+        else:
+            dynamic.append((f,ln,cmd,' '.join(a[0] for a in args)))
+            continue
+    elif cmd=='loc':
+        if args and all(a[1] for a in args):
+            key=' '.join(a[0] for a in args)
+        else:
+            dynamic.append((f,ln,cmd,' '.join(a[0] for a in args)))
+            continue
+    else:
+        if args and all(a[1] for a in args):
+            key=' '.join(a[0] for a in args)
+        else:
+            dynamic.append((f,ln,cmd,' '.join(a[0] for a in args)))
+            continue
+    if key not in seen:
+        seen.add(key); out.append((f,ln,cmd,key))
+
+keys=set()
+for line in open('overlay/system/usr/share/sunshine/i18n/uk.tsv',encoding='utf-8'):
+    line=line.rstrip('\n')
+    if not line: continue
+    keys.add(line.split('\t')[0])
+
+print("=== MISSING LITERALS ===")
+for f,ln,cmd,key in out:
+    if key not in keys:
+        print(f"{f}:{ln}\t{cmd}\t{key!r}")
+print("\n=== DYNAMIC (skipped) ===")
+for f,ln,cmd,s in dynamic:
+    print(f"{f}:{ln}\t{cmd}\t{s!r}")
+PY
+=== MISSING LITERALS ===
+overlay/system/usr/local/bin/sunshine-rescue:20	sec	'('
+overlay/system/usr/local/bin/sunshine-rescue:25	loc	'missing tool'
+overlay/system/usr/local/bin/sunshine-rescue:34	loc	'could not be opened (wrong passphrase?)'
+overlay/system/usr/local/bin/sunshine-rescue:35	loc	'is encrypted'
+overlay/system/usr/local/bin/sunshine-rescue:67	loc	'is not an installed system'
+overlay/system/usr/local/bin/sunshine-rescue:71	loc	'Several systems found; name one: sunshine-rescue repair /dev/...'
+overlay/system/usr/local/bin/sunshine-rescue:90	loc	'could not mount'
+overlay/system/usr/local/bin/sunshine-rescue:110	loc	'keyring could not be recreated'
+overlay/system/usr/local/bin/sunshine-rescue:120	loc	'restored'
+overlay/system/usr/local/bin/sunshine-rescue:123	loc	'No kernel is installed in that system: installing linux'
+overlay/system/usr/local/bin/sunshine-rescue:124	loc	'kernel installed'
+overlay/system/usr/local/bin/sunshine-rescue:124	loc	'the kernel could not be installed (no network?)'
+overlay/system/usr/local/bin/sunshine-rescue:126	loc	'mkinitcpio failed; see'
+overlay/system/usr/local/bin/sunshine-rescue:129	sec	'fstab'
+overlay/system/usr/local/bin/sunshine-rescue:137	loc	'fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab'
+overlay/system/usr/local/bin/sunshine-rescue:139	t	'/boot/efi'
+overlay/system/usr/local/bin/sunshine-rescue:145	loc	'the EFI partition of the installed system is not mounted (is it in its fstab?)'
+overlay/system/usr/local/bin/sunshine-rescue:146	loc	'NVRAM entry could not be written (continuing with the fallback path)'
+overlay/system/usr/local/bin/sunshine-rescue:147	loc	'installed on'
+overlay/system/usr/local/bin/sunshine-rescue:152	loc	'cannot find the boot disk'
+overlay/system/usr/local/bin/sunshine-rescue:160	loc	'sunshine-doctor is not installed in that system'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs reports problems; see'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs check --repair is a last resort: copy your data first'
+overlay/system/usr/local/bin/sunshine-rescue:170	loc	'is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:172	loc	'no checker for'
+overlay/system/usr/local/bin/sunshine-rescue:177	loc	'no such user in the installed system'
+overlay/system/usr/local/bin/sunshine-rescue:178	loc	'password changed for'
+overlay/system/usr/local/bin/sunshine-rescue:186	t	'{printf'
+overlay/system/usr/local/bin/sunshine-rescue:187	loc	'unmounted'
+overlay/system/usr/local/bin/sunshine-rescue:203	loc	'step(s) failed; the log is'
+overlay/system/usr/local/bin/sunshine-kernel:11	loc	'Run this on the installed system (kernels of the live session are not managed).'
+overlay/system/usr/local/bin/sunshine-kernel:16	loc	'no GRUB here: the boot loader menu was not rebuilt'
+overlay/system/usr/local/bin/sunshine-kernel:32	loc	'installed'
+overlay/system/usr/local/bin/sunshine-kernel:37	loc	'is not a kernel package name this tool manages'
+overlay/system/usr/local/bin/sunshine-kernel:38	loc	'is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)'
+overlay/system/usr/local/bin/sunshine-kernel:41	loc	'installation failed; nothing was changed in the boot menu'
+overlay/system/usr/local/bin/sunshine-kernel:42	loc	'is missing'
+overlay/system/usr/local/bin/sunshine-kernel:43	loc	'installed; choose it in the boot menu, or make it the default with: sunshine-kernel default'
+overlay/system/usr/local/bin/sunshine-kernel:46	loc	'is not installed'
+overlay/system/usr/local/bin/sunshine-kernel:49	loc	'removed'
+overlay/system/usr/local/bin/sunshine-kernel:56	loc	'no boot entry found for'
+overlay/system/usr/local/bin/sunshine-kernel:59	loc	'default boot entry'
+overlay/system/usr/local/bin/sunshine-kernel:60	loc	'initramfs rebuilt'
+overlay/system/usr/local/bin/sunshine-performance:26	sec	'Memory and swap'
+overlay/system/usr/local/bin/sunshine-performance:45	loc	'kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)'
+overlay/system/usr/local/bin/sunshine-performance:48	loc	'earlyoom keeps the desktop alive when memory runs out'
+overlay/system/usr/local/bin/sunshine-performance:49	loc	'earlyoom could not be installed (offline?): skipped'
+overlay/system/usr/local/bin/sunshine-performance:50	sec	'Disk'
+overlay/system/usr/local/bin/sunshine-performance:58	loc	'weekly TRIM for SSDs'
+overlay/system/usr/local/bin/sunshine-performance:84	loc	'journal capped, quick service stop, builds and package compression use all cores'
+overlay/system/usr/local/bin/sunshine-performance:85	loc	'watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers'
+overlay/system/usr/local/bin/sunshine-performance:87	loc	'ananicy-cpp gives games and the desktop priority over background work'
+overlay/system/usr/local/bin/sunshine-performance:88	loc	'ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped'
+overlay/system/usr/local/bin/sunshine-performance:89	loc	'A restart applies everything; check the numbers with: sunshine-performance bench'
+overlay/system/usr/local/bin/sunshine-gaming:35	loc	'map count raised (needed by many Proton games), split-lock penalty off'
+overlay/system/usr/local/bin/sunshine-gaming:37	loc	'is in the gamemode group (log out and in)'
+overlay/system/usr/local/bin/sunshine-gaming:38	ok	'ananicy-cpp'
+overlay/system/usr/local/bin/sunshine-gaming:39	loc	'More tuning: sunshine-performance on'
+overlay/system/usr/local/bin/sunshine-gaming:47	loc	'too low for some games: sunshine-gaming tune'
+overlay/system/usr/local/bin/sunshine-gaming:48	ok	'multilib'
+overlay/system/usr/local/bin/sunshine-gaming:48	loc	'is not enabled'
+overlay/system/usr/local/bin/sunshine-gaming:51	loc	'packages for it'
+overlay/system/usr/local/bin/sunshine-gaming:56	loc	'multilib could not be enabled in /etc/pacman.conf'
+overlay/system/usr/local/bin/sunshine-gaming:58	sec	'Graphics drivers'
+overlay/system/usr/local/bin/sunshine-gaming:61	sec	'Games'
+overlay/system/usr/local/bin/sunshine-gaming:67	loc	'Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%'
+overlay/system/usr/local/bin/sunshine-drivers:10	loc	'Run this on the installed system.'
+overlay/system/usr/local/bin/sunshine-drivers:49	t	'names"'
+overlay/system/usr/local/bin/sunshine-drivers:54	loc	'laptop'
+overlay/system/usr/local/bin/sunshine-drivers:54	loc	'virtual machine'
+overlay/system/usr/local/bin/sunshine-drivers:57	t	'%-24s'
+overlay/system/usr/local/bin/sunshine-drivers:61	t	"%sn'"
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'available'
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'not in the enabled repositories'
+overlay/system/usr/local/bin/sunshine-desktops:43	loc	'Install the system first; this tool works on the installed system.'
+overlay/system/usr/local/bin/sunshine-desktops:46	loc	'not available in the enabled repositories'
+overlay/system/usr/local/bin/sunshine-desktops:47	loc	'restore point made'
+overlay/system/usr/local/bin/sunshine-desktops:50	loc	'installation failed'
+overlay/system/usr/local/bin/sunshine-desktops:51	loc	'installed, but no session file appeared'
+overlay/system/usr/local/bin/sunshine-desktops:52	loc	'No login screen is enabled: sudo systemctl enable sddm'
+overlay/system/usr/local/bin/sunshine-desktops:54	bad	'usage: sunshine-desktops remove NAME'
+overlay/system/usr/local/bin/sunshine-desktops:55	loc	'Plasma is the default desktop and stays'
+overlay/system/usr/local/bin/sunshine-desktops:58	loc	'some of it is still needed by other packages'
+overlay/system/usr/local/bin/sunshine-desktops:60	bad	'usage: sunshine-desktops default NAME'
+overlay/system/usr/local/bin/sunshine-desktops:64	loc	'the login screen starts with'
+overlay/system/usr/local/bin/sunshine-toolsync:33	loc	'repository: not reachable (offline?)'
+overlay/system/usr/local/bin/sunshine-toolsync:37	loc	'could not download the manifest'
+overlay/system/usr/local/bin/sunshine-toolsync:42	loc	'could not download the tools archive'
+overlay/system/usr/local/bin/sunshine-toolsync:44	loc	'the archive is damaged'
+overlay/system/usr/local/bin/sunshine-toolsync:46	t	"%s'"
+overlay/system/usr/local/bin/sunshine-toolsync:47	loc	'refused (outside the Sunshine paths)'
+overlay/system/usr/local/bin/sunshine-toolsync:50	loc	'missing in the archive'
+overlay/system/usr/local/bin/sunshine-toolsync:51	loc	'checksum mismatch, refused'
+overlay/system/usr/local/bin/sunshine-toolsync:59	t	'%'
+overlay/system/usr/local/bin/sunshine-toolsync:66	loc	'nothing to roll back'
+overlay/system/usr/local/bin/sunshine-toolsync:71	loc	'no manifest: tools were never synced (they come from the image)'
+overlay/system/usr/local/bin/sunshine-toolsync:72	t	' -f1)" = "$sum" ] || { bad "$(loc "differs")": /$path; bad_n=$((bad_n+1)); }\n    done < <(python3 -c '
+overlay/system/usr/local/bin/sunshine-toolsync:76	loc	'every tool matches the manifest'
+overlay/system/usr/local/bin/sunshine-migrate:16	loc	'will run again'
+overlay/system/usr/local/bin/sunshine-migrate:27	loc	'migrations applied'
+overlay/system/usr/local/bin/sunshine-state-hook:7	bad	'='
+overlay/system/usr/local/bin/sunshine-fix-pacman:18	sec	'pacman.conf'
+overlay/system/usr/local/bin/sunshine-fix-pacman:19	ok	'pacman.conf has core and extra'
+overlay/system/usr/local/bin/sunshine-fix-pacman:20	ok	'core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:51	ok	'mirrors ranked (rate-mirrors)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:53	ok	'mirrors ranked (reflector)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:54	loc	'mirror ranking was not possible (no tool, or no network): keeping the current list'
+overlay/system/usr/local/bin/sunshine-fix-pacman:56	bad	'no usable mirror: restored the backup / added the Arch geo mirror'
+overlay/system/usr/local/bin/sunshine-fix-pacman:63	ok	'package databases synchronised'
+overlay/system/usr/local/bin/sunshine-fix-pacman:68	ok	'archlinux-keyring is current'
+overlay/system/usr/local/bin/sunshine-fix-pacman:83	loc	'no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)'
+profile/airootfs/usr/local/bin/sunshine-update-run:16	bad	'A stale lock file was found (no package manager is running); removing it.'
+profile/airootfs/usr/local/bin/sunshine-update-run:30	t	'=re.search(r"<title>(.*?'
+profile/airootfs/usr/local/bin/sunshine-update-run:31	t	'd'
+profile/airootfs/usr/local/bin/sunshine-update-run:33	t	'.group(1'
+profile/airootfs/usr/local/bin/sunshine-update-run:55	ok	'Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)'
+profile/airootfs/usr/local/bin/sunshine-update-run:57	ok	'System identity restored'
+profile/airootfs/usr/local/bin/sunshine-update-run:59	say	'Refreshing the mirror list'
+profile/airootfs/usr/local/bin/sunshine-update-run:61	bad	'rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list'
+profile/airootfs/usr/local/bin/sunshine-update-run:81	say	'New repository added: updating again'
+profile/airootfs/usr/local/bin/sunshine-update-run:83	bad	'The system update did not finish. Nothing is broken by stopping; you can run the update again.'
+profile/airootfs/usr/local/bin/sunshine-update-run:87	say	'Declarative setup (Sirius)'
+profile/airootfs/usr/local/bin/sunshine-update-run:88	ok	'Nix packages are up to date'
+profile/airootfs/usr/local/bin/sunshine-update-run:93	say	'Updating Flatpak apps'
+profile/airootfs/usr/local/bin/sunshine-update-run:97	say	'Updating AUR (community) packages'
+profile/airootfs/usr/local/bin/sunshine-update-run:101	say	'Tidying up'
+profile/airootfs/usr/local/bin/sunshine-update-run:102	ok	'Old package cache cleaned'
+profile/airootfs/usr/local/bin/sunshine-update-run:106	loc	'Config updates waiting for review (*.pacnew):'
+profile/airootfs/usr/local/bin/sunshine-update-run:110	say	'Apps you chose'
+profile/airootfs/usr/local/bin/sunshine-update-run:113	say	'Health check'
+
+=== DYNAMIC (skipped) ===
+overlay/system/usr/local/bin/sunshine-rescue:24	bad	'$*'
+overlay/system/usr/local/bin/sunshine-rescue:34	bad	'$d: $(loc "could not be opened (wrong passphrase?)") >'
+overlay/system/usr/local/bin/sunshine-rescue:49	t	'%st%sn\' $dev $fs $(. "$tmp/etc/os-release"; echo "${PRETTY_NAME:-Linux}")'
+overlay/system/usr/local/bin/sunshine-rescue:53	t	'%st%sn\' $dev:$sub $fs $(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")'
+overlay/system/usr/local/bin/sunshine-rescue:66	t	' -v w="$want"  $1==w'
+overlay/system/usr/local/bin/sunshine-rescue:98	ok	'$(loc "mounted at") $M ($(printf \'%s\' "$line" | cut -f3))'
+overlay/system/usr/local/bin/sunshine-rescue:104	bad	'$*'
+overlay/system/usr/local/bin/sunshine-rescue:108	ok	'$(loc "package database is consistent")'
+overlay/system/usr/local/bin/sunshine-rescue:110	ok	'$(loc "keyring recreated")'
+overlay/system/usr/local/bin/sunshine-rescue:120	ok	'vmlinuz-$base $(loc "restored")'
+overlay/system/usr/local/bin/sunshine-rescue:124	ok	'$(loc "kernel installed")'
+overlay/system/usr/local/bin/sunshine-rescue:126	ok	'$(loc "initramfs rebuilt for every kernel")'
+overlay/system/usr/local/bin/sunshine-rescue:137	ok	'$(loc "every fstab entry points to an existing partition")'
+overlay/system/usr/local/bin/sunshine-rescue:147	ok	'GRUB (UEFI) $(loc "installed on") $efi'
+overlay/system/usr/local/bin/sunshine-rescue:153	ok	'GRUB (BIOS) $(loc "installed on") /dev/$disk'
+overlay/system/usr/local/bin/sunshine-rescue:155	ok	'$(loc "boot menu rebuilt")'
+overlay/system/usr/local/bin/sunshine-rescue:166	sec	'File system check ($fs)'
+overlay/system/usr/local/bin/sunshine-rescue:168	ok	'$(loc "file system is clean or was repaired")'
+overlay/system/usr/local/bin/sunshine-rescue:169	ok	'$(loc "btrfs is consistent")'
+overlay/system/usr/local/bin/sunshine-rescue:170	ok	'xfs $(loc "is consistent")'
+overlay/system/usr/local/bin/sunshine-rescue:171	ok	'f2fs $(loc "is consistent")'
+overlay/system/usr/local/bin/sunshine-rescue:178	ok	'$(loc "password changed for") $user'
+overlay/system/usr/local/bin/sunshine-rescue:187	ok	'$(loc "unmounted")'
+overlay/system/usr/local/bin/sunshine-rescue:203	bad	'$fails $(loc "step(s) failed; the log is") $LOG'
+overlay/system/usr/local/bin/sunshine-kernel:11	bad	'$(loc "Run this on the installed system (kernels of the live session are not managed).")'
+overlay/system/usr/local/bin/sunshine-kernel:18	ok	'$(loc "boot menu rebuilt")'
+overlay/system/usr/local/bin/sunshine-kernel:18	bad	"grub-mkconfig failed: $(tail -2 /tmp/sunshine-kernel-grub.log | tr '\\n' ' ')"
+overlay/system/usr/local/bin/sunshine-kernel:37	bad	'$k: $(loc "is not a kernel package name this tool manages")'
+overlay/system/usr/local/bin/sunshine-kernel:38	bad	'$k: $(loc "is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)")'
+overlay/system/usr/local/bin/sunshine-kernel:39	sec	'Installing $k'
+overlay/system/usr/local/bin/sunshine-kernel:41	bad	'$(loc "installation failed; nothing was changed in the boot menu")'
+overlay/system/usr/local/bin/sunshine-kernel:42	bad	'/boot/vmlinuz-$k $(loc "is missing")'
+overlay/system/usr/local/bin/sunshine-kernel:43	ok	'$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k'
+overlay/system/usr/local/bin/sunshine-kernel:46	bad	'$k: $(loc "is not installed")'
+overlay/system/usr/local/bin/sunshine-kernel:47	bad	'$(loc "this is the running kernel: boot another one first")'
+overlay/system/usr/local/bin/sunshine-kernel:48	bad	'$(loc "that is the last kernel; the system would not boot")'
+overlay/system/usr/local/bin/sunshine-kernel:49	ok	'$k $(loc "removed")'
+overlay/system/usr/local/bin/sunshine-kernel:52	bad	'$k: $(loc "is not installed")'
+overlay/system/usr/local/bin/sunshine-kernel:56	bad	'$(loc "no boot entry found for") $k'
+overlay/system/usr/local/bin/sunshine-kernel:59	ok	'$(loc "default boot entry"): $title'
+overlay/system/usr/local/bin/sunshine-kernel:60	ok	'$(loc "initramfs rebuilt")'
+overlay/system/usr/local/bin/sunshine-kernel:60	bad	"mkinitcpio: $(tail -2 /tmp/sunshine-kernel-mk.log | tr '\\n' ' ')"
+overlay/system/usr/local/bin/sunshine-performance:45	ok	'$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")'
+overlay/system/usr/local/bin/sunshine-performance:48	ok	'$(loc "earlyoom keeps the desktop alive when memory runs out")'
+overlay/system/usr/local/bin/sunshine-performance:58	ok	'$(loc "weekly TRIM for SSDs")'
+overlay/system/usr/local/bin/sunshine-performance:84	ok	'$(loc "journal capped, quick service stop, builds and package compression use all cores")'
+overlay/system/usr/local/bin/sunshine-performance:85	ok	'$(loc "watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")'
+overlay/system/usr/local/bin/sunshine-performance:87	ok	'$(loc "ananicy-cpp gives games and the desktop priority over background work")'
+overlay/system/usr/local/bin/sunshine-performance:89	ok	'$(loc "profile is on")'
+overlay/system/usr/local/bin/sunshine-performance:96	ok	'$(loc "profile removed (zram swap and the installed packages stay)")'
+overlay/system/usr/local/bin/sunshine-gaming:35	ok	'$(loc "map count raised (needed by many Proton games), split-lock penalty off")'
+overlay/system/usr/local/bin/sunshine-gaming:37	ok	'$REAL_USER $(loc "is in the gamemode group (log out and in)")'
+overlay/system/usr/local/bin/sunshine-gaming:48	bad	'multilib $(loc "is not enabled")'
+overlay/system/usr/local/bin/sunshine-gaming:56	bad	'$(loc "multilib could not be enabled in /etc/pacman.conf")'
+overlay/system/usr/local/bin/sunshine-gaming:67	ok	'$(loc "Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%")'
+overlay/system/usr/local/bin/sunshine-drivers:10	bad	'$(loc "Run this on the installed system.")'
+overlay/system/usr/local/bin/sunshine-drivers:83	ok	'$(loc "Drivers installed.") $(printf \'%s\\n\' "${avail[@]}" | grep -q \'^nvidia\' && loc "Restart to use the NVIDIA driver.")'
+overlay/system/usr/local/bin/sunshine-desktops:41	bad	'usage: sunshine-desktops install NAME ($(printf \'%s \' "${names[@]}"))'
+overlay/system/usr/local/bin/sunshine-desktops:42	ok	'$n $(loc "is already installed")'
+overlay/system/usr/local/bin/sunshine-desktops:43	bad	'$(loc "Install the system first; this tool works on the installed system.")'
+overlay/system/usr/local/bin/sunshine-desktops:46	bad	'$(loc "not available in the enabled repositories"):$miss'
+overlay/system/usr/local/bin/sunshine-desktops:47	ok	'$(loc "restore point made")'
+overlay/system/usr/local/bin/sunshine-desktops:48	sec	'Installing $n'
+overlay/system/usr/local/bin/sunshine-desktops:50	bad	'$(loc "installation failed")'
+overlay/system/usr/local/bin/sunshine-desktops:51	ok	'$n $(loc "installed: pick it at the login screen (the session menu)")'
+overlay/system/usr/local/bin/sunshine-desktops:51	bad	'$(loc "installed, but no session file appeared")'
+overlay/system/usr/local/bin/sunshine-desktops:55	bad	'$(loc "Plasma is the default desktop and stays")'
+overlay/system/usr/local/bin/sunshine-desktops:58	bad	'$(loc "some of it is still needed by other packages")'
+overlay/system/usr/local/bin/sunshine-desktops:58	ok	'$n $(loc "removed")'
+overlay/system/usr/local/bin/sunshine-desktops:62	bad	'$n $(loc "is not installed")'
+overlay/system/usr/local/bin/sunshine-desktops:64	ok	'$(loc "the login screen starts with") $n'
+overlay/system/usr/local/bin/sunshine-toolsync:17	bad	'$*'
+overlay/system/usr/local/bin/sunshine-toolsync:41	ok	'$(loc "tools are up to date") ($cur)'
+overlay/system/usr/local/bin/sunshine-toolsync:62	ok	'$(loc "tools updated"): $cur -> $new ($n $(loc "files changed"), $skipped $(loc "refused"))'
+overlay/system/usr/local/bin/sunshine-toolsync:69	ok	'$(loc "previous tools put back")'
+overlay/system/usr/local/bin/sunshine-toolsync:76	ok	'$(loc "every tool matches the manifest")'
+overlay/system/usr/local/bin/sunshine-migrate:16	ok	'$2 $(loc "will run again")'
+overlay/system/usr/local/bin/sunshine-migrate:24	ok	'> $ST/$n'
+overlay/system/usr/local/bin/sunshine-migrate:24	ok	'$n${out:+: $out}'
+overlay/system/usr/local/bin/sunshine-state-hook:11	bad	'="$bad vmlinuz-$base"'
+overlay/system/usr/local/bin/sunshine-state-hook:12	bad	'="$bad initramfs-$base.img"'
+overlay/system/usr/local/bin/sunshine-fix-pacman:10	bad	'$*'
+overlay/system/usr/local/bin/sunshine-fix-pacman:12	sec	"$(t repair_lock 'Lock file')"
+overlay/system/usr/local/bin/sunshine-fix-pacman:28	ok	'removed the obsolete or unstable repository [$r] (backup: pacman.conf.sunshine-backup)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:31	ok	'login lock of $u cleared'
+overlay/system/usr/local/bin/sunshine-fix-pacman:34	sec	"$(t repair_keyring 'Keyring')"
+overlay/system/usr/local/bin/sunshine-fix-pacman:47	sec	"$(t repair_mirrors 'Mirrors')"
+overlay/system/usr/local/bin/sunshine-fix-pacman:61	sec	"$(t repair_db 'Databases')"
+overlay/system/usr/local/bin/sunshine-fix-pacman:76	ok	'$h works'
+overlay/system/usr/local/bin/sunshine-fix-pacman:78	bad	'$h does not start (broken libalpm after an update?): reinstalling'
+overlay/system/usr/local/bin/sunshine-fix-pacman:79	ok	'$h reinstalled'
+overlay/system/usr/local/bin/sunshine-fix-pacman:87	bad	'$fails step(s) failed: the package manager may still be broken (see above)'
+profile/airootfs/usr/local/bin/sunshine-update-run:50	bad	'The update has a new $k but not yet a matching $n: the NVIDIA driver would not load. Try again in a few hours (the mirrors are still syncing).'
+profile/airootfs/usr/local/bin/sunshine-update-run:53	ok	'Login lock of $REAL_USER cleared (too many wrong passwords earlier)'
+profile/airootfs/usr/local/bin/sunshine-update-run:68	bad	'could not rank the ${target%%:*} mirrors: keeping the current list'
+profile/airootfs/usr/local/bin/sunshine-update-run:116	ok	'$(t all_done "All done")'
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+sed -n '25,32p' overlay/system/usr/local/bin/sunshine-gaming; echo ---; sed -n '129,138p' overlay/system/usr/local/bin/sunshine-rescue; echo ---; sed -n '20,60p' overlay/system/usr/local/bin/sunshine-performance
+}
+install_list() {   # install what exists, report what does not
+  local want=() miss=() p
+  for p in "$@"; do pacman -Qq "$p" >/dev/null 2>&1 && continue; if pacman -Si "$p" >/dev/null 2>&1; then want+=("$p"); else miss+=("$p"); fi; done
+  [ ${#want[@]} -gt 0 ] && { pacman -S --noconfirm --needed "${want[@]}" && ok "$(loc "installed"): ${want[*]}" || bad "$(loc "some packages failed to install")"; }
+  [ ${#miss[@]} -gt 0 ] && echo "$(loc "not in the enabled repositories (skipped)"): ${miss[*]}"
+}
+tune() {
+---
+  sec "fstab"
+  local n=0 src mp id
+  while read -r src mp; do
+    case "$src" in
+      UUID=*) id=${src#UUID=}; blkid -U "$id" >/dev/null 2>&1 || { bad "fstab: $mp: $(loc "missing UUID") $id"; n=$((n+1)); };;
+      LABEL=*) blkid -L "${src#LABEL=}" >/dev/null 2>&1 || { bad "fstab: $mp: $(loc "missing label") ${src#LABEL=}"; n=$((n+1)); };;
+    esac
+  done < <(awk '$1!~/^#/ && NF>=3 && $2!="none" && $3!="swap" {print $1, $2}' "$M/etc/fstab")
+  [ $n = 0 ] && ok "$(loc "every fstab entry points to an existing partition")" || fail "$n $(loc "fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab")"
+}
+---
+F_NTSYNC=/etc/modules-load.d/sunshine-ntsync.conf
+F_NOFILE=/etc/systemd/system.conf.d/60-sunshine-limits.conf
+F_NTP=/etc/systemd/timesyncd.conf.d/10-sunshine.conf
+mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576+0.5}' /proc/meminfo)
+
+on() {
+  sec "Memory and swap"
+  # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
+  [ -f "$F_ZRAM" ] || { printf '[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\nswap-priority = 100\nfs-type = swap\n' > "$F_ZRAM"; }
+  cat > "$F_SYSCTL" <<EOF
+# Sunshine OS performance profile (sunshine-performance on/off)
+vm.swappiness = 100
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+vm.dirty_bytes = 268435456
+vm.dirty_background_bytes = 67108864
+vm.max_map_count = 2147483642
+kernel.nmi_watchdog = 0
+kernel.split_lock_mitigate = 0
+net.core.netdev_max_backlog = 16384
+net.ipv4.tcp_fastopen = 3
+net.ipv4.tcp_congestion_control = bbr
+net.core.default_qdisc = fq
+EOF
+  echo tcp_bbr > /etc/modules-load.d/sunshine-bbr.conf
+  sysctl --system >/dev/null 2>&1; ok "$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")"
+  if pacman -Qq earlyoom >/dev/null 2>&1 || pacman -S --noconfirm --needed earlyoom >/dev/null 2>&1; then
+    mkdir -p /etc/default; grep -q SUNSHINE /etc/default/earlyoom 2>/dev/null || printf '# SUNSHINE\nEARLYOOM_ARGS="-r 3600 -m 4 -s 4 --avoid (^|/)(init|systemd|sshd|Xorg|plasmashell|kwin_wayland|sddm)$ --prefer (^|/)(chrome|firefox|zen|electron|java)$"\n' > /etc/default/earlyoom
+    systemctl enable --now earlyoom.service >/dev/null 2>&1 && ok "$(loc "earlyoom keeps the desktop alive when memory runs out")"
+  else echo "$(loc "earlyoom could not be installed (offline?): skipped")"; fi
+  sec "Disk"
+  # NVMe needs no scheduler; SSDs mq-deadline; spinning disks BFQ (fair for desktops)
+  cat > "$F_UDEV" <<'EOF'
+ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+EOF
+  udevadm control --reload >/dev/null 2>&1; udevadm trigger --subsystem-match=block >/dev/null 2>&1
+  systemctl enable --now fstrim.timer >/dev/null 2>&1 && ok "$(loc "weekly TRIM for SSDs")"
+  sec "System"
+  mkdir -p "$(dirname "$F_JOURNAL")" "$(dirname "$F_TIMEOUT")" "$(dirname "$F_MAKEPKG")" "$(dirname "$F_CORE")"
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+for s in "missing UUID" "missing label" "mounted at" "restored" "not in the enabled repositories (skipped)" "some packages failed to install" "installed" "Graphics drivers" "Games" "Memory and swap" "Disk" "System" "Language" "Tools"; do
+  printf '%-50s' "$s"; grep -Fc "$s" overlay/system/usr/share/sunshine/i18n/uk.tsv
+done
+missing UUID                                      0
+missing label                                     0
+mounted at                                        1
+restored                                          2
+not in the enabled repositories (skipped)         0
+some packages failed to install                   0
+installed                                         14
+Graphics drivers                                  0
+Games                                             0
+Memory and swap                                   0
+Disk                                              1
+System                                            6
+Language                                          0
+Tools                                             0
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+python3 - <<'PY'
+files = """overlay/system/usr/local/bin/sunshine-rescue
+overlay/system/usr/local/bin/sunshine-kernel
+overlay/system/usr/local/bin/sunshine-performance
+overlay/system/usr/local/bin/sunshine-gaming
+overlay/system/usr/local/bin/sunshine-drivers
+overlay/system/usr/local/bin/sunshine-desktops
+overlay/system/usr/local/bin/sunshine-toolsync
+overlay/system/usr/local/bin/sunshine-migrate
+overlay/system/usr/local/bin/sunshine-state-hook
+overlay/system/usr/local/bin/sunshine-game-run
+overlay/system/usr/local/bin/sunshine-fix-pacman
+profile/airootfs/usr/local/bin/sunshine-update-run""".split()
+CMD={'loc','t','sec','say','ok','bad','sun_run','say_'}
+
+def matching(text, start, open_ch, close_ch):
+    depth=0; i=start; n=len(text); q=None
+    while i<n:
+        c=text[i]
+        if q:
+            if c=='\\': i+=2; continue
+            if c==q: q=None
+            i+=1; continue
+        if c in "'\"": q=c; i+=1; continue
+        if c==open_ch: depth+=1
+        elif c==close_ch:
+            depth-=1
+            if depth==0: return i+1
+        i+=1
+    return n
+
+def parse_word(text, i, line):
+    n=len(text); lit=True; buf=[]; nested=[]
+    c=text[i]
+    if c=="'":
+        j=text.find("'",i+1)
+        if j<0: j=n
+        return text[i+1:j], j+1, True, [], line+text[i+1:j].count('\n')
+    if c=='"':
+        i+=1
+        while i<n:
+            c=text[i]
+            if c=='\\':
+                nxt=text[i+1] if i+1<n else ''
+                buf.append(nxt); i+=2; continue
+            if c=='"': return ''.join(buf), i+1, lit, nested, line
+            if c=='$' and i+1<n and text[i+1]=='(':
+                end=matching(text,i+1,'(',')'); nested.append((i+2,end-1,line)); lit=False; buf.append(text[i:end]); i=end; continue
+            if c=='`':
+                j=text.find('`',i+1); j=n if j<0 else j
+                nested.append((i+1,j,line)); lit=False; buf.append(text[i:j+1]); i=j+1; continue
+            if c=='$': lit=False
+            if c=='\n': line+=1
+            buf.append(c); i+=1
+        return ''.join(buf), n, lit, nested, line
+    while i<n and text[i] not in ' \t\n;|&)':
+        c=text[i]
+        if c=='\\': buf.append(text[i+1] if i+1<n else ''); i+=2; continue
+        if c=='$' and i+1<n and text[i+1]=='(':
+            end=matching(text,i+1,'(',')'); nested.append((i+2,end-1,line)); lit=False; buf.append(text[i:end]); i=end; continue
+        if c=='`':
+            j=text.find('`',i+1); j=n if j<0 else j
+            nested.append((i+1,j,line)); lit=False; buf.append(text[i:j+1]); i=j+1; continue
+        if c=='$': lit=False
+        buf.append(c); i+=1
+    return ''.join(buf), i, lit, nested, line
+
+calls=[]; dynamic=[]
+def scan(text, fname, base_line=1):
+    i=0; line=base_line; n=len(text)
+    while i<n:
+        c=text[i]
+        if c=='\n': line+=1; i+=1; continue
+        if c=='#' and (i==0 or text[i-1] in ' \t\n;'):
+            j=text.find('\n',i); i=n if j<0 else j; continue
+        if c.isalpha() or c=='_':
+            j=i
+            while j<n and (text[j].isalnum() or text[j]=='_'): j+=1
+            word=text[i:j]; prev=text[i-1] if i>0 else '\n'
+            if word in CMD and not (prev.isalnum() or prev in '_-$.*/'):
+                k=j
+                while k<n and text[k] in ' \t': k+=1
+                if k<n and text[k] not in '\n;|&)#':
+                    args=[]; pos=k; aline=line
+                    while pos<n:
+                        while pos<n and text[pos] in ' \t': pos+=1
+                        if pos>=n or text[pos] in '\n;|&)#': break
+                        txt,pos,lit,nested,aline=parse_word(text,pos,aline)
+                        args.append((txt,lit))
+                        for a,b,ln in nested: scan(text[a:b], fname, ln)
+                    calls.append((fname,line,word,args)); line=aline; i=pos; continue
+            i=j; continue
+        i+=1
+
+for f in files: scan(open(f,encoding='utf-8').read(), f)
+
+seen=set(); out=[]
+for f,ln,cmd,args in calls:
+    if cmd=='t':
+        if len(args)>=2 and args[1][1]: key=args[1][0]
+        elif len(args)==1 and args[0][1]: key=args[0][0]
+        else: dynamic.append((f,ln,cmd,' '.join(a[0] for a in args))); continue
+    else:
+        if args and all(a[1] for a in args): key=' '.join(a[0] for a in args)
+        else: dynamic.append((f,ln,cmd,' '.join(a[0] for a in args))); continue
+    if key not in seen: seen.add(key); out.append((f,ln,cmd,key))
+
+keys=set()
+for line in open('overlay/system/usr/share/sunshine/i18n/uk.tsv',encoding='utf-8'):
+    line=line.rstrip('\n')
+    if line: keys.add(line.split('\t')[0])
+
+print("=== MISSING LITERALS ===")
+for f,ln,cmd,key in out:
+    if key not in keys: print(f"{f}:{ln}\t{cmd}\t{key!r}")
+PY
+=== MISSING LITERALS ===
+overlay/system/usr/local/bin/sunshine-rescue:20	sec	'('
+overlay/system/usr/local/bin/sunshine-rescue:25	loc	'missing tool'
+overlay/system/usr/local/bin/sunshine-rescue:34	loc	'could not be opened (wrong passphrase?)'
+overlay/system/usr/local/bin/sunshine-rescue:35	loc	'is encrypted'
+overlay/system/usr/local/bin/sunshine-rescue:67	loc	'is not an installed system'
+overlay/system/usr/local/bin/sunshine-rescue:71	loc	'Several systems found; name one: sunshine-rescue repair /dev/...'
+overlay/system/usr/local/bin/sunshine-rescue:90	loc	'could not mount'
+overlay/system/usr/local/bin/sunshine-rescue:110	loc	'keyring could not be recreated'
+overlay/system/usr/local/bin/sunshine-rescue:120	loc	'restored'
+overlay/system/usr/local/bin/sunshine-rescue:123	loc	'No kernel is installed in that system: installing linux'
+overlay/system/usr/local/bin/sunshine-rescue:124	loc	'kernel installed'
+overlay/system/usr/local/bin/sunshine-rescue:124	loc	'the kernel could not be installed (no network?)'
+overlay/system/usr/local/bin/sunshine-rescue:126	loc	'mkinitcpio failed; see'
+overlay/system/usr/local/bin/sunshine-rescue:129	sec	'fstab'
+overlay/system/usr/local/bin/sunshine-rescue:133	loc	'missing UUID'
+overlay/system/usr/local/bin/sunshine-rescue:134	loc	'missing label'
+overlay/system/usr/local/bin/sunshine-rescue:137	loc	'fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab'
+overlay/system/usr/local/bin/sunshine-rescue:139	t	'/boot/efi'
+overlay/system/usr/local/bin/sunshine-rescue:145	loc	'the EFI partition of the installed system is not mounted (is it in its fstab?)'
+overlay/system/usr/local/bin/sunshine-rescue:146	loc	'NVRAM entry could not be written (continuing with the fallback path)'
+overlay/system/usr/local/bin/sunshine-rescue:147	loc	'installed on'
+overlay/system/usr/local/bin/sunshine-rescue:152	loc	'cannot find the boot disk'
+overlay/system/usr/local/bin/sunshine-rescue:160	loc	'sunshine-doctor is not installed in that system'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs reports problems; see'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs check --repair is a last resort: copy your data first'
+overlay/system/usr/local/bin/sunshine-rescue:170	loc	'is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:172	loc	'no checker for'
+overlay/system/usr/local/bin/sunshine-rescue:177	loc	'no such user in the installed system'
+overlay/system/usr/local/bin/sunshine-rescue:178	loc	'password changed for'
+overlay/system/usr/local/bin/sunshine-rescue:186	t	'{printf'
+overlay/system/usr/local/bin/sunshine-rescue:187	loc	'unmounted'
+overlay/system/usr/local/bin/sunshine-rescue:203	loc	'step(s) failed; the log is'
+overlay/system/usr/local/bin/sunshine-kernel:11	loc	'Run this on the installed system (kernels of the live session are not managed).'
+overlay/system/usr/local/bin/sunshine-kernel:16	loc	'no GRUB here: the boot loader menu was not rebuilt'
+overlay/system/usr/local/bin/sunshine-kernel:32	loc	'installed'
+overlay/system/usr/local/bin/sunshine-kernel:37	loc	'is not a kernel package name this tool manages'
+overlay/system/usr/local/bin/sunshine-kernel:38	loc	'is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)'
+overlay/system/usr/local/bin/sunshine-kernel:41	loc	'installation failed; nothing was changed in the boot menu'
+overlay/system/usr/local/bin/sunshine-kernel:42	loc	'is missing'
+overlay/system/usr/local/bin/sunshine-kernel:43	loc	'installed; choose it in the boot menu, or make it the default with: sunshine-kernel default'
+overlay/system/usr/local/bin/sunshine-kernel:46	loc	'is not installed'
+overlay/system/usr/local/bin/sunshine-kernel:49	loc	'removed'
+overlay/system/usr/local/bin/sunshine-kernel:56	loc	'no boot entry found for'
+overlay/system/usr/local/bin/sunshine-kernel:59	loc	'default boot entry'
+overlay/system/usr/local/bin/sunshine-kernel:60	loc	'initramfs rebuilt'
+overlay/system/usr/local/bin/sunshine-performance:26	sec	'Memory and swap'
+overlay/system/usr/local/bin/sunshine-performance:45	loc	'kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)'
+overlay/system/usr/local/bin/sunshine-performance:48	loc	'earlyoom keeps the desktop alive when memory runs out'
+overlay/system/usr/local/bin/sunshine-performance:49	loc	'earlyoom could not be installed (offline?): skipped'
+overlay/system/usr/local/bin/sunshine-performance:50	sec	'Disk'
+overlay/system/usr/local/bin/sunshine-performance:58	loc	'weekly TRIM for SSDs'
+overlay/system/usr/local/bin/sunshine-performance:84	loc	'journal capped, quick service stop, builds and package compression use all cores'
+overlay/system/usr/local/bin/sunshine-performance:85	loc	'watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers'
+overlay/system/usr/local/bin/sunshine-performance:87	loc	'ananicy-cpp gives games and the desktop priority over background work'
+overlay/system/usr/local/bin/sunshine-performance:88	loc	'ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped'
+overlay/system/usr/local/bin/sunshine-performance:89	loc	'A restart applies everything; check the numbers with: sunshine-performance bench'
+overlay/system/usr/local/bin/sunshine-gaming:29	loc	'some packages failed to install'
+overlay/system/usr/local/bin/sunshine-gaming:30	loc	'not in the enabled repositories (skipped)'
+overlay/system/usr/local/bin/sunshine-gaming:35	loc	'map count raised (needed by many Proton games), split-lock penalty off'
+overlay/system/usr/local/bin/sunshine-gaming:37	loc	'is in the gamemode group (log out and in)'
+overlay/system/usr/local/bin/sunshine-gaming:38	ok	'ananicy-cpp'
+overlay/system/usr/local/bin/sunshine-gaming:39	loc	'More tuning: sunshine-performance on'
+overlay/system/usr/local/bin/sunshine-gaming:47	loc	'too low for some games: sunshine-gaming tune'
+overlay/system/usr/local/bin/sunshine-gaming:48	ok	'multilib'
+overlay/system/usr/local/bin/sunshine-gaming:48	loc	'is not enabled'
+overlay/system/usr/local/bin/sunshine-gaming:51	loc	'packages for it'
+overlay/system/usr/local/bin/sunshine-gaming:56	loc	'multilib could not be enabled in /etc/pacman.conf'
+overlay/system/usr/local/bin/sunshine-gaming:58	sec	'Graphics drivers'
+overlay/system/usr/local/bin/sunshine-gaming:61	sec	'Games'
+overlay/system/usr/local/bin/sunshine-gaming:67	loc	'Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%'
+overlay/system/usr/local/bin/sunshine-drivers:10	loc	'Run this on the installed system.'
+overlay/system/usr/local/bin/sunshine-drivers:49	t	'names"'
+overlay/system/usr/local/bin/sunshine-drivers:54	loc	'laptop'
+overlay/system/usr/local/bin/sunshine-drivers:54	loc	'virtual machine'
+overlay/system/usr/local/bin/sunshine-drivers:57	t	'%-24s'
+overlay/system/usr/local/bin/sunshine-drivers:61	t	"%sn'"
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'available'
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'not in the enabled repositories'
+overlay/system/usr/local/bin/sunshine-desktops:43	loc	'Install the system first; this tool works on the installed system.'
+overlay/system/usr/local/bin/sunshine-desktops:46	loc	'not available in the enabled repositories'
+overlay/system/usr/local/bin/sunshine-desktops:47	loc	'restore point made'
+overlay/system/usr/local/bin/sunshine-desktops:50	loc	'installation failed'
+overlay/system/usr/local/bin/sunshine-desktops:51	loc	'installed, but no session file appeared'
+overlay/system/usr/local/bin/sunshine-desktops:52	loc	'No login screen is enabled: sudo systemctl enable sddm'
+overlay/system/usr/local/bin/sunshine-desktops:54	bad	'usage: sunshine-desktops remove NAME'
+overlay/system/usr/local/bin/sunshine-desktops:55	loc	'Plasma is the default desktop and stays'
+overlay/system/usr/local/bin/sunshine-desktops:58	loc	'some of it is still needed by other packages'
+overlay/system/usr/local/bin/sunshine-desktops:60	bad	'usage: sunshine-desktops default NAME'
+overlay/system/usr/local/bin/sunshine-desktops:64	loc	'the login screen starts with'
+overlay/system/usr/local/bin/sunshine-toolsync:33	loc	'repository: not reachable (offline?)'
+overlay/system/usr/local/bin/sunshine-toolsync:37	loc	'could not download the manifest'
+overlay/system/usr/local/bin/sunshine-toolsync:42	loc	'could not download the tools archive'
+overlay/system/usr/local/bin/sunshine-toolsync:44	loc	'the archive is damaged'
+overlay/system/usr/local/bin/sunshine-toolsync:46	t	"%s'"
+overlay/system/usr/local/bin/sunshine-toolsync:47	loc	'refused (outside the Sunshine paths)'
+overlay/system/usr/local/bin/sunshine-toolsync:50	loc	'missing in the archive'
+overlay/system/usr/local/bin/sunshine-toolsync:51	loc	'checksum mismatch, refused'
+overlay/system/usr/local/bin/sunshine-toolsync:59	t	'%'
+overlay/system/usr/local/bin/sunshine-toolsync:66	loc	'nothing to roll back'
+overlay/system/usr/local/bin/sunshine-toolsync:71	loc	'no manifest: tools were never synced (they come from the image)'
+overlay/system/usr/local/bin/sunshine-toolsync:72	t	' -f1)" = "$sum" ] || { bad "$(loc "differs")": /$path; bad_n=$((bad_n+1)); }\n    done < <(python3 -c '
+overlay/system/usr/local/bin/sunshine-toolsync:76	loc	'every tool matches the manifest'
+overlay/system/usr/local/bin/sunshine-migrate:16	loc	'will run again'
+overlay/system/usr/local/bin/sunshine-migrate:27	loc	'migrations applied'
+overlay/system/usr/local/bin/sunshine-state-hook:7	bad	'='
+overlay/system/usr/local/bin/sunshine-fix-pacman:18	sec	'pacman.conf'
+overlay/system/usr/local/bin/sunshine-fix-pacman:19	ok	'pacman.conf has core and extra'
+overlay/system/usr/local/bin/sunshine-fix-pacman:20	ok	'core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:51	ok	'mirrors ranked (rate-mirrors)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:53	ok	'mirrors ranked (reflector)'
+overlay/system/usr/local/bin/sunshine-fix-pacman:54	loc	'mirror ranking was not possible (no tool, or no network): keeping the current list'
+overlay/system/usr/local/bin/sunshine-fix-pacman:56	bad	'no usable mirror: restored the backup / added the Arch geo mirror'
+overlay/system/usr/local/bin/sunshine-fix-pacman:63	ok	'package databases synchronised'
+overlay/system/usr/local/bin/sunshine-fix-pacman:68	ok	'archlinux-keyring is current'
+overlay/system/usr/local/bin/sunshine-fix-pacman:83	loc	'no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)'
+profile/airootfs/usr/local/bin/sunshine-update-run:16	bad	'A stale lock file was found (no package manager is running); removing it.'
+profile/airootfs/usr/local/bin/sunshine-update-run:30	t	'=re.search(r"<title>(.*?'
+profile/airootfs/usr/local/bin/sunshine-update-run:31	t	'd'
+profile/airootfs/usr/local/bin/sunshine-update-run:33	t	'.group(1'
+profile/airootfs/usr/local/bin/sunshine-update-run:55	ok	'Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)'
+profile/airootfs/usr/local/bin/sunshine-update-run:57	ok	'System identity restored'
+profile/airootfs/usr/local/bin/sunshine-update-run:59	say	'Refreshing the mirror list'
+profile/airootfs/usr/local/bin/sunshine-update-run:61	bad	'rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list'
+profile/airootfs/usr/local/bin/sunshine-update-run:81	say	'New repository added: updating again'
+profile/airootfs/usr/local/bin/sunshine-update-run:83	bad	'The system update did not finish. Nothing is broken by stopping; you can run the update again.'
+profile/airootfs/usr/local/bin/sunshine-update-run:87	say	'Declarative setup (Sirius)'
+profile/airootfs/usr/local/bin/sunshine-update-run:88	ok	'Nix packages are up to date'
+profile/airootfs/usr/local/bin/sunshine-update-run:93	say	'Updating Flatpak apps'
+profile/airootfs/usr/local/bin/sunshine-update-run:97	say	'Updating AUR (community) packages'
+profile/airootfs/usr/local/bin/sunshine-update-run:101	say	'Tidying up'
+profile/airootfs/usr/local/bin/sunshine-update-run:102	ok	'Old package cache cleaned'
+profile/airootfs/usr/local/bin/sunshine-update-run:106	loc	'Config updates waiting for review (*.pacnew):'
+profile/airootfs/usr/local/bin/sunshine-update-run:110	say	'Apps you chose'
+profile/airootfs/usr/local/bin/sunshine-update-run:113	say	'Health check'
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead test/static.sh 
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+sed -n '44,52p' overlay/system/usr/local/bin/sunshine-drivers
+echo ---; sed -n '1,10p' overlay/system/usr/local/bin/sunshine-state-hook
+echo ---; sed -n '44,62p' overlay/system/usr/local/bin/sunshine-toolsync
+echo ---; sed -n '28,34p' profile/airootfs/usr/local/bin/sunshine-update-run
+printf '%s\n' "$PCI" | grep -E 'Network|Wireless' | grep -qi 'broadcom' && echo -e "broadcom-wl-dkms\tBroadcom Wi-Fi"
+  if [ $LAPTOP = 1 ]; then
+    [ "$CPU" = GenuineIntel ] && echo -e "thermald\tIntel laptop: keeps it cool without throttling too early"
+    echo -e "power-profiles-daemon\tlaptop power profiles"
+  fi
+  echo -e "avahi\tnetwork discovery (printers, shares)"; echo -e "nss-mdns\t.local names"
+  lsusb 2>/dev/null | grep -qiE '06cb|27c6|138a|04f3:0c' && echo -e "fprintd\tfingerprint reader"
+}
+detect() {
+---
+#!/usr/bin/env bash
+# pacman hook helper (the idea is Garuda's): after every transaction, record what sunshine-doctor needs to know without guessing later.
+#   /var/lib/sunshine/last_update       touched when packages were installed or upgraded (its date = last update; newer than the boot = restart pending)
+#   /var/lib/sunshine/initramfs_error   exists when a kernel has no usable initramfs (an interrupted or failed mkinitcpio): the system may not boot
+mkdir -p /var/lib/sunshine
+touch /var/lib/sunshine/last_update
+bad=
+for kd in /usr/lib/modules/*/; do
+  [ -f "$kd/vmlinuz" ] || continue
+  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+---
+    mkdir "$T/x"; tar -C "$T/x" -xzf "$T/tools.tgz" --no-same-owner --no-same-permissions 2>/dev/null || die "$(loc "the archive is damaged")"
+    BK=$STATE/tools-backup/$(date +%Y%m%d-%H%M%S); n=0; skipped=0
+    while IFS=$'\t' read -r path sum mode; do
+      printf '%s' "$path" | grep -Eq "$ALLOW" || { echo "$(loc "refused (outside the Sunshine paths)"): $path"; skipped=$((skipped+1)); continue; }
+      case "$path" in *..*) skipped=$((skipped+1)); continue;; esac
+      src=$T/x/$path
+      [ -f "$src" ] && [ ! -L "$src" ] || { echo "$(loc "missing in the archive"): $path"; skipped=$((skipped+1)); continue; }
+      [ "$(sha256sum "$src" | cut -d' ' -f1)" = "$sum" ] || { echo "$(loc "checksum mismatch, refused"): $path"; skipped=$((skipped+1)); continue; }
+      dest=/$path
+      if [ -f "$dest" ] && [ "$(sha256sum "$dest" | cut -d' ' -f1)" = "$sum" ]; then continue; fi
+      [ -e "$dest" ] && { mkdir -p "$BK/$(dirname "$path")"; cp -a "$dest" "$BK/$path"; } || { mkdir -p "$BK/.new"; echo "$path" >> "$BK/.new/list"; }
+      mkdir -p "$(dirname "$dest")"; install -m "${mode:-644}" "$src" "$dest.new.$$" && mv -f "$dest.new.$$" "$dest" && n=$((n+1))
+    done < <(python3 -c '
+import json,sys
+m=json.load(open(sys.argv[1]))
+for p,v in sorted(m["files"].items()): print("%s\t%s\t%s" % (p, v["sha256"], v.get("mode","644")))' "$T/manifest.json")
+    echo "$new" > "$VERFILE"; cp "$T/manifest.json" "$STATE/tools-manifest.json"
+    [ -d "$BK" ] && ln -sfn "$BK" "$STATE/tools-backup/latest"
+    ok "$(loc "tools updated"): $cur -> $new ($n $(loc "files changed"), $skipped $(loc "refused"))"
+---
+x=sys.stdin.read()
+for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
+    t=re.search(r"<title>(.*?)</title>",it,re.S); d=re.search(r"<pubDate>(.*?)</pubDate>",it,re.S); b=re.search(r"<description>(.*?)</description>",it,re.S)
+    if not (t and d): continue
+    age=(datetime.datetime.now(datetime.timezone.utc)-email.utils.parsedate_to_datetime(d.group(1))).days
+    if age<=21 and re.search(r"intervention|manual|requires? (manual|action)|before (you )?upgrad",t.group(1)+(b.group(1) if b else ""),re.I): print(t.group(1))' 2>/dev/null)
+if [ -n "$news" ]; then
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+sed -n '64,80p' overlay/system/usr/local/bin/sunshine-toolsync
+echo "=== game-run"; cat overlay/system/usr/local/bin/sunshine-game-run
+echo "=== kernel 20-60"; sed -n '20,60p' overlay/system/usr/local/bin/sunshine-kernel
+;;
+  rollback)
+    BK=$(readlink -f "$STATE/tools-backup/latest" 2>/dev/null); [ -d "$BK" ] || die "$(loc "nothing to roll back")"
+    (cd "$BK" && find . -type f ! -path './.new/*' | sed 's|^\./||' | while read -r p; do printf '%s' "$p" | grep -Eq "$ALLOW" && install -D -m "$(stat -c %a "$p")" "$p" "/$p"; done)
+    [ -f "$BK/.new/list" ] && while read -r p; do printf '%s' "$p" | grep -Eq "$ALLOW" && rm -f "/$p"; done < "$BK/.new/list"
+    rm -f "$STATE/tools-backup/latest" "$VERFILE"; ok "$(loc "previous tools put back")" ;;
+  verify)
+    [ -f "$STATE/tools-manifest.json" ] || die "$(loc "no manifest: tools were never synced (they come from the image)")"
+    bad_n=0; while IFS=$'\t' read -r path sum; do
+      [ "$(sha256sum "/$path" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || { bad "$(loc "differs")": /$path; bad_n=$((bad_n+1)); }
+    done < <(python3 -c 'import json,sys
+for p,v in sorted(json.load(open(sys.argv[1]))["files"].items()): print("%s\t%s" % (p,v["sha256"]))' "$STATE/tools-manifest.json")
+    [ $bad_n = 0 ] && ok "$(loc "every tool matches the manifest")" || exit 1 ;;
+  *) sed -n 2,10p "$0"; exit 2 ;;
+esac
+=== game-run
+#!/usr/bin/env bash
+# Starts a game with the "performance" power profile for as long as it runs (after CachyOS's game-performance), plus Gamemode and an optional
+# overlay. Steam: Properties > Launch options > `sunshine-game-run %command%`; MangoHud too: `sunshine-game-run --hud %command%`.
+hud=0; [ "${1:-}" = --hud ] && { hud=1; shift; }
+[ $# -gt 0 ] || { sed -n 2,3p "$0"; exit 2; }
+cmd=("$@")
+[ $hud = 1 ] && command -v mangohud >/dev/null && cmd=(mangohud "${cmd[@]}")
+command -v gamemoderun >/dev/null && cmd=(gamemoderun "${cmd[@]}")
+if command -v powerprofilesctl >/dev/null && powerprofilesctl list 2>/dev/null | grep -q 'performance:'; then
+  exec systemd-inhibit --why "Sunshine OS game run" powerprofilesctl launch -p performance -r "Sunshine OS game run" -- "${cmd[@]}"
+fi
+exec "${cmd[@]}"
+=== kernel 20-60
+cmd=${1:-list}; k=${2:-}
+case "$cmd" in
+  list)
+    run=$(running_pkg)
+    printf '%s\n' "${Y}${B}$(loc "Installed kernels")${N}"
+    for p in $(installed); do
+      printf '  %-22s %-16s %s\n' "$p" "$(pacman -Q "$p" | awk '{print $2}')" "$([ "$p" = "$run" ] && echo "<- $(loc "running now")")"
+    done
+    d=$(grep -m1 '^GRUB_DEFAULT=' /etc/default/grub 2>/dev/null | cut -d= -f2-); echo; echo "$(loc "Default boot entry"): ${d:-?}" ;;
+  available)
+    echo "${Y}${B}$(loc "Kernels in the enabled repositories")${N}"
+    for p in $(pacman -Ssq '^linux' 2>/dev/null | grep -E "$KRE" | sort -u); do
+      mark=; pacman -Qq "$p" >/dev/null 2>&1 && mark="($(loc "installed"))"
+      printf '  %-22s %s %s\n' "$p" "$(pacman -Si "$p" 2>/dev/null | awk -F': *' '/^Repository/{r=$2} /^Version/{v=$2} END{print r" "v}')" "$mark"
+    done ;;
+  install)
+    [ -n "$k" ] || { echo "usage: sunshine-kernel install NAME"; exit 2; }
+    echo "$k" | grep -Eq "$KRE" || { bad "$k: $(loc "is not a kernel package name this tool manages")"; exit 2; }
+    pacman -Si "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)")"; exit 1; }
+    sec "Installing $k"
+    hdr=; pacman -Si "$k-headers" >/dev/null 2>&1 && hdr="$k-headers"
+    pacman -S --noconfirm --needed "$k" $hdr || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
+    [ -f "/boot/vmlinuz-${k}" ] || { [ -f "/usr/lib/modules/$(ls -t /usr/lib/modules | head -1)/vmlinuz" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"; }
+    regen_menu; ok "$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k" ;;
+  remove)
+    [ -n "$k" ] || { echo "usage: sunshine-kernel remove NAME"; exit 2; }
+    pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+    [ "$k" = "$(running_pkg)" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
+    [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
+    pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+  default)
+    [ -n "$k" ] || { echo "usage: sunshine-kernel default NAME"; exit 2; }
+    pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+    regen_menu || exit 1
+    title=$(awk -v k="$k" -F"'" '/^menuentry /{ if ($2 ~ ("with Linux " k "$") ) {print $2; exit} }' /boot/grub/grub.cfg)
+    [ -n "$title" ] || title=$(awk -v k="$k" -F"'" '/^menuentry /{ if (index($2, "Linux " k)>0 && $2 !~ /fallback/) {print $2; exit} }' /boot/grub/grub.cfg)
+    [ -n "$title" ] || { bad "$(loc "no boot entry found for") $k"; exit 1; }
+    grep -q '^GRUB_DEFAULT=saved' /etc/default/grub || sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' /etc/default/grub
+    grep -q '^GRUB_SAVEDEFAULT' /etc/default/grub && sed -i 's/^GRUB_SAVEDEFAULT=.*/GRUB_SAVEDEFAULT=false/' /etc/default/grub || echo 'GRUB_SAVEDEFAULT=false' >> /etc/default/grub
+    grub-set-default "$title" && regen_menu && ok "$(loc "default boot entry"): $title" ;;
+  rebuild) mkinitcpio -P >/tmp/sunshine-kernel-mk.log 2>&1 && ok "$(loc "initramfs rebuilt")" || { bad "mkinitcpio: $(tail -2 /tmp/sunshine-kernel-mk.log | tr '\n' ' ')"; exit 1; }; regen_menu ;;
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+grep -n "differs" overlay/system/usr/share/sunshine/i18n/uk.tsv; echo "rc=$?"
+echo "=== all explicit loc/direct literals via regex ==="
+python3 - <<'PY'
+import re,glob
+files="""overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run overlay/system/usr/local/bin/sunshine-fix-pacman profile/airootfs/usr/local/bin/sunshine-update-run""".split()
+keys=set(l.split('\t')[0] for l in open('overlay/system/usr/share/sunshine/i18n/uk.tsv',encoding='utf-8') if l.strip())
+for f in files:
+    for n,line in enumerate(open(f,encoding='utf-8'),1):
+        for m in re.finditer(r'\bloc\s+"((?:[^"\\]|\\.)*)"',line):
+            s=m.group(1)
+            if '$' in s or '`' in s: continue
+            if s not in keys: print(f"{f}:{n}\tloc\t{s!r}")
+PY
+rc=1
+=== all explicit loc/direct literals via regex ===
+overlay/system/usr/local/bin/sunshine-rescue:25	loc	'missing tool'
+overlay/system/usr/local/bin/sunshine-rescue:34	loc	'could not be opened (wrong passphrase?)'
+overlay/system/usr/local/bin/sunshine-rescue:35	loc	'is encrypted'
+overlay/system/usr/local/bin/sunshine-rescue:67	loc	'is not an installed system'
+overlay/system/usr/local/bin/sunshine-rescue:71	loc	'Several systems found; name one: sunshine-rescue repair /dev/...'
+overlay/system/usr/local/bin/sunshine-rescue:90	loc	'could not mount'
+overlay/system/usr/local/bin/sunshine-rescue:91	loc	'could not mount'
+overlay/system/usr/local/bin/sunshine-rescue:110	loc	'keyring could not be recreated'
+overlay/system/usr/local/bin/sunshine-rescue:120	loc	'restored'
+overlay/system/usr/local/bin/sunshine-rescue:123	loc	'No kernel is installed in that system: installing linux'
+overlay/system/usr/local/bin/sunshine-rescue:124	loc	'kernel installed'
+overlay/system/usr/local/bin/sunshine-rescue:124	loc	'the kernel could not be installed (no network?)'
+overlay/system/usr/local/bin/sunshine-rescue:126	loc	'mkinitcpio failed; see'
+overlay/system/usr/local/bin/sunshine-rescue:133	loc	'missing UUID'
+overlay/system/usr/local/bin/sunshine-rescue:134	loc	'missing label'
+overlay/system/usr/local/bin/sunshine-rescue:137	loc	'fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab'
+overlay/system/usr/local/bin/sunshine-rescue:145	loc	'the EFI partition of the installed system is not mounted (is it in its fstab?)'
+overlay/system/usr/local/bin/sunshine-rescue:146	loc	'NVRAM entry could not be written (continuing with the fallback path)'
+overlay/system/usr/local/bin/sunshine-rescue:147	loc	'installed on'
+overlay/system/usr/local/bin/sunshine-rescue:152	loc	'cannot find the boot disk'
+overlay/system/usr/local/bin/sunshine-rescue:153	loc	'installed on'
+overlay/system/usr/local/bin/sunshine-rescue:160	loc	'sunshine-doctor is not installed in that system'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs reports problems; see'
+overlay/system/usr/local/bin/sunshine-rescue:169	loc	'btrfs check --repair is a last resort: copy your data first'
+overlay/system/usr/local/bin/sunshine-rescue:170	loc	'is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:171	loc	'is consistent'
+overlay/system/usr/local/bin/sunshine-rescue:172	loc	'no checker for'
+overlay/system/usr/local/bin/sunshine-rescue:177	loc	'no such user in the installed system'
+overlay/system/usr/local/bin/sunshine-rescue:178	loc	'password changed for'
+overlay/system/usr/local/bin/sunshine-rescue:187	loc	'unmounted'
+overlay/system/usr/local/bin/sunshine-rescue:203	loc	'step(s) failed; the log is'
+overlay/system/usr/local/bin/sunshine-kernel:11	loc	'Run this on the installed system (kernels of the live session are not managed).'
+overlay/system/usr/local/bin/sunshine-kernel:16	loc	'no GRUB here: the boot loader menu was not rebuilt'
+overlay/system/usr/local/bin/sunshine-kernel:32	loc	'installed'
+overlay/system/usr/local/bin/sunshine-kernel:37	loc	'is not a kernel package name this tool manages'
+overlay/system/usr/local/bin/sunshine-kernel:38	loc	'is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)'
+overlay/system/usr/local/bin/sunshine-kernel:41	loc	'installation failed; nothing was changed in the boot menu'
+overlay/system/usr/local/bin/sunshine-kernel:42	loc	'is missing'
+overlay/system/usr/local/bin/sunshine-kernel:43	loc	'installed; choose it in the boot menu, or make it the default with: sunshine-kernel default'
+overlay/system/usr/local/bin/sunshine-kernel:46	loc	'is not installed'
+overlay/system/usr/local/bin/sunshine-kernel:49	loc	'removed'
+overlay/system/usr/local/bin/sunshine-kernel:52	loc	'is not installed'
+overlay/system/usr/local/bin/sunshine-kernel:56	loc	'no boot entry found for'
+overlay/system/usr/local/bin/sunshine-kernel:59	loc	'default boot entry'
+overlay/system/usr/local/bin/sunshine-kernel:60	loc	'initramfs rebuilt'
+overlay/system/usr/local/bin/sunshine-performance:45	loc	'kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)'
+overlay/system/usr/local/bin/sunshine-performance:48	loc	'earlyoom keeps the desktop alive when memory runs out'
+overlay/system/usr/local/bin/sunshine-performance:49	loc	'earlyoom could not be installed (offline?): skipped'
+overlay/system/usr/local/bin/sunshine-performance:58	loc	'weekly TRIM for SSDs'
+overlay/system/usr/local/bin/sunshine-performance:84	loc	'journal capped, quick service stop, builds and package compression use all cores'
+overlay/system/usr/local/bin/sunshine-performance:85	loc	'watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers'
+overlay/system/usr/local/bin/sunshine-performance:87	loc	'ananicy-cpp gives games and the desktop priority over background work'
+overlay/system/usr/local/bin/sunshine-performance:88	loc	'ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped'
+overlay/system/usr/local/bin/sunshine-performance:89	loc	'A restart applies everything; check the numbers with: sunshine-performance bench'
+overlay/system/usr/local/bin/sunshine-gaming:29	loc	'installed'
+overlay/system/usr/local/bin/sunshine-gaming:29	loc	'some packages failed to install'
+overlay/system/usr/local/bin/sunshine-gaming:30	loc	'not in the enabled repositories (skipped)'
+overlay/system/usr/local/bin/sunshine-gaming:35	loc	'map count raised (needed by many Proton games), split-lock penalty off'
+overlay/system/usr/local/bin/sunshine-gaming:37	loc	'is in the gamemode group (log out and in)'
+overlay/system/usr/local/bin/sunshine-gaming:39	loc	'More tuning: sunshine-performance on'
+overlay/system/usr/local/bin/sunshine-gaming:47	loc	'too low for some games: sunshine-gaming tune'
+overlay/system/usr/local/bin/sunshine-gaming:48	loc	'is not enabled'
+overlay/system/usr/local/bin/sunshine-gaming:51	loc	'packages for it'
+overlay/system/usr/local/bin/sunshine-gaming:56	loc	'multilib could not be enabled in /etc/pacman.conf'
+overlay/system/usr/local/bin/sunshine-gaming:67	loc	'Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%'
+overlay/system/usr/local/bin/sunshine-drivers:10	loc	'Run this on the installed system.'
+overlay/system/usr/local/bin/sunshine-drivers:54	loc	'laptop'
+overlay/system/usr/local/bin/sunshine-drivers:54	loc	'virtual machine'
+overlay/system/usr/local/bin/sunshine-drivers:57	loc	'installed'
+overlay/system/usr/local/bin/sunshine-drivers:65	loc	'not in the enabled repositories (skipped)'
+overlay/system/usr/local/bin/sunshine-drivers:68	loc	'Installing'
+overlay/system/usr/local/bin/sunshine-drivers:69	loc	'installation failed'
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'available'
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'not in the enabled repositories'
+overlay/system/usr/local/bin/sunshine-desktops:37	loc	'installed'
+overlay/system/usr/local/bin/sunshine-desktops:43	loc	'Install the system first; this tool works on the installed system.'
+overlay/system/usr/local/bin/sunshine-desktops:46	loc	'not available in the enabled repositories'
+overlay/system/usr/local/bin/sunshine-desktops:47	loc	'restore point made'
+overlay/system/usr/local/bin/sunshine-desktops:50	loc	'installation failed'
+overlay/system/usr/local/bin/sunshine-desktops:51	loc	'installed, but no session file appeared'
+overlay/system/usr/local/bin/sunshine-desktops:52	loc	'No login screen is enabled: sudo systemctl enable sddm'
+overlay/system/usr/local/bin/sunshine-desktops:55	loc	'Plasma is the default desktop and stays'
+overlay/system/usr/local/bin/sunshine-desktops:58	loc	'some of it is still needed by other packages'
+overlay/system/usr/local/bin/sunshine-desktops:58	loc	'removed'
+overlay/system/usr/local/bin/sunshine-desktops:62	loc	'is not installed'
+overlay/system/usr/local/bin/sunshine-desktops:64	loc	'the login screen starts with'
+overlay/system/usr/local/bin/sunshine-toolsync:33	loc	'repository: not reachable (offline?)'
+overlay/system/usr/local/bin/sunshine-toolsync:37	loc	'could not download the manifest'
+overlay/system/usr/local/bin/sunshine-toolsync:42	loc	'could not download the tools archive'
+overlay/system/usr/local/bin/sunshine-toolsync:44	loc	'the archive is damaged'
+overlay/system/usr/local/bin/sunshine-toolsync:47	loc	'refused (outside the Sunshine paths)'
+overlay/system/usr/local/bin/sunshine-toolsync:50	loc	'missing in the archive'
+overlay/system/usr/local/bin/sunshine-toolsync:51	loc	'checksum mismatch, refused'
+overlay/system/usr/local/bin/sunshine-toolsync:66	loc	'nothing to roll back'
+overlay/system/usr/local/bin/sunshine-toolsync:71	loc	'no manifest: tools were never synced (they come from the image)'
+overlay/system/usr/local/bin/sunshine-toolsync:73	loc	'differs'
+overlay/system/usr/local/bin/sunshine-toolsync:76	loc	'every tool matches the manifest'
+overlay/system/usr/local/bin/sunshine-migrate:16	loc	'will run again'
+overlay/system/usr/local/bin/sunshine-migrate:27	loc	'migrations applied'
+overlay/system/usr/local/bin/sunshine-fix-pacman:54	loc	'mirror ranking was not possible (no tool, or no network): keeping the current list'
+overlay/system/usr/local/bin/sunshine-fix-pacman:83	loc	'no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)'
+profile/airootfs/usr/local/bin/sunshine-update-run:106	loc	'Config updates waiting for review (*.pacnew):'
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+python3 - <<'PY'
+import re
+files="""overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run overlay/system/usr/local/bin/sunshine-fix-pacman profile/airootfs/usr/local/bin/sunshine-update-run""".split()
+keys=[l.split('\t')[0] for l in open('overlay/system/usr/share/sunshine/i18n/uk.tsv',encoding='utf-8') if l.strip()]
+keyset=set(keys)
+res={}
+for f in files:
+    for n,line in enumerate(open(f,encoding='utf-8'),1):
+        for m in re.finditer(r'\bloc\s+"((?:[^"\\]|\\.)*)"',line):
+            s=m.group(1)
+            if '$' in s or '`' in s: continue
+            res.setdefault(s,[]).append(f"{f}:{n} loc")
+        for m in re.finditer(r'\b(sec|say|ok|bad)\s+"([^"$`\\]*)"\s*(?:;|$|\)|\||&&)',line):
+            s=m.group(2)
+            res.setdefault(s,[]).append(f"{f}:{n} {m.group(1)}")
+        for m in re.finditer(r"\bt\s+\w+\s+'([^'$`]*)'",line):
+            s=m.group(1)
+            res.setdefault(s,[]).append(f"{f}:{n} t")
+missing=[(s,v) for s,v in res.items() if s and s not in keyset]
+for s,v in sorted(missing,key=lambda x:x[1][0]):
+    print(f"{v[0]}\t{s!r}\t(+{len(v)-1})")
+print("\nTOTAL",len(missing))
+PY
+overlay/system/usr/local/bin/sunshine-desktops:37 loc	'available'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:37 loc	'not in the enabled repositories'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:43 loc	'Install the system first; this tool works on the installed system.'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:46 loc	'not available in the enabled repositories'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:47 loc	'restore point made'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:51 loc	'installed, but no session file appeared'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:52 loc	'No login screen is enabled: sudo systemctl enable sddm'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:54 bad	'usage: sunshine-desktops remove NAME'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:55 loc	'Plasma is the default desktop and stays'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:58 loc	'some of it is still needed by other packages'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:60 bad	'usage: sunshine-desktops default NAME'	(+0)
+overlay/system/usr/local/bin/sunshine-desktops:64 loc	'the login screen starts with'	(+0)
+overlay/system/usr/local/bin/sunshine-drivers:10 loc	'Run this on the installed system.'	(+0)
+overlay/system/usr/local/bin/sunshine-drivers:54 loc	'laptop'	(+0)
+overlay/system/usr/local/bin/sunshine-drivers:54 loc	'virtual machine'	(+0)
+overlay/system/usr/local/bin/sunshine-drivers:68 loc	'Installing'	(+0)
+overlay/system/usr/local/bin/sunshine-drivers:69 loc	'installation failed'	(+1)
+overlay/system/usr/local/bin/sunshine-fix-pacman:18 sec	'pacman.conf'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:19 ok	'pacman.conf has core and extra'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:20 ok	'core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:51 ok	'mirrors ranked (rate-mirrors)'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:53 ok	'mirrors ranked (reflector)'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:54 loc	'mirror ranking was not possible (no tool, or no network): keeping the current list'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:56 bad	'no usable mirror: restored the backup / added the Arch geo mirror'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:63 ok	'package databases synchronised'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:68 ok	'archlinux-keyring is current'	(+0)
+overlay/system/usr/local/bin/sunshine-fix-pacman:83 loc	'no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:29 loc	'some packages failed to install'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:30 loc	'not in the enabled repositories (skipped)'	(+1)
+overlay/system/usr/local/bin/sunshine-gaming:35 loc	'map count raised (needed by many Proton games), split-lock penalty off'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:37 loc	'is in the gamemode group (log out and in)'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:38 ok	'ananicy-cpp'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:39 loc	'More tuning: sunshine-performance on'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:47 loc	'too low for some games: sunshine-gaming tune'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:48 loc	'is not enabled'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:48 ok	'multilib'	(+1)
+overlay/system/usr/local/bin/sunshine-gaming:51 loc	'packages for it'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:56 loc	'multilib could not be enabled in /etc/pacman.conf'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:58 sec	'Graphics drivers'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:61 sec	'Games'	(+0)
+overlay/system/usr/local/bin/sunshine-gaming:67 loc	'Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:11 loc	'Run this on the installed system (kernels of the live session are not managed).'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:16 loc	'no GRUB here: the boot loader menu was not rebuilt'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:32 loc	'installed'	(+3)
+overlay/system/usr/local/bin/sunshine-kernel:37 loc	'is not a kernel package name this tool manages'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:38 loc	'is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:41 loc	'installation failed; nothing was changed in the boot menu'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:42 loc	'is missing'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:43 loc	'installed; choose it in the boot menu, or make it the default with: sunshine-kernel default'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:46 loc	'is not installed'	(+2)
+overlay/system/usr/local/bin/sunshine-kernel:49 loc	'removed'	(+1)
+overlay/system/usr/local/bin/sunshine-kernel:56 loc	'no boot entry found for'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:59 loc	'default boot entry'	(+0)
+overlay/system/usr/local/bin/sunshine-kernel:60 loc	'initramfs rebuilt'	(+0)
+overlay/system/usr/local/bin/sunshine-migrate:16 loc	'will run again'	(+0)
+overlay/system/usr/local/bin/sunshine-migrate:27 loc	'migrations applied'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:26 sec	'Memory and swap'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:45 loc	'kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:48 loc	'earlyoom keeps the desktop alive when memory runs out'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:49 loc	'earlyoom could not be installed (offline?): skipped'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:50 sec	'Disk'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:58 loc	'weekly TRIM for SSDs'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:84 loc	'journal capped, quick service stop, builds and package compression use all cores'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:85 loc	'watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:87 loc	'ananicy-cpp gives games and the desktop priority over background work'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:88 loc	'ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped'	(+0)
+overlay/system/usr/local/bin/sunshine-performance:89 loc	'A restart applies everything; check the numbers with: sunshine-performance bench'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:110 loc	'keyring could not be recreated'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:120 loc	'restored'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:123 loc	'No kernel is installed in that system: installing linux'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:124 loc	'kernel installed'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:124 loc	'the kernel could not be installed (no network?)'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:126 loc	'mkinitcpio failed; see'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:129 sec	'fstab'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:133 loc	'missing UUID'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:134 loc	'missing label'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:137 loc	'fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:145 loc	'the EFI partition of the installed system is not mounted (is it in its fstab?)'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:146 loc	'NVRAM entry could not be written (continuing with the fallback path)'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:147 loc	'installed on'	(+1)
+overlay/system/usr/local/bin/sunshine-rescue:152 loc	'cannot find the boot disk'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:160 loc	'sunshine-doctor is not installed in that system'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:169 loc	'btrfs is consistent'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:169 loc	'btrfs reports problems; see'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:169 loc	'btrfs check --repair is a last resort: copy your data first'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:170 loc	'is consistent'	(+1)
+overlay/system/usr/local/bin/sunshine-rescue:172 loc	'no checker for'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:177 loc	'no such user in the installed system'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:178 loc	'password changed for'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:187 loc	'unmounted'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:203 loc	'step(s) failed; the log is'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:25 loc	'missing tool'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:34 loc	'could not be opened (wrong passphrase?)'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:35 loc	'is encrypted'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:67 loc	'is not an installed system'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:71 loc	'Several systems found; name one: sunshine-rescue repair /dev/...'	(+0)
+overlay/system/usr/local/bin/sunshine-rescue:90 loc	'could not mount'	(+1)
+overlay/system/usr/local/bin/sunshine-toolsync:33 loc	'repository: not reachable (offline?)'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:37 loc	'could not download the manifest'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:42 loc	'could not download the tools archive'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:44 loc	'the archive is damaged'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:47 loc	'refused (outside the Sunshine paths)'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:50 loc	'missing in the archive'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:51 loc	'checksum mismatch, refused'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:66 loc	'nothing to roll back'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:71 loc	'no manifest: tools were never synced (they come from the image)'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:73 loc	'differs'	(+0)
+overlay/system/usr/local/bin/sunshine-toolsync:76 loc	'every tool matches the manifest'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:101 say	'Tidying up'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:102 ok	'Old package cache cleaned'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:106 loc	'Config updates waiting for review (*.pacnew):'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:110 say	'Apps you chose'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:113 say	'Health check'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:16 bad	'A stale lock file was found (no package manager is running); removing it.'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:55 ok	'Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:57 ok	'System identity restored'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:59 say	'Refreshing the mirror list'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:61 bad	'rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:81 say	'New repository added: updating again'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:83 bad	'The system update did not finish. Nothing is broken by stopping; you can run the update again.'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:87 say	'Declarative setup (Sirius)'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:88 ok	'Nix packages are up to date'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:93 say	'Updating Flatpak apps'	(+0)
+profile/airootfs/usr/local/bin/sunshine-update-run:97 say	'Updating AUR (community) packages'	(+0)
+
+TOTAL 124
+> build · deepseek-v4.1-flash-free
+I have the complete list. Let me verify a few exact-key facts before writing translations.
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+python3 - <<'PY'
+keys=[l.rstrip('\n').split('\t')[0] for l in open('overlay/system/usr/share/sunshine/i18n/uk.tsv',encoding='utf-8') if l.strip()]
+for k in ["installed","is not installed","removed","Disk","Games","fstab","pacman.conf","multilib","ananicy-cpp","available","Installing","installation failed","Health check","System identity restored"]:
+    print(repr(k), k in keys)
+print("last byte newline:", open('overlay/system/usr/share/sunshine/i18n/uk.tsv','rb').read()[-1:]==b'\n')
+PY
+'installed' False
+'is not installed' False
+'removed' False
+'Disk' False
+'Games' False
+'fstab' False
+'pacman.conf' False
+'multilib' False
+'ananicy-cpp' False
+'available' False
+'Installing' False
+'installation failed' False
+'Health check' False
+'System identity restored' False
+last byte newline: True
+> build · deepseek-v4.1-flash-free
+Now I'll append the translations, with an assertion that the set of new keys exactly matches the set of untranslated lookup strings I extracted.
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+python3 - <<'PY'
+import re, sys
+P='overlay/system/usr/share/sunshine/i18n/uk.tsv'
+files="""overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run overlay/system/usr/local/bin/sunshine-fix-pacman profile/airootfs/usr/local/bin/sunshine-update-run""".split()
+keyset=set(l.rstrip('\n').split('\t')[0] for l in open(P,encoding='utf-8') if l.strip())
+missing=set()
+for f in files:
+    for line in open(f,encoding='utf-8'):
+        for m in re.finditer(r'\bloc\s+"((?:[^"\\]|\\.)*)"',line):
+            s=m.group(1)
+            if '$' not in s and '`' not in s: missing.add(s)
+        for m in re.finditer(r'\b(sec|say|ok|bad)\s+"([^"$`\\]*)"\s*(?:;|$|\)|\||&&)',line):
+            missing.add(m.group(2))
+        for m in re.finditer(r"\bt\s+\w+\s+'([^'$`]*)'",line):
+            missing.add(m.group(1))
+missing={s for s in missing if s and s not in keyset}
+
+E=[
+("available","доступно"),
+("not in the enabled repositories","немає в увімкнених сховищах"),
+("Install the system first; this tool works on the installed system.","Спершу встановіть систему; цей інструмент працює на встановленій системі."),
+("not available in the enabled repositories","недоступно в увімкнених сховищах"),
+("restore point made","точку відновлення створено"),
+("installed, but no session file appeared","встановлено, але файл сеансу не з'явився"),
+("No login screen is enabled: sudo systemctl enable sddm","Екран входу не увімкнено: sudo systemctl enable sddm"),
+("usage: sunshine-desktops remove NAME","використання: sunshine-desktops remove NAME"),
+("Plasma is the default desktop and stays","Plasma — типове робоче середовище, і воно залишиться"),
+("some of it is still needed by other packages","частина ще потрібна іншим пакункам"),
+("usage: sunshine-desktops default NAME","використання: sunshine-desktops default NAME"),
+("the login screen starts with","екран входу запускає"),
+("Run this on the installed system.","Запускайте це на встановленій системі."),
+("laptop","ноутбук"),
+("virtual machine","віртуальна машина"),
+("Installing","Встановлення"),
+("installation failed","встановлення не вдалося"),
+("pacman.conf","pacman.conf"),
+("pacman.conf has core and extra","у pacman.conf є core та extra"),
+("core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)","core/extra були відсутні: відновлено pacman.conf з пакунка (старий збережено як pacman.conf.broken)"),
+("mirrors ranked (rate-mirrors)","дзеркала впорядковано (rate-mirrors)"),
+("mirrors ranked (reflector)","дзеркала впорядковано (reflector)"),
+("mirror ranking was not possible (no tool, or no network): keeping the current list","не вдалося впорядкувати дзеркала (немає інструмента або мережі): залишаю поточний список"),
+("no usable mirror: restored the backup / added the Arch geo mirror","немає придатного дзеркала: відновлено резервну копію / додано геодзеркало Arch"),
+("package databases synchronised","бази даних пакунків синхронізовано"),
+("archlinux-keyring is current","archlinux-keyring актуальний"),
+("no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)","помічник AUR не встановлено (paru-bin є в репозиторії [sunshine]: sudo pacman -S paru-bin)"),
+("some packages failed to install","деякі пакунки не вдалося встановити"),
+("not in the enabled repositories (skipped)","немає в увімкнених сховищах (пропущено)"),
+("map count raised (needed by many Proton games), split-lock penalty off","max_map_count збільшено (потрібно багатьом іграм Proton), штраф split-lock вимкнено"),
+("is in the gamemode group (log out and in)","додано до групи gamemode (вийдіть із системи та увійдіть знову)"),
+("ananicy-cpp","ananicy-cpp"),
+("More tuning: sunshine-performance on","Більше налаштувань: sunshine-performance on"),
+("too low for some games: sunshine-gaming tune","замало для деяких ігор: sunshine-gaming tune"),
+("is not enabled","не увімкнено"),
+("multilib","multilib"),
+("packages for it","пакунки для нього"),
+("multilib could not be enabled in /etc/pacman.conf","не вдалося увімкнути multilib у /etc/pacman.conf"),
+("Graphics drivers","Драйвери графіки"),
+("Games","Ігри"),
+("Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%","Ігрові налаштування завершено. Відкрийте Steam, потім Налаштування > Сумісність і ввімкніть Steam Play для всіх ігор. Параметри запуску: sunshine-game-run --hud %command%"),
+("Run this on the installed system (kernels of the live session are not managed).","Запускайте це на встановленій системі (ядра живого сеансу не керуються)."),
+("no GRUB here: the boot loader menu was not rebuilt","тут немає GRUB: меню завантажувача не перебудовано"),
+("installed","встановлено"),
+("is not a kernel package name this tool manages","не є назвою пакунка ядра, яким керує цей інструмент"),
+("is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)","немає в жодному з увімкнених сховищ (спробуйте sunshine-update або увімкніть Chaotic-AUR для ядер CachyOS)"),
+("installation failed; nothing was changed in the boot menu","встановлення не вдалося; у меню завантаження нічого не змінено"),
+("is missing","відсутній"),
+("installed; choose it in the boot menu, or make it the default with: sunshine-kernel default","встановлено; оберіть його в меню завантаження або зробіть типовим командою: sunshine-kernel default"),
+("is not installed","не встановлено"),
+("removed","видалено"),
+("no boot entry found for","не знайдено запису завантаження для"),
+("default boot entry","запис завантаження за замовчуванням"),
+("initramfs rebuilt","initramfs перебудовано"),
+("will run again","буде запущено знову"),
+("migrations applied","виконано міграцій"),
+("Memory and swap","Пам'ять і своп"),
+("kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)","налаштування ядра застосовано (своп налаштовано для zram, збільшено max_map_count для ігор, мережа BBR)"),
+("earlyoom keeps the desktop alive when memory runs out","earlyoom не дає робочому столу зависнути, коли закінчується пам'ять"),
+("earlyoom could not be installed (offline?): skipped","не вдалося встановити earlyoom (немає мережі?): пропущено"),
+("Disk","Диск"),
+("weekly TRIM for SSDs","щотижневий TRIM для SSD"),
+("journal capped, quick service stop, builds and package compression use all cores","журнал обмежено, служби зупиняються швидше, збирання й стискання пакунків використовують усі ядра"),
+("watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers","watchdog вимкнено, NTSync для Wine, обмежено відкладений запис для USB-флешок і HDD, надійні сервери часу"),
+("ananicy-cpp gives games and the desktop priority over background work","ananicy-cpp дає іграм і робочому столу пріоритет над фоновими задачами"),
+("ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped","ananicy-cpp немає в увімкнених сховищах (є в Chaotic-AUR): пропущено"),
+("A restart applies everything; check the numbers with: sunshine-performance bench","Усе набуде чинності після перезавантаження; перевірте показники командою: sunshine-performance bench"),
+("keyring could not be recreated","не вдалося створити ключі пакунків заново"),
+("restored","відновлено"),
+("No kernel is installed in that system: installing linux","У цій системі не встановлено ядро: встановлюю linux"),
+("kernel installed","ядро встановлено"),
+("the kernel could not be installed (no network?)","не вдалося встановити ядро (немає мережі?)"),
+("mkinitcpio failed; see","mkinitcpio завершився з помилкою; див."),
+("fstab","fstab"),
+("missing UUID","немає UUID"),
+("missing label","немає мітки"),
+("fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab","записи fstab не відповідають розділам; виправте так: sunshine-rescue chroot, потім nano /etc/fstab"),
+("the EFI partition of the installed system is not mounted (is it in its fstab?)","розділ EFI встановленої системи не змонтовано (чи є він у її fstab?)"),
+("NVRAM entry could not be written (continuing with the fallback path)","не вдалося записати запис у NVRAM (продовжуємо запасним шляхом)"),
+("installed on","встановлено на"),
+("cannot find the boot disk","не вдалося знайти завантажувальний диск"),
+("sunshine-doctor is not installed in that system","sunshine-doctor не встановлено в цій системі"),
+("btrfs is consistent","btrfs у порядку"),
+("btrfs reports problems; see","btrfs повідомляє про проблеми; див."),
+("btrfs check --repair is a last resort: copy your data first","btrfs check --repair — крайній захід: спершу скопіюйте свої дані"),
+("is consistent","у порядку"),
+("no checker for","немає засобу перевірки для"),
+("no such user in the installed system","у встановленій системі немає такого користувача"),
+("password changed for","пароль змінено для"),
+("unmounted","відмонтовано"),
+("step(s) failed; the log is","крок(ів) не вдалося; журнал:"),
+("missing tool","немає потрібної програми"),
+("could not be opened (wrong passphrase?)","не вдалося відкрити (можливо, неправильна парольна фраза?)"),
+("is encrypted","зашифровано"),
+("is not an installed system","не є встановленою системою"),
+("Several systems found; name one: sunshine-rescue repair /dev/...","Знайдено кілька систем; укажіть одну: sunshine-rescue repair /dev/..."),
+("could not mount","не вдалося змонтувати"),
+("repository: not reachable (offline?)","сховище недоступне (немає мережі?)"),
+("could not download the manifest","не вдалося завантажити маніфест"),
+("could not download the tools archive","не вдалося завантажити архів інструментів"),
+("the archive is damaged","архів пошкоджено"),
+("refused (outside the Sunshine paths)","відхилено (поза шляхами Sunshine)"),
+("missing in the archive","немає в архіві"),
+("checksum mismatch, refused","контрольна сума не збігається, відхилено"),
+("nothing to roll back","немає що відкотити"),
+("no manifest: tools were never synced (they come from the image)","немає маніфесту: інструменти ніколи не синхронізувалися (вони походять з образу)"),
+("differs","відрізняється"),
+("every tool matches the manifest","кожен інструмент відповідає маніфесту"),
+("Tidying up","Прибирання"),
+("Old package cache cleaned","Старий кеш пакунків очищено"),
+("Config updates waiting for review (*.pacnew):","Оновлення конфігурації, що чекають на перегляд (*.pacnew):"),
+("Apps you chose","Обрані вами програми"),
+("Health check","Перевірка здоров'я"),
+("A stale lock file was found (no package manager is running); removing it.","Знайдено застарілий файл блокування (менеджер пакунків не працює); видаляю його."),
+("Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)","Точки відновлення створюються автоматично до й після оновлення (якщо щось зламається, поверніться з меню завантаження)"),
+("System identity restored","Ідентичність системи відновлено"),
+("Refreshing the mirror list","Оновлення списку дзеркал"),
+("rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list","rate-mirrors ще не встановлено (його буде встановлено після цього оновлення, а використано наступного разу): залишаю поточний список"),
+("New repository added: updating again","Додано нове сховище: оновлюю ще раз"),
+("The system update did not finish. Nothing is broken by stopping; you can run the update again.","Оновлення системи не завершилося. Зупинка нічого не зламала; можете запустити оновлення ще раз."),
+("Declarative setup (Sirius)","Декларативне налаштування (Sirius)"),
+("Nix packages are up to date","Пакунки Nix актуальні"),
+("Updating Flatpak apps","Оновлення програм Flatpak"),
+("Updating AUR (community) packages","Оновлення пакунків AUR (спільноти)"),
+]
+
+en=[a for a,b in E]
+assert len(E)==len(set(en)), "duplicate English entries in my list"
+got=set(en)
+print("my entries:",len(E),"extracted missing:",len(missing))
+print("in my list, not extracted:",sorted(got-missing))
+print("extracted, not in my list:",sorted(missing-got))
+assert got==missing, "sets differ"
+for a,b in E:
+    assert '\t' not in a and '\t' not in b and '\n' not in b, repr(a)
+    assert a not in keyset
+    if a.endswith(' '): assert b.endswith(' '), repr(a)
+    if a.endswith(':'): assert b.endswith(':'), repr(a)
+    if a.endswith('.'): assert b.endswith('.'), repr(a)
+with open(P,'a',encoding='utf-8') as fh:
+    for a,b in E: fh.write(a+'\t'+b+'\n')
+print("appended",len(E))
+PY
+my entries: 124 extracted missing: 124
+in my list, not extracted: []
+extracted, not in my list: []
+appended 124
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+echo "== awk NF!=2 =="; awk -F'\t' 'NF!=2' overlay/system/usr/share/sunshine/i18n/uk.tsv; echo "(end)"
+echo "== line count =="; wc -l overlay/system/usr/share/sunshine/i18n/uk.tsv
+python3 - <<'PY'
+from collections import Counter
+p='overlay/system/usr/share/sunshine/i18n/uk.tsv'
+rows=[l.rstrip('\n').split('\t') for l in open(p,encoding='utf-8') if l.strip()]
+print("rows",len(rows),"bad cols",[i+1 for i,r in enumerate(rows) if len(r)!=2])
+c=Counter(r[0] for r in rows)
+print("duplicate English keys:",[k for k,v in c.items() if v>1])
+print("empty fields:",[i+1 for i,r in enumerate(rows) if not r[0] or not r[1]])
+PY
+echo "== git diff stat =="; git diff --stat
+echo "== first hunk =="; git diff --unified=0 -- overlay/system/usr/share/sunshine/i18n/uk.tsv | head -8
+== awk NF!=2 ==
+(end)
+== line count ==
+306 overlay/system/usr/share/sunshine/i18n/uk.tsv
+rows 306 bad cols []
+duplicate English keys: ['Kernel and initramfs']
+empty fields: []
+== git diff stat ==
+ overlay/system/usr/share/sunshine/i18n/uk.tsv | 124 ++++++++++++++++++++++++++
+ 1 file changed, 124 insertions(+)
+== first hunk ==
+diff --git a/overlay/system/usr/share/sunshine/i18n/uk.tsv b/overlay/system/usr/share/sunshine/i18n/uk.tsv
+index 296684f..58010b7 100644
+--- a/overlay/system/usr/share/sunshine/i18n/uk.tsv
++++ b/overlay/system/usr/share/sunshine/i18n/uk.tsv
+@@ -182,0 +183,124 @@ profile removed (zram swap and the installed packages stay)	профіль ви
++available	доступно
++not in the enabled repositories	немає в увімкнених сховищах
++Install the system first; this tool works on the installed system.	Спершу встановіть систему; цей інструмент працює на встановленій системі.
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+echo "== duplicate in HEAD (pre-existing)? =="; git show HEAD:overlay/system/usr/share/sunshine/i18n/uk.tsv | grep -n "^Kernel and initramfs"
+echo "== my appended block starts at line 183 =="; sed -n '183,186p;304,306p' overlay/system/usr/share/sunshine/i18n/uk.tsv
+== duplicate in HEAD (pre-existing)? ==
+61:Kernel and initramfs	Ядро та initramfs
+151:Kernel and initramfs	Ядро та initramfs
+== my appended block starts at line 183 ==
+available	доступно
+not in the enabled repositories	немає в увімкнених сховищах
+Install the system first; this tool works on the installed system.	Спершу встановіть систему; цей інструмент працює на встановленій системі.
+not available in the enabled repositories	недоступно в увімкнених сховищах
+Nix packages are up to date	Пакунки Nix актуальні
+Updating Flatpak apps	Оновлення програм Flatpak
+Updating AUR (community) packages	Оновлення пакунків AUR (спільноти)
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+ls -l profile/airootfs/usr/share/sunshine/i18n/ 2>&1
+if [ -f profile/airootfs/usr/share/sunshine/i18n/uk.tsv ]; then cmp -s overlay/system/usr/share/sunshine/i18n/uk.tsv profile/airootfs/usr/share/sunshine/i18n/uk.tsv && echo SAME || echo DIFFERENT; fi
+git ls-files | grep 'i18n/uk.tsv'
+total 16
+-rw-rw----+ 1 tak takshare 15712 лис 19 02:08 uk.tsv
+DIFFERENT
+overlay/system/usr/share/sunshine/i18n/uk.tsv
+profile/airootfs/usr/share/sunshine/i18n/uk.tsv
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/share/sunshine/i18n/uk.tsv
+Index: overlay/system/usr/share/sunshine/i18n/uk.tsv
+===================================================================
+--- overlay/system/usr/share/sunshine/i18n/uk.tsv
++++ overlay/system/usr/share/sunshine/i18n/uk.tsv
+@@ -257,9 +257,9 @@
+ missing UUID	немає UUID
+ missing label	немає мітки
+ fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab	записи fstab не відповідають розділам; виправте так: sunshine-rescue chroot, потім nano /etc/fstab
+ the EFI partition of the installed system is not mounted (is it in its fstab?)	розділ EFI встановленої системи не змонтовано (чи є він у її fstab?)
+-NVRAM entry could not be written (continuing with the fallback path)	не вдалося записати запис у NVRAM (продовжуємо запасним шляхом)
++NVRAM entry could not be written (continuing with the fallback path)	не вдалося додати запис до NVRAM (продовжуємо запасним шляхом)
+ installed on	встановлено на
+ cannot find the boot disk	не вдалося знайти завантажувальний диск
+ sunshine-doctor is not installed in that system	sunshine-doctor не встановлено в цій системі
+ btrfs is consistent	btrfs у порядку
+
+[0m← [0mEdit overlay/system/usr/share/sunshine/i18n/uk.tsv
+Index: overlay/system/usr/share/sunshine/i18n/uk.tsv
+===================================================================
+--- overlay/system/usr/share/sunshine/i18n/uk.tsv
++++ overlay/system/usr/share/sunshine/i18n/uk.tsv
+@@ -289,9 +289,9 @@
+ differs	відрізняється
+ every tool matches the manifest	кожен інструмент відповідає маніфесту
+ Tidying up	Прибирання
+ Old package cache cleaned	Старий кеш пакунків очищено
+-Config updates waiting for review (*.pacnew):	Оновлення конфігурації, що чекають на перегляд (*.pacnew):
++Config updates waiting for review (*.pacnew):	Зміни конфігурації, що чекають на перегляд (*.pacnew):
+ Apps you chose	Обрані вами програми
+ Health check	Перевірка здоров'я
+ A stale lock file was found (no package manager is running); removing it.	Знайдено застарілий файл блокування (менеджер пакунків не працює); видаляю його.
+ Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)	Точки відновлення створюються автоматично до й після оновлення (якщо щось зламається, поверніться з меню завантаження)
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+echo "== single-quoted loc calls? =="; grep -nE "\bloc[[:space:]]+'" overlay/system/usr/local/bin/sunshine-{rescue,kernel,performance,gaming,drivers,desktops,toolsync,migrate,state-hook,game-run,fix-pacman} profile/airootfs/usr/local/bin/sunshine-update-run || echo none
+echo "== final checks =="
+awk -F'\t' 'NF!=2 {print FILENAME": "NR}' overlay/system/usr/share/sunshine/i18n/uk.tsv; echo "awk done"
+git diff --numstat
+python3 - <<'PY'
+import re
+P='overlay/system/usr/share/sunshine/i18n/uk.tsv'
+files="""overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run overlay/system/usr/local/bin/sunshine-fix-pacman profile/airootfs/usr/local/bin/sunshine-update-run""".split()
+keys=set(l.rstrip('\n').split('\t')[0] for l in open(P,encoding='utf-8') if l.strip())
+miss=[]
+for f in files:
+    for n,line in enumerate(open(f,encoding='utf-8'),1):
+        for m in re.finditer(r'\bloc\s+"((?:[^"\\]|\\.)*)"',line):
+            s=m.group(1)
+            if '$' not in s and '`' not in s and s not in keys: miss.append((f,n,s))
+        for m in re.finditer(r'\b(sec|say|ok|bad)\s+"([^"$`\\]*)"\s*(?:;|$|\)|\||&&)',line):
+            s=m.group(2)
+            if s and s not in keys: miss.append((f,n,s))
+        for m in re.finditer(r"\bt\s+\w+\s+'([^'$`]*)'",line):
+            s=m.group(1)
+            if s and s not in keys: miss.append((f,n,s))
+print("remaining literal lookups without a line:", len(miss))
+for x in miss: print(x)
+PY
+== single-quoted loc calls? ==
+none
+== final checks ==
+awk done
+124	0	overlay/system/usr/share/sunshine/i18n/uk.tsv
+remaining literal lookups without a line: 0
+> build · deepseek-v4.1-flash-free
+[0m← [0mWrite REPORT.md
+Created file successfully: REPORT.md
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+git status --short
+echo "== confirm no scripts touched =="; git diff --name-only
+echo "== final awk =="; awk -F'\t' 'NF!=2' overlay/system/usr/share/sunshine/i18n/uk.tsv; echo "(nothing above)"
+M overlay/system/usr/share/sunshine/i18n/uk.tsv
+?? REPORT.md
+== confirm no scripts touched ==
+overlay/system/usr/share/sunshine/i18n/uk.tsv
+== final awk ==
+(nothing above)
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-translate
+git add overlay/system/usr/share/sunshine/i18n/uk.tsv REPORT.md
+git commit -m "i18n(uk): translate remaining sunshine tool strings" && git log -1 --stat --oneline
+[agent/translate a9baf29] i18n(uk): translate remaining sunshine tool strings
+ 2 files changed, 242 insertions(+)
+ create mode 100644 REPORT.md
+a9baf29 i18n(uk): translate remaining sunshine tool strings
+ REPORT.md                                     | 118 ++++++++++++++++++++++++
+ overlay/system/usr/share/sunshine/i18n/uk.tsv | 124 ++++++++++++++++++++++++++
+ 2 files changed, 242 insertions(+)
+> build · deepseek-v4.1-flash-free
+Done. Committed on `agent/translate` as `a9baf29`.
+
+**What I did**
+- Extracted every literal looked up through `loc`/`t` (plus the `sec`/`say`/`ok`/`bad` wrappers, which call `loc "$*"` internally) in the 12 listed scripts.
+- Appended **124** missing `English<TAB>Ukrainian` lines to `overlay/system/usr/share/sunshine/i18n/uk.tsv`. No existing line was modified.
+- Wrote `REPORT.md` with the skipped dynamic strings and decisions.
+
+**Verification**
+- `awk -F'\t' 'NF!=2' overlay/system/usr/share/sunshine/i18n/uk.tsv` prints nothing.
+- 306 lines, all exactly 2 fields.
+- `git diff --numstat`: 124 insertions, 0 deletions (only the appended block).
+- Re-running the extraction finds 0 remaining literal lookups without a line.
+
+**Important for the senior** (details in `REPORT.md`)
+1. `profile/airootfs/usr/share/sunshine/i18n/uk.tsv` is a mirror and is now stale; `test/static.sh`'s drift check will flag it. I did not touch it per “change nothing else” — needs a decision/sync.
+2. `sunshine-fix-pacman:86` prints `t repair_done '...'` via `printf`, bypassing `loc`, so that one sentence stays English until the script is changed.
+3. I added identity entries for pure technical strings (`fstab`, `pacman.conf`, `multilib`, `ananicy-cpp`) to satisfy “every string has a line”; they can be dropped if unwanted.
+4. There is a pre-existing duplicate `Kernel and initramfs` key (lines 61 and 151), left untouched.

@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# Sunshine OS boot guard: if a system update does not boot, go back to the system from before it, by itself.
+#   sunshine-bootguard enable | disable    switch the guard on or off (adds one GRUB script and one service)
+#   sunshine-bootguard status
+#   sunshine-bootguard arm                 keep a copy of the working system (done by sunshine-update before it installs anything)
+#   sunshine-bootguard confirm             this boot reached the desktop (done by the service); finishes a rollback
+#   sunshine-bootguard rollback            go back to the kept copy on purpose
+#   sunshine-bootguard disarm              stop watching the current update
+# Two slots on the existing btrfs layout: @ (the system) and @sunshine-rollback (writable copy of the last system that booted).
+# State lives in a GRUB environment block on the EFI partition, because GRUB cannot write to btrfs:
+#   armed -> try1 -> try2 -> try3 (counted by GRUB for every Linux boot) -> rollback (GRUB boots the copy) -> swapping -> rolledback
+#   any boot of @ that reaches the desktop sets: good
+# /home, /var/log, /var/cache and the other subvolumes are not touched. The replaced system is kept as @sunshine-failed.
+set -u
+R=${SUNSHINE_ROOT:-}                       # test seam: a fake root; empty on a real system
+SLOT=@sunshine-rollback; FAILED=@sunshine-failed
+ENV=$R/boot/efi/sunshine/bootstate
+SNIPPET=$R/etc/grub.d/06_sunshine_bootguard
+UNIT=$R/etc/systemd/system/sunshine-bootguard.service
+CFG=$R/boot/grub/grub.cfg
+TOP=$R/run/sunshine/btrfs-top
+MARK=$R/etc/sunshine/bootguard-restored    # inside a root: "this is the copy that is being made the system"
+
+say() { echo "boot guard: $*"; }
+die() { echo "boot guard: $*" >&2; exit 1; }
+fsroot() { findmnt -no FSROOT / 2>/dev/null | head -1; }
+get() { [ -f "$ENV" ] && grub-editenv "$ENV" list 2>/dev/null | sed -n "s/^$1=//p"; }
+put() { grub-editenv "$ENV" set "$@" && sync "$ENV" || die "cannot write $ENV"; }
+boot_id() { cat "$R/proc/sys/kernel/random/boot_id" 2>/dev/null; }
+
+why_not() { # prints why the guard cannot protect this system; silent and 0 when it can
+  [ -d "$R/sys/firmware/efi" ] || { echo "it needs UEFI"; return 1; }
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] || { echo "the system is not on btrfs"; return 1; }
+  [ "$(fsroot)" = /@ ] || { echo "the system is not running from the subvolume @ (running from $(fsroot))"; return 1; }
+  [ "$(findmnt -no TARGET --target "$R/boot" 2>/dev/null)" = "${R:-/}" ] || { echo "/boot is a separate partition: the kernel would not go back with the system"; return 1; }
+  [ "$(findmnt -no FSTYPE "$R/boot/efi" 2>/dev/null)" = vfat ] || { echo "the EFI partition is not mounted on /boot/efi"; return 1; }
+  ! awk '$1 !~ /^#/ && $2 == "/"' "$R/etc/fstab" 2>/dev/null | grep -q 'subvolid=' || { echo "/etc/fstab mounts / by subvolume number"; return 1; }
+  return 0
+}
+
+mount_top() {
+  local dev; dev=$(findmnt -no SOURCE / | head -1); dev=${dev%%\[*}
+  mkdir -p "$TOP" || die "cannot create $TOP"
+  mountpoint -q "$TOP" && return 0
+  mount -o subvolid=5 "$dev" "$TOP" || die "cannot mount the top of the btrfs file system"
+  trap 'umount "$TOP" 2>/dev/null' EXIT
+}
+drop() { [ ! -e "$TOP/$1" ] || btrfs subvolume delete "$TOP/$1" >/dev/null || die "cannot delete the old subvolume $1"; }
+# subvolumes inside the replaced system (Snapper's .snapshots, machines ...) belong to the system, not to one copy of it
+move_nested() { # from to
+  local p rel
+  while read -r p; do
+    p=${p#<FS_TREE>/}; rel=${p#"$1"/}; [ "$rel" != "$p" ] || continue
+    [ ! -d "$TOP/$2/$rel" ] || rmdir "$TOP/$2/$rel" || return 1
+    mkdir -p "$(dirname "$TOP/$2/$rel")" && mv -T "$TOP/$1/$rel" "$TOP/$2/$rel" || return 1
+  done < <(btrfs subvolume list -o "$TOP/$1" | sed -n 's/.* path //p')
+}
+finish_swap() {
+  if [ -e "$TOP/$SLOT" ] && [ ! -e "$TOP/$FAILED" ]; then mv -T "$TOP/$SLOT" "$TOP/$FAILED" || die "cannot rename the replaced system"; fi
+  move_nested "$FAILED" @ || die "the system was restored, but a subvolume inside the replaced one could not be moved: it is still in $FAILED"
+  rm -f "$MARK"
+  grub-editenv "$ENV" unset sun_kernel sun_initrd sun_cmdline sun_bootid
+  put sun_state=rolledback
+  say "the system from before the update is back. The replaced one is kept in the subvolume $FAILED."
+}
+commit() { # running from the copy: make it the system
+  [ "$(fsroot)" = "/$SLOT" ] || die "not running from the kept copy"
+  mount_top
+  [ -d "$TOP/@" ] && [ -d "$TOP/$SLOT" ] || die "the subvolumes @ and $SLOT are not both there"
+  drop "$FAILED"
+  mkdir -p "$(dirname "$MARK")" && : > "$MARK" || die "cannot write $MARK"
+  put sun_state=swapping
+  # one atomic rename: at no moment is there no @ for GRUB to find
+  mv --exchange --no-copy -T "$TOP/$SLOT" "$TOP/@" || { rm -f "$MARK"; put sun_state=rollback; die "could not swap the copy into place"; }
+  finish_swap
+}
+
+arm() {
+  [ -x "$SNIPPET" ] || return 0                       # not switched on: say nothing
+  [ ! -e "$R/run/archiso" ] || return 0
+  local r state kernel k f initrd= cmdline uuid
+  r=$(why_not) || die "not protecting this update: $r"
+  state=$(get sun_state)
+  case "$state" in
+    armed|try[123]|rollback) say "an earlier update has not booted yet: the copy of the system from before it is kept"; return 0 ;;
+    swapping) die "a rollback is unfinished: run sudo sunshine-bootguard confirm" ;;
+  esac
+  [ "$state" != rolledback ] || say "note: the last update did not boot and was rolled back"
+  [ ! -e "$MARK" ] || die "a rollback is unfinished ($MARK exists)"
+  awk '/^[[:space:]]*menuentry /{m=1} m && /^[[:space:]]*load_video[[:space:]]*$/{f=1} /^[[:space:]]*}/{m=0} END{exit !f}' "$CFG" && grep -q 'function sunshine_count' "$CFG" ||
+    die "not protecting this update: the boot menu would not count boots (run sudo sunshine-bootguard enable)"
+  # the copy boots with the kernel that is running now: it is the one known to work
+  cmdline=$(cat "$R/proc/cmdline")
+  kernel=$(tr ' ' '\n' <<<"$cmdline" | sed -n 's|^BOOT_IMAGE=.*/boot/||p' | head -1)
+  [[ $kernel == vmlinuz-* ]] && [ -f "$R/boot/$kernel" ] || die "not protecting this update: cannot tell which kernel is running"
+  k=${kernel#vmlinuz-}
+  for f in intel-ucode.img amd-ucode.img "initramfs-$k.img"; do [ ! -f "$R/boot/$f" ] || initrd+="${initrd:+ }/$SLOT/boot/$f"; done
+  [[ $initrd == *"initramfs-$k.img" ]] || die "not protecting this update: initramfs-$k.img is missing"
+  cmdline=$(tr ' ' '\n' <<<"$cmdline" | grep -vE '^(BOOT_IMAGE=|initrd=|sunshine\.rollback|$)' | sed -E "/^rootflags=/s#subvol=/?@(,|\$)#subvol=$SLOT\\1#" | tr '\n' ' ')
+  [[ $cmdline == *"subvol=$SLOT"* ]] || die "not protecting this update: the kernel command line has no rootflags=subvol=@"
+  [[ $cmdline =~ ^[A-Za-z0-9\ =_.,:/@+-]+$ ]] || die "not protecting this update: the kernel command line has characters GRUB would change"
+  mount_top
+  mkdir -p "$(dirname "$ENV")" && rm -f "$ENV" && grub-editenv "$ENV" create || die "cannot create $ENV"   # first: no menu entry for a copy being replaced
+  drop "$SLOT"
+  btrfs subvolume snapshot "$TOP/@" "$TOP/$SLOT" >/dev/null || die "could not copy the system"
+  put sun_state=armed "sun_bootid=$(boot_id)" "sun_kernel=/$SLOT/boot/$kernel" "sun_initrd=$initrd" "sun_cmdline=${cmdline% } sunshine.rollback=1"
+  say "the working system is kept: if the update does not boot three times, it comes back by itself"
+}
+
+confirm() {
+  local state; state=$(get sun_state)
+  case "$state" in ''|good|rolledback) return 0 ;; esac
+  if [ "$(fsroot)" = "/$SLOT" ]; then
+    if [ "$state" = rollback ]; then commit; else say "you are running the kept copy; to stay on it: sudo sunshine-bootguard rollback"; fi
+    return 0
+  fi
+  [ "$(fsroot)" = /@ ] || return 0                    # a Snapper snapshot from the boot menu proves nothing about the update
+  if [ -e "$MARK" ]; then
+    [ "$state" = swapping ] && { mount_top; finish_swap; return 0; }
+    rm -f "$MARK"
+  fi
+  if [ "$(get sun_bootid)" = "$(boot_id)" ]; then     # armed during this boot: nothing is proven yet
+    case "$state" in try[123]) put sun_state=armed ;; esac    # GRUB counted a resume from hibernation: that was not a boot
+    return 0
+  fi
+  if systemctl is-enabled --quiet display-manager.service 2>/dev/null && ! systemctl is-active --quiet display-manager.service; then
+    die "the login screen is not running: this boot does not count as good"
+  fi
+  put sun_state=good
+  say "the update booted"
+}
+
+rollback() {
+  [ -n "$(get sun_kernel)" ] || die "there is no kept copy"
+  put sun_state=rollback
+  if [ "$(fsroot)" = "/$SLOT" ]; then commit; else say "restart the computer: it starts the system from before the last update"; fi
+}
+
+grub_snippet() { # printed into grub.cfg by grub-mkconfig
+  local esp root
+  esp=$(findmnt -no UUID "$R/boot/efi"); root=$(findmnt -no UUID /)
+  # never fail here: that would stop grub-mkconfig and leave an old boot menu after a kernel update (arm refuses an uncounted menu)
+  [ -n "$esp" ] && [ -n "$root" ] || { echo "boot guard: not added to the boot menu (EFI partition not mounted?)" >&2; return 0; }
+  cat <<GRUB
+### sunshine-bootguard: boot counting, see /usr/local/bin/sunshine-bootguard
+insmod part_gpt
+insmod fat
+search --no-floppy --fs-uuid --set=sun_esp $esp
+set sun_file=(\$sun_esp)/sunshine/bootstate
+if [ -s "\$sun_file" ]; then load_env -f "\$sun_file" sun_state sun_kernel sun_initrd sun_cmdline; fi
+export sun_file sun_state sun_kernel sun_initrd sun_cmdline
+function sunshine_count {
+  if [ "\$sun_state" = armed ]; then set sun_state=try1; save_env -f "\$sun_file" sun_state
+  elif [ "\$sun_state" = try1 ]; then set sun_state=try2; save_env -f "\$sun_file" sun_state
+  elif [ "\$sun_state" = try2 ]; then set sun_state=try3; save_env -f "\$sun_file" sun_state
+  fi
+}
+# every Linux entry written by grub-mkconfig calls load_video; Windows and firmware entries do not, so they are not counted
+function load_video {
+  sunshine_count
+  insmod all_video
+}
+if [ "\$sun_state" = try3 ]; then set sun_state=rollback; save_env -f "\$sun_file" sun_state; fi
+if [ -n "\$sun_kernel" ]; then
+  menuentry 'Sunshine OS: the system from before the last update' --id sunshine-rollback {
+    insmod all_video
+    insmod gzio
+    insmod btrfs
+    search --no-floppy --fs-uuid --set=root $root
+    linux \$sun_kernel \$sun_cmdline
+    initrd \$sun_initrd
+  }
+  if [ "\$sun_state" = rollback ]; then
+    set default=sunshine-rollback
+    set timeout_style=menu
+    set timeout=10
+  fi
+fi
+GRUB
+}
+
+mkconfig() {
+  grub-mkconfig -o "$CFG.bootguard" >/dev/null 2>&1 && grep -q menuentry "$CFG.bootguard" && grub-script-check "$CFG.bootguard" && mv -f "$CFG.bootguard" "$CFG" && return 0
+  rm -f "$CFG.bootguard"; return 1
+}
+disable() {
+  rm -f "$SNIPPET"
+  systemctl disable sunshine-bootguard.service >/dev/null 2>&1
+  rm -f "$UNIT" "$ENV"
+  mkconfig || die "switched off, but the boot menu could not be rebuilt: run sudo grub-mkconfig -o /boot/grub/grub.cfg"
+}
+enable() {
+  local r; r=$(why_not) || die "cannot be used here: $r"
+  mkdir -p "$(dirname "$SNIPPET")" "$(dirname "$UNIT")" "$(dirname "$ENV")"
+  printf '#!/bin/sh\n[ -x /usr/local/bin/sunshine-bootguard ] || exit 0\nexec /usr/local/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
+  cat > "$UNIT" <<'UNITFILE'
+[Unit]
+Description=Sunshine OS boot guard: this boot reached the desktop
+After=graphical.target systemd-hibernate.service systemd-hybrid-sleep.service systemd-suspend-then-hibernate.service
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+# a desktop that dies right after start must not count
+ExecStartPre=/usr/bin/sleep 45
+ExecStart=/usr/local/bin/sunshine-bootguard confirm
+
+[Install]
+WantedBy=graphical.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+UNITFILE
+  [ -f "$ENV" ] || grub-editenv "$ENV" create || die "cannot create $ENV"
+  if systemctl enable sunshine-bootguard.service >/dev/null && mkconfig && grep -q 'function sunshine_count' "$CFG"; then
+    say "on. The next sunshine-update is protected."
+  else
+    disable; die "could not be switched on; nothing was changed"
+  fi
+}
+
+status() {
+  local r
+  if [ -x "$SNIPPET" ]; then echo "Boot guard: on"; else echo "Boot guard: off (sudo sunshine-bootguard enable)"; fi
+  r=$(why_not) || echo "This system: $r"
+  echo "State: $(get sun_state)"
+}
+
+cmd=${1:-status}
+case "$cmd" in status) ;; *) [ -n "$R" ] || [ "$(id -u)" -eq 0 ] || die "run: sudo sunshine-bootguard $cmd" ;; esac
+case "$cmd" in
+  enable) enable ;;
+  disable) disable; say "off." ;;
+  status) status ;;
+  arm) arm ;;
+  confirm) confirm ;;
+  rollback) rollback ;;
+  disarm) [ ! -f "$ENV" ] || put sun_state=good ;;
+  grub-snippet) grub_snippet ;;
+  *) sed -n 2,13p "$0"; exit 2 ;;
+esac

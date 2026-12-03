@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Safety checks around every pacman transaction.
+#   sunshine-pacman-guard snapshot-reject   (PreTransaction, AbortOnFail) stop pacman when booted into a restore point
+#   sunshine-pacman-guard report            (PostTransaction) broken dependencies, new .pacnew/.pacsave files, orphans, foreign packages
+#   sunshine-pacman-guard grub-refresh      (PostTransaction, grub) refresh the installed GRUB EFI image so it matches the new modules
+# Override for experts (booted snapshot): SUNSHINE_SNAPSHOT_PACMAN=1
+set -u
+R=${SUNSHINE_ROOT:-}                       # test seam
+CMDLINE=$R/proc/cmdline
+STATE=$R/var/lib/sunshine/guard
+say() { printf '%s\n' "$*"; }
+
+snapshot_boot() { grep -qE 'subvol=/?@?/?\.snapshots/[0-9]+/snapshot|subvol=@/.snapshots/[0-9]+/snapshot' "$CMDLINE" 2>/dev/null; }
+
+snapshot_reject() {
+  [ -n "${SUNSHINE_SNAPSHOT_PACMAN:-}" ] && exit 0
+  snapshot_boot || exit 0
+  say "ERROR: this system is booted from a restore point (snapshot)."
+  say "Changes made here are lost or break the installed system. First restore the snapshot (Restore points / Btrfs Assistant),"
+  say "restart, and then run the update. To go on anyway: sudo SUNSHINE_SNAPSHOT_PACMAN=1 pacman ..."
+  exit 1
+}
+
+report() {
+  mkdir -p "$STATE" 2>/dev/null
+  local broken pac new orphans foreign
+  broken=$(pacman -Dk 2>&1 | grep -E "^error: " | head -20)
+  if [ -n "$broken" ]; then say "== Broken dependencies (fix before restarting):"; say "$broken"; fi
+  if command -v pacdiff >/dev/null 2>&1; then
+    pac=$(pacdiff -o 2>/dev/null | sort)
+    if [ -n "$pac" ]; then
+      new=$(printf '%s\n' "$pac" | grep -Fxv -f <(cat "$STATE/pacfiles" 2>/dev/null) )
+      printf '%s\n' "$pac" > "$STATE/pacfiles" 2>/dev/null
+      say "== Configuration files waiting for review: $(printf '%s\n' "$pac" | wc -l) (new in this transaction: $(printf '%s\n' "$new" | grep -c .))"
+      printf '%s\n' "$new" | grep . | sed 's/^/   /'
+      say "   Merge them with: sunshine-toolbox (Maintenance) or sudo pacdiff"
+    else : > "$STATE/pacfiles" 2>/dev/null; fi
+  fi
+  orphans=$(pacman -Qtdq 2>/dev/null | wc -l)
+  foreign=$(pacman -Qmq 2>/dev/null | wc -l)
+  [ "$orphans" -gt 0 ] && say "== $orphans orphaned package(s) (pacman -Qtd lists them)"
+  [ "$foreign" -gt 0 ] && say "== $foreign package(s) not from a repository (AUR or local); rebuild them if a library changed"
+  [ -z "$broken" ]
+}
+
+# Refresh only an image that GRUB already installed here: same ESP, same bootloader id, NVRAM untouched. Anything unclear: tell, do not touch.
+grub_refresh() {
+  local efi_dir="" esp d id="" ids=0 img fallback old
+  [ -e "$R/run/archiso" ] && exit 0
+  if [ ! -d "$R/sys/firmware/efi" ]; then
+    say "GRUB was updated. This system starts in BIOS mode: run 'sudo grub-install /dev/<your disk>' and 'sudo grub-mkconfig -o /boot/grub/grub.cfg'."; exit 0
+  fi
+  if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then
+    say "GRUB was updated, but Secure Boot is on: the EFI image is left as it is (it must be signed first)."; exit 0
+  fi
+  for esp in /boot/efi /efi /boot; do
+    [ -d "$R$esp/EFI" ] || continue
+    for d in "$R$esp"/EFI/*/; do
+      img=${d}grubx64.efi; [ -f "$img" ] || continue
+      case "$(basename "$d")" in BOOT|boot|Boot) continue;; esac
+      ids=$((ids+1)); efi_dir=$esp; id=$(basename "$d")
+    done
+    [ $ids -gt 0 ] && break
+  done
+  if [ $ids -ne 1 ]; then
+    say "GRUB was updated but $ids GRUB installations were found on the EFI partition: run grub-install yourself for the one you boot."; exit 0
+  fi
+  img=$R$efi_dir/EFI/$id/grubx64.efi
+  fallback=$R$efi_dir/EFI/BOOT/BOOTX64.EFI
+  mkdir -p "$STATE"; cp -f "$img" "$STATE/grubx64.efi.previous"
+  old=$(sha256sum < "$img")
+  say "Refreshing the GRUB EFI image ($efi_dir, id $id; firmware boot entries are not changed)..."
+  if ! grub-install --target=x86_64-efi --efi-directory="$R$efi_dir" --bootloader-id="$id" --no-nvram >"$STATE/grub-install.log" 2>&1; then
+    cp -f "$STATE/grubx64.efi.previous" "$img"
+    say "grub-install FAILED (log: $STATE/grub-install.log). The previous image was put back."; exit 1
+  fi
+  # the removable-media fallback is updated only when it was a copy of the image we just replaced (never another system's loader)
+  if [ -f "$fallback" ] && [ "$(sha256sum < "$fallback")" = "$old" ]; then cp -f "$img" "$fallback"; say "Updated the fallback loader too."; fi
+  grub-mkconfig -o "$R/boot/grub/grub.cfg" >>"$STATE/grub-install.log" 2>&1 || { say "grub-mkconfig FAILED (log: $STATE/grub-install.log)."; exit 1; }
+  say "GRUB refreshed."
+}
+
+case "${1:-}" in
+  snapshot-reject) snapshot_reject ;;
+  report) report || true ;;
+  grub-refresh) grub_refresh ;;
+  *) sed -n 2,6p "$0"; exit 2 ;;
+esac

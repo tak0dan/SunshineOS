@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for updates every hour
+[Timer]
+OnStartupSec=3min
+OnUnitActiveSec=1h
+RandomizedDelaySec=15min
+Persistent=true
+[Install]
+WantedBy=timers.target

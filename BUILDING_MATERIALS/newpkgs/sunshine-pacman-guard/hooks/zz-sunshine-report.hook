@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Checking dependencies and configuration files...
+When = PostTransaction
+Exec = /usr/bin/sunshine-pacman-guard report

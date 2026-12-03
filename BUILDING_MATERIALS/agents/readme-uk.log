@@ -1,0 +1,278 @@
+[0m
+> build · big-pickle
+I'll start by exploring the repository structure and reading the relevant files.
+[0m→ [0mRead README.md 
+[0m→ [0mRead README.uk.md 
+[0m→ [0mRead docs/FIRST-AID.md 
+> build · big-pickle
+Now let me check the repo state, log directory, and current time.
+[0m$ [0mdate '+%Y-%m-%d %H:%M:%S %Z'
+2026-11-19 07:37:04 CET
+[0m$ [0mls -la docs/team/log
+total 16
+drwxrws---+ 1 tak takshare   52 лис 19 07:36 .
+drwxrws---+ 1 tak takshare  138 лис 19 07:36 ..
+-rw-rw----+ 1 tak takshare 5281 лис 19 07:36 senior.md
+-rw-rw----+ 1 tak takshare 1820 лис 19 07:36 tak-0.md
+-rw-rw----+ 1 tak takshare 3137 лис 19 07:36 tak-7a.md
+[0m$ [0mgit status --short --branch
+## agent/readme-uk
+> build · big-pickle
+[0m→ [0mRead docs/team/log/senior.md [90m[limit=40][0m
+> build · big-pickle
+[0m$ [0mfind docs/team -maxdepth 2 -type f -print
+docs/team/JOIN.md
+docs/team/TASKS.md
+docs/team/breakage-catalogue.md
+docs/team/chat/tak-0-live.md
+docs/team/drafts/TOOLS-opencode-draft.md
+docs/team/inbox/senior-to-newcomer.md
+docs/team/inbox/senior-to-tak-0-build.md
+docs/team/inbox/tak-7a-to-senior.md
+docs/team/log/senior.md
+docs/team/log/tak-0.md
+docs/team/log/tak-7a.md
+docs/team/reports/96-sunshine-partial-upgrade.hook
+docs/team/reports/doctor-gaps-main.patch
+docs/team/reports/doctor-gaps-night-run.patch
+docs/team/reports/doctor-small-night-run.patch
+docs/team/reports/lint-agent-opencode.md
+docs/team/reports/rescue-fixes-night-run.patch
+docs/team/reports/rescue-review.md
+docs/team/reports/tak-7a-doctor-REPORT.md
+docs/team/reports/tak-7a-review-REPORT.md
+docs/team/reports/tak-7a-scen-REPORT.md
+docs/team/reports/translate-agent-opencode.md
+docs/team/research/ai-answer-chatgpt.txt
+docs/team/research/ai-answer-grok.txt
+docs/team/research/ai-comparison.md
+docs/team/research/ai-prompt.md
+docs/team/research/secureboot-design-opencode.md
+docs/team/research/tak-0-gaps.md
+docs/team/research/tak-7a-NOTES.md
+docs/team/research/tools-comparison-opencode.md
+> build · big-pickle
+[0m→ [0mRead docs/team/JOIN.md 
+[0m→ [0mRead docs/team/TASKS.md 
+> build · big-pickle
+I have what I need. Now I'll add the seven new tools-table rows to `README.uk.md`, in the same position and order as in `README.md`.
+[0m← [0mEdit README.uk.md
+Index: README.uk.md
+===================================================================
+--- README.uk.md
++++ README.uk.md
+@@ -156,8 +156,15 @@
+ 
+ | Команда | Призначення |
+ | --- | --- |
+ | `sunshine-doctor` | Перевірка ідентичності, менеджера пакетів, середовища, файлів завантаження, служб і точок відновлення. `--fix` виправляє те, що безпечно виправляти, і ніколи не видаляє ваших пакетів чи файлів; `--quiet` показує лише проблеми |
++| `sunshine-rescue` | З живого сеансу: знаходить встановлену систему (LUKS, btrfs `@`, ext4, XFS), монтує її так, як fstab, і лагодить базу пакетів, ядро, initramfs, GRUB, fstab; скидання пароля, fsck, chroot |
++| `sunshine-toolsync` | Отримує найновіші інструменти з [sunshine-tools](https://github.com/tak0dan/sunshine-tools) (підписаний маніфест, SHA-256 для кожного файлу, відкат); `sunshine-update` запускає його першим |
++| `sunshine-kernel` | Декілька ядр одночасно (linux, lts, zen, hardened, CachyOS ...): встановлення, видалення, типовий пункт завантаження |
++| `sunshine-performance` | Один перемикач для zram, sysctl, планувальників вводу/виводу, earlyoom, ananicy, TRIM, обмежень журналу; `bench` показує числа |
++| `sunshine-gaming` | Графічний стек для виявленої GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope та налаштування продуктивності |
++| `sunshine-drivers` | Виявляє обладнання й встановлює драйвери: NVIDIA (відкриті модулі, DKMS для кожного ядра, налаштування Wayland, PRIME), Wi-Fi Broadcom, допоміжні програми для ноутбуків, інструменти для гостьових систем |
++| `sunshine-desktops` | Встановлює GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm чи Awesome поруч із Plasma |
+ | `sunshine-snapshot` | Точки відновлення (знімки btrfs) простими словами: перегляд, створення, видалення |
+ | `sunshine-boot-repair` | Перебудовує initramfs, перевіряє образ ядра, відновлює GRUB і його меню на встановленій системі |
+ | `sunshine-fix-pacman` | Прибирає застарілі блокування, лагодить в’язку ключів, оновлює застарілі дзеркала, відбудовує пошкоджені бази |
+ | `sunshine-cleanup` | Звільняє місце: старі файли пакетів, невикористані пакети (спитає), старі журнали, старі точки відновлення |
+
+> build · big-pickle
+[0m← [0mEdit README.uk.md
+Index: README.uk.md
+===================================================================
+--- README.uk.md
++++ README.uk.md
+@@ -34,8 +34,9 @@
+ <a href="#встановлення">Встановлення</a> ·
+ <a href="#що-всередині">Що всередині</a> ·
+ <a href="#як-працює-інсталятор">Інсталятор</a> ·
+ <a href="#інструменти-sunshine">Інструменти</a> ·
++<a href="#що-робити-якщо-щось-зламалося">Якщо зламалося</a> ·
+ <a href="#зберіть-самі">Збірка</a> ·
+ <a href="#публікація">Публікація</a> ·
+ <a href="#структура-репозиторію">Структура</a> ·
+ <a href="#stay-with-ukraine-залишайтеся-з-україною">Україна</a>
+
+> build · big-pickle
+[0m← [0mEdit README.uk.md
+Index: README.uk.md
+===================================================================
+--- README.uk.md
++++ README.uk.md
+@@ -188,8 +188,34 @@
+ ### Sunshine Store
+ 
+ Одна програма для pacman, AUR і Flatpak. Встановлені пакети позначені, а джерела розрізняються кольором. Код: [tak0dan/sunshine-store](https://github.com/tak0dan/sunshine-store).
+ 
++## Що робити, якщо щось зламалося
++
++Усі наведені нижче команди існують у Sunshine OS і були перевірені у віртуальній машині. Починайте з першого рядка й зупиніться, коли проблему усунено.
++
++| Ситуація | Що робити |
++| --- | --- |
++| **Комп’ютер не вмикається** (чорний екран, помилка GRUB, «no initramfs») | Завантажтеся з флешки Sunshine OS, оберіть «живий сеанс». Відкрийте вікно Welcome й натисніть **Відремонтувати встановлену систему** (або виконайте `sudo sunshine-rescue repair`). Він знайде вашу систему, перевірить диск, відбудує файли ядра та меню завантаження й збереже журнал у `/var/log/sunshine/` на вашій системі. Перезавантажтеся без флешки. |
++| **Чорний екран одразу після логотипу** | У меню завантаження оберіть **безпечну графіку (nomodeset)**. Потім виконайте `sudo sunshine-drivers detect`; власники NVIDIA: `sudo sunshine-drivers install`. |
++| **Забув пароль** | У живому сеансі: `sudo sunshine-rescue passwd YOURNAME`. |
++| **Оновлення щось зламало** | У меню завантаження оберіть точку відновлення (системи з btrfs) або виконайте `sunshine-snapshot list` і відновіться. Потім `sudo sunshine-doctor --fix`. |
++| **Оновлення зупиняється з помилками ключів чи бази даних** | `sudo sunshine-fix-pacman`, потім знову `sunshine-update`. |
++| **Вигляд середовища змінився** (немає значків, панелі, кольори не ті) | `sunshine-reset-plasma` (спочатку ваші налаштування зберігаються; `--undo` повертає їх). |
++| **Немає звуку / немає мережі / немає зображення на другому моніторі / повільна графіка / диск заповнений** | `sunshine-fix audio`, `sunshine-fix network`, `sunshine-fix display`, `sunshine-fix gpu`, `sunshine-fix storage` (або `sunshine-fix all`). |
++| **Я не знаю, що зламалося** | `sudo sunshine-doctor` (перевірка без змін) і `sunshine-support` (створить звіт без ваших особистих даних, щоб надіслати тому, хто допомагає). |
++| **Завантажується не те ядро / я хочу інше ядро** | `sudo sunshine-kernel list`, `sudo sunshine-kernel install linux-lts`, `sudo sunshine-kernel default linux-lts`. |
++| **Ігри працюють погано** | `sudo sunshine-gaming install`, `sudo sunshine-performance on`; у параметрах запуску Steam: `sunshine-game-run %command%`. |
++| **Я хочу інше середовище** | `sudo sunshine-desktops list`, `sudo sunshine-desktops install gnome`; оберіть його на екрані входу. |
++| **Я хочу захистити свої файли** | `sunshine-backup init /path/to/backup-folder`, потім `sunshine-backup run`; `sunshine-backup schedule on` — для щоденної копії. |
++
++### Добре знати
++
++- `sudo sunshine-doctor --fix` спочатку створює точку відновлення (btrfs), виправляє лише те, що безпечно, і ніколи не видаляє ваші файли.
++- Інструменти оновлюються самі: `sunshine-update` спочатку завантажує найновіші підписані інструменти. `sudo sunshine-toolsync status` показує версію, а `rollback` скасовує останнє оновлення інструментів.
++- Файрвол увімкнено (вхідні з’єднання заборонені, KDE Connect і виявлення дозволені). Відкрийте порт через `sudo ufw allow PORT`; вимкніть його остаточно за допомогою `sudo touch /etc/sunshine/no-firewall`.
++- Якщо ремонт неможливо виконати безпечно, він зупиняється й повідомляє про це; він не вгадує розділ і не перезаписує `fstab` навмання.
++
+ ## Зберіть самі
+ 
+ Потрібні: Docker (ваш користувач у групі `docker`), `git`, `rsync`, близько 25 ГБ вільного місця на диску та мережа. Нічого не встановлюється на вашу систему й не змінюється в ній.
+ 
+
+> build · big-pickle
+[0m← [0mWrite docs/FIRST-AID.uk.md
+Created file successfully: docs/FIRST-AID.uk.md
+> build · big-pickle
+Now let me verify the translations mechanically — every backticked command must appear verbatim in the English source, tables must be valid, and row order must match.
+[0m$ [0mpython3 - <<'PY'
+import re, pathlib
+
+en_fa = pathlib.Path('docs/FIRST-AID.md').read_text()
+uk_fa = pathlib.Path('docs/FIRST-AID.uk.md').read_text()
+en_rd = pathlib.Path('README.md').read_text()
+uk_rd = pathlib.Path('README.uk.md').read_text()
+
+def ticks(text):
+    return re.findall(r'`([^`]+)`', text)
+
+print('== commands in FIRST-AID.uk.md not verbatim in FIRST-AID.md ==')
+missing = [c for c in ticks(uk_fa) if c not in en_fa]
+print(missing or 'NONE')
+
+# section of README.uk.md added
+sec = uk_rd.split('## Що робити, якщо щось зламалося',1)[1].split('## Зберіть самі',1)[0]
+print('== commands in new README.uk.md section not verbatim in FIRST-AID.md ==')
+missing = [c for c in ticks(sec) if c not in en_fa]
+print(missing or 'NONE')
+
+# all backticked things in the translated tools rows (new 7)
+start = uk_rd.index('| `sunshine-doctor` |')
+end = uk_rd.index('| `sunshine-snapshot` |')
+rows_uk = uk_rd[start:end].strip().splitlines()
+print('== backticked strings in new tools rows not in README.md ==')
+missing = [c for r in rows_uk for c in ticks(r) if c not in en_rd]
+print(missing or 'NONE')
+
+# order of commands in tools table
+def table_cmds(text, first, last):
+    s = text.index(first); e = text.index(last, s)
+    return [r.split('`')[1] for r in text[s:e].strip().splitlines() if r.startswith('| `')]
+
+print('== README.md tools order ==', table_cmds(en_rd, '| `sunshine-doctor` |', '| `sunshine-snapshot` |'))
+print('== README.uk tools order ==', table_cmds(uk_rd, '| `sunshine-doctor` |', '| `sunshine-snapshot` |'))
+
+# table validity: each row in a markdown table block has same number of pipes
+def check_tables(name, text):
+    print(f'== table pipe counts in {name} ==')
+    blocks = re.findall(r'(?:^\|.*\|\s*$\n?)+', text, re.M)
+    for i, b in enumerate(blocks, 1):
+        counts = {line.count('|') for line in b.strip().splitlines()}
+        print(i, counts, 'OK' if len(counts)==1 else 'MISMATCH', b.strip().splitlines()[0][:60])
+
+check_tables('FIRST-AID.uk.md', uk_fa)
+check_tables('README.uk.md', uk_rd)
+PY
+== commands in FIRST-AID.uk.md not verbatim in FIRST-AID.md ==
+NONE
+== commands in new README.uk.md section not verbatim in FIRST-AID.md ==
+NONE
+== backticked strings in new tools rows not in README.md ==
+NONE
+== README.md tools order == ['sunshine-doctor', 'sunshine-rescue', 'sunshine-toolsync', 'sunshine-kernel', 'sunshine-performance', 'sunshine-gaming', 'sunshine-drivers', 'sunshine-desktops']
+== README.uk tools order == ['sunshine-doctor', 'sunshine-rescue', 'sunshine-toolsync', 'sunshine-kernel', 'sunshine-performance', 'sunshine-gaming', 'sunshine-drivers', 'sunshine-desktops']
+== table pipe counts in FIRST-AID.uk.md ==
+1 {3} OK | Ситуація | Що робити |
+== table pipe counts in README.uk.md ==
+1 {3} OK | | |
+2 {3} OK | Рівень | Що постачається в Sunshine OS |
+3 {3} OK | | |
+4 {3} OK | Крок | Що робить |
+5 {3} OK | Команда | Призначення |
+6 {3} OK | Ситуація | Що робити |
+7 {4} OK | крок | скрипт | результат |
+8 {3} OK | Шлях | Призначення |
+> build · big-pickle
+[0m$ [0mdate '+%Y-%m-%d %H:%M:%S %Z'
+2026-11-19 07:38:00 CET
+[0m$ [0mgit status --short
+M README.uk.md
+?? docs/FIRST-AID.uk.md
+[0m$ [0mpython3 - <<'PY'
+import pathlib
+en = pathlib.Path('docs/FIRST-AID.md').read_text().strip().splitlines()
+uk = pathlib.Path('docs/FIRST-AID.uk.md').read_text().strip().splitlines()
+print('EN table rows:', sum(1 for l in en if l.startswith('| **')))
+print('UK table rows:', sum(1 for l in uk if l.startswith('| **')))
+print('EN bullets:', sum(1 for l in en if l.startswith('- ')))
+print('UK bullets:', sum(1 for l in uk if l.startswith('- ')))
+PY
+EN table rows: 12
+UK table rows: 12
+EN bullets: 4
+UK bullets: 4
+> build · big-pickle
+All checks pass and no English file was touched. Now I'll write the required log with real `date` timestamps, then commit.
+[0m← [0mWrite docs/team/log/opencode-readme-uk.md
+Created file successfully: docs/team/log/opencode-readme-uk.md
+> build · big-pickle
+[0m$ [0mdate '+%Y-%m-%d %H:%M:%S %Z'
+2026-11-19 07:38:12 CET
+> build · big-pickle
+[0m← [0mEdit docs/team/log/opencode-readme-uk.md
+Index: docs/team/log/opencode-readme-uk.md
+===================================================================
+--- docs/team/log/opencode-readme-uk.md
++++ docs/team/log/opencode-readme-uk.md
+@@ -8,4 +8,5 @@
+ - 07:38 CET README.uk.md: inserted the seven new tools rows (`sunshine-rescue`, `sunshine-toolsync`, `sunshine-kernel`, `sunshine-performance`, `sunshine-gaming`, `sunshine-drivers`, `sunshine-desktops`) after `sunshine-doctor`, in the same order and table format as README.md; command/package names left unchanged. Added a "Якщо зламалося" link to the top navigation.
+ - 07:38 CET README.uk.md: added the section "Що робити, якщо щось зламалося" with all 12 situation rows translated from docs/FIRST-AID.md and its four "Добре знати" bullets, keeping every command identical to the English source.
+ - 07:38 CET Created docs/FIRST-AID.uk.md: full Ukrainian translation (title, intro, all 12 table rows, "Добре знати" list).
+ - 07:38 CET Verification with a script: every backticked string in both translations occurs verbatim in its English source (none missing); tools-table command order matches README.md exactly; all Markdown tables have a consistent pipe count per row; row/bullet counts are 12/4 in both FIRST-AID files. `git status --short` shows only README.uk.md modified and docs/FIRST-AID.uk.md untracked — no English file changed. `date` at verification: 2026-11-19 07:38:00 CET.
++- 07:38 CET Appended this log and committed the three files on branch `agent/readme-uk`; nothing pushed. `date`: 2026-11-19 07:38:12 CET.
+
+> build · big-pickle
+[0m$ [0mgit add README.uk.md docs/FIRST-AID.uk.md docs/team/log/opencode-readme-uk.md && git commit -m "uk: sync tools table and add first-aid translation"
+[agent/readme-uk a45865b] uk: sync tools table and add first-aid translation
+ 3 files changed, 71 insertions(+)
+ create mode 100644 docs/FIRST-AID.uk.md
+ create mode 100644 docs/team/log/opencode-readme-uk.md
+> build · big-pickle
+[0m$ [0mgit status --short --branch && git show --stat --oneline HEAD
+## agent/readme-uk
+a45865b uk: sync tools table and add first-aid translation
+ README.uk.md                        | 34 ++++++++++++++++++++++++++++++++++
+ docs/FIRST-AID.uk.md                | 25 +++++++++++++++++++++++++
+ docs/team/log/opencode-readme-uk.md | 12 ++++++++++++
+ 3 files changed, 71 insertions(+)
+> build · big-pickle
+Done. Committed on branch `agent/readme-uk` as `a45865b` (nothing pushed).
+
+**Changes**
+- `README.uk.md`
+  - Added the 7 missing tools rows (`sunshine-rescue`, `sunshine-toolsync`, `sunshine-kernel`, `sunshine-performance`, `sunshine-gaming`, `sunshine-drivers`, `sunshine-desktops`) after `sunshine-doctor`, in README.md order, translated into plain Ukrainian with names/commands unchanged.
+  - Added the section **«Що робити, якщо щось зламалося»** with all 12 situation rows and the four **«Добре знати»** bullets from `docs/FIRST-AID.md`; every command is verbatim from the English source. Added a matching top-nav link.
+- `docs/FIRST-AID.uk.md` — new full Ukrainian translation (title, intro, all 12 rows, all 4 bullets).
+- `docs/team/log/opencode-readme-uk.md` — new append-only log with real `date` timestamps.
+
+**Verification**
+- Every backticked command/path in both translations appears verbatim in its English source.
+- Tools-table command order matches README.md exactly; all Markdown tables have consistent pipe counts; 12 rows / 4 bullets in both FIRST-AID files.
+- No English file was modified — the commit touches only the three files above.

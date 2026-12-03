@@ -1,0 +1,9 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = grub
+
+[Action]
+Description = Matching the GRUB EFI image to the new GRUB version...
+When = PostTransaction
+Exec = /usr/bin/sunshine-pacman-guard grub-refresh

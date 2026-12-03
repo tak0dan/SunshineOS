@@ -1,0 +1,28 @@
+
+[1;36m==> Preflight[0m
+[1;33m!! only 21G free; a full build wants 25G+[0m
+
+[1;36m==> 1/4 builder image[0m
+present
+
+[1;36m==> 2/4 AUR packages[0m
+  -> Creating 'desc' db entry...
+  -> Creating 'files' db entry...
+==> Creating updated database file 'sunshine.db.tar.gz'
+modes: 0 package(s) repaired
+
+[1;36m==> 3a/4 Overlays[0m
+overlay/system and overlay/skel synced into the profile
+
+[1;36m==> 3/4 Hyprland payload[0m
+skeleton present
+venv present
+profile/airootfs/usr/share/sunshine/netinstall.yaml: 55 apps in 6 groups
+
+[1;36m==> 4/4 ISO[0m
+
+[1;36m==> sunshine-base for the installer: sunshine-base-0.9-4-any.pkg.tar.zst[0m
+
+[1;36m==> Done[0m
+-rw-rw----+ 1 tak tak 3,8G гру  1 16:39 out/fast/sunshineos-2026.12.01-x86_64.iso
+7132ac2281b9a087de889bf482256e5af403335f8199afde06b73af15b225736  ./sunshineos-2026.12.01-x86_64.iso

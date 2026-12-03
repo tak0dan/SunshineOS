@@ -1,0 +1,27 @@
+[category]
+id = "bootopts"
+title = "Boot options"
+icon = "🥾"
+order = 70
+
+[[section]]
+title = "Boot menu"
+  [[section.action]]
+  id = "grub.timeout"
+  title = "Boot menu waiting time"
+  description = "Seconds before the default entry starts (0 to 60)."
+  run = [["sunshine-toolbox-sys", "grub-timeout", "{seconds}"]]
+  params = { seconds = "[0-9]|[1-5][0-9]|60" }
+  [[section.action]]
+  id = "grub.loglevel"
+  title = "Boot message detail"
+  description = "3 errors only, 4 warnings, 5 notices, 6 everything informative."
+  run = [["sunshine-toolbox-sys", "grub-loglevel", "{level}"]]
+  params = { level = "[3-7]" }
+  [[section.action]]
+  id = "grub.edit"
+  title = "Edit boot settings"
+  description = "/etc/default/grub in the editor (rebuild the menu afterwards)."
+  run = [["sunshine-toolbox-edit", "/etc/default/grub"]]
+  root = false
+  terminal = true

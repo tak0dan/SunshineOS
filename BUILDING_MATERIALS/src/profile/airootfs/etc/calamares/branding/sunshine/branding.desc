@@ -1,0 +1,33 @@
+---
+componentName: sunshine
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 980px,640px
+windowPlacement: center
+sidebar: left
+navigation: widget
+strings:
+  productName: Sunshine OS
+  shortProductName: Sunshine
+  version: "1.9"
+  shortVersion: "1.9"
+  versionedName: Sunshine OS 1.9
+  shortVersionedName: Sunshine 1.9
+  bootloaderEntryName: Sunshine OS
+  productUrl: https://github.com/tak0dan
+  supportUrl: https://wiki.archlinux.org/
+  knownIssuesUrl: https://github.com/tak0dan
+  releaseNotesUrl: https://github.com/tak0dan
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "welcome.png"
+style:
+  SidebarBackground: "#1d1526"
+  SidebarText: "#f6ead6"
+  SidebarTextCurrent: "#2a1a0e"
+  SidebarBackgroundCurrent: "#ffb86b"
+slideshow: "show.qml"
+slideshowAPI: 2
+stylesheet: "stylesheet.qss"

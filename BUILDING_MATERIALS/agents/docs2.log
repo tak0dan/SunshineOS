@@ -1,0 +1,549 @@
+[0m
+> build · big-pickle
+I'll start by checking the worktree state and finding the scripts to read.
+[0m$ [0mdate -u +"%Y-%m-%dT%H:%M:%SZ" && date +"%Y-%m-%d %H:%M:%S %Z"
+2026-11-19T01:27:07Z
+2026-11-19 02:27:07 CET
+[0m$ [0mgit status --short --branch && echo "---BRANCH---" && git branch --show-current
+## agent/docs
+?? docs/TOOLS.md
+---BRANCH---
+agent/docs
+> build · big-pickle
+[0m→ [0mRead docs/TOOLS.md 
+[0m✱ [0mGlob "**/sunshine-*" [90min . · 100 matches[0m
+> build · big-pickle
+[0m→ [0mRead docs/TOOLS.md [90m[offset=1396][0m
+> build · big-pickle
+[0m$ [0mwc -l overlay/system/usr/local/bin/{sunshine-rescue,sunshine-kernel,sunshine-performance,sunshine-gaming,sunshine-drivers,sunshine-desktops,sunshine-toolsync,sunshine-migrate,sunshine-game-run,sunshine-fix-pacman} profile/airootfs/usr/local/bin/{sunshine-doctor,sunshine-update-run,sunshine-boot-repair} && echo "--- other referenced tools ---" && ls overlay/system/usr/local/bin/ | sort && echo "--- profile ---" && ls profile/airootfs/usr/local/bin/ | sort
+215 overlay/system/usr/local/bin/sunshine-rescue
+   62 overlay/system/usr/local/bin/sunshine-kernel
+  114 overlay/system/usr/local/bin/sunshine-performance
+   70 overlay/system/usr/local/bin/sunshine-gaming
+   90 overlay/system/usr/local/bin/sunshine-drivers
+   66 overlay/system/usr/local/bin/sunshine-desktops
+   78 overlay/system/usr/local/bin/sunshine-toolsync
+   29 overlay/system/usr/local/bin/sunshine-migrate
+   12 overlay/system/usr/local/bin/sunshine-game-run
+   87 overlay/system/usr/local/bin/sunshine-fix-pacman
+  181 profile/airootfs/usr/local/bin/sunshine-doctor
+  120 profile/airootfs/usr/local/bin/sunshine-update-run
+   25 profile/airootfs/usr/local/bin/sunshine-boot-repair
+ 1149 total
+--- other referenced tools ---
+sunshine-desktops
+sunshine-detect-location
+sunshine-diagnose
+sunshine-drivers
+sunshine-fix-pacman
+sunshine-game-run
+sunshine-gaming
+sunshine-kernel
+sunshine-live-setup
+sunshine-migrate
+sunshine-performance
+sunshine-plasma-setup
+sunshine-prompt
+sunshine-register-base
+sunshine-rescue
+sunshine-restore-visuals
+sunshine-session-notice
+sunshine-state-hook
+sunshine-theme-wallpapers
+sunshine-toolsync
+sunshine-topbar
+sunshine-update-check
+--- profile ---
+awww-daemon
+choose-mirror
+livecd-sound
+sunshine-apps
+sunshine-boot-repair
+sunshine-cleanup
+sunshine-crypt-setup
+sunshine-desktops
+sunshine-detect-location
+sunshine-diagnose
+sunshine-doctor
+sunshine-drivers
+sunshine-fastfetch-patch
+sunshine-fix-pacman
+sunshine-game-run
+sunshine-gaming
+sunshine-hyprland-install
+sunshine-identity
+sunshine-info
+sunshine-install
+sunshine-kernel
+sunshine-live-setup
+sunshine-migrate
+sunshine-nixos-grub
+sunshine-performance
+sunshine-pet
+sunshine-plasma-setup
+sunshine-pods
+sunshine-post-install
+sunshine-prompt
+sunshine-register-base
+sunshine-repo
+sunshine-rescue
+sunshine-restore-visuals
+sunshine-session
+sunshine-session-notice
+sunshine-set-shell
+sunshine-snapshot
+sunshine-snapshots-setup
+sunshine-state-hook
+sunshine-term
+sunshine-theme-wallpapers
+sunshine-toolbox
+sunshine-toolsync
+sunshine-topbar
+sunshine-update
+sunshine-update-check
+sunshine-update-notifier
+sunshine-update-run
+sunshine-webapp
+sunshine-welcome
+> build · big-pickle
+[0m$ [0mfor f in sunshine-rescue sunshine-kernel sunshine-performance sunshine-gaming sunshine-drivers sunshine-desktops sunshine-toolsync sunshine-migrate sunshine-game-run sunshine-fix-pacman sunshine-doctor sunshine-update-run sunshine-boot-repair; do echo "=== $f ==="; if cmp -s overlay/system/usr/local/bin/$f profile/airootfs/usr/local/bin/$f 2>/dev/null; then echo IDENTICAL; else echo "DIFFER or missing"; wc -l overlay/system/usr/local/bin/$f 2>/dev/null profile/airootfs/usr/local/bin/$f 2>/dev/null; fi; done
+=== sunshine-rescue ===
+IDENTICAL
+=== sunshine-kernel ===
+IDENTICAL
+=== sunshine-performance ===
+IDENTICAL
+=== sunshine-gaming ===
+IDENTICAL
+=== sunshine-drivers ===
+IDENTICAL
+=== sunshine-desktops ===
+IDENTICAL
+=== sunshine-toolsync ===
+IDENTICAL
+=== sunshine-migrate ===
+IDENTICAL
+=== sunshine-game-run ===
+IDENTICAL
+=== sunshine-fix-pacman ===
+IDENTICAL
+=== sunshine-doctor ===
+DIFFER or missing
+  181 profile/airootfs/usr/local/bin/sunshine-doctor
+  181 total
+=== sunshine-update-run ===
+DIFFER or missing
+ 120 profile/airootfs/usr/local/bin/sunshine-update-run
+ 120 total
+=== sunshine-boot-repair ===
+DIFFER or missing
+  25 profile/airootfs/usr/local/bin/sunshine-boot-repair
+  25 total
+> build · big-pickle
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-rescue 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-kernel 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-performance 
+> build · big-pickle
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-gaming 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-drivers 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-desktops 
+> build · big-pickle
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-toolsync 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-migrate 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-fix-pacman 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-game-run 
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-doctor 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-boot-repair 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-update-run 
+> build · big-pickle
+[0m$ [0mls overlay/system/usr/local/lib/sunshine/ profile/airootfs/usr/local/lib/sunshine/ 2>/dev/null; echo "--- ui.sh locations ---"; find . -name 'ui.sh' -print
+overlay/system/usr/local/lib/sunshine/:
+i18n.py
+ui.sh
+
+profile/airootfs/usr/local/lib/sunshine/:
+i18n.py
+ui.sh
+--- ui.sh locations ---
+./overlay/system/usr/local/lib/sunshine/ui.sh
+./profile/airootfs/usr/local/lib/sunshine/ui.sh
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-cleanup 
+[0m→ [0mRead overlay/system/usr/local/lib/sunshine/ui.sh 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-snapshot 
+> build · big-pickle
+[0m$ [0mgrep -r -n "sunshine-migrate" --include='*.hook' --include='sunshine-*' overlay profile | head -40; echo "--- hooks list ---"; find overlay profile -path '*libalpm/hooks*' -type f -print | head -40
+overlay/system/usr/local/bin/sunshine-migrate:4:#   sunshine-migrate            run every migration that has not run yet
+overlay/system/usr/local/bin/sunshine-migrate:5:#   sunshine-migrate list       all migrations and their state
+overlay/system/usr/local/bin/sunshine-migrate:6:#   sunshine-migrate redo NAME  forget that NAME ran, so it runs again next time
+overlay/system/usr/local/bin/sunshine-toolsync:63:    [ -x /usr/local/bin/sunshine-migrate ] && /usr/local/bin/sunshine-migrate run
+profile/airootfs/usr/local/bin/sunshine-migrate:4:#   sunshine-migrate            run every migration that has not run yet
+profile/airootfs/usr/local/bin/sunshine-migrate:5:#   sunshine-migrate list       all migrations and their state
+profile/airootfs/usr/local/bin/sunshine-migrate:6:#   sunshine-migrate redo NAME  forget that NAME ran, so it runs again next time
+profile/airootfs/usr/local/bin/sunshine-toolsync:63:    [ -x /usr/local/bin/sunshine-migrate ] && /usr/local/bin/sunshine-migrate run
+profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook:10:Exec = /usr/local/bin/sunshine-migrate
+--- hooks list ---
+overlay/sirius/usr/share/libalpm/hooks/93-sunshine-declare.hook
+profile/airootfs/usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook
+profile/airootfs/usr/share/libalpm/hooks/90-sunshine-identity.hook
+profile/airootfs/usr/share/libalpm/hooks/90-sunshine-nixos-grub.hook
+profile/airootfs/usr/share/libalpm/hooks/91-sunshine-repo.hook
+profile/airootfs/usr/share/libalpm/hooks/92-sunshine-apps.hook
+profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook
+profile/airootfs/usr/share/libalpm/hooks/95-sunshine-fastfetch.hook
+profile/airootfs/usr/share/libalpm/hooks/96-sunshine-wallpapers.hook
+profile/airootfs/usr/share/libalpm/hooks/98-sunshine-state.hook
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-update 
+[0m→ [0mRead profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-identity 
+> build · big-pickle
+[0m$ [0mgrep -n -E "first-update|auto|install" profile/airootfs/usr/local/bin/sunshine-apps | head -30; echo "--- timeshift hook ---"; cat profile/airootfs/usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook
+2:# Finishes app installs from the Sunshine catalogue. Choosing an app (installer, store or `sudo pacman -S sunshine-app-<id>`) installs its official
+3:# packages at once and queues the rest here: AUR packages (installed with the AUR helper as your user; third-party binaries are not hosted by us),
+7:#   sunshine-apps install ID...      install catalogue apps (pacman -S sunshine-app-ID, then apply)
+8:#   sunshine-apps first-update       install the apps marked "first update" in the catalogue (once)
+33:        if [ -z "$h" ]; then log "$id: no AUR helper installed (paru/yay): kept in the queue"; ok=0
+35:        else log "$id: installing from the AUR: $aur"; sudo -u "$u" $h -S --needed --noconfirm $aur >> "$LOG" 2>&1 || { log "$id: AUR install failed (see $LOG)"; ok=0; }; fi
+43:  install)
+44:    [ $# -gt 0 ] || { echo "usage: sunshine-apps install ID..."; exit 2; }
+47:    # or an install where the registration step could not run) installing it would stop with "exists in filesystem": take ownership first.
+59:  first-update)
+61:    [ -d /run/archiso ] && { echo "live session: the first-update apps are installed on the installed system"; exit 0; }
+64:      /usr/local/bin/sunshine-drivers auto >>"$LOG" 2>&1; touch /var/lib/sunshine/drivers-done; log "hardware drivers checked (sunshine-drivers detect shows what was found)"
+66:    [ -e /var/lib/sunshine/first-update-done ] && { echo "first-update apps were already handled"; exit 0; }
+75:    "$0" install $ids && touch /var/lib/sunshine/first-update-done ;;
+--- timeshift hook ---
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Restore point before the update (Timeshift systems)...
+When = PreTransaction
+Exec = /usr/local/bin/sunshine-snapshot pre-hook
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-apps [90m[offset=55, limit=25][0m
+> build · big-pickle
+[0m$ [0mls -la docs/team/log/ 2>/dev/null; echo "---"; cat docs/team/log/opencode-docs.md 2>/dev/null | tail -40; echo "--- git log ---"; git log --oneline -5
+---
+--- git log ---
+90697c6 sunshine-migrate (Garuda-style migrations): runner, hook, first three migrations; toolsync runs them
+ad6a94e State hook (last update, incomplete initramfs) as in Garuda; doctor: core packages, obsolete repos, boot markers, update age, pending reboot, EFI fallback file
+9aa77af Performance: ideas from CachyOS-Settings (watchdogs, NTSync, THP, writeback caps, zram swappiness, limits, NTP); sunshine-game-run
+0deb13f Boot: safe-graphics (nomodeset) entry everywhere, 4G live overlay; update: manual-intervention news, nvidia/kernel sync, faillock; fix-pacman: obsolete repos; drivers: prebuilt nvidia-open
+433e8ab devlog
+> build · big-pickle
+[0m✱ [0mGrep "sudo sunshine-update\b" [90min docs/TOOLS.md · 6 matches[0m
+> build · big-pickle
+I've read all 13 scripts and cross-checked the partial guide. It's mostly accurate; I found a few concrete mismatches to fix.
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -28,10 +28,10 @@
+ 
+ * The examples show a normal user prompt `$`. The tool asks for your password when it needs root.
+   Commands that must run as root are shown with `sudo`.
+ * The tools print coloured lines. A success line starts with `✔`, a warning with `!`, an error with `✘`,
+-  and a section with `☀`. With the default `cozy=on` setting a small cup is added to success and error lines.
+-  The examples below leave the colours and the cup out.
++  and a section with `☀`. With the default `cozy=on` setting a success line also gets a cup `☕` and an error
++  line a teapot `🫖`. The examples below leave the colours and these symbols out.
+ * Lines that come from another program (pacman, mkinitcpio, grub-install) can look different on your computer.
+   The examples are realistic, not fixed text.
+ * If your system language is Ukrainian, the tools speak Ukrainian. To force English, put `language=en`
+   in `~/.config/sunshine/tools.conf`.
+
+> build · big-pickle
+[0m✗ [0mEdit docs/TOOLS.md failed
+[91m[1mError: [0mCould not find oldString in /home/tak/sunshineos-build/agents/wt-docs/docs/TOOLS.md. It must match exactly, including whitespace and indentation.
+
+The closest lines in the file:
+564: Gaming software
+565:   + steam                       1.0.0.81-1
+566:   + gamemode                    1.8.2-1
+567:   - lutris
+568:   - mangohud
+569:   vm.max_map_count=2147483642  ok
+> build · big-pickle
+[0m→ [0mRead docs/TOOLS.md [90m[offset=560, limit=14][0m
+> build · big-pickle
+[0m$ [0msed -n '564,569p' docs/TOOLS.md | cat -A
+Gaming software$
+  + steam                       1.0.0.81-1$
+  + gamemode                    1.8.2-1$
+  - lutris$
+  - mangohud$
+  vm.max_map_count=2147483642  ok$
+> build · big-pickle
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -562,10 +562,10 @@
+ Graphics
+   01:00.0 VGA compatible controller: NVIDIA Corporation GA104 [GeForce RTX 3070] (rev a1)
+ Gaming software
+   + steam                       1.0.0.81-1
+-  + gamemode                    1.8.2-1
+   - lutris
++  + gamemode                    1.8.2-1
+   - mangohud
+   vm.max_map_count=2147483642  ok
+ ✔ multilib
+ ```
+
+> build · big-pickle
+[0m$ [0msed -n '575,600p' docs/TOOLS.md | cat -A
+Ask what this computer needs:$
+$
+```$
+$ sunshine-gaming gpu$
+01:00.0 VGA compatible controller: NVIDIA Corporation GA104 [GeForce RTX 3070] (rev a1)$
+$
+packages for it: nvidia-open nvidia-utils lib32-nvidia-utils nvidia-settings$
+```$
+$
+Install the base level:$
+$
+```$
+$ sudo sunshine-gaming install$
+M-bM-^\M-^T multilib$
+M-bM-^XM-^@ Graphics drivers$
+M-bM-^\M-^T installed: nvidia-open nvidia-utils lib32-nvidia-utils nvidia-settings vulkan-icd-loader lib32-vulkan-icd-loader$
+M-bM-^XM-^@ Games$
+M-bM-^\M-^T installed: steam gamemode lib32-gamemode mangohud lib32-mangohud$
+M-bM-^XM-^@ Tuning for games$
+M-bM-^\M-^T map count raised (needed by many Proton games), split-lock penalty off$
+M-bM-^\M-^T alice is in the gamemode group (log out and in)$
+M-bM-^\M-^T Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%$
+```$
+$
+Install everything:$
+$
+> build · big-pickle
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -577,11 +577,14 @@
+ ```
+ $ sunshine-gaming gpu
+ 01:00.0 VGA compatible controller: NVIDIA Corporation GA104 [GeForce RTX 3070] (rev a1)
+ 
+-packages for it: nvidia-open nvidia-utils lib32-nvidia-utils nvidia-settings
++packages for it: nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings
+ ```
+ 
++For NVIDIA, this tool chooses the DKMS package (`nvidia-open-dkms` for Turing and newer cards, `nvidia-dkms` for older ones).
++`sunshine-drivers install` instead chooses the prebuilt `nvidia-open` for a stock kernel. Both are only listed when they are in the enabled repositories.
++
+ Install the base level:
+ 
+ ```
+ $ sudo sunshine-gaming install
+
+> build · big-pickle
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -589,9 +589,9 @@
+ ```
+ $ sudo sunshine-gaming install
+ ✔ multilib
+ ☀ Graphics drivers
+-✔ installed: nvidia-open nvidia-utils lib32-nvidia-utils nvidia-settings vulkan-icd-loader lib32-vulkan-icd-loader
++✔ installed: nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings vulkan-icd-loader lib32-vulkan-icd-loader
+ ☀ Games
+ ✔ installed: steam gamemode lib32-gamemode mangohud lib32-mangohud
+ ☀ Tuning for games
+ ✔ map count raised (needed by many Proton games), split-lock penalty off
+
+> build · big-pickle
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -777,9 +777,9 @@
+ 
+ **When to use it.** You want to try GNOME, Xfce, Sway, Hyprland and so on. You want a lighter desktop on an old laptop.
+ You want a tiling window manager. You want the login screen to start with another session by default.
+ 
+-It refuses to run in the live session. Install the system first.
++`install` refuses to run in the live session. Install the system first. `list` works anywhere.
+ 
+ ### Commands
+ 
+ | Command | What it does |
+
+> build · big-pickle
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1712,9 +1712,9 @@
+ 
+ 1. Run the update again:
+ 
+ ```
+-sudo sunshine-update
++sudo sunshine-update-run
+ ```
+ 
+ It removes a stale lock when no package manager is running. The next run installs what is still missing.
+ 
+@@ -1722,9 +1722,9 @@
+ 3. If the lock stays although nothing is running, repair pacman first:
+ 
+ ```
+ sudo sunshine-fix-pacman
+-sudo sunshine-update
++sudo sunshine-update-run
+ ```
+ 
+ 4. If pacman reports database problems, run the health check and repair:
+ 
+@@ -1763,9 +1763,9 @@
+ 
+ 3. Run the update again:
+ 
+ ```
+-sudo sunshine-update
++sudo sunshine-update-run
+ ```
+ 
+ 4. If it still fails, check for a broken mirror or a full disk (situation 6), then run the health check:
+ 
+@@ -1856,9 +1856,9 @@
+ 
+ 6. Run the update again. It needs 1.5 GB free:
+ 
+ ```
+-sudo sunshine-update
++sudo sunshine-update-run
+ ```
+ 
+ ### 7. Wi-Fi vanished after an update
+ 
+
+> build · big-pickle
+[0m✱ [0mGrep "sunshine-update" [90min docs/TOOLS.md · 18 matches[0m
+> build · big-pickle
+[0m$ [0msed -n '355,365p' docs/TOOLS.md | cat -A
+$
+```$
+$ sudo sunshine-kernel default linux-lts$
+M-bM-^\M-^T boot menu rebuilt$
+M-bM-^\M-^T default boot entry: Sunshine OS, with Linux linux-lts$
+```$
+$
+The exact title comes from the GRUB menu on your system. It can be slightly different.$
+$
+Rebuild all boot files after an update or a repair:$
+$
+> build · big-pickle
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -355,12 +355,13 @@
+ 
+ ```
+ $ sudo sunshine-kernel default linux-lts
+ ✔ boot menu rebuilt
++✔ boot menu rebuilt
+ ✔ default boot entry: Sunshine OS, with Linux linux-lts
+ ```
+ 
+-The exact title comes from the GRUB menu on your system. It can be slightly different.
++The menu is rebuilt twice by this command; that is harmless. The exact title comes from the GRUB menu on your system. It can be slightly different.
+ 
+ Rebuild all boot files after an update or a repair:
+ 
+ ```
+
+> build · big-pickle
+[0m$ [0mdate -u +"%Y-%m-%dT%H:%M:%SZ"; date +"%Y-%m-%d %H:%M:%S %Z"
+2026-11-19T01:30:49Z
+2026-11-19 02:30:49 CET
+> build · big-pickle
+[0m← [0mWrite docs/team/log/opencode-docs.md
+Created file successfully: docs/team/log/opencode-docs.md
+> build · big-pickle
+[0m← [0mWrite REPORT.md
+Created file successfully: REPORT.md
+> build · big-pickle
+[0m$ [0mgit status --short && echo "--- line counts ---" && wc -l docs/TOOLS.md docs/team/log/opencode-docs.md REPORT.md && echo "--- section headings ---" && grep -n '^## ' docs/TOOLS.md
+?? REPORT.md
+?? docs/TOOLS.md
+?? docs/team/
+--- line counts ---
+ 2141 docs/TOOLS.md
+   19 docs/team/log/opencode-docs.md
+   45 REPORT.md
+ 2205 total
+--- section headings ---
+9:## The tools at a glance
+27:## How to read the examples
+43:## `sunshine-rescue`
+274:## `sunshine-kernel`
+393:## `sunshine-performance`
+534:## `sunshine-gaming`
+663:## `sunshine-drivers`
+774:## `sunshine-desktops`
+880:## `sunshine-toolsync`
+1004:## `sunshine-migrate`
+1069:## `sunshine-game-run`
+1134:## `sunshine-doctor`
+1295:## `sunshine-update-run`
+1425:## `sunshine-fix-pacman`
+1533:## `sunshine-boot-repair`
+1593:## Something is wrong, what do I do?
+> build · big-pickle
+[0m$ [0mgrep -n '^### [0-9]' docs/TOOLS.md
+1606:### 1. Black screen after an update
+1640:### 2. The system will not boot
+1710:### 3. The update failed halfway
+1742:### 4. pacman says keyring errors
+1777:### 5. I forgot my password
+1813:### 6. The disk is full
+1864:### 7. Wi-Fi vanished after an update
+1914:### 8. NVIDIA: the screen is black
+1959:### 9. The wrong kernel booted
+1997:### 10. I want another desktop
+2034:### 11. A game runs slow
+2085:### 12. I want to go back to yesterday
+> build · big-pickle
+[0m$ [0mgit add docs/TOOLS.md docs/team/log/opencode-docs.md REPORT.md && git commit -m "docs: finish TOOLS.md user guide and add docs log" && git status --short --branch && git log -1 --format='%H%n%s'
+[agent/docs 5c89d76] docs: finish TOOLS.md user guide and add docs log
+ 3 files changed, 2205 insertions(+)
+ create mode 100644 REPORT.md
+ create mode 100644 docs/TOOLS.md
+ create mode 100644 docs/team/log/opencode-docs.md
+## agent/docs
+5c89d768cb3d92b459b3252d0df5f96861d4483f
+docs: finish TOOLS.md user guide and add docs log
+> build · big-pickle
+Done. The partial guide was checked against all 13 scripts and finished; I corrected the few claims that did not match the code (cozy symbols, gaming/NVIDIA package names and status order, desktops live-session behaviour, kernel default double menu rebuild, and the updater command used in troubleshooting).
+
+Files changed (all committed on `agent/docs`):
+- `docs/TOOLS.md` — 13 tool sections plus the 12-situation troubleshooting guide
+- `docs/team/log/opencode-docs.md` — timestamped log entry
+- `REPORT.md` — what was done, what could not be done, and decisions for the senior developer
+
+Commit: `5c89d76` — `docs: finish TOOLS.md user guide and add docs log`. Working tree is clean; nothing was pushed.
+
+Items flagged for the senior developer are in `REPORT.md`, mainly: `sunshine-doctor --help` printing `FIX=0; Q=0`, `sunshine-boot-repair` only using `linux` file names, and the intentional NVIDIA package difference between `sunshine-gaming` and `sunshine-drivers`.

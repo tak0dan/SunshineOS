@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Build AUR packages inside the builder container into ./repo (local pacman repo "sunshine").
+# Usage: ./build-aur.sh [pkg ...]     with no arguments: every AUR-only package the ISO needs (tools/aur-list.sh)
+#        FORCE=1 ./build-aur.sh       rebuild even if a package is already in ./repo
+# Runs ONLY in Docker; nothing is installed on or modified on the host. Needs the sunshineos-builder image (see ./make-iso.sh).
+set -euo pipefail
+cd "$(dirname "$0")"
+CACHE=${SUNSHINE_CACHE:-$PWD/cache}   # downloads are kept here between builds
+mkdir -p repo aur pkgs "$CACHE/pacman" "$CACHE/aur-src"
+chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true   # the container's unprivileged download user must be able to write here
+if [ $# -eq 0 ]; then mapfile -t pk < <(tools/aur-list.sh); set -- "${pk[@]}"; fi
+# is the package in ./repo still what its recipe builds? (file name: <name>-<ver>-<rel>-<arch>.pkg.tar.zst)
+current() {
+  local built recipe=pkgs/$1/PKGBUILD url head
+  built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
+  [ -n "$built" ] || return 1
+  [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
+  if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
+    grep -qxF "$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' _ "$recipe")" <<<"$built"; return
+  fi
+  # version computed from git: an unpinned source must be built from upstream's newest commit (unreachable: keep what is there)
+  for url in $(bash -c '. "$1"; printf "%s\n" "${source[@]}"' _ "$recipe" | sed -n 's/.*git+//p' | grep -v '#'); do
+    head=$(git ls-remote "$url" HEAD 2>/dev/null | cut -c1-7)
+    [ -z "$head" ] || grep -qF "$head" <<<"$built" || return 1
+  done
+}
+if [ -z "${FORCE:-}" ]; then   # skip what is already built
+  todo=(); for p in "$@"; do current "$p" || todo+=("$p"); done
+  set -- ${todo[@]+"${todo[@]}"}
+fi
+[ $# -gt 0 ] || { echo "build-aur: nothing to build"; exit 0; }
+echo "build-aur: $*"
+docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" \
+  sunshineos-builder bash -c '
+  # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
+  chmod -R a+rX /repo; [ -f /repo/sunshine.db.tar.gz ] && ! grep -q "^\[sunshine\]" /etc/pacman.conf && printf "[sunshine]\\nSigLevel = Optional TrustAll\\nServer = file:///repo\\n" >> /etc/pacman.conf
+  pacman -Sy --noconfirm >/dev/null 2>&1
+  id builder &>/dev/null || useradd -m builder
+  echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+  chown -R builder /aur /repo /srcdest
+  failed=()
+  for p in "$@"; do
+    sudo -u builder bash -c "
+      set -e; umask 022; mkdir -p /tmp/makepkg-build; cd /aur; rm -rf $p
+      if [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
+      cd $p
+      BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) makepkg -sCf --noconfirm --needed --skippgpcheck
+      for f in *.pkg.tar.zst; do
+        n=\$(echo \$f | sed -E \"s/-[^-]+-[^-]+-[^-]+[.]pkg[.]tar[.]zst//\")
+        [ \$n != $p ] && [ -d /pkgs/\$n-git ] && continue   # a split recipe also builds what a local -git recipe provides: the two conflict
+        ls /repo | grep -E \"^\$n-[^-]+-[0-9]+-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
+        cp -f \$f /repo/
+      done" || { echo "### FAILED: $p"; failed+=("$p"); }
+    # the database must follow every build: a later package installs earlier ones from here (a rebuilt file with a stale entry is a download error)
+    (cd /repo && rm -f sunshine.db* sunshine.files* && repo-add -q sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")) >/dev/null 2>&1
+    pacman -Sy --noconfirm >/dev/null 2>&1 || true
+  done
+  cd /repo && rm -f sunshine.db* sunshine.files* && repo-add sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")
+  chown -R "$HOST_UID:$HOST_GID" /repo /aur /srcdest
+  [ ${#failed[@]} -eq 0 ] || { echo "build-aur: failed: ${failed[*]}"; exit 1; }' _ "$@"

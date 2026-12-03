@@ -1,0 +1,176 @@
+{
+  "releases": [
+    {
+      "version": "13.4.7.1.7",
+      "edition": "Sol",
+      "channel": "Release",
+      "date": "2026-11-22",
+      "tag": "v13.4.7.1.7-release-2026-11-22",
+      "file": "SunshineOS_13.4.7.1.7_Release_2026-11-22.iso",
+      "size": 4665417728,
+      "sha256": "61c7f4ea806d1e42a3e3c79e097454178b85926766771b5afe50374bc1b48c06",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.7-release-2026-11-22/SunshineOS_13.4.7.1.7_Release_2026-11-22.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.7-release-2026-11-22/SunshineOS_13.4.7.1.7_Release_2026-11-22.iso.part2",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.7-release-2026-11-22/SunshineOS_13.4.7.1.7_Release_2026-11-22.iso.part3",
+          "size": 680828928
+        }
+      ]
+    },
+    {
+      "version": "13.4.7.1.6",
+      "edition": "Sol",
+      "channel": "Release",
+      "date": "2026-11-19",
+      "tag": "v13.4.7.1.6-release-2026-11-19",
+      "file": "SunshineOS_13.4.7.1.6_Release_2026-11-19.iso",
+      "size": 3477929984,
+      "sha256": "fca813a623eada74a2f15ff5295082c87eae37fd014016c1c6f90bd01d453a97",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.6-release-2026-11-19/SunshineOS_13.4.7.1.6_Release_2026-11-19.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.6-release-2026-11-19/SunshineOS_13.4.7.1.6_Release_2026-11-19.iso.part2",
+          "size": 1485635584
+        }
+      ]
+    },
+    {
+      "version": "13.4.7.1.5",
+      "edition": "Sol",
+      "channel": "Release",
+      "date": "2026-11-19",
+      "tag": "v13.4.7.1.5-release-2026-11-19",
+      "file": "SunshineOS_13.4.7.1.5_Release_2026-11-19.iso",
+      "size": 3514859520,
+      "sha256": "9cb5bc4c9353bac04f3ed867600752e9dd21e2c83d5bb75a91ad4b87be44a7a5",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.5-release-2026-11-19/SunshineOS_13.4.7.1.5_Release_2026-11-19.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.5-release-2026-11-19/SunshineOS_13.4.7.1.5_Release_2026-11-19.iso.part2",
+          "size": 1522565120
+        }
+      ]
+    },
+    {
+      "version": "0.3",
+      "edition": "Sirius",
+      "channel": "Testing",
+      "date": "2026-11-19",
+      "tag": "v0.3-sirius-testing-2026-11-19",
+      "file": "SunshineOS-Sirius_0.3_Testing_2026-11-19.iso",
+      "size": 3528212480,
+      "sha256": "518f764d6733d97acbd591a699b78ad790d820998dc3c7c29a220d6ae2481307",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v0.3-sirius-testing-2026-11-19/SunshineOS-Sirius_0.3_Testing_2026-11-19.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v0.3-sirius-testing-2026-11-19/SunshineOS-Sirius_0.3_Testing_2026-11-19.iso.part2",
+          "size": 1535918080
+        }
+      ]
+    },
+    {
+      "version": "13.4.7.1.4",
+      "edition": "Sol",
+      "channel": "Release",
+      "date": "2026-11-17",
+      "tag": "v13.4.7.1.4-release-2026-11-17",
+      "file": "SunshineOS_13.4.7.1.4_Release_2026-11-17.iso",
+      "size": 3028320256,
+      "sha256": "a2af259e26ed9e7820abd6a61ea5f19a603b9d1273b05b7d4b5e3f2b07e375cf",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.4-release-2026-11-17/SunshineOS_13.4.7.1.4_Release_2026-11-17.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.4-release-2026-11-17/SunshineOS_13.4.7.1.4_Release_2026-11-17.iso.part2",
+          "size": 1036025856
+        }
+      ]
+    },
+    {
+      "version": "0.2",
+      "edition": "Sirius",
+      "channel": "Testing",
+      "date": "2026-11-16",
+      "tag": "v0.2-sirius-testing-2026-11-16",
+      "file": "SunshineOS-Sirius_0.2_Testing_2026-11-16.iso",
+      "size": 2871754752,
+      "sha256": "a4137ff528fdfe75b923c64a2226241807ac1fc69049b8747ad68a072cbeccf6",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v0.2-sirius-testing-2026-11-16/SunshineOS-Sirius_0.2_Testing_2026-11-16.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v0.2-sirius-testing-2026-11-16/SunshineOS-Sirius_0.2_Testing_2026-11-16.iso.part2",
+          "size": 879460352
+        }
+      ]
+    },
+    {
+      "version": "0.1",
+      "edition": "Sirius",
+      "channel": "Testing",
+      "date": "2026-11-16",
+      "tag": "v0.1-sirius-testing-2026-11-16",
+      "file": "SunshineOS-Sirius_0.1_Testing_2026-11-16.iso",
+      "size": 2866184192,
+      "sha256": "289d83032dc919a721275923d3f198d39a6ea8dc54b16204e4314a00852f200c",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v0.1-sirius-testing-2026-11-16/SunshineOS-Sirius_0.1_Testing_2026-11-16.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v0.1-sirius-testing-2026-11-16/SunshineOS-Sirius_0.1_Testing_2026-11-16.iso.part2",
+          "size": 873889792
+        }
+      ]
+    },
+    {
+      "version": "13.4.7.1.3",
+      "edition": "Sol",
+      "channel": "Release",
+      "date": "2026-11-13",
+      "tag": "v13.4.7.1.3-release-2026-11-13",
+      "file": "SunshineOS_13.4.7.1.3_Release_2026-11-13.iso",
+      "size": 2866184192,
+      "sha256": "158253a72b0ba7e56507c0e5f3a4a6639321ae5aa6641e29bb9d23dce9f355b1",
+      "url": "https://sunshineos-download.sunshineos.workers.dev/",
+      "parts": [
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.3-release-2026-11-13/SunshineOS_13.4.7.1.3_Release_2026-11-13.iso.part1",
+          "size": 1992294400
+        },
+        {
+          "url": "https://github.com/tak0dan/SunshineOS/releases/download/v13.4.7.1.3-release-2026-11-13/SunshineOS_13.4.7.1.3_Release_2026-11-13.iso.part2",
+          "size": 873889792
+        }
+      ]
+    }
+  ]
+}

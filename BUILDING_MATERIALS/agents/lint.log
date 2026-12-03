@@ -1,0 +1,1482 @@
+[0m
+> build · deepseek-v4.1-flash-free
+I'll start by exploring the worktree and understanding the current state.
+[0m$ [0mls -la && ls overlay/system/usr/local/bin/ && ls profile/airootfs/usr/local/bin/ 2>/dev/null
+total 88
+drwxrws---+ 1 tak takshare   366 лис 19 02:08 .
+drwxrws---+ 1 tak takshare   166 лис 19 02:09 ..
+drwxrws---+ 1 tak takshare   194 лис 19 02:08 branding
+-rwxrwx---+ 1 tak takshare  2713 лис 19 02:08 build-aur.sh
+-rwxrwx---+ 1 tak takshare  2982 лис 19 02:08 build.sh
+drwxrws---+ 1 tak takshare    18 лис 19 02:08 catalogue
+-rw-rw----+ 1 tak takshare   167 лис 19 02:08 Dockerfile
+drwxrws---+ 1 tak takshare   106 лис 19 02:08 docs
+drwxrws---+ 1 tak takshare    94 лис 19 02:08 fastfetch
+-rw-rw----+ 1 tak takshare    62 лис 19 02:08 .git
+-rw-rw----+ 1 tak takshare   525 лис 19 02:08 .gitignore
+drwxrws---+ 1 tak takshare    46 лис 19 02:08 hyprland
+drwxrws---+ 1 tak takshare    50 лис 19 02:08 logs
+-rwxrwx---+ 1 tak takshare  7301 лис 19 02:08 make-iso.sh
+drwxrws---+ 1 tak takshare    88 лис 19 02:08 overlay
+drwxrws---+ 1 tak takshare   304 лис 19 02:08 pkgs
+drwxrws---+ 1 tak takshare   200 лис 19 02:08 profile
+-rw-rw----+ 1 tak takshare 20929 лис 19 02:08 README.md
+-rw-rw----+ 1 tak takshare 24807 лис 19 02:08 README.uk.md
+drwxrws---+ 1 tak takshare    12 лис 19 02:08 Screenshots
+drwxrws---+ 1 tak takshare   538 лис 19 02:08 test
+drwxrws---+ 1 tak takshare   638 лис 19 02:08 tools
+-rw-rw----+ 1 tak takshare     4 лис 19 02:08 VERSION
+-rw-rw----+ 1 tak takshare     4 лис 19 02:08 VERSION.sirius
+drwxrws---+ 1 tak takshare    30 лис 19 02:08 worker
+sunshine-desktops
+sunshine-detect-location
+sunshine-diagnose
+sunshine-drivers
+sunshine-fix-pacman
+sunshine-game-run
+sunshine-gaming
+sunshine-kernel
+sunshine-live-setup
+sunshine-migrate
+sunshine-performance
+sunshine-plasma-setup
+sunshine-prompt
+sunshine-register-base
+sunshine-rescue
+sunshine-restore-visuals
+sunshine-session-notice
+sunshine-state-hook
+sunshine-theme-wallpapers
+sunshine-toolsync
+sunshine-topbar
+sunshine-update-check
+awww-daemon
+choose-mirror
+livecd-sound
+sunshine-apps
+sunshine-boot-repair
+sunshine-cleanup
+sunshine-crypt-setup
+sunshine-desktops
+sunshine-detect-location
+sunshine-diagnose
+sunshine-doctor
+sunshine-drivers
+sunshine-fastfetch-patch
+sunshine-fix-pacman
+sunshine-game-run
+sunshine-gaming
+sunshine-hyprland-install
+sunshine-identity
+sunshine-info
+sunshine-install
+sunshine-kernel
+sunshine-live-setup
+sunshine-migrate
+sunshine-nixos-grub
+sunshine-performance
+sunshine-pet
+sunshine-plasma-setup
+sunshine-pods
+sunshine-post-install
+sunshine-prompt
+sunshine-register-base
+sunshine-repo
+sunshine-rescue
+sunshine-restore-visuals
+sunshine-session
+sunshine-session-notice
+sunshine-set-shell
+sunshine-snapshot
+sunshine-snapshots-setup
+sunshine-state-hook
+sunshine-term
+sunshine-theme-wallpapers
+sunshine-toolbox
+sunshine-toolsync
+sunshine-topbar
+sunshine-update
+sunshine-update-check
+sunshine-update-notifier
+sunshine-update-run
+sunshine-webapp
+sunshine-welcome
+[0m$ [0mpwd && git status --short && git branch --show-current && git log --oneline -3
+/home/tak/sunshineos-build/agents/wt-lint
+agent/lint
+90697c6 sunshine-migrate (Garuda-style migrations): runner, hook, first three migrations; toolsync runs them
+ad6a94e State hook (last update, incomplete initramfs) as in Garuda; doctor: core packages, obsolete repos, boot markers, update age, pending reboot, EFI fallback file
+9aa77af Performance: ideas from CachyOS-Settings (watchdogs, NTSync, THP, writeback caps, zram swappiness, limits, NTP); sunshine-game-run
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd profile/airootfs/usr/local/bin && shellcheck -S warning sunshine-update-run sunshine-doctor; echo "PROFILE_EXIT=$?"
+In sunshine-update-run line 4:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
+                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2034 -- G appears unused. Verify use (or ...
+PROFILE_EXIT=1
+[0m$ [0mshellcheck --version | head -3; cd overlay/system/usr/local/bin && shellcheck -S warning sunshine-rescue sunshine-kernel sunshine-performance sunshine-gaming sunshine-drivers sunshine-desktops sunshine-toolsync sunshine-migrate sunshine-state-hook sunshine-game-run; echo "OVERLAY_EXIT=$?"
+ShellCheck - shell script analysis tool
+version: 0.11.0
+license: GNU General Public License, version 3
+
+In sunshine-rescue line 20:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+                                                                                                                                                                                                                          ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-rescue line 53:
+          printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"; break
+                                                       ^------------------------^ SC1090 (warning): ShellCheck can't follow non-constant source. Use a directive to specify location.
+
+
+In sunshine-rescue line 116:
+  local k kv base any=0
+          ^-- SC2034 (warning): kv appears unused. Verify use (or export if used externally).
+
+
+In sunshine-kernel line 10:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                                                                                                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-kernel line 49:
+    pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+                                 ^-- SC2046 (warning): Quote this to prevent word splitting.
+
+
+In sunshine-performance line 23:
+mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576+0.5}' /proc/meminfo)
+^----^ SC2034 (warning): mem_gb appears unused. Verify use (or export if used externally).
+
+
+In sunshine-performance line 87:
+    pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
+                                               ^-- SC2046 (warning): Quote this to prevent word splitting.
+
+
+In sunshine-drivers line 9:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-drivers line 34:
+      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux"; pre=1;; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts"; pre=1;; *) dk=1;; esac; done
+                                                                                                                                                                                  ^-^ SC2034 (warning): pre appears unused. Verify use (or export if used externally).
+
+
+In sunshine-desktops line 27:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-toolsync line 11:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                                                                                                                                                                 ^-- SC2034 (warning): Y appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                             ^-- SC2034 (warning): B appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                                 ^-- SC2034 (warning): N appears unused. Verify use (or export if used externally).
+
+For more information:
+  https://www.shellcheck.net/wiki/SC1090 -- ShellCheck can't follow non-const...
+  https://www.shellcheck.net/wiki/SC2034 -- B appears unused. Verify use (or ...
+  https://www.shellcheck.net/wiki/SC2046 -- Quote this to prevent word splitt...
+OVERLAY_EXIT=1
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-kernel 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-rescue 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-performance 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead test/static.sh 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-drivers 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-desktops 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-toolsync 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-state-hook 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-migrate 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-game-run 
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd profile/airootfs/usr/local/bin && shellcheck sunshine-update-run sunshine-doctor 2>&1 | tee /tmp/sc-profile.txt | grep -E '^In |-- SC' ; echo "EXIT=${PIPESTATUS[0]}"
+In sunshine-update-run line 4:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+In sunshine-update-run line 42:
+                                                                        ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-update-run line 104:
+In sunshine-update-run line 106:
+                       ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-doctor line 10:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 21:
+In sunshine-doctor line 40:
+                                                                                                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 43:
+                                                                    ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 52:
+                                                                             ^-- SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+In sunshine-doctor line 59:
+         ^-- SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+In sunshine-doctor line 74:
+                               ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 88:
+                    ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 95:
+                                                                                   ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 98:
+                                                       ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 99:
+                                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 118:
+                           ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 119:
+                                                          ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 131:
+                                                                                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 133:
+                                                                       ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 134:
+                                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 136:
+                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 139:
+                                                                 ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 140:
+                                      ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 151:
+                                                                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 153:
+                        ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 159:
+                                              ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 162:
+                        ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 164:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 165:
+                                                                        ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-doctor line 175:
+                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+EXIT=1
+[0m$ [0mcd overlay/system/usr/local/bin && shellcheck sunshine-rescue sunshine-kernel sunshine-performance sunshine-gaming sunshine-drivers sunshine-desktops sunshine-toolsync sunshine-migrate sunshine-state-hook sunshine-game-run 2>&1 | tee /tmp/sc-overlay.txt | grep -E '^In |-- SC' ; echo "EXIT=${PIPESTATUS[0]}"
+In sunshine-rescue line 20:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                                                                                                                                                                                                          ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+In sunshine-rescue line 49:
+In sunshine-rescue line 53:
+In sunshine-rescue line 110:
+                                                                                ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 116:
+          ^-- SC2034 (warning): kv appears unused. Verify use (or export if used externally).
+In sunshine-rescue line 123:
+         ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-rescue line 137:
+             ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 146:
+                                                                                                                                    ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-rescue line 160:
+            ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-rescue line 168:
+                                                                          ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 169:
+                                                       ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 170:
+                                         ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 171:
+                                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 178:
+                                                                                                             ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-rescue line 186:
+                                                                                                                ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-rescue line 189:
+                                                                  ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-kernel line 10:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                                                                                                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+In sunshine-kernel line 16:
+                                          ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-kernel line 18:
+                                                                                                                    ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-kernel line 41:
+In sunshine-kernel line 42:
+In sunshine-kernel line 49:
+                                 ^-- SC2046 (warning): Quote this to prevent word splitting.
+In sunshine-kernel line 60:
+                                                           ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-performance line 9:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-performance line 23:
+In sunshine-performance line 49:
+            ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-performance line 87:
+                                               ^-- SC2046 (warning): Quote this to prevent word splitting.
+In sunshine-performance line 88:
+            ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-performance line 89:
+                                    ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-gaming line 9:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-gaming line 29:
+                                                                         ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-gaming line 39:
+                                                     ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-gaming line 47:
+                                                                                                                                                  ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-gaming line 48:
+                                           ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-gaming line 60:
+In sunshine-drivers line 9:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+In sunshine-drivers line 34:
+In sunshine-desktops line 27:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+In sunshine-desktops line 50:
+In sunshine-desktops line 52:
+                                                      ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-desktops line 58:
+                                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-desktops line 61:
+        ^-- SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+In sunshine-toolsync line 11:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                                                                                                                                                                 ^-- SC2034 (warning): Y appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                             ^-- SC2034 (warning): B appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                                 ^-- SC2034 (warning): N appears unused. Verify use (or export if used externally).
+In sunshine-toolsync line 33:
+                                                                                      ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-toolsync line 35:
+                       ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+In sunshine-toolsync line 37:
+                                                   ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-toolsync line 54:
+                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+In sunshine-toolsync line 73:
+In sunshine-migrate line 12:
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+EXIT=1
+> build · deepseek-v4.1-flash-free
+[0m$ [0msed -n '1,220p' /tmp/sc-overlay.txt
+In sunshine-rescue line 20:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                                                                                                                                          ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-rescue line 49:
+      printf '%s\t%s\t%s\n' "$dev" "$fs" "$(. "$tmp/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"
+                                              ^-------------------^ SC1091 (info): Not following: ./etc/os-release was not specified as input (see shellcheck -x).
+
+
+In sunshine-rescue line 53:
+          printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"; break
+                                                       ^------------------------^ SC1090 (warning): ShellCheck can't follow non-constant source. Use a directive to specify location.
+
+
+In sunshine-rescue line 110:
+    inchroot bash -c 'pacman-key --init && pacman-key --populate' >>"$LOG" 2>&1 && ok "$(loc "keyring recreated")" || fail "$(loc "keyring could not be recreated")"
+                                                                                ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 116:
+  local k kv base any=0
+          ^-- SC2034 (warning): kv appears unused. Verify use (or export if used externally).
+
+
+In sunshine-rescue line 123:
+    echo "$(loc "No kernel is installed in that system: installing linux")"
+         ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-rescue line 137:
+  [ $n = 0 ] && ok "$(loc "every fstab entry points to an existing partition")" || fail "$n $(loc "fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab")"
+             ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 146:
+    inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --bootloader-id=SunshineOS --recheck >"$LOG.grub" 2>&1 || echo "$(loc "NVRAM entry could not be written (continuing with the fallback path)")"
+                                                                                                                                    ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-rescue line 160:
+  else echo "$(loc "sunshine-doctor is not installed in that system")"; fi
+            ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-rescue line 168:
+    ext2|ext3|ext4) e2fsck -fy "$dev" >>"$LOG" 2>&1; rc=$?; [ $rc -le 1 ] && ok "$(loc "file system is clean or was repaired")" || fail "e2fsck: exit $rc (see $LOG)";;
+                                                                          ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 169:
+    btrfs) btrfs check --readonly "$dev" >>"$LOG" 2>&1 && ok "$(loc "btrfs is consistent")" || fail "$(loc "btrfs reports problems; see") $LOG ($(loc "btrfs check --repair is a last resort: copy your data first"))";;
+                                                       ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 170:
+    xfs) xfs_repair "$dev" >>"$LOG" 2>&1 && ok "xfs $(loc "is consistent")" || fail "xfs_repair: see $LOG";;
+                                         ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 171:
+    f2fs) fsck.f2fs -f "$dev" >>"$LOG" 2>&1 && ok "f2fs $(loc "is consistent")" || fail "fsck.f2fs: see $LOG";;
+                                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 178:
+  if [ -n "${SUNSHINE_NEW_PASS:-}" ]; then printf '%s:%s\n' "$user" "$SUNSHINE_NEW_PASS" | inchroot chpasswd && ok "$(loc "password changed for") $user" || die "chpasswd failed"
+                                                                                                             ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-rescue line 186:
+  list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
+                                                                                                                ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-rescue line 189:
+  chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
+                                                                  ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-kernel line 10:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-kernel line 16:
+  [ -x /usr/bin/grub-mkconfig ] || { echo "$(loc "no GRUB here: the boot loader menu was not rebuilt")"; return 0; }
+                                          ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-kernel line 18:
+  grub-mkconfig -o /boot/grub/grub.cfg >/tmp/sunshine-kernel-grub.log 2>&1 && grep -q menuentry /boot/grub/grub.cfg && ok "$(loc "boot menu rebuilt")" || { bad "grub-mkconfig failed: $(tail -2 /tmp/sunshine-kernel-grub.log | tr '\n' ' ')"; return 1; }
+                                                                                                                    ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-kernel line 41:
+    pacman -S --noconfirm --needed "$k" $hdr || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
+                                        ^--^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+    pacman -S --noconfirm --needed "$k" "$hdr" || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
+
+
+In sunshine-kernel line 42:
+    [ -f "/boot/vmlinuz-${k}" ] || { [ -f "/usr/lib/modules/$(ls -t /usr/lib/modules | head -1)/vmlinuz" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"; }
+                                                              ^--------------------^ SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+
+
+In sunshine-kernel line 49:
+    pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+                                 ^-- SC2046 (warning): Quote this to prevent word splitting.
+
+
+In sunshine-kernel line 60:
+  rebuild) mkinitcpio -P >/tmp/sunshine-kernel-mk.log 2>&1 && ok "$(loc "initramfs rebuilt")" || { bad "mkinitcpio: $(tail -2 /tmp/sunshine-kernel-mk.log | tr '\n' ' ')"; exit 1; }; regen_menu ;;
+                                                           ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-performance line 9:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+
+
+In sunshine-performance line 23:
+mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576+0.5}' /proc/meminfo)
+^----^ SC2034 (warning): mem_gb appears unused. Verify use (or export if used externally).
+
+
+In sunshine-performance line 49:
+  else echo "$(loc "earlyoom could not be installed (offline?): skipped")"; fi
+            ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-performance line 87:
+    pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
+                                               ^-- SC2046 (warning): Quote this to prevent word splitting.
+
+
+In sunshine-performance line 88:
+  else echo "$(loc "ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped")"; fi
+            ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-performance line 89:
+  ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
+                                    ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-gaming line 9:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+
+
+In sunshine-gaming line 29:
+  [ ${#want[@]} -gt 0 ] && { pacman -S --noconfirm --needed "${want[@]}" && ok "$(loc "installed"): ${want[*]}" || bad "$(loc "some packages failed to install")"; }
+                                                                         ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-gaming line 39:
+  [ -x /usr/local/bin/sunshine-performance ] && echo "$(loc "More tuning: sunshine-performance on")"
+                                                     ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-gaming line 47:
+  printf '  %s=%s  %s\n' "vm.max_map_count" "$(sysctl -n vm.max_map_count)" "$([ "$(sysctl -n vm.max_map_count)" -ge 1048576 ] && echo ok || echo "$(loc "too low for some games: sunshine-gaming tune")")"
+                                                                                                                                                  ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-gaming line 48:
+  grep -q '^\[multilib\]' /etc/pacman.conf && ok "multilib" || bad "multilib $(loc "is not enabled")"
+                                           ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-gaming line 60:
+    install_list $pk vulkan-icd-loader lib32-vulkan-icd-loader
+                 ^-^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+    install_list "$pk" vulkan-icd-loader lib32-vulkan-icd-loader
+
+
+In sunshine-drivers line 9:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-drivers line 34:
+      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux"; pre=1;; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts"; pre=1;; *) dk=1;; esac; done
+                                                                                                                                                                                  ^-^ SC2034 (warning): pre appears unused. Verify use (or export if used externally).
+
+
+In sunshine-desktops line 27:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-desktops line 50:
+    pacman -S --noconfirm --needed ${PKG[$n]} || { bad "$(loc "installation failed")"; exit 1; }
+                                   ^--------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+    pacman -S --noconfirm --needed "${PKG[$n]}" || { bad "$(loc "installation failed")"; exit 1; }
+
+
+In sunshine-desktops line 52:
+    systemctl is-enabled sddm >/dev/null 2>&1 || echo "$(loc "No login screen is enabled: sudo systemctl enable sddm")" ;;
+                                                      ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+> build · deepseek-v4.1-flash-free
+[0m$ [0msed -n '220,420p' /tmp/sc-overlay.txt; echo "===== PROFILE ====="; sed -n '1,260p' /tmp/sc-profile.txt
+In sunshine-desktops line 58:
+    have_session "${SESSION[$n]}" && bad "$(loc "some of it is still needed by other packages")" || ok "$n $(loc "removed")" ;;
+                                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-desktops line 61:
+    f=$(ls /usr/share/wayland-sessions/${SESSION[$n]}*.desktop /usr/share/xsessions/${SESSION[$n]}*.desktop 2>/dev/null | head -1)
+        ^-- SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+                                       ^------------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                                                                    ^------------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+    f=$(ls /usr/share/wayland-sessions/"${SESSION[$n]}"*.desktop /usr/share/xsessions/"${SESSION[$n]}"*.desktop 2>/dev/null | head -1)
+
+
+In sunshine-toolsync line 11:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                                                                                                 ^-- SC2034 (warning): Y appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                             ^-- SC2034 (warning): B appears unused. Verify use (or export if used externally).
+                                                                                                                                                                                                 ^-- SC2034 (warning): N appears unused. Verify use (or export if used externally).
+
+
+In sunshine-toolsync line 33:
+    if have_net; then echo "$(loc "repository offers"): $(remote_version)"; else echo "$(loc "repository: not reachable (offline?)")"; fi ;;
+                                                                                      ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-toolsync line 35:
+    have_net || { echo "$(loc "tools repository not reachable: keeping the installed tools")"; exit 0; }
+                       ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-toolsync line 37:
+    fetch "$BASE/manifest.json" "$T/manifest.json" && fetch "$BASE/manifest.json.sig" "$T/manifest.json.sig" || die "$(loc "could not download the manifest")"
+                                                   ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-toolsync line 54:
+      [ -e "$dest" ] && { mkdir -p "$BK/$(dirname "$path")"; cp -a "$dest" "$BK/$path"; } || { mkdir -p "$BK/.new"; echo "$path" >> "$BK/.new/list"; }
+                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-toolsync line 73:
+      [ "$(sha256sum "/$path" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || { bad "$(loc "differs")": /$path; bad_n=$((bad_n+1)); }
+                                                                                                     ^---^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+      [ "$(sha256sum "/$path" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || { bad "$(loc "differs")": /"$path"; bad_n=$((bad_n+1)); }
+
+
+In sunshine-migrate line 12:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+
+For more information:
+  https://www.shellcheck.net/wiki/SC1090 -- ShellCheck can't follow non-const...
+  https://www.shellcheck.net/wiki/SC2034 -- B appears unused. Verify use (or ...
+  https://www.shellcheck.net/wiki/SC2046 -- Quote this to prevent word splitt...
+===== PROFILE =====
+
+In sunshine-update-run line 4:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                     ^-- SC2034 (warning): G appears unused. Verify use (or export if used externally).
+                                                                                         ^-- SC2034 (warning): R appears unused. Verify use (or export if used externally).
+
+
+In sunshine-update-run line 42:
+  [ "$n" -gt 0 ] && { echo "$n package update(s) available."; } || echo "$(loc "No system package updates right now.")"
+                                                                        ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-update-run line 104:
+[ -n "$orph" ] && echo "Unused packages (you can remove later): $(echo $orph | wc -w)"
+                                                                       ^---^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+[ -n "$orph" ] && echo "Unused packages (you can remove later): $(echo "$orph" | wc -w)"
+
+
+In sunshine-update-run line 106:
+[ -n "$pn" ] && { echo "$(loc "Config updates waiting for review (*.pacnew):")"; echo "$pn"; }
+                       ^-- SC2005 (style): Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+
+
+In sunshine-doctor line 10:
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                          ^-----------------------------^ SC2329 (info): This function is never invoked. Check usage (or ignored if invoked indirectly).
+
+
+In sunshine-doctor line 21:
+if /usr/local/bin/sunshine-identity check --quiet; then ok "this is Sunshine OS ($(. /etc/os-release; echo "$PRETTY_NAME"))"
+                                                                                     ^-------------^ SC1091 (info): Not following: /etc/os-release was not specified as input (see shellcheck -x).
+
+
+In sunshine-doctor line 40:
+  if [ $FIX = 1 ]; then pacman -S --noconfirm --needed $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }; fi
+                                                       ^-----------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                                                                                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+Did you mean:
+  if [ $FIX = 1 ]; then pacman -S --noconfirm --needed "$core_missing" >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }; fi
+
+
+In sunshine-doctor line 43:
+n=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l); [ "$n" -gt 0 ] && warn "$n config update(s) waiting for review (*.pacnew)" || ok "no pending .pacnew files"
+                                                                    ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 52:
+  have=$(pacman -Q ttf-material-symbols-variable | awk '{print $2}'); keep=$(ls /usr/share/sunshine/pkgs/ttf-material-symbols-variable-*.pkg.tar.zst 2>/dev/null | head -1)
+                                                                             ^-- SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+
+
+In sunshine-doctor line 59:
+  last=$(ls -t /home/*/.cache/hyprland/hyprlandCrashReport*.txt | head -1)
+         ^-- SC2012 (info): Use find instead of ls to better handle non-alphanumeric filenames.
+
+
+In sunshine-doctor line 74:
+  [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
+                               ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 88:
+  [ "$age" -gt 14 ] && warn "the last update was $age days ago (sunshine-update)" || ok "last update: $age day(s) ago"
+                    ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 95:
+bf=$(df --output=avail -BM /boot | tail -1 | tr -dc 0-9); [ "${bf:-999}" -lt 100 ] && warn "/boot has only ${bf} MB free (kernel updates may fail: remove old kernels with sunshine-kernel remove)" || ok "/boot has ${bf} MB free"
+                                                                                   ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 98:
+  GenuineIntel) pacman -Qq intel-ucode >/dev/null 2>&1 && ok "Intel microcode installed" || { warn "intel-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed intel-ucode >/dev/null 2>&1 && fx "intel-ucode installed"; };;
+                                                       ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 99:
+  AuthenticAMD) pacman -Qq amd-ucode >/dev/null 2>&1 && ok "AMD microcode installed" || { warn "amd-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed amd-ucode >/dev/null 2>&1 && fx "amd-ucode installed"; };;
+                                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 118:
+[ -f /boot/grub/grub.cfg ] && ok "GRUB menu present" || { bad "/boot/grub/grub.cfg missing"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "GRUB menu regenerated"; }
+                           ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 119:
+if [ -d /sys/firmware/efi ]; then mountpoint -q /boot/efi && ok "EFI partition mounted" || warn "EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)"; fi
+                                                          ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 131:
+  e=$(btrfs device stats / 2>/dev/null | awk '{s+=$2} END{print s+0}'); [ "${e:-0}" -gt 0 ] && warn "btrfs counted $e device error(s): run sunshine-doctor on a schedule and consider a scrub (sudo btrfs scrub start /)" || ok "btrfs reports no device errors"
+                                                                                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 133:
+[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "clock is synchronised" || warn "clock is not synchronised (certificates and updates can fail)"
+                                                                       ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 134:
+swapon --noheadings 2>/dev/null | grep -q . && ok "swap is active" || warn "no swap is active (zram swap normally is: sunshine-performance on)"
+                                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 136:
+[ -z "${fu// }" ] && ok "no failed services" || warn "failed services: $fu"
+                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 139:
+[ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running"
+                                                                 ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 140:
+[ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it"
+                                      ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 151:
+    systemctl is-enabled sunshine-timeshift.timer >/dev/null 2>&1 && ok "daily restore point timer enabled" || { warn "daily restore point timer is not enabled"; [ $FIX = 1 ] && systemctl enable --now sunshine-timeshift.timer >/dev/null 2>&1 && fx "timer enabled"; }
+                                                                  ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 153:
+    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+                        ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 159:
+    systemctl is-enabled "$u" >/dev/null 2>&1 && ok "$u enabled" || { warn "$u not enabled"; [ $FIX = 1 ] && systemctl enable --now "$u" >/dev/null 2>&1 && fx "$u enabled"; }; done
+                                              ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 162:
+    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+                        ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 164:
+  pacman -Q snap-pac >/dev/null 2>&1 && ok "automatic snapshot before/after every update (snap-pac)" || warn "snap-pac missing: updates are not snapshotted"
+                                     ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 165:
+  grep -q 'grub-btrfs\|snapshots-btrfs' /boot/grub/grub.cfg 2>/dev/null && ok "snapshots appear in the GRUB menu" || warn "no snapshot entries in the GRUB menu yet"
+                                                                        ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+
+In sunshine-doctor line 175:
+  command -v nix >/dev/null && { systemctl is-active --quiet nix-daemon.socket && ok "nix daemon socket active" || { warn "nix-daemon.socket is not active"; [ $FIX = 1 ] && systemctl enable --now nix-daemon.socket >/dev/null 2>&1 && fx "nix daemon socket enabled"; }; } || bad "nix is not installed"
+                            ^-- SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true.
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2034 -- G appears unused. Verify use (or ...
+  https://www.shellcheck.net/wiki/SC1091 -- Not following: /etc/os-release wa...
+  https://www.shellcheck.net/wiki/SC2012 -- Use find instead of ls to better ...
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && grep -nE 'cat |\| *cat|cat\)|cat "' overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor
+overlay/system/usr/local/bin/sunshine-rescue:119:    base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
+overlay/system/usr/local/bin/sunshine-kernel:14:running_pkg() { local b; b=$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null); echo "${b:-linux}"; }
+overlay/system/usr/local/bin/sunshine-performance:29:  cat > "$F_SYSCTL" <<EOF
+overlay/system/usr/local/bin/sunshine-performance:52:  cat > "$F_UDEV" <<'EOF'
+overlay/system/usr/local/bin/sunshine-performance:75:  cat > "$F_WB" <<'EOT'
+overlay/system/usr/local/bin/sunshine-performance:81:  cat > /etc/udev/rules.d/30-sunshine-zram.rules <<'EOT'
+overlay/system/usr/local/bin/sunshine-performance:111:  for d in /sys/block/*/queue/scheduler; do [ -e "$d" ] && printf '  %s scheduler: %s\n' "$(echo "$d" | cut -d/ -f4)" "$(cat "$d")"; done | grep -v -E 'loop|zram|ram'
+overlay/system/usr/local/bin/sunshine-performance:112:  echo "  load: $(cut -d' ' -f1-3 /proc/loadavg)   cpu governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
+overlay/system/usr/local/bin/sunshine-toolsync:27:local_version() { cat "$VERFILE" 2>/dev/null || echo "none"; }
+overlay/system/usr/local/bin/sunshine-migrate:13:state() { cat "$ST/$1" 2>/dev/null || echo new; }
+overlay/system/usr/local/bin/sunshine-state-hook:10:  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+profile/airootfs/usr/local/bin/sunshine-doctor:73:  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+profile/airootfs/usr/local/bin/sunshine-doctor:85:if [ -e /var/lib/sunshine/initramfs_error ]; then bad "the last package transaction left an incomplete boot setup ($(cat /var/lib/sunshine/initramfs_error))"; [ $FIX = 1 ] && { /usr/local/bin/sunshine-state-hook >/dev/null 2>&1; [ -e /var/lib/sunshine/initramfs_error ] || fx "boot files complete again"; }; fi
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && grep -nE '(local|declare|export|readonly) [A-Za-z_][A-Za-z0-9_]*=.*\$\(' overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor
+(no output)
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && cmp -s overlay/system/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-update-run; echo "update-run cmp=$?"; cmp -s overlay/system/usr/local/bin/sunshine-doctor profile/airootfs/usr/local/bin/sunshine-doctor; echo "doctor cmp=$?"; ls overlay/system/usr/local/bin/sunshine-doctor overlay/system/usr/local/bin/sunshine-update-run 2>&1
+update-run cmp=2
+doctor cmp=2
+ls: cannot access 'overlay/system/usr/local/bin/sunshine-doctor': No such file or directory
+ls: cannot access 'overlay/system/usr/local/bin/sunshine-update-run': No such file or directory
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-gaming 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-update-run 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-doctor 
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && grep -nE '\$\{?[A-Za-z_][A-Za-z0-9_]*\}?' overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run | head -50
+overlay/system/usr/local/bin/sunshine-state-hook:9:  [ -f "$kd/vmlinuz" ] || continue
+overlay/system/usr/local/bin/sunshine-state-hook:10:  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+overlay/system/usr/local/bin/sunshine-state-hook:11:  [ -f "/boot/vmlinuz-$base" ] || bad="$bad vmlinuz-$base"
+overlay/system/usr/local/bin/sunshine-state-hook:12:  [ -s "/boot/initramfs-$base.img" ] || bad="$bad initramfs-$base.img"
+overlay/system/usr/local/bin/sunshine-state-hook:14:if [ -n "$bad" ]; then printf 'missing:%s\n' "$bad" > /var/lib/sunshine/initramfs_error; echo "sunshine: the boot files are incomplete:$bad (run: sudo sunshine-doctor --fix)" >&2
+overlay/system/usr/local/bin/sunshine-game-run:7:[ $hud = 1 ] && command -v mangohud >/dev/null && cmd=(mangohud "${cmd[@]}")
+overlay/system/usr/local/bin/sunshine-game-run:8:command -v gamemoderun >/dev/null && cmd=(gamemoderun "${cmd[@]}")
+overlay/system/usr/local/bin/sunshine-game-run:10:  exec systemd-inhibit --why "Sunshine OS game run" powerprofilesctl launch -p performance -r "Sunshine OS game run" -- "${cmd[@]}"
+overlay/system/usr/local/bin/sunshine-game-run:12:exec "${cmd[@]}"
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && for f in overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor; do printf '%s: ' "$f"; grep -oE '\b(loc|t|say|sec|ok|bad|warn|fx|cozy_done|sun_success_anim)\b' "$f" | sort | uniq -c | tr '\n' ' '; echo; done
+overlay/system/usr/local/bin/sunshine-rescue:       7 bad      55 loc      17 ok       7 sec      16 t 
+overlay/system/usr/local/bin/sunshine-kernel:      13 bad      22 loc       6 ok       2 sec       1 t 
+overlay/system/usr/local/bin/sunshine-performance:       1 bad      13 loc       9 ok       4 sec 
+overlay/system/usr/local/bin/sunshine-gaming:       4 bad      14 loc       9 ok       4 sec 
+overlay/system/usr/local/bin/sunshine-drivers:       3 bad      13 loc       2 ok       1 sec       3 t 
+overlay/system/usr/local/bin/sunshine-desktops:      11 bad      18 loc       6 ok       2 sec 
+overlay/system/usr/local/bin/sunshine-toolsync:       3 bad      21 loc       5 ok       1 sec       5 t 
+overlay/system/usr/local/bin/sunshine-migrate:       2 bad       3 loc       6 ok       1 say 
+overlay/system/usr/local/bin/sunshine-state-hook:       8 bad 
+overlay/system/usr/local/bin/sunshine-game-run: 
+profile/airootfs/usr/local/bin/sunshine-update-run:       9 bad       2 cozy_done       2 loc      10 ok      15 say       2 sun_success_anim       5 t 
+profile/airootfs/usr/local/bin/sunshine-doctor:      25 bad      23 fx       5 loc      41 ok       8 sec       2 t      33 warn
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && grep -nw 't' overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-rescue profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor
+overlay/system/usr/local/bin/sunshine-kernel:42:    [ -f "/boot/vmlinuz-${k}" ] || { [ -f "/usr/lib/modules/$(ls -t /usr/lib/modules | head -1)/vmlinuz" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"; }
+overlay/system/usr/local/bin/sunshine-drivers:49:  echo -e "avahi\tnetwork discovery (printers, shares)"; echo -e "nss-mdns\t.local names"
+overlay/system/usr/local/bin/sunshine-drivers:57:  plan | while IFS=$'\t' read -r p why; do pacman -Qq "$p" >/dev/null 2>&1 && st="${G}$(loc "installed")${N}" || st=; printf '  %-24s %-60s %s\n' "$p" "$why" "$st"; done
+overlay/system/usr/local/bin/sunshine-drivers:61:  while IFS=$'\t' read -r p why; do pacman -Qq "$p" >/dev/null 2>&1 || want+=("$p"); done < <(plan)
+overlay/system/usr/local/bin/sunshine-toolsync:46:    while IFS=$'\t' read -r path sum mode; do
+overlay/system/usr/local/bin/sunshine-toolsync:59:for p,v in sorted(m["files"].items()): print("%s\t%s\t%s" % (p, v["sha256"], v.get("mode","644")))' "$T/manifest.json")
+overlay/system/usr/local/bin/sunshine-toolsync:72:    bad_n=0; while IFS=$'\t' read -r path sum; do
+overlay/system/usr/local/bin/sunshine-toolsync:75:for p,v in sorted(json.load(open(sys.argv[1]))["files"].items()): print("%s\t%s" % (p,v["sha256"]))' "$STATE/tools-manifest.json")
+overlay/system/usr/local/bin/sunshine-rescue:20:[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+overlay/system/usr/local/bin/sunshine-rescue:35:      elif [ -t 0 ]; then echo "$d $(loc "is encrypted") ..." >&2; cryptsetup open "$d" "$name" </dev/tty >&2 || continue
+overlay/system/usr/local/bin/sunshine-rescue:49:      printf '%s\t%s\t%s\n' "$dev" "$fs" "$(. "$tmp/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"
+overlay/system/usr/local/bin/sunshine-rescue:53:          printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"; break
+overlay/system/usr/local/bin/sunshine-rescue:66:    printf '%s\n' "$list" | awk -F'\t' -v w="$want" '$1==w || index($1,w":")==1 {print; exit}' | grep . && return 0
+overlay/system/usr/local/bin/sunshine-rescue:71:  [ -t 0 ] || die "$(loc "Several systems found; name one: sunshine-rescue repair /dev/...")"
+overlay/system/usr/local/bin/sunshine-rescue:95:    mkdir -p "$M$mp"; mountpoint -q "$M$mp" || mount -t "$type" -o "$opts" "$src" "$M$mp" 2>>"$LOG" || mount "$src" "$M$mp" 2>>"$LOG"
+overlay/system/usr/local/bin/sunshine-rescue:139:efi_dir() { local t; for t in /boot/efi /boot /efi; do [ "$(findmnt -rno FSTYPE "$M$t" 2>/dev/null | head -1)" = vfat ] && { echo "$t"; return; }; done; }
+overlay/system/usr/local/bin/sunshine-rescue:186:  list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
+overlay/system/usr/local/bin/sunshine-rescue:205:    [ -t 0 ] || { sed -n 2,19p "$0"; exit 0; }
+overlay/system/usr/local/bin/sunshine-rescue:208:    printf '%s\n' "$list" | awk -F'\t' '{printf "  found: %-24s %-6s %s\n",$1,$2,$3}'
+profile/airootfs/usr/local/bin/sunshine-update-run:30:    t=re.search(r"<title>(.*?)</title>",it,re.S); d=re.search(r"<pubDate>(.*?)</pubDate>",it,re.S); b=re.search(r"<description>(.*?)</description>",it,re.S)
+profile/airootfs/usr/local/bin/sunshine-update-run:31:    if not (t and d): continue
+profile/airootfs/usr/local/bin/sunshine-update-run:33:    if age<=21 and re.search(r"intervention|manual|requires? (manual|action)|before (you )?upgrad",t.group(1)+(b.group(1) if b else ""),re.I): print(t.group(1))' 2>/dev/null)
+profile/airootfs/usr/local/bin/sunshine-update-run:116:ok "$(t all_done "All done")"
+profile/airootfs/usr/local/bin/sunshine-doctor:10:[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+profile/airootfs/usr/local/bin/sunshine-doctor:59:  last=$(ls -t /home/*/.cache/hyprland/hyprlandCrashReport*.txt | head -1)
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && for f in sunshine-rescue sunshine-kernel sunshine-performance sunshine-gaming sunshine-drivers sunshine-desktops sunshine-toolsync sunshine-migrate sunshine-state-hook sunshine-game-run; do if [ -e "profile/airootfs/usr/local/bin/$f" ]; then cmp -s "overlay/system/usr/local/bin/$f" "profile/airootfs/usr/local/bin/$f" && echo "same $f" || echo "DIFF $f"; else echo "MISSING in profile $f"; fi; done
+same sunshine-rescue
+same sunshine-kernel
+same sunshine-performance
+same sunshine-gaming
+same sunshine-drivers
+same sunshine-desktops
+same sunshine-toolsync
+same sunshine-migrate
+same sunshine-state-hook
+same sunshine-game-run
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && grep -nw 'say' overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-toolsync; grep -n 'loc\|t ' profile/airootfs/usr/local/bin/sunshine-update-run | head -20
+overlay/system/usr/local/bin/sunshine-migrate:8:# Rules for a migration: safe to run twice, never overwrite a user's own change, say what it did, exit 0 when done or not needed.
+2:# Safe, friendly full-system update. Runs as root (via pkexec).
+3:set -u
+4:[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
+5:finish() { echo; read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
+8:REAL_USER=${PKEXEC_UID:+$(getent passwd "$PKEXEC_UID" | cut -d: -f1)}
+11:# the newest Sunshine tools first (signed release from the tools repository): a repair tool fixed yesterday works today, without a new ISO
+12:if [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
+13:/usr/local/bin/sunshine-repo ensure --quiet   # the [sunshine] repository must be in pacman.conf (it can be lost with a merged pacman.conf)
+15:  if pgrep -x pacman >/dev/null; then bad "Another update or install is running. Close it and try again."; finish 1; fi
+16:  bad "A stale lock file was found (no package manager is running); removing it."
+19:ping -c1 -W3 archlinux.org >/dev/null 2>&1 || { bad "No internet connection. Connect to Wi-Fi or a cable and try again."; finish 1; }
+21:say "Latest Arch Linux news (read if something looks important)"
+25:# Arch announces breaking changes in the news ("manual intervention required"): if a recent item says so, stop and make the user read it
+27:import sys,re,datetime,email.utils
+29:for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
+31:    if not (t and d): continue
+35:  printf '\n%sArch Linux announced a change that may need your action before updating:%s\n  %s\n  https://archlinux.org/news/\n' "$Y$B" "$N" "$news"
+36:  read -rp "Have you read it and want to continue anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
+42:  [ "$n" -gt 0 ] && { echo "$n package update(s) available."; } || echo "$(loc "No system package updates right now.")"
+45:# a kernel update without the matching NVIDIA module (prebuilt packages move together) would boot to a black screen
+> build · deepseek-v4.1-flash-free
+Now I'll make the minimal fixes. First, `sunshine-rescue`:
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-rescue
+Index: overlay/system/usr/local/bin/sunshine-rescue
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-rescue
++++ overlay/system/usr/local/bin/sunshine-rescue
+@@ -16,8 +16,9 @@
+ #   sunshine-rescue umount            unmount everything this tool mounted
+ # DEV is the root partition (for example /dev/sda2); without it the only installed system is used, or you are asked.
+ # Environment for scripts: SUNSHINE_LUKS_PASS (passphrase of the encrypted disk), SUNSHINE_NEW_PASS (for passwd), SUNSHINE_RESCUE_FSCK=0 (skip the check).
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+ M=${SUNSHINE_RESCUE_MNT:-/mnt/sunshine-rescue}
+ STATE=/run/sunshine-rescue; mkdir -p "$STATE"
+ LOG=/tmp/sunshine-rescue.log
+
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-rescue
+Index: overlay/system/usr/local/bin/sunshine-rescue
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-rescue
++++ overlay/system/usr/local/bin/sunshine-rescue
+@@ -50,8 +50,9 @@
+       printf '%s\t%s\t%s\n' "$dev" "$fs" "$(. "$tmp/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"
+     elif [ "$fs" = btrfs ]; then
+       for sub in @ root rootfs; do
+         if [ -f "$tmp/$sub/etc/os-release" ]; then
++          # shellcheck disable=SC1090 # the os-release path is discovered at runtime
+           printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"; break
+         fi
+       done
+     fi
+
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-rescue
+Index: overlay/system/usr/local/bin/sunshine-rescue
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-rescue
++++ overlay/system/usr/local/bin/sunshine-rescue
+@@ -114,9 +114,9 @@
+   if [ -x "$M/usr/local/bin/sunshine-repo" ]; then inchroot /usr/local/bin/sunshine-repo ensure --quiet >>"$LOG" 2>&1; fi
+ }
+ step_kernel() {
+   sec "Kernel and initramfs"
+-  local k kv base any=0
++  local k base any=0
+   for k in "$M"/usr/lib/modules/*/; do
+     [ -d "$k" ] || continue; any=1
+     base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
+     [ -f "$M/boot/vmlinuz-$base" ] || { [ -f "$k/vmlinuz" ] && cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" && chmod 644 "$M/boot/vmlinuz-$base" && ok "vmlinuz-$base $(loc "restored")"; }
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-kernel
+Index: overlay/system/usr/local/bin/sunshine-kernel
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-kernel
++++ overlay/system/usr/local/bin/sunshine-kernel
+@@ -6,8 +6,9 @@
+ #   sunshine-kernel remove NAME        remove a kernel (never the running one, never the last one)
+ #   sunshine-kernel default NAME       boot this kernel by default
+ #   sunshine-kernel rebuild            rebuild every initramfs and the boot menu
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ [ -d /run/archiso ] && { bad "$(loc "Run this on the installed system (kernels of the live session are not managed).")"; exit 1; }
+ KRE='^linux(-(lts|zen|hardened|rt|rt-lts|cachyos|cachyos-lts|cachyos-bore|cachyos-rc|xanmod|mainline|clear|tkg-[a-z0-9]+))?$'
+ installed() { pacman -Qq 2>/dev/null | grep -E "$KRE"; }
+
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-kernel
+Index: overlay/system/usr/local/bin/sunshine-kernel
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-kernel
++++ overlay/system/usr/local/bin/sunshine-kernel
+@@ -46,8 +46,9 @@
+     [ -n "$k" ] || { echo "usage: sunshine-kernel remove NAME"; exit 2; }
+     pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+     [ "$k" = "$(running_pkg)" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
+     [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
++    # shellcheck disable=SC2046 # intentionally empty when the headers package is not installed
+     pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+   default)
+     [ -n "$k" ] || { echo "usage: sunshine-kernel default NAME"; exit 2; }
+     pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-performance
+Index: overlay/system/usr/local/bin/sunshine-performance
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-performance
++++ overlay/system/usr/local/bin/sunshine-performance
+@@ -19,9 +19,8 @@
+ F_WB=/etc/udev/rules.d/61-sunshine-writeback.rules
+ F_NTSYNC=/etc/modules-load.d/sunshine-ntsync.conf
+ F_NOFILE=/etc/systemd/system.conf.d/60-sunshine-limits.conf
+ F_NTP=/etc/systemd/timesyncd.conf.d/10-sunshine.conf
+-mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576+0.5}' /proc/meminfo)
+ 
+ on() {
+   sec "Memory and swap"
+   # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
+
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-performance
+Index: overlay/system/usr/local/bin/sunshine-performance
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-performance
++++ overlay/system/usr/local/bin/sunshine-performance
+@@ -82,8 +82,9 @@
+ EOT
+   ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
+   ok "$(loc "watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
+   if pacman -Si ananicy-cpp >/dev/null 2>&1; then
++    # shellcheck disable=SC2046 # intentionally empty when the optional rules package is absent
+     pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
+   else echo "$(loc "ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped")"; fi
+   ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
+ }
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-drivers
+Index: overlay/system/usr/local/bin/sunshine-drivers
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-drivers
++++ overlay/system/usr/local/bin/sunshine-drivers
+@@ -5,8 +5,9 @@
+ #   sunshine-drivers auto          like install, quietly, only for real hardware; used after the first start (never in a virtual machine for GPU drivers)
+ # Covers: NVIDIA (open kernel modules for Turing and newer, DKMS for every installed kernel, Wayland/modeset settings, PRIME for hybrid laptops),
+ # Broadcom Wi-Fi, laptop power and thermal helpers, network discovery for printers and shares, virtual machine guest tools.
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ [ -d /run/archiso ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
+ cmd=${1:-detect}
+ QUIET=0; [ "$cmd" = auto ] && QUIET=1
+
+[0m✗ [0mEdit overlay/system/usr/local/bin/sunshine-drivers failed
+[91m[1mError: [0mCould not find oldString in overlay/system/usr/local/bin/sunshine-drivers. It must match exactly, including whitespace and indentation.
+
+newString is already in the file, so this edit may already be applied.
+> build · deepseek-v4.1-flash-free
+[0m✗ [0mEdit overlay/system/usr/local/bin/sunshine-drivers failed
+[91m[1mError: [0mCould not find oldString in overlay/system/usr/local/bin/sunshine-drivers. It must match exactly, including whitespace and indentation.
+
+The closest lines in the file:
+35:       for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux"; pre=1;; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts"; pre=1;; *) dk=1;; esac…
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-drivers [90m[offset=30, limit=8][0m
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-drivers
+Index: overlay/system/usr/local/bin/sunshine-drivers
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-drivers
++++ overlay/system/usr/local/bin/sunshine-drivers
+@@ -31,9 +31,9 @@
+     # DKMS only for kernels that have no prebuilt package (zen, hardened ...). Cards before Turing need the legacy driver.
+     if nv_generation_ok; then
+       kk=$(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened|-cachyos[a-z-]*)?$')
+       pre=0; dk=0
+-      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux"; pre=1;; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts"; pre=1;; *) dk=1;; esac; done
++      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux";; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts";; *) dk=1;; esac; done
+       [ $dk = 1 ] && echo -e "nvidia-open-dkms\tNVIDIA modules built for the other kernels (DKMS)"
+     else
+       if pacman -Si nvidia-580xx-dkms >/dev/null 2>&1; then echo -e "nvidia-580xx-dkms\tNVIDIA (older card: legacy driver)"; else echo -e "nvidia-dkms\tNVIDIA"; fi
+     fi
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-drivers
+Index: overlay/system/usr/local/bin/sunshine-drivers
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-drivers
++++ overlay/system/usr/local/bin/sunshine-drivers
+@@ -30,9 +30,9 @@
+     # Prebuilt modules (what EndeavourOS does) for the stock kernels: nothing is compiled during an update, so a kernel update can never leave the screen black.
+     # DKMS only for kernels that have no prebuilt package (zen, hardened ...). Cards before Turing need the legacy driver.
+     if nv_generation_ok; then
+       kk=$(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened|-cachyos[a-z-]*)?$')
+-      pre=0; dk=0
++      dk=0
+       for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux";; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts";; *) dk=1;; esac; done
+       [ $dk = 1 ] && echo -e "nvidia-open-dkms\tNVIDIA modules built for the other kernels (DKMS)"
+     else
+       if pacman -Si nvidia-580xx-dkms >/dev/null 2>&1; then echo -e "nvidia-580xx-dkms\tNVIDIA (older card: legacy driver)"; else echo -e "nvidia-dkms\tNVIDIA"; fi
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-desktops
+Index: overlay/system/usr/local/bin/sunshine-desktops
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-desktops
++++ overlay/system/usr/local/bin/sunshine-desktops
+@@ -23,8 +23,9 @@
+ add qtile      "qtile python-psutil alacritty rofi"                                              "Qtile: tiling window manager in Python"           qtile
+ add bspwm      "bspwm sxhkd polybar rofi alacritty feh picom"                                    "bspwm: tiling by binary space partitioning"       bspwm
+ add awesome    "awesome vicious alacritty rofi"                                                  "Awesome: highly configurable tiling"              awesome
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ names=(kde gnome xfce cinnamon mate budgie lxqt cosmic i3 sway hyprland niri openbox qtile bspwm awesome)
+ have_session() { ls /usr/share/xsessions/"$1"*.desktop /usr/share/wayland-sessions/"$1"*.desktop >/dev/null 2>&1; }
+ REPO_LIST=$({ pacman -Slq; pacman -Sgq; } 2>/dev/null | sort -u)   # one call: every package of the enabled repositories
+
+[0m← [0mEdit overlay/system/usr/local/bin/sunshine-toolsync
+Index: overlay/system/usr/local/bin/sunshine-toolsync
+===================================================================
+--- overlay/system/usr/local/bin/sunshine-toolsync
++++ overlay/system/usr/local/bin/sunshine-toolsync
+@@ -7,8 +7,9 @@
+ #   sunshine-toolsync rollback    put back the files of the previous update
+ #   sunshine-toolsync verify      check the installed tools against the manifest of the installed version
+ # The files it may touch are limited to the Sunshine paths listed in ALLOW below; it never touches your own files.
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ BASE=${SUNSHINE_TOOLS_URL:-https://github.com/tak0dan/sunshine-tools/releases/download/tools}
+ KEY=${SUNSHINE_TOOLS_KEY:-/usr/share/pacman/keyrings/sunshine.gpg}
+ STATE=/var/lib/sunshine; mkdir -p "$STATE"
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit profile/airootfs/usr/local/bin/sunshine-update-run
+Index: profile/airootfs/usr/local/bin/sunshine-update-run
+===================================================================
+--- profile/airootfs/usr/local/bin/sunshine-update-run
++++ profile/airootfs/usr/local/bin/sunshine-update-run
+@@ -1,8 +1,9 @@
+ #!/usr/bin/env bash
+ # Safe, friendly full-system update. Runs as root (via pkexec).
+ set -u
+-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
++[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
+ finish() { echo; read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
+ 
+ [ "$(id -u)" -eq 0 ] || exec pkexec "$0" "$@"
+ REAL_USER=${PKEXEC_UID:+$(getent passwd "$PKEXEC_UID" | cut -d: -f1)}
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && for f in overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor; do bash -n "$f" || echo "BASH_N_FAIL $f"; done; echo '--- shellcheck -S warning ---'; shellcheck -S warning overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor; echo "SC_EXIT=$?"
+--- shellcheck -S warning ---
+SC_EXIT=0
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && shellcheck overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor 2>&1 | grep -E 'SC20(34|46|80|90)|SC2086|SC2046|SC2034|SC1090|SC1091' ; echo "EXIT=${PIPESTATUS[0]}"
+^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                              ^-------------------^ SC1091 (info): Not following: ./etc/os-release was not specified as input (see shellcheck -x).
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                        ^--^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                 ^-^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                   ^--------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                       ^------------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                                                                    ^------------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                                     ^---^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                       ^---^ SC2086 (info): Double quote to prevent globbing and word splitting.
+                                          ^---------------------------^ SC1091 (info): Not following: /usr/local/lib/sunshine/ui.sh was not specified as input (see shellcheck -x).
+                                                                                     ^-------------^ SC1091 (info): Not following: /etc/os-release was not specified as input (see shellcheck -x).
+                                                       ^-----------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+  https://www.shellcheck.net/wiki/SC1091 -- Not following: ./etc/os-release w...
+EXIT=1
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && git diff --stat && git diff -- overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync profile/airootfs/usr/local/bin/sunshine-update-run
+overlay/system/usr/local/bin/sunshine-desktops     | 1 +
+ overlay/system/usr/local/bin/sunshine-drivers      | 5 +++--
+ overlay/system/usr/local/bin/sunshine-kernel       | 2 ++
+ overlay/system/usr/local/bin/sunshine-performance  | 2 +-
+ overlay/system/usr/local/bin/sunshine-rescue       | 4 +++-
+ overlay/system/usr/local/bin/sunshine-toolsync     | 1 +
+ profile/airootfs/usr/local/bin/sunshine-update-run | 3 ++-
+ 7 files changed, 13 insertions(+), 5 deletions(-)
+diff --git a/overlay/system/usr/local/bin/sunshine-desktops b/overlay/system/usr/local/bin/sunshine-desktops
+index ff1c6ce..8a914eb 100755
+--- a/overlay/system/usr/local/bin/sunshine-desktops
++++ b/overlay/system/usr/local/bin/sunshine-desktops
+@@ -24,6 +24,7 @@ add qtile      "qtile python-psutil alacritty rofi"
+ add bspwm      "bspwm sxhkd polybar rofi alacritty feh picom"                                    "bspwm: tiling by binary space partitioning"       bspwm
+ add awesome    "awesome vicious alacritty rofi"                                                  "Awesome: highly configurable tiling"              awesome
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ names=(kde gnome xfce cinnamon mate budgie lxqt cosmic i3 sway hyprland niri openbox qtile bspwm awesome)
+ have_session() { ls /usr/share/xsessions/"$1"*.desktop /usr/share/wayland-sessions/"$1"*.desktop >/dev/null 2>&1; }
+diff --git a/overlay/system/usr/local/bin/sunshine-drivers b/overlay/system/usr/local/bin/sunshine-drivers
+index 1fcc734..23dd383 100755
+--- a/overlay/system/usr/local/bin/sunshine-drivers
++++ b/overlay/system/usr/local/bin/sunshine-drivers
+@@ -6,6 +6,7 @@
+ # Covers: NVIDIA (open kernel modules for Turing and newer, DKMS for every installed kernel, Wayland/modeset settings, PRIME for hybrid laptops),
+ # Broadcom Wi-Fi, laptop power and thermal helpers, network discovery for printers and shares, virtual machine guest tools.
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ [ -d /run/archiso ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
+ cmd=${1:-detect}
+@@ -30,8 +31,8 @@ plan() {   # prints the packages to install, one per line, with the reason after
+     # DKMS only for kernels that have no prebuilt package (zen, hardened ...). Cards before Turing need the legacy driver.
+     if nv_generation_ok; then
+       kk=$(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened|-cachyos[a-z-]*)?$')
+-      pre=0; dk=0
+-      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux"; pre=1;; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts"; pre=1;; *) dk=1;; esac; done
++      dk=0
++      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux";; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts";; *) dk=1;; esac; done
+       [ $dk = 1 ] && echo -e "nvidia-open-dkms\tNVIDIA modules built for the other kernels (DKMS)"
+     else
+       if pacman -Si nvidia-580xx-dkms >/dev/null 2>&1; then echo -e "nvidia-580xx-dkms\tNVIDIA (older card: legacy driver)"; else echo -e "nvidia-dkms\tNVIDIA"; fi
+diff --git a/overlay/system/usr/local/bin/sunshine-kernel b/overlay/system/usr/local/bin/sunshine-kernel
+index 26e7f17..a95b2ec 100755
+--- a/overlay/system/usr/local/bin/sunshine-kernel
++++ b/overlay/system/usr/local/bin/sunshine-kernel
+@@ -7,6 +7,7 @@
+ #   sunshine-kernel default NAME       boot this kernel by default
+ #   sunshine-kernel rebuild            rebuild every initramfs and the boot menu
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ [ -d /run/archiso ] && { bad "$(loc "Run this on the installed system (kernels of the live session are not managed).")"; exit 1; }
+ KRE='^linux(-(lts|zen|hardened|rt|rt-lts|cachyos|cachyos-lts|cachyos-bore|cachyos-rc|xanmod|mainline|clear|tkg-[a-z0-9]+))?$'
+@@ -46,6 +47,7 @@ case "$cmd" in
+     pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
+     [ "$k" = "$(running_pkg)" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
+     [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
++    # shellcheck disable=SC2046 # intentionally empty when the headers package is not installed
+     pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+   default)
+     [ -n "$k" ] || { echo "usage: sunshine-kernel default NAME"; exit 2; }
+diff --git a/overlay/system/usr/local/bin/sunshine-performance b/overlay/system/usr/local/bin/sunshine-performance
+index e07b3e7..859c8a0 100755
+--- a/overlay/system/usr/local/bin/sunshine-performance
++++ b/overlay/system/usr/local/bin/sunshine-performance
+@@ -20,7 +20,6 @@ F_WB=/etc/udev/rules.d/61-sunshine-writeback.rules
+ F_NTSYNC=/etc/modules-load.d/sunshine-ntsync.conf
+ F_NOFILE=/etc/systemd/system.conf.d/60-sunshine-limits.conf
+ F_NTP=/etc/systemd/timesyncd.conf.d/10-sunshine.conf
+-mem_gb=$(awk '/MemTotal/{printf "%d", $2/1048576+0.5}' /proc/meminfo)
+ 
+ on() {
+   sec "Memory and swap"
+@@ -84,6 +83,7 @@ EOT
+   ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
+   ok "$(loc "watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
+   if pacman -Si ananicy-cpp >/dev/null 2>&1; then
++    # shellcheck disable=SC2046 # intentionally empty when the optional rules package is absent
+     pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
+   else echo "$(loc "ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped")"; fi
+   ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
+diff --git a/overlay/system/usr/local/bin/sunshine-rescue b/overlay/system/usr/local/bin/sunshine-rescue
+index b9f1a73..eae395f 100755
+--- a/overlay/system/usr/local/bin/sunshine-rescue
++++ b/overlay/system/usr/local/bin/sunshine-rescue
+@@ -17,6 +17,7 @@
+ # DEV is the root partition (for example /dev/sda2); without it the only installed system is used, or you are asked.
+ # Environment for scripts: SUNSHINE_LUKS_PASS (passphrase of the encrypted disk), SUNSHINE_NEW_PASS (for passwd), SUNSHINE_RESCUE_FSCK=0 (skip the check).
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+ M=${SUNSHINE_RESCUE_MNT:-/mnt/sunshine-rescue}
+ STATE=/run/sunshine-rescue; mkdir -p "$STATE"
+@@ -50,6 +51,7 @@ scan() {
+     elif [ "$fs" = btrfs ]; then
+       for sub in @ root rootfs; do
+         if [ -f "$tmp/$sub/etc/os-release" ]; then
++          # shellcheck disable=SC1090 # the os-release path is discovered at runtime
+           printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(. "$tmp/$sub/etc/os-release"; echo "${PRETTY_NAME:-Linux}")"; break
+         fi
+       done
+@@ -113,7 +115,7 @@ step_pacman() {
+ }
+ step_kernel() {
+   sec "Kernel and initramfs"
+-  local k kv base any=0
++  local k base any=0
+   for k in "$M"/usr/lib/modules/*/; do
+     [ -d "$k" ] || continue; any=1
+     base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
+diff --git a/overlay/system/usr/local/bin/sunshine-toolsync b/overlay/system/usr/local/bin/sunshine-toolsync
+index e6b19be..ef85511 100755
+--- a/overlay/system/usr/local/bin/sunshine-toolsync
++++ b/overlay/system/usr/local/bin/sunshine-toolsync
+@@ -8,6 +8,7 @@
+ #   sunshine-toolsync verify      check the installed tools against the manifest of the installed version
+ # The files it may touch are limited to the Sunshine paths listed in ALLOW below; it never touches your own files.
+ [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when unused here
+ [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+ BASE=${SUNSHINE_TOOLS_URL:-https://github.com/tak0dan/sunshine-tools/releases/download/tools}
+ KEY=${SUNSHINE_TOOLS_KEY:-/usr/share/pacman/keyrings/sunshine.gpg}
+diff --git a/profile/airootfs/usr/local/bin/sunshine-update-run b/profile/airootfs/usr/local/bin/sunshine-update-run
+index 8faa816..0709b93 100644
+--- a/profile/airootfs/usr/local/bin/sunshine-update-run
++++ b/profile/airootfs/usr/local/bin/sunshine-update-run
+@@ -1,7 +1,8 @@
+ #!/usr/bin/env bash
+ # Safe, friendly full-system update. Runs as root (via pkexec).
+ set -u
+-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
++# shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
++[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; }
+ finish() { echo; read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
+ 
+ [ "$(id -u)" -eq 0 ] || exec pkexec "$0" "$@"
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && cp -a overlay/system/. profile/airootfs/ && git status --short
+M overlay/system/usr/local/bin/sunshine-desktops
+ M overlay/system/usr/local/bin/sunshine-drivers
+ M overlay/system/usr/local/bin/sunshine-kernel
+ M overlay/system/usr/local/bin/sunshine-performance
+ M overlay/system/usr/local/bin/sunshine-rescue
+ M overlay/system/usr/local/bin/sunshine-toolsync
+ M profile/airootfs/usr/local/bin/sunshine-desktops
+ M profile/airootfs/usr/local/bin/sunshine-drivers
+ M profile/airootfs/usr/local/bin/sunshine-kernel
+ M profile/airootfs/usr/local/bin/sunshine-performance
+ M profile/airootfs/usr/local/bin/sunshine-rescue
+ M profile/airootfs/usr/local/bin/sunshine-toolsync
+ M profile/airootfs/usr/local/bin/sunshine-update-run
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && test/static.sh; echo "STATIC_EXIT=$?"
+== shell syntax
+  ok   127 shell scripts parse
+== python tools start (Qt offscreen, 3 s)
+  ok   sunshine-welcome starts
+  ok   sunshine-toolbox starts
+  ok   sunshine-pet starts
+  ok   sunshine-pods starts
+== the store
+  ok   store module backend imports
+  ok   store module index imports
+  ok   store module themes imports
+  ok   store module windows imports
+  ok   store module appimage imports
+  ok   sunshine-store starts
+  ok   overlay/system/usr/local/lib/sunshine/i18n.py
+  ok   profile/airootfs/usr/lib/sunshine-store/app.py
+  ok   profile/airootfs/usr/lib/sunshine-store/appimage.py
+  ok   profile/airootfs/usr/lib/sunshine-store/backend.py
+  ok   profile/airootfs/usr/lib/sunshine-store/index.py
+  ok   profile/airootfs/usr/lib/sunshine-store/themes.py
+  ok   profile/airootfs/usr/lib/sunshine-store/windows.py
+  ok   profile/airootfs/usr/local/lib/sunshine/i18n.py
+  ok   profile/airootfs/usr/share/sunshine/logo-anim/play.py
+  ok   tools/catalogue.py
+  ok   tools/gen-grub-theme.py
+  ok   tools/install-logos.py
+  ok   tools/install-store-icons.py
+  ok   tools/make-art.py
+  ok   tools/make-grub-icon.py
+  ok   tools/make-logos.py
+  ok   tools/make-sunshine-theme.py
+  ok   tools/sunshineos-edits.py
+== the shell library must not shadow system commands
+  ok   ui.sh defines no function named like an installed command
+== Calamares commands carry no $variables of their own
+  ok   shellprocess-cleanup.conf
+  ok   shellprocess-crypt.conf
+  ok   shellprocess-hyprland.conf
+  ok   shellprocess-location.conf
+  ok   shellprocess-netdown.conf
+  ok   shellprocess-netup.conf
+  ok   shellprocess-ownbase.conf
+  ok   shellprocess-snapshots.conf
+  ok   shellprocess-usershell.conf
+== copies of the same file agree (overlay/system is the source of truth)
+  ok   no drift between overlay/system and profile/airootfs
+== word list
+  ok   uk.tsv is two columns
+== boot parameters
+  ok   profile/grub/grub.cfg: cow_spacesize
+  ok   profile/grub/loopback.cfg: cow_spacesize
+  ok   profile/syslinux/archiso_sys-linux.cfg: cow_spacesize
+  ok   profile/efiboot/loader/entries/01-archiso-linux.conf: cow_spacesize
+
+static checks passed
+STATIC_EXIT=0
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && for f in sunshine-rescue sunshine-kernel sunshine-performance sunshine-gaming sunshine-drivers sunshine-desktops sunshine-toolsync sunshine-migrate sunshine-state-hook sunshine-game-run; do cmp -s "overlay/system/usr/local/bin/$f" "profile/airootfs/usr/local/bin/$f" && echo "identical $f" || echo "DRIFT $f"; done
+identical sunshine-rescue
+identical sunshine-kernel
+identical sunshine-performance
+identical sunshine-gaming
+identical sunshine-drivers
+identical sunshine-desktops
+identical sunshine-toolsync
+identical sunshine-migrate
+identical sunshine-state-hook
+identical sunshine-game-run
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && for f in overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor; do bash -n "$f" && sc=$(shellcheck -S warning "$f" 2>&1); rc=$?; if [ $rc -eq 0 ]; then echo "OK  $f"; else echo "FAIL $f"; printf '%s\n' "$sc"; fi; done
+OK  overlay/system/usr/local/bin/sunshine-rescue
+OK  overlay/system/usr/local/bin/sunshine-kernel
+OK  overlay/system/usr/local/bin/sunshine-performance
+OK  overlay/system/usr/local/bin/sunshine-gaming
+OK  overlay/system/usr/local/bin/sunshine-drivers
+OK  overlay/system/usr/local/bin/sunshine-desktops
+OK  overlay/system/usr/local/bin/sunshine-toolsync
+OK  overlay/system/usr/local/bin/sunshine-migrate
+OK  overlay/system/usr/local/bin/sunshine-state-hook
+OK  overlay/system/usr/local/bin/sunshine-game-run
+OK  profile/airootfs/usr/local/bin/sunshine-update-run
+OK  profile/airootfs/usr/local/bin/sunshine-doctor
+> build · deepseek-v4.1-flash-free
+All checks pass. Now writing the report:
+[0m← [0mWrite REPORT.md
+Created file successfully: REPORT.md
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && git status --short && git diff --check
+M overlay/system/usr/local/bin/sunshine-desktops
+ M overlay/system/usr/local/bin/sunshine-drivers
+ M overlay/system/usr/local/bin/sunshine-kernel
+ M overlay/system/usr/local/bin/sunshine-performance
+ M overlay/system/usr/local/bin/sunshine-rescue
+ M overlay/system/usr/local/bin/sunshine-toolsync
+ M profile/airootfs/usr/local/bin/sunshine-desktops
+ M profile/airootfs/usr/local/bin/sunshine-drivers
+ M profile/airootfs/usr/local/bin/sunshine-kernel
+ M profile/airootfs/usr/local/bin/sunshine-performance
+ M profile/airootfs/usr/local/bin/sunshine-rescue
+ M profile/airootfs/usr/local/bin/sunshine-toolsync
+ M profile/airootfs/usr/local/bin/sunshine-update-run
+?? REPORT.md
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && git add overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync profile/airootfs/usr/local/bin/sunshine-rescue profile/airootfs/usr/local/bin/sunshine-kernel profile/airootfs/usr/local/bin/sunshine-performance profile/airootfs/usr/local/bin/sunshine-drivers profile/airootfs/usr/local/bin/sunshine-desktops profile/airootfs/usr/local/bin/sunshine-toolsync profile/airootfs/usr/local/bin/sunshine-update-run REPORT.md && git commit -m "shellcheck: fix warnings in sunshine tools, keep overlay/profile in sync" && git status --short && git log --oneline -2
+[agent/lint 476d1ee] shellcheck: fix warnings in sunshine tools, keep overlay/profile in sync
+ 14 files changed, 176 insertions(+), 9 deletions(-)
+ create mode 100644 REPORT.md
+476d1ee shellcheck: fix warnings in sunshine tools, keep overlay/profile in sync
+90697c6 sunshine-migrate (Garuda-style migrations): runner, hook, first three migrations; toolsync runs them
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && shellcheck -S warning overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor && echo "shellcheck warning-clean"; git status --short
+shellcheck warning-clean
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && test/static.sh 2>&1 | tail -6
+ok   profile/grub/grub.cfg: cow_spacesize
+  ok   profile/grub/loopback.cfg: cow_spacesize
+  ok   profile/syslinux/archiso_sys-linux.cfg: cow_spacesize
+  ok   profile/efiboot/loader/entries/01-archiso-linux.conf: cow_spacesize
+
+static checks passed
+> build · deepseek-v4.1-flash-free
+Done. Changes are committed on branch `agent/lint` as `476d1ee`.
+
+Summary:
+- Ran `shellcheck -S warning` on all 12 requested scripts; all are now warning-clean.
+- Fixed/annotated in:
+  - `sunshine-rescue` — removed unused `kv`, added reasoned SC1090/SC2034 directives.
+  - `sunshine-kernel` — reasoned SC2046 for optional headers, SC2034 fallback palette.
+  - `sunshine-performance` — removed unused `mem_gb`, reasoned SC2046 for optional rules package.
+  - `sunshine-drivers` — removed unused `pre`, reasoned SC2034 palette.
+  - `sunshine-desktops`, `sunshine-toolsync` — reasoned SC2034 palette.
+  - `sunshine-update-run` — reasoned SC2034 palette, plus added missing `loc`/`t` fallback functions.
+- No changes needed in `sunshine-gaming`, `sunshine-migrate`, `sunshine-state-hook`, `sunshine-game-run`, `sunshine-doctor`.
+- Ran `cp -a overlay/system/. profile/airootfs/`; all shared files are byte-identical.
+- `test/static.sh` ends with `static checks passed`.
+- `bash -n` and `shellcheck -S warning` pass for every file.
+- Remaining info-level SC2086 items are intentional package-list word splitting; details and the few decisions for the senior developer are in `REPORT.md`.

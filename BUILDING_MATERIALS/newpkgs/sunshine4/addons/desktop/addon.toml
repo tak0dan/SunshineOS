@@ -1,0 +1,70 @@
+id = "desktop"
+name = "Sunshine Desktop"
+version = "2.0.0"
+description = "A desktop inside end-4: right-click menu, snap grid, app and file icons, widgets menu and extra widgets"
+
+# settings live in end-4's own config.json, next to everything else
+[[hook]]
+file = "modules/common/Config.qml"
+before = "property JsonObject background: JsonObject {"
+text = '''
+property JsonObject sunshine4: JsonObject {
+    property JsonObject desktop: JsonObject {
+        property bool menu: true            // right-click on the wallpaper
+        property bool snap: false           // end-4's clock and weather snap to the grid too
+        property bool showGrid: false
+        property int cell: 100
+        property bool desktopFolder: false  // show the files of ~/Desktop
+        property list<var> items: []        // application icons and extra widgets
+        property var filePositions: ({})
+    }
+}
+'''
+
+[[hook]]
+file = "modules/ii/background/Background.qml"
+before = """
+WidgetCanvas {
+id: widgetCanvas
+"""
+text = '''
+// above the widgets so its menu is on top; it only takes right clicks and clicks on its own things
+S4.DesktopLayer {
+    anchors.fill: parent
+    z: 10
+    screenName: bgRoot.screen.name
+    primary: bgRoot.screen === Quickshell.screens[0]
+    locked: GlobalStates.screenLocked
+    canvas: widgetCanvas
+}
+'''
+
+[[hook]]
+file = "modules/ii/background/Background.qml"
+after = 'WlrLayershell.namespace: "quickshell:background"'
+text = '''
+// the wallpaper layer takes the keyboard only while something is being typed on it
+WlrLayershell.keyboardFocus: S4.S4State.wants(bgRoot.screen.name) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+'''
+
+[[hook]]
+file = "modules/ii/background/Background.qml"
+after = "import qs.modules.common.widgets.widgetCanvas"
+text = '''
+import qs.modules.sunshine4.desktop as S4
+'''
+
+[[hook]]
+file = "modules/ii/background/widgets/AbstractBackgroundWidget.qml"
+replace = """
+root.targetX = root.x;
+root.targetY = root.y;
+"""
+text = '''
+// with snapping on, a dragged widget settles on the desktop grid
+const s4 = Config.options.sunshine4.desktop;
+root.targetX = s4.snap ? Math.round(root.x / s4.cell) * s4.cell : root.x;
+root.targetY = s4.snap ? Math.round(root.y / s4.cell) * s4.cell : root.y;
+root.x = Qt.binding(() => root.targetX);
+root.y = Qt.binding(() => root.targetY);
+'''

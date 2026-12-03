@@ -1,0 +1,18 @@
+{
+  "KPlugin": {
+    "Id": "Sunshine",
+    "Name": "Sunshine",
+    "Category": "Plasma Style",
+    "EnabledByDefault": true,
+    "License": "GPL-3.0-or-later",
+    "Version": "4.0",
+    "Description": "A complete, self-contained midnight-indigo Plasma style with pastel sunrise-orange accents.",
+    "Website": "https://github.com/tak0dan/SunshineOS",
+    "Authors": [
+      {
+        "Name": "Sunshine OS"
+      }
+    ]
+  },
+  "X-Plasma-API": "5.0"
+}

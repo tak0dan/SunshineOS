@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Sunshine OS repair mode: the menu of the "repair mode" boot entries (live medium and installed system). It only puts the existing tools in one
+# place; every action that writes to a disk asks first (here, in sunshine-rescue or in sunshine-boot-repair).
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+export SUNSHINE_REPAIR_SHOWN=1      # a shell opened from the menu must not open the menu again (sudo drops the variable)
+# shellcheck disable=SC2034
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf '%s' "$*"; }; }
+LIVE=0; [ -d "${SUNSHINE_ARCHISO:-/run/archiso}" ] && LIVE=1
+yes_() { local a; read -rp "$(loc "$1") " a || return 1; [ "${a,,}" = y ]; }
+item() { printf '  %s) %s\n' "$1" "$(loc "$2")"; }
+echo "$(loc "Sunshine OS repair mode")"
+if [ $LIVE = 1 ] && yes_ "Look for installed systems on this computer now? The disks are only read. [y/N]"; then sunshine-rescue list; fi
+while :; do
+  echo
+  if [ $LIVE = 1 ]; then
+    item 1 "Repair an installed system (finds it, also encrypted; chroot, boot loader, passwords)"
+    item 2 "Disk health (SMART)"
+    item 3 "Recover lost partitions or files (testdisk)"
+  else
+    item 1 "Check this system (changes nothing)"
+    item 2 "Check and repair this system"
+    item 3 "Repair the boot loader"
+    item 4 "Restore points"
+  fi
+  item n "Connect to a network"
+  item s "Command line (arch-chroot and the other tools; type exit to come back)"
+  item r "Restart"
+  item q "Leave this menu"
+  read -rp "> " c || break
+  case "$LIVE$c" in
+    11) sunshine-rescue ;;
+    12) for d in $(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}'); do echo "== $d"; smartctl -H "$d" | tail -n 3; done ;;
+    13) yes_ "testdisk can change partition tables if you tell it to. Start it? [y/N]" && testdisk ;;
+    01) sunshine-doctor ;;
+    02) yes_ "This changes the installed system. Continue? [y/N]" && sunshine-doctor --fix ;;
+    03) sunshine-boot-repair ;;
+    04) sunshine-snapshot list ;;
+    ?n) nmtui ;;
+    ?s) "${SHELL:-/bin/bash}" ;;
+    ?r) systemctl reboot ;;
+    ?q) break ;;
+  esac
+done
+echo "$(loc "Open the menu again with: sunshine-repair-mode")"

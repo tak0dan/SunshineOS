@@ -1,0 +1,21 @@
+#!/bin/bash
+# Sunshine OS session: Hyprland first; if it cannot start on this machine (common on virtual
+# graphics cards without 3D), fall back to Plasma so the user always gets a desktop.
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/session.log"
+mkdir -p "$(dirname "$LOG")"
+if systemd-detect-virt -q 2>/dev/null; then
+    # Virtual GPU: let Hyprland draw in software if the card has no 3D.
+    export WLR_RENDERER_ALLOW_SOFTWARE=1 AQ_NO_ATOMIC=1 LIBGL_ALWAYS_SOFTWARE=1 WLR_NO_HARDWARE_CURSORS=1
+fi
+start=$(date +%s)
+# works with any provider of Hyprland: newer ones ship the start-hyprland watchdog, others only the compositor itself
+if command -v start-hyprland >/dev/null; then hypr=start-hyprland; else hypr=Hyprland; fi
+"$hypr" >>"$LOG" 2>&1
+rc=$?
+# start-hyprland restarts a crashing compositor a few times, so "died early" must cover that whole sequence (3 minutes)
+if [ $rc -ne 0 ] && [ $(( $(date +%s) - start )) -lt 180 ]; then
+    echo "$(date '+%F %T') Hyprland exited with $rc after $(( $(date +%s) - start ))s, starting Plasma instead" >>"$LOG"
+    date +%s > "$(dirname "$LOG")/hyprland-failed"   # Plasma shows a notice about it (sunshine-session-notice)
+    exec /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland
+fi
+exit $rc

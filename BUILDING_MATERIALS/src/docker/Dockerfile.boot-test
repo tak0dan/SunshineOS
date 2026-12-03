@@ -1,0 +1,6 @@
+# Boots a composed ISO in QEMU and checks it.
+FROM archlinux:latest
+RUN pacman -Syu --noconfirm --needed qemu-system-x86 qemu-hw-display-virtio-vga edk2-ovmf libarchive python python-pillow && pacman -Scc --noconfirm
+COPY boot-test /usr/local/bin/boot-test
+RUN chmod 755 /usr/local/bin/boot-test
+ENTRYPOINT ["/usr/local/bin/boot-test"]
