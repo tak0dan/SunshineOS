@@ -36,6 +36,7 @@ note() { printf '    %s\n' "$*"; }
 # passthrough. The regular expressions are matched against the whole package name. Everything else
 # in the profile is installed, so a package added to the ISO reaches WSL without editing this file.
 WSL_SKIP=(
+  'nvidia-(open|utils)'   # Windows provides the NVIDIA driver in WSL
   'linux' 'linux-headers' 'linux-lts' 'linux-zen' 'linux-hardened' 'linux-firmware.*' 'sof-firmware'
   '(amd|intel)-ucode' 'wireless-regdb' 'mkinitcpio.*' 'memtest86\+.*'
   'grub' 'grub-btrfs' 'syslinux' 'refind' 'efibootmgr' 'edk2-shell' 'os-prober' 'livecd-sounds'
@@ -61,7 +62,7 @@ WSL_EXTRA=(sudo dbus plasma-workspace plasma-desktop kwin vulkan-dzn weston)
 WSL_DROP_FILES=(
   'usr/local/bin/choose-mirror' 'usr/local/bin/livecd-sound' 'usr/local/share/livecd-sound'
   'usr/local/bin/sunshine-install' 'usr/local/bin/sunshine-installer' 'usr/local/bin/sunshine-live-setup'
-  'usr/local/bin/sunshine-post-install' 'usr/local/bin/sunshine-hyprland-install' 'usr/local/bin/sunshine-crypt-setup' 'usr/local/bin/sunshine-swap'
+  'usr/local/bin/sunshine-post-install' 'usr/local/bin/sunshine-hyprland-install' 'usr/local/bin/sunshine-crypt-setup' 'usr/local/bin/sunshine-swap' 'usr/local/bin/sunshine-live-nvidia'
   'usr/share/applications/sunshine-install.desktop' 'usr/share/applications/sunshine-rescue.desktop'
   'usr/share/applications/sunshine-pods.desktop' 'usr/share/grub' 'usr/share/sddm' 'usr/share/sunshine/hyprland'
   'usr/share/sunshine/pkgs' 'usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook'
