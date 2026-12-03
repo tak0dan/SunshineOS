@@ -52,6 +52,9 @@ docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
         ls /repo | grep -E \"^\$n-[^-]+-[0-9]+-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
         cp -f \$f /repo/
       done" || { echo "### FAILED: $p"; failed+=("$p"); }
+    # the database must follow every build: a later package installs earlier ones from here (a rebuilt file with a stale entry is a download error)
+    (cd /repo && rm -f sunshine.db* sunshine.files* && repo-add -q sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")) >/dev/null 2>&1
+    pacman -Sy --noconfirm >/dev/null 2>&1 || true
   done
   cd /repo && rm -f sunshine.db* sunshine.files* && repo-add sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")
   chown -R "$HOST_UID:$HOST_GID" /repo /aur /srcdest
