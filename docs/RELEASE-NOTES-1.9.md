@@ -15,8 +15,8 @@ Changes since 1.8.
 - `sunshine-bootguard` (off by default, `sudo sunshine-bootguard enable`): if an update does not reach the desktop three times, the system from before it is brought back.
 - `spkg`: `pacman` output in the Sunshine style, on for new installations; `sudo spkg off` turns it off. Pipes and scripts see plain pacman.
 
-## Tested in a virtual machine
-Boot menu, repair mode, safe graphics, default installation, the installed system, hibernation and resume (in safe graphics; the virtual graphics driver cannot suspend).
+## Testing
+**This exact 1.9 image was published without being booted or installed.** The build just before it (same features) was tried in a virtual machine: boot menu, repair mode, safe graphics, default installation, the installed system, and hibernation with resume in safe graphics. Its problems (lost session on Hibernate without hibernation set up, cut-off menu titles, noisy repair console) are fixed in this image, and those fixes have not been tried in a virtual machine.
 
 ## Not tested
 Real NVIDIA/AMD hardware, the new boot entries on real firmware or Ventoy, encrypted installation, swap of twice the RAM, the graphical installer's swap page, an actual automatic rollback.
