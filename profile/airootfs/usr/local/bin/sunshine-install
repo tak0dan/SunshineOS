@@ -402,6 +402,7 @@ case "$(systemd-detect-virt 2>/dev/null)" in
 esac
 # take over the shipped sunshine-base package, so tool updates arrive with normal updates
 /usr/local/bin/sunshine-register-base || true
+/usr/bin/spkg on || true      # first installation only (a user's later "spkg off" stays)
 # the live medium's NVIDIA driver and settings: kept only when this computer runs on them
 /usr/local/bin/sunshine-live-nvidia cleanup || true
 /usr/local/bin/sunshine-identity apply --quiet

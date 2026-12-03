@@ -308,6 +308,7 @@ repo-keys
 sunshine-keyring
 sunshine-snapshot
 sunshine-pacman-guard
+spkg
 sunshine-preflight
 sunshine-mirrors
 sunshine-handoff
