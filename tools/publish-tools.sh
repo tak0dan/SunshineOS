@@ -76,6 +76,7 @@ VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versi
 
 gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Tools of Sunshine OS: rescue, doctor, update, gaming, kernel, desktops. Pulled by sunshine-update (sunshine-toolsync)." >/dev/null
 if [ ! -d "$WORK/.git" ]; then rm -rf "$WORK"; mkdir -p "$(dirname "$WORK")"; git clone -q "https://github.com/$REPO.git" "$WORK" 2>/dev/null || { mkdir -p "$WORK"; git -C "$WORK" init -q -b main; git -C "$WORK" remote add origin "https://github.com/$REPO.git"; }; fi
+git -C "$WORK" fetch -q origin 2>/dev/null && git -C "$WORK" reset -q --hard origin/main   # the clone is a cache: others push to the tools repository
 (cd "$WORK" && git ls-files -z | xargs -0 -r rm -f; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +)
 cp -a "$S/files/." "$WORK/"; cp "$dir/manifest.json" "$WORK/manifest.json"
 [ -f docs/TOOLS-README.md ] && cp docs/TOOLS-README.md "$WORK/README.md"
