@@ -21,7 +21,7 @@
 ![UEFI + BIOS](https://img.shields.io/badge/boot-UEFI%20%2B%20BIOS-d9531e?style=flat-square&labelColor=151024)
 ![Hyprland](https://img.shields.io/badge/desktop-Hyprland%20%2B%20Plasma-ffd25c?style=flat-square&labelColor=151024)
 ![btrfs](https://img.shields.io/badge/snapshots-btrfs%20%2B%20snapper-ffb12e?style=flat-square&labelColor=151024)
-[![Release](https://img.shields.io/github/v/release/tak0dan/SunshineOS?style=flat-square&labelColor=151024&color=ff8a3a)](https://github.com/tak0dan/SunshineOS/releases/latest)
+[![Release](https://img.shields.io/github/v/release/tak0dan/SunshineOS?filter=v13*&style=flat-square&labelColor=151024&color=ff8a3a)](https://github.com/tak0dan/SunshineOS/releases)
 
 <img src="docs/img/palette.svg" width="720" alt="">
 
@@ -63,7 +63,9 @@ This repository is the hub for SunshineOS. The Store, UNI engine, system package
 
 Write the ISO to a USB stick and boot it. Nothing on your computer changes until you press **Install**.
 
-1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases/latest). The file is named `SunshineOS_<version>_Release_<date>.iso` (several GB; 13.4.7.1.7 is 4.7 GB).
+> **Which version you get.** The download button and the releases page give the newest *published* ISO. This page describes the current sources, version 1.8. As long as no 1.8 release is listed there, the download is 13.4.7.1.7, which does not have everything described here.
+
+1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The file is named `SunshineOS_<version>_Release_<date>.iso` (several GB; 13.4.7.1.7 is 4.7 GB).
 2. **Verify it** (optional, recommended): compare the SHA-256 shown on the website, or from the release's `.sha256` file.
 3. **Write it to a USB stick.** Any tool works. On Linux, with `dd`:
    ```sh
@@ -87,7 +89,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 **Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments.
 
-What changed in this version: [release notes 1.8](docs/RELEASE-NOTES-1.8.md).
+What changes in 1.8: [release notes 1.8](docs/RELEASE-NOTES-1.8.md).
 
 ## Sunshine OS in WSL
 
@@ -197,16 +199,16 @@ dbus-run-session -- plasmashell --no-respawn
 | Shell | fish with the starship prompt, `foot` terminal, zsh available; `btop`, `eza`, `ripgrep` |
 | Packages | `pacman`, `paru`, Flatpak, and the Sunshine Store as one front end |
 | Theming | `matugen` derives a colour scheme from the wallpaper and applies it to shell, terminal and applications |
-| Extras | KDE Connect, AirPods battery and noise control (`librepods`), Sunshine pet and toolbox |
+| Extras | KDE Connect, Sunshine pet and toolbox. Not on the ISO: AirPods support (the AirPods tile in Welcome offers to install `librepods`) and the Windfall weather overlay |
 
 ### Numbers
 
 | | |
 | --- | --- |
-| Packages in the live image | 313 listed in `profile/packages.x86_64` (Sol leaves out `nix`) |
-| Packages in the Hyprland payload | 115 (`hyprland/packages.txt`), shipped as an offline repository |
+| Packages in the live image | 312 listed in `profile/packages.x86_64` (Sol leaves out `nix`) |
+| Packages in the Hyprland payload | 114 (`hyprland/packages.txt`), shipped as an offline repository |
 | Sunshine commands and helpers | 58 `sunshine-*` scripts under `profile/airootfs/usr/local/bin`, plus separately packaged tools |
-| Local package recipes | 21 `PKGBUILD`s in `pkgs/` |
+| Local package recipes | 20 `PKGBUILD`s in `pkgs/` |
 | Image | SquashFS; `xz` by default, `zstd` with `ZSTD_LEVEL` (releases use 15) |
 
 ### The look
@@ -251,8 +253,8 @@ Besides the steps below, the installer notes the install location (`shellprocess
 
 - **Sol** is the main edition; **Sirius** adds the declarative setup (`sunshine-declare`, Nix and its daemon). Nothing else differs. `build.sh` removes Nix for Sol (`SUNSHINE_EDITION`).
 - **Repositories.** `[sunshine]` is signed and first in `/etc/pacman.conf`; `sunshine-repo` keeps it there and adds **Chaotic-AUR** on the first update. `sunshine-update` ranks the mirrors with `rate-mirrors`.
-- **Desktop.** The Plasma session has its own look: a Windows 11 style start menu (`com.sunshineos.startmenu`), a top bar with global menu, centred clock and live NET/DISK/CPU/GPU graphs, a taskbar update widget, the Sunshine Plasma theme (package `sunshine-plasma-theme`), window frame and Kvantum style. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
-- **Signing channels (2026).** The `[sunshine]` repository and the tools are published as the signed releases `repo-2026` and `tools-2026`, signed with key `E748DE96A5233ECCEA291583D3967EB8630509CB`. The `sunshine-keyring` package carries the key, its pin and `channels.conf`; `repo-keys` checks and rotates keys. The older `repo` and `tools` releases stay untouched; systems that still trust the previous key need a transition package, which is not published yet.
+- **Desktop.** The Plasma session has its own look: a Windows 11 style start menu (`com.sunshineos.startmenu`), a top bar with global menu, centred clock and live NET/DISK/CPU/GPU graphs, a taskbar update widget, the Sunshine Plasma theme (package `sunshine-plasma-theme`, recipe 4.1.0, with extra wallpapers), window frame and Kvantum style. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
+- **Signing channels (2026).** The `[sunshine]` repository and the tools are published as the signed releases `repo-2026` and `tools-2026`, signed with key `E748DE96A5233ECCEA291583D3967EB8630509CB`. The `sunshine-keyring` package carries the key, its pin and `channels.conf`; `repo-keys` checks and rotates keys. The packages in `repo-2026` can be older than the recipes in these sources until the next publish. The older `repo` and `tools` releases stay untouched; systems that still trust the previous key need a transition package, which is not published yet.
 - **Design.** Colours, type, spacing, radii, shadows and motion of the new apps are derived from formulas (OKLCH hue rotation, a modular scale, nested radius = outer radius − padding − border), not picked by hand.
 - **Tools UI.** Every shell tool shares `usr/local/lib/sunshine/ui.sh` (friendly messages, ASCII graph while a step runs, the braille sun when it succeeded, Ukrainian word list `uk.tsv`); settings in `/etc/sunshine/tools.conf`.
 
@@ -276,7 +278,7 @@ Something wrong? Start with the [first-aid guide](docs/FIRST-AID.md) ([укра�
 | `sunshine-gaming` | Graphics stack for the detected GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope and tuning |
 | `sunshine-drivers` | Detects hardware and installs drivers: NVIDIA (open modules, DKMS for every kernel, Wayland settings, PRIME), Broadcom Wi-Fi, laptop helpers, guest tools |
 | `sunshine-desktops` | Installs GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm or Awesome next to Plasma |
-| `sunshine-snapshot` | Restore points (btrfs snapshots) in plain words: list, create, delete |
+| `sunshine-snapshot` | Restore points with one backend per system (snapper on btrfs, timeshift on ext4 and others): list, create, delete, restore |
 | `sunshine-boot-repair` | Rebuilds the initramfs, checks the kernel image, regenerates GRUB and its menu on an installed system |
 | `sunshine-fix-pacman` | Clears stale locks, repairs a broken keyring, ranks mirrors, rebuilds damaged databases, repairs the AUR helper; every step reports what really happened |
 | `sunshine-cleanup` | Frees disk space: old package files, unused packages (asks first), old logs, old restore points |
@@ -376,6 +378,13 @@ SITE_DIR=<clone of the site repo> DOWNLOAD_URL=<Worker URL> JSON_ONLY=1 tools/re
 | `worker/` | Cloudflare Worker that serves the ISO as one file |
 
 The website lives in [tak0dan/sunshineos-site](https://github.com/tak0dan/sunshineos-site). The Hyprland configuration comes from [Sunshine_end4_Dots](https://github.com/tak0dan/Sunshine_end4_Dots), based on [end-4's dots-hyprland](https://github.com/end-4/dots-hyprland).
+
+## Licences
+
+- **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Network service** (`worker/`, the download Worker): AGPL-3.0-or-later ([worker/LICENSE](worker/LICENSE)).
+- **Images** and other graphic elements: [SunshineOS Image License](https://github.com/tak0dan/sunshine-plasma-theme/blob/main/usr/share/licenses/sunshine-plasma-theme/WALLPAPERS-LICENSE), not the code licences.
+- Third-party material keeps its owners' licences and notices.
 
 ---
 
