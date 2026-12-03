@@ -43,6 +43,7 @@ class LiveMenus(Base):
             self.assertEqual(out.returncode, 0, name + out.stderr)
             for i in ("archlinux", "archlinux-nomodeset", "archlinux-repair", "archlinux-nvidia"):
                 self.assertEqual(text.count(f"--id '{i}'"), 1, f"{name}: {i}")
+            self.assertIn("setpci -s 00:00.0 -v sunshine_pci", text)   # without it a missing setpci hides the NVIDIA entry
 
     def test_syslinux_entries(self):
         text = (R / "profile/syslinux/archiso_sys-linux.cfg").read_text()
