@@ -1,0 +1,28 @@
+--- a/src/modules/partition/PartitionViewStep.cpp
++++ b/src/modules/partition/PartitionViewStep.cpp
+@@ -679,14 +679,25 @@
+     return result;
+ }
+ 
++// Sunshine: the swap page checks that the swap fits the chosen root partition before anything is written
++static void
++publishRootSize( PartitionCoreModule* core )
++{
++    auto* gs = Calamares::JobQueue::instance()->globalStorage();
++    const Partition* root = core->findPartitionByMountPoint( QStringLiteral( "/" ) );
++    gs->insert( "sunshineRootBytes", root ? root->capacity() : 0 );
++}
++
+ void
+ PartitionViewStep::onLeave()
+ {
+     if ( m_widget->currentWidget() == m_choicePage )
+     {
+         m_choicePage->onLeave();
++        publishRootSize( m_core );
+         return;
+     }
++    publishRootSize( m_core );
+ 
+     const auto* branding = Calamares::Branding::instance();
+ 

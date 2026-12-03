@@ -81,7 +81,7 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 
 Якщо знайдено вже встановлену Sunshine OS, графічний інсталятор додає сторінку **оновлення** (`sunshine-upgrade`).
 
-**Автоматичне встановлення з терміналу.** `sunshine-install` приймає `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` і `SUNSHINE_PASS_FILE` (файл, перший рядок якого є паролем); з `SUNSHINE_ENCRYPT=yes` — ще `SUNSHINE_LUKS_PASS_FILE`. Паролі не читаються зі значень змінних середовища чи аргументів.
+**Автоматичне встановлення з терміналу.** `sunshine-install` приймає `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` і `SUNSHINE_PASS_FILE` (файл, перший рядок якого є паролем); з `SUNSHINE_ENCRYPT=yes` — ще `SUNSHINE_LUKS_PASS_FILE`. Паролі не читаються зі значень змінних середовища чи аргументів. Підкачка на диску: `SUNSHINE_SWAP=swap` (типово) `|hibernate|none` і `SUNSHINE_SWAP_SIZE=ram` (типово) `|2xram`; якщо вона не вміщається, встановлювач зупиняється до стирання диска.
 
 Що змінилося в цій версії: [нотатки до випуску 1.8](docs/RELEASE-NOTES-1.8.md) (англійською).
 

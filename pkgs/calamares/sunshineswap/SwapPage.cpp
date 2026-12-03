@@ -1,39 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SwapPage.h"
 
-#include <QDir>
-#include <QFile>
 #include <QGroupBox>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QRadioButton>
-#include <QRegularExpression>
-#include <QSpinBox>
 #include <QVBoxLayout>
 
 static const quint64 GiB = 1024ULL * 1024 * 1024;
 
 int SwapPage::wholeGiB( quint64 bytes ) { return int( ( bytes + GiB - 1 ) / GiB ); }
 
-quint64 SwapPage::largestDisk( const QString& sysBlock )
-{
-    static const QRegularExpression notADisk( QStringLiteral( "^(loop|ram|zram|sr|fd|dm-|md)" ) );
-    quint64 largest = 0;
-    for ( const auto& name : QDir( sysBlock ).entryList( QDir::Dirs | QDir::NoDotAndDotDot ) )
-    {
-        QFile f( sysBlock + '/' + name + QStringLiteral( "/size" ) );
-        if ( !notADisk.match( name ).hasMatch() && f.open( QIODevice::ReadOnly ) )
-        {
-            largest = qMax( largest, f.readAll().trimmed().toULongLong() * 512 );
-        }
-    }
-    return largest;
-}
-
-SwapPage::SwapPage( quint64 ramBytes, quint64 largestDiskBytes, QWidget* parent )
+SwapPage::SwapPage( quint64 ramBytes, QWidget* parent )
     : QWidget( parent )
     , m_ram( qMax( 1, wholeGiB( ramBytes ) ) )
-    , m_disk( int( largestDiskBytes / GiB ) )
 {
     auto* v = new QVBoxLayout( this );
     auto* title = new QLabel( tr( "<b>Swap on the disk</b><br>This computer has %1 GiB of RAM. Compressed swap in memory (zram) "
@@ -61,19 +40,6 @@ SwapPage::SwapPage( quint64 ramBytes, quint64 largestDiskBytes, QWidget* parent 
     auto* s = new QVBoxLayout( m_sizes );
     m_same = radio( tr( "Same as the RAM: %1 GiB" ).arg( m_ram ), "sizeRam", s );
     m_double = radio( tr( "Twice the RAM: %1 GiB" ).arg( 2 * m_ram ), "sizeDouble", s );
-    auto* row = new QHBoxLayout;
-    m_custom = new QRadioButton( tr( "Another amount:" ) );
-    m_custom->setObjectName( QStringLiteral( "sizeCustom" ) );
-    m_spin = new QSpinBox;
-    m_spin->setObjectName( QStringLiteral( "sizeGiB" ) );
-    m_spin->setAccessibleName( tr( "Swap size in GiB" ) );
-    m_spin->setRange( 1, 9999 );
-    m_spin->setValue( m_ram );
-    m_spin->setSuffix( tr( " GiB" ) );
-    row->addWidget( m_custom );
-    row->addWidget( m_spin );
-    row->addStretch();
-    s->addLayout( row );
     v->addWidget( m_sizes );
 
     m_note = new QLabel( tr( "The swap is a file inside the system partition. If you encrypt the disk, the swap is encrypted with it." ) );
@@ -85,13 +51,12 @@ SwapPage::SwapPage( quint64 ramBytes, quint64 largestDiskBytes, QWidget* parent 
     v->addWidget( m_warning );
     v->addStretch();
 
-    m_none->setChecked( true );
+    m_swap->setChecked( true );
     m_same->setChecked( true );
-    for ( auto* b : { m_none, m_swap, m_hibernate, m_same, m_double, m_custom } )
+    for ( auto* b : { m_none, m_swap, m_hibernate, m_same, m_double } )
     {
         connect( b, &QRadioButton::toggled, this, &SwapPage::update_ );
     }
-    connect( m_spin, &QSpinBox::valueChanged, this, &SwapPage::update_ );
     update_();
 }
 
@@ -108,17 +73,18 @@ int SwapPage::sizeGiB() const
     {
         return 0;
     }
-    return m_custom->isChecked() ? m_spin->value() : m_double->isChecked() ? 2 * m_ram : m_ram;
+    return m_double->isChecked() ? 2 * m_ram : m_ram;
 }
 
-void SwapPage::setRequiredGiB( double gib )
+void SwapPage::setSpace( double requiredGiB, quint64 rootBytes )
 {
-    m_required = gib;
+    m_required = requiredGiB;
+    m_target = int( rootBytes / GiB );
     update_();
 }
 
-// shortcut: only the largest disk is known here; the sunshineswapjob@check step tests the chosen one after mounting
-bool SwapPage::complete() const { return sizeGiB() == 0 || m_disk == 0 || sizeGiB() + m_required <= m_disk; }
+// an unknown target passes here: the sunshineswapjob@check step still tests it after mounting
+bool SwapPage::complete() const { return sizeGiB() == 0 || m_target == 0 || sizeGiB() + m_required <= m_target; }
 
 QVariantMap SwapPage::value() const { return { { "mode", mode() }, { "sizeGiB", sizeGiB() } }; }
 
@@ -136,19 +102,15 @@ QString SwapPage::summary() const
 void SwapPage::update_()
 {
     m_sizes->setVisible( !m_none->isChecked() );
-    m_spin->setEnabled( m_custom->isChecked() );
-    QStringList w;
+    QString w;
     if ( !complete() )
     {
-        w << tr( "Too big: the system needs about %1 GiB and the swap %2 GiB, but the largest disk holds %3 GiB." )
-                 .arg( m_required )
-                 .arg( sizeGiB() )
-                 .arg( m_disk );
+        w = tr( "<b>This swap does not fit.</b> The system needs about %1 GiB and the swap %2 GiB, but the system partition has "
+                "%3 GiB. Choose \"No swap on the disk\" (or the RAM size, if you picked twice), or go back and pick a bigger disk or partition." )
+                .arg( m_required )
+                .arg( sizeGiB() )
+                .arg( m_target );
     }
-    if ( mode() == QLatin1String( "hibernate" ) && sizeGiB() < m_ram )
-    {
-        w << tr( "Warning: the swap is smaller than the RAM. Hibernation fails whenever the memory in use does not fit." );
-    }
-    m_warning->setText( w.join( QStringLiteral( "<br>" ) ) );
+    m_warning->setText( w );
     emit completeChanged();
 }

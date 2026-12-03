@@ -18,7 +18,7 @@ static quint64 ramBytes()
 
 SwapViewStep::SwapViewStep( QObject* parent )
     : Calamares::ViewStep( parent )
-    , m_page( new SwapPage( ramBytes(), SwapPage::largestDisk( QStringLiteral( "/sys/block" ) ) ) )
+    , m_page( new SwapPage( ramBytes() ) )
 {
     connect( m_page, &SwapPage::completeChanged, this, [ this ] { emit nextStatusChanged( isNextEnabled() ); } );
 }
@@ -43,7 +43,10 @@ void SwapViewStep::setConfigurationMap( const QVariantMap& ) {}
 
 void SwapViewStep::onActivate()
 {
-    m_page->setRequiredGiB( Calamares::JobQueue::instance()->globalStorage()->value( QStringLiteral( "requiredStorageGiB" ) ).toDouble() );
+    const auto* gs = Calamares::JobQueue::instance()->globalStorage();
+    // sunshineRootBytes: added to the partition module by 0003-partition-publish-root-size.patch
+    m_page->setSpace( gs->value( QStringLiteral( "requiredStorageGiB" ) ).toDouble(),
+                      gs->value( QStringLiteral( "sunshineRootBytes" ) ).toULongLong() );
     emit nextStatusChanged( isNextEnabled() );
 }
 

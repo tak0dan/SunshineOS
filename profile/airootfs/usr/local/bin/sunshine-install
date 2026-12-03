@@ -5,7 +5,7 @@
 #   [SUNSHINE_HOSTNAME=.. SUNSHINE_TZ=Europe/Madrid SUNSHINE_LOCALE=en_US.UTF-8
 #    SUNSHINE_KEYMAP=us SUNSHINE_FS=ext4|btrfs SUNSHINE_ENCRYPT=yes
 #    SUNSHINE_LUKS_PASS_FILE=/path/to/secret
-#    SUNSHINE_SWAP=none|swap|hibernate (default none: zram only) SUNSHINE_SWAP_SIZE=ram|2xram|<GiB> (default ram)]
+#    SUNSHINE_SWAP=swap|hibernate|none (default swap; none: zram only) SUNSHINE_SWAP_SIZE=ram|2xram (default ram)]
 # Secrets are read from files, never from command-line arguments or environment values.
 set -uo pipefail
 
@@ -118,11 +118,25 @@ FS=${SUNSHINE_FS:-btrfs}
 FLAVOR=${SUNSHINE_FLAVOR:-sol}          # which star the system becomes: sunshine-flavor list
 ENCRYPT=${SUNSHINE_ENCRYPT:-no}        # yes: LUKS-encrypt the system (passphrase asked at every boot)
 LUKSPASS=
-SWAP=${SUNSHINE_SWAP:-none}            # disk swap, a file inside the root filesystem: none | swap | hibernate
-SWAP_SIZE=${SUNSHINE_SWAP_SIZE:-ram}   # ram | 2xram | whole GiB
+# disk swap, a file inside the root filesystem: swap | hibernate | none. An upgrade (prepared target) adds none unless asked.
+if [ "$PREPARED" = 1 ]; then SWAP=${SUNSHINE_SWAP:-none}; else SWAP=${SUNSHINE_SWAP:-swap}; fi
+SWAP_SIZE=${SUNSHINE_SWAP_SIZE:-ram}   # ram | 2xram
 SWAP_GIB=0
 SWAPCTL=/usr/local/bin/sunshine-swap
 if [ -n "${SUNSHINE_LUKS_PASS_FILE:-}" ]; then LUKSPASS=$(read_secret_file "$SUNSHINE_LUKS_PASS_FILE") || exit 1; fi
+
+disk_sizes() { # sets need (files of the live system), have (the disk) and, for $1 GiB of swap, want
+  local req floor
+  need=$(df -B1 --output=used "$SRC" 2>/dev/null | tail -1 | tr -dc 0-9); need=${need:-0}
+  have=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
+  want=$(( need + need / 8 + (3 + $1) * 1073741824 ))      # system + 12% + ESP/boot/free space + swap
+  if [ "$1" -gt 0 ]; then
+    # $need is the squashfs' compressed size: with swap, also keep the room the system is declared to need (welcome.conf)
+    req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
+    floor=$(( (${req:-0} + 3 + $1) * 1073741824 )); [ "$want" -ge "$floor" ] || want=$floor
+  fi
+}
+fits() { disk_sizes "$1"; [ "$have" -le 0 ] || [ "$need" -le 0 ] || [ "$have" -ge "$want" ]; }
 
 if [ "$AUTO" != 1 ]; then
   ask_input HOSTNAME_ "Computer name:" "$HOSTNAME_"
@@ -176,16 +190,12 @@ if [ "$AUTO" != 1 ]; then
     SWAP=$(dialog --stdout --title "$TITLE" --default-item "$SWAP" --menu "Swap on the disk (compressed swap in memory is always on).\nThis computer has $ram GiB of RAM." 14 72 3 \
       none "No disk swap" swap "Swap, without hibernation" hibernate "Swap with hibernation (save to disk and power off)") || { cleanup; exit 130; }
     [ "$SWAP" = none ] && break
-    SWAP_SIZE=$(dialog --stdout --title "$TITLE" --menu "Swap size:" 12 60 3 \
-      ram "Same as RAM: $ram GiB" 2xram "Twice the RAM: $((2 * ram)) GiB" custom "Another amount") || continue
-    if [ "$SWAP_SIZE" = custom ]; then
-      SWAP_SIZE=$(dialog --stdout --title "$TITLE" --inputbox "Swap size in GiB (whole number):" 9 50 "$ram") || continue
-    fi
-    n=$("$SWAPCTL" size "$SWAP_SIZE" 2>/dev/null) || { dialog --title "$TITLE" --msgbox "Enter a whole number of GiB, 1 or more." 7 46; continue; }
-    if [ "$SWAP" = hibernate ] && [ "$n" -lt "$ram" ]; then
-      dialog --title "$TITLE" --defaultno --yesno "$n GiB of swap is less than the $ram GiB of RAM.\nHibernation fails whenever the memory in use does not fit.\n\nKeep this size?" 11 62 || continue
-    fi
-    break
+    SWAP_SIZE=$(dialog --stdout --title "$TITLE" --default-item "$SWAP_SIZE" --menu "Swap size:" 11 60 2 \
+      ram "Same as RAM: $ram GiB" 2xram "Twice the RAM: $((2 * ram)) GiB") || continue
+    n=$("$SWAPCTL" size "$SWAP_SIZE") || die "Cannot compute the swap size."
+    [ "$PREPARED" != 1 ] || break
+    fits "$n" && break
+    dialog --title "$TITLE" --msgbox "$n GiB of swap does not fit on $DISK: it holds $(( have / 1073741824 )) GiB, about $(( want / 1073741824 )) GiB are needed.\n\nChoose a smaller size or 'No disk swap', or cancel and pick a bigger disk." 12 66
   done
   swapline=$SWAP; [ "$SWAP" = none ] || swapline="$SWAP, $("$SWAPCTL" size "$SWAP_SIZE") GiB"
   dialog --title "$TITLE" --yesno "Ready to install:\n\n  Disk:      $DISK  (ERASED)\n  Boot mode: $BOOT\n  Hostname:  $HOSTNAME_\n  User:      $USERNAME\n  Time zone: $TZ_\n  Language:  $LOCALE\n  Keyboard:  $KEYMAP\n  Filesystem: $FS\n  Flavor:    $FLAVOR\n  Encrypted:  $ENCRYPT\n  Disk swap:  $swapline\n\nContinue?" 19 60 || { cleanup; exit 130; }
@@ -200,9 +210,7 @@ case "$FS" in ext4|btrfs) ;; *) die "Unsupported filesystem $FS";; esac
 case "$SWAP" in
   none) ;;
   swap|hibernate)
-    SWAP_GIB=$("$SWAPCTL" size "$SWAP_SIZE") || die "Bad SUNSHINE_SWAP_SIZE '$SWAP_SIZE' (ram, 2xram or whole GiB)."
-    ram=$("$SWAPCTL" ramgib)
-    [ "$SWAP" != hibernate ] || [ "$SWAP_GIB" -ge "$ram" ] || echo "WARNING: $SWAP_GIB GiB of swap is less than the $ram GiB of RAM: hibernation fails when the memory in use does not fit." ;;
+    SWAP_GIB=$("$SWAPCTL" size "$SWAP_SIZE") || die "Bad SUNSHINE_SWAP_SIZE '$SWAP_SIZE' (ram or 2xram)." ;;
   *) die "Unsupported SUNSHINE_SWAP '$SWAP' (none, swap, hibernate).";;
 esac
 [ -e "/usr/share/zoneinfo/$TZ_" ] || die "Unknown time zone $TZ_"
@@ -217,16 +225,9 @@ fi
 if [ "$PREPARED" != 1 ]; then
 # ---------- is the disk big enough? ----------
 # The copy is the UNCOMPRESSED system (several times the ISO size). Check before erasing anything and say it plainly.
-need=$(df -B1 --output=used "$SRC" 2>/dev/null | tail -1 | tr -dc 0-9); need=${need:-0}
-have=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
-want=$(( need + need / 8 + (3 + SWAP_GIB) * 1073741824 ))      # system + 12% + ESP/boot/free space + swap
-if [ "$SWAP_GIB" -gt 0 ]; then
-  # $need is the squashfs' compressed size: with swap, also keep the room the system is declared to need (welcome.conf)
-  req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
-  floor=$(( (${req:-0} + SWAP_GIB) * 1073741824 )); [ "$want" -ge "$floor" ] || want=$floor
-fi
-if [ "$have" -gt 0 ] && [ "$need" -gt 0 ] && [ "$have" -lt "$want" ]; then
-  die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of files plus working room, $SWAP_GIB GiB of swap). Pick a bigger disk or less swap."
+if ! fits "$SWAP_GIB"; then
+  hint="Pick a bigger disk."; [ "$SWAP_GIB" = 0 ] || hint="Pick a bigger disk, or install without disk swap (SUNSHINE_SWAP=none)."
+  die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of files plus working room, $SWAP_GIB GiB of swap). $hint"
 fi
 fi
 

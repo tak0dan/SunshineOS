@@ -67,10 +67,9 @@ class Sizes(Base):
         self.assertEqual(self.tool("ramgib"), "16")
         self.assertEqual(self.tool("size", "ram"), "16")
         self.assertEqual(self.tool("size", "2xram"), "32")
-        self.assertEqual(self.tool("size", "7"), "7")
 
     def test_bad_sizes_are_refused(self):
-        for bad in ("0", "-1", "1.5", "8G", "ten", "100000", "$(id)"):
+        for bad in ("0", "7", "16", "custom", "3xram", "$(id)"):
             self.tool("size", bad, ok=False)
 
     def test_too_small_target_is_refused_before_anything_changes(self):
