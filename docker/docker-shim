@@ -19,6 +19,8 @@ def parse_run(args):
         a = args[i]
         if a in ("--rm", "-i", "--privileged", "-t"):
             i += 1
+        elif a == "--network":                                # the step already runs in this container's network
+            i += 2
         elif a in ("-e", "--env"):
             key, eq, value = args[i + 1].partition("=")
             env[key] = value if eq else os.environ.get(key, "")

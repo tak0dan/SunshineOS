@@ -6,7 +6,6 @@
 #   ZSTD_LEVEL=15                       the middle road used for releases
 #   OUTPUT_UID / OUTPUT_GID             owner of the files written to /output
 set -euo pipefail
-shopt -s extglob
 SUNSHINE_REPO=${SUNSHINE_REPO:-https://github.com/tak0dan/SunshineOS.git}
 SUNSHINE_REF=${SUNSHINE_REF:-main}
 TOOLS_REPO=${TOOLS_REPO:-https://github.com/tak0dan/sunshineos-repo.git}
@@ -22,7 +21,7 @@ fetch() { # repo ref directory: the newest commit of that branch, tag or hash, o
   rm -rf "$3"; mkdir -p "$3"
   git -C "$3" init -q
   git -C "$3" remote add origin "$1"
-  git -C "$3" fetch -q --depth 1 origin "$2" || { echo "cannot fetch '$2' from $1" >&2; exit 1; }
+  git -C "$3" fetch -q origin "$2"          # full history: the tools version counts commits || { echo "cannot fetch '$2' from $1" >&2; exit 1; }
   git -C "$3" checkout -q FETCH_HEAD
 }
 log "fetching sources"
@@ -37,18 +36,6 @@ mkdir -p /cache/repo /cache/pacman /cache/aur-src
 rm -rf "$SRC/repo"; ln -s /cache/repo "$SRC/repo"
 
 cd "$SRC"
-# a cached package is only reused while its PKGBUILD in this checkout still has the same version
-for pk in pkgs/*/PKGBUILD; do
-  name=$(basename "$(dirname "$pk")")
-  want=$(bash -c 'source "$1" >/dev/null 2>&1; printf "%s-%s" "$pkgver" "$pkgrel"' _ "$pk")
-  for have in /cache/repo/"$name"-*.pkg.tar.zst; do
-    [ -f "$have" ] || continue
-    base=$(basename "$have"); base=${base%-*.pkg.tar.zst}          # name-ver-rel
-    [[ $base == "$name"-+([^-])-+([0-9]) ]] || continue
-    [ "$base" = "$name-$want" ] || { echo "cache: $name changed to $want, rebuilding"; rm -f "$have"; }
-  done
-done
-
 # the installer ships sunshine-base, built from the tools repository against this very tree (make-iso calls this before the image step)
 cat > /usr/local/bin/sunshine-base-hook <<HOOK
 #!/usr/bin/env bash
