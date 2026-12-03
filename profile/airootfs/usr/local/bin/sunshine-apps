@@ -93,7 +93,7 @@ case "$cmd" in
     [ -x "$ROOTDIR/usr/local/bin/sunshine-migrate" ] && "$ROOTDIR/usr/local/bin/sunshine-migrate" run >>"$LOG" 2>&1
     # hardware drivers first (NVIDIA, Wi-Fi, laptop helpers), once, when the network is there; never blocks the apps below
     if [ -x "$ROOTDIR/usr/local/bin/sunshine-drivers" ] && [ ! -e /var/lib/sunshine/drivers-done ] && online; then
-      "$ROOTDIR/usr/local/bin/sunshine-drivers" auto >>"$LOG" 2>&1; touch /var/lib/sunshine/drivers-done; log "hardware drivers checked (sunshine-drivers detect shows what was found)"
+      if "$ROOTDIR/usr/local/bin/sunshine-drivers" auto >>"$LOG" 2>&1; then touch /var/lib/sunshine/drivers-done; log "hardware drivers checked (sunshine-drivers detect shows what was found)"; else log "hardware drivers: not finished, tried again at the next first-update run"; fi
     fi
     # the performance profile (zram tuning, I/O schedulers, earlyoom ...) once, unless the user said no: touch /etc/sunshine/no-performance
     if [ -x "$ROOTDIR/usr/local/bin/sunshine-performance" ] && [ ! -e /var/lib/sunshine/performance-done ] && [ ! -e /etc/sunshine/no-performance ] && online; then
