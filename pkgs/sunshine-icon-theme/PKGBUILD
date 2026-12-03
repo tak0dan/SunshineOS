@@ -2,11 +2,11 @@
 # The Sunshine icon theme: Fluent icon theme (Windows 11 style, GPL-3.0, vinceliuice) in its orange variant, installed as Sunshine-orange(-dark).
 pkgname=sunshine-icon-theme
 pkgver=2026.08.31
-pkgrel=2
+pkgrel=3
 pkgdesc='Sunshine OS icons: Fluent icon theme, orange variant'
 arch=('any')
 url='https://github.com/vinceliuice/Fluent-icon-theme'
-license=('GPL-3.0-or-later')
+license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
 depends=('hicolor-icon-theme')
 makedepends=('git')
 _commit=c8a244f571ef8fb47812bdc9dbce76546cedce69
@@ -28,6 +28,9 @@ package() {
       printf '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256"><image width="256" height="256" xlink:href="data:image/png;base64,%s"/></svg>\n' "$b64" > "$d/$n.svg"
     done
   done
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" COPYING AUTHORS
+  # our own icons above are not under the GPL: their notice travels with them
+  install -Dm644 "$startdir/IMAGES-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
   find "$pkgdir" -type d -exec chmod 755 {} +
   find "$pkgdir" -type f -exec chmod 644 {} +
 }
