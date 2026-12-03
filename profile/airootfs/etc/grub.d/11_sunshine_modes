@@ -33,7 +33,7 @@ nvidia_module() {   # is the driver installed for the kernel the entry boots?
 
 cmdline=$GRUB_CMDLINE_LINUX_DEFAULT
 entry sunshine-safe-graphics "Sunshine OS: safe graphics (nomodeset)" "$cmdline nomodeset"
-entry sunshine-repair "Sunshine OS: repair mode (text console)" "loglevel=6 nomodeset systemd.unit=multi-user.target sunshine.repair systemd.wants=sunshine-repair-hint.service"
+entry sunshine-repair "Sunshine OS: repair mode (text console)" "quiet loglevel=3 audit=0 nomodeset systemd.unit=multi-user.target sunshine.repair systemd.wants=sunshine-repair-hint.service"
 nvidia_card || exit 0
 nv=$(entry sunshine-nvidia "Sunshine OS: NVIDIA driver (modesetting)" "$cmdline modprobe.blacklist=nouveau,nova_core,nova_drm nvidia-drm.modeset=1 nvidia-drm.fbdev=1")
 [ -n "$nv" ] && nvidia_module "$nv" || exit 0
