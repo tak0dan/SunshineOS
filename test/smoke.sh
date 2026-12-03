@@ -99,7 +99,7 @@ st=run("systemctl is-active nix-daemon.socket"); check("nix-daemon.socket is act
 o=run("nix --version 2>&1 | head -1"); check("nix runs",bool(o) and "nix" in o,o or "no output")
 o=run("command -v uni || echo missing"); check("uni is installed",o=="/usr/bin/uni",o or "no answer")
 o=run("timeout 30 uni detect 2>&1 | head -4 | tr '\\n' ' '; echo rc=$?",timeout=60); check("uni runs (uni detect)",bool(o) and "Native manager" in o,o or "timed out")
-o=run("uni --config /usr/share/sunshine-store/uni.toml detect 2>&1 | grep 'Enabled sources'",timeout=60); check("the store's UNI config enables pacman, flatpak, appimage in order",bool(o) and re.search(r"pacman\(1\).*flatpak\(2\).*appimage\(3\)",o) is not None,o or "timed out")
+o=run("pacman -Qoq /usr/bin/sunshine-store; QT_QPA_PLATFORM=offscreen timeout 8 sunshine-store >/dev/null 2>&1; echo rc=$?",timeout=60); check("Sunshine Store is the package and starts",bool(o) and o.split()[:1]==["sunshine-store"] and "rc=124" in o,o or "timed out")
 # grub.d scripts print into grub.cfg: a stray line (a mount warning for the already mounted EFI partition) made every installation fail at the bootloader
 o=run("truncate -s 16M /tmp/e.img && mkfs.fat /tmp/e.img >/dev/null 2>&1 && L=$(losetup -f --show /tmp/e.img) && mkdir -p /tmp/esp && mount $L /tmp/esp && /etc/grub.d/42_nixos 2>/dev/null | wc -c; umount /tmp/esp 2>/dev/null; losetup -D 2>/dev/null",timeout=60)
 check("42_nixos prints nothing when an EFI partition is mounted",o=="0",o or "no answer")
