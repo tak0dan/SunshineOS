@@ -3,13 +3,28 @@
 #   sunshine-drivers detect        what this computer has and what would be installed
 #   sunshine-drivers install       install it (asks nothing; needs internet; a restore point is made first on btrfs)
 #   sunshine-drivers auto          like install, quietly, only for real hardware; used after the first start (never in a virtual machine for GPU drivers)
+#   sunshine-drivers update        the sunshine-update step: shows what is missing and asks before installing
+#   sunshine-drivers installer     the step of the installer, inside the new system; never makes the installation fail
+# The work is done by sunshine-hwdetect (device profiles, boot safety checks); the simple built-in plan below is only used while that package is missing.
 # Covers: NVIDIA (open kernel modules for Turing and newer, DKMS for every installed kernel, Wayland/modeset settings, PRIME for hybrid laptops),
 # Broadcom Wi-Fi, laptop power and thermal helpers, network discovery for printers and shares, virtual machine guest tools.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
-[ -d /run/archiso ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
 cmd=${1:-detect}
+[ -d /run/archiso ] && [ "$cmd" != installer ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
+if command -v sunshine-hwdetect >/dev/null; then
+  free=(); grep -qw 'driver=free' /proc/cmdline 2>/dev/null && free=(--free)   # a "free drivers" boot entry carries this into the installer
+  case "$cmd" in
+    detect) exec sunshine-hwdetect detect "${free[@]}" ;;
+    install) exec sunshine-hwdetect apply --yes --gpu "${free[@]}" ;;
+    auto) exec sunshine-hwdetect apply --yes --gpu --quiet "${free[@]}" ;;
+    update) exec sunshine-hwdetect apply --hook ;;
+    installer) sunshine-hwdetect apply --yes --gpu "${free[@]}" || echo "drivers will be checked again after the first start"; exit 0 ;;
+    *) sed -n 2,10p "$0"; exit 2 ;;
+  esac
+fi
+case "$cmd" in update|installer) exit 0 ;; esac   # without sunshine-hwdetect these never install anything
 QUIET=0; [ "$cmd" = auto ] && QUIET=1
 say_() { [ $QUIET = 1 ] || echo "$@"; }
 VIRT=$(systemd-detect-virt 2>/dev/null || true); [ "$VIRT" = none ] && VIRT=
@@ -32,8 +47,9 @@ plan() {   # prints the packages to install, one per line, with the reason after
     if nv_generation_ok; then
       kk=$(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened|-cachyos[a-z-]*)?$')
       dk=0
-      for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux";; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts";; *) dk=1;; esac; done
-      [ $dk = 1 ] && echo -e "nvidia-open-dkms\tNVIDIA modules built for the other kernels (DKMS)"
+      for k in $kk; do case "$k" in linux|linux-lts) ;; *) dk=1;; esac; done
+      if [ $dk = 1 ]; then echo -e "nvidia-open-dkms\tNVIDIA modules built for every kernel (DKMS)"; for k in $kk; do echo -e "$k-headers\tneeded to build the NVIDIA module for $k"; done
+      else for k in $kk; do case "$k" in linux) echo -e "nvidia-open\tNVIDIA open modules for linux";; linux-lts) echo -e "nvidia-open-lts\tNVIDIA open modules for linux-lts";; esac; done; fi
     else
       # Maxwell and Pascal (GM/GP) and older: the open driver with Mesa's NVK Vulkan is the supported path (the old proprietary branches are gone from the repositories)
       echo -e "mesa\topen driver for this older NVIDIA card"; echo -e "vulkan-nouveau\tVulkan for the open driver (NVK)"
@@ -44,7 +60,6 @@ plan() {   # prints the packages to install, one per line, with the reason after
     echo -e "nvidia-utils\tNVIDIA"; echo -e "nvidia-settings\tNVIDIA"; echo -e "egl-wayland\tNVIDIA on Wayland"; echo -e "libva-nvidia-driver\tvideo decoding"; echo -e "opencl-nvidia\tcompute (OpenCL)"
     grep -q '^\[multilib\]' /etc/pacman.conf && { echo -e "lib32-nvidia-utils\tNVIDIA 32-bit (Steam, Wine)"; echo -e "lib32-opencl-nvidia\t32-bit compute"; }
     [ $HAS_IGPU = 1 ] && echo -e "nvidia-prime\tHybrid graphics: prime-run starts a program on the NVIDIA card"
-    for k in $(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened)?$'); do case "$k" in linux|linux-lts) ;; *) echo -e "$k-headers\tneeded to build the NVIDIA module for $k";; esac; done
     fi
   fi
   echo "$GPUS" | grep -qE '\[1002:' && { echo -e "vulkan-radeon\tAMD Vulkan"; echo -e "gst-plugin-va\tAMD video decoding (VA-API)"; echo -e "mesa\tAMD graphics"; }
@@ -96,5 +111,5 @@ case "$cmd" in
   detect) detect ;;
   install) install_ ;;
   auto) install_ ;;
-  *) sed -n 2,8p "$0"; exit 2 ;;
+  *) sed -n 2,10p "$0"; exit 2 ;;
 esac

@@ -204,6 +204,13 @@ if system_update; then ok "System packages are up to date"
   command -v rate-mirrors >/dev/null || { pacman -S --noconfirm --needed rate-mirrors >/dev/null 2>&1 && refresh_mirrors; }
 else bad "The system update did not finish. Nothing is broken by stopping; you can run the update again."; finish 1; fi
 
+# Drivers, libraries and firmware this computer needs (sunshine-hwdetect): only after a finished system update, so kernel and modules match.
+# It asks before installing, asks separately for a graphics driver and remembers a "no".
+if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-hwdetect >/dev/null && [ -x /usr/local/bin/sunshine-drivers ]; then
+  say "Drivers for this computer"
+  /usr/local/bin/sunshine-drivers update || bad "A driver step failed (see above); the system update itself is complete."
+fi
+
 # Existing Sunshine installs predate the separately versioned theme package. Keep Plasma systems on the same installable/updateable theme.
 # only when it is missing: `-S --needed` would also DOWNGRADE a newer installed theme to an older repository version
 if pacman -Qq plasma-workspace >/dev/null 2>&1 && ! pacman -Qq sunshine-plasma-theme >/dev/null 2>&1; then
