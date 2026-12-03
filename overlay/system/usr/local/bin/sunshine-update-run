@@ -81,7 +81,8 @@ fi
 
 say "Latest Arch Linux news (read if something looks important)"
 curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null \
-  | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' || true
+  | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' \
+  | python3 -c 'import html,sys; sys.stdout.write(html.unescape(sys.stdin.read()))' || true
 
 # Arch announces breaking changes in the news ("manual intervention required"): if a recent item says so, stop and make the user read it
 news=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null | python3 -c '
