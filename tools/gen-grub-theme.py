@@ -41,6 +41,8 @@ for f in os.listdir(f"{src}/common"):
 
 # menu icons: Graphite's set, with the Sunshine logo for our own entries
 for f in os.listdir(f"{src}/assets/logos/1080p"):
+    if f == "anonymous.png":           # a mask design with a film studio's rights claim: never ship it
+        continue
     shutil.copy(f"{src}/assets/logos/1080p/{f}", f"{out}/icons/{f}")
 lg = Image.open(logo).convert("RGBA")
 ic = Image.open(icon).convert("RGBA")
