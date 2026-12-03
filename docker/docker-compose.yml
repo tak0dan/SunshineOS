@@ -6,7 +6,10 @@
 name: sunshine-iso-stable
 services:
   iso:
-    build: .
+    build:
+      context: .
+      network: host                       # as the build scripts do: Docker's bridge DNS is unreliable on some hosts
+    network_mode: host
     privileged: true                      # mkarchiso needs loop devices and mounts; the host's Docker is NOT shared with it
     environment:
       SUNSHINE_REPO: ${SUNSHINE_REPO:-https://github.com/tak0dan/SunshineOS.git}
@@ -25,6 +28,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.boot-test
+      network: host
     profiles: [test]
     devices:
       - /dev/kvm:/dev/kvm

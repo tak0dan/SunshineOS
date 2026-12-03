@@ -14,6 +14,7 @@ docker compose run --rm --build iso            # -> output/sunshineos-<date>-x86
 docker compose run --rm --build boot-test      # -> output/boot-test/report.json and screenshots; exit code 0 = passed
 ```
 
+* Builds and the `iso` container use the host network, like `build.sh`.
 * `FAST=1` makes a test build (light compression). `ZSTD_LEVEL=15` is the default and what releases use.
 * `SUNSHINE_REF` / `TOOLS_REF` accept a branch, a tag or a full commit hash. `build-info.json` records the commits that were built.
 * Needs about 30 GB of free space. The `cache` volume keeps downloads and built packages; a package is rebuilt when its version changes.
