@@ -55,7 +55,8 @@ wait_ssh "$N" 120 && echo "$(ts) installed system is up" || { echo "installed sy
 $D ssh "$N" 'swapon --show=NAME,SIZE,PRIO; cat /proc/cmdline; grep -E "swap|zram" /etc/fstab'
 $D ssh "$N" 'swapon --show=NAME --noheadings | grep -q swapfile' || { echo "FAIL: the swapfile is not active"; exit 1; }
 [ "$SWAP" = hibernate ] || exit 0
-before=$($D ssh "$N" 'echo kept > /dev/shm/hibernate-marker; cat /proc/sys/kernel/random/boot_id')
+# the kernel's boot id survives a resume and changes on a fresh boot (a /dev/shm marker does not work: logind removes it with the ssh session)
+before=$($D ssh "$N" 'cat /proc/sys/kernel/random/boot_id')
 echo "$(ts) hibernating ..."
 $D ssh "$N" 'sudo systemctl hibernate' || { echo "FAIL: systemctl hibernate refused"; exit 1; }
 off() { VBoxManage showvminfo "$N" --machinereadable | grep -q '^VMState="poweroff"'; }
@@ -64,6 +65,5 @@ off || { echo "FAIL: the VM did not power off"; exit 1; }
 $VB start "$N" >/dev/null
 passphrase
 wait_ssh "$N" 60 || { echo "FAIL: no ssh after resume"; exit 1; }
-after=$($D ssh "$N" 'cat /proc/sys/kernel/random/boot_id /dev/shm/hibernate-marker')
-[ "$after" = "$before
-kept" ] && echo "$(ts) hibernate and resume OK (same boot, memory kept)" || { echo "FAIL: this is a fresh boot, not a resume"; exit 1; }
+after=$($D ssh "$N" 'cat /proc/sys/kernel/random/boot_id')
+[ -n "$before" ] && [ "$after" = "$before" ] && echo "$(ts) hibernate and resume OK (same boot)" || { echo "FAIL: this is a fresh boot, not a resume"; exit 1; }
