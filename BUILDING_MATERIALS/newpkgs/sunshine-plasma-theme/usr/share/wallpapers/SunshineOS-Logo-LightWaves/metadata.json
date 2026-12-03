@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Wallpaper/Images",
+  "KPlugin": {
+    "Id": "SunshineOS-Logo-LightWaves",
+    "Name": "Sunshine OS Logo - Light Waves",
+    "Authors": [
+      {
+        "Name": "Sunshine OS"
+      }
+    ],
+    "License": "All rights reserved"
+  }
+}

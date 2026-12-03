@@ -1,0 +1,7 @@
+/pkg/
+/src/
+!engine/src/
+*.pkg.tar.*
+__pycache__/
+*.pyc
+/engine/bootstrap-rust/target/

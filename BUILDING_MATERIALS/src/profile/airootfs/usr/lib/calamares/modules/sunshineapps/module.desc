@@ -1,0 +1,5 @@
+---
+type:      "job"
+name:      "sunshineapps"
+interface: "python"
+script:    "main.py"

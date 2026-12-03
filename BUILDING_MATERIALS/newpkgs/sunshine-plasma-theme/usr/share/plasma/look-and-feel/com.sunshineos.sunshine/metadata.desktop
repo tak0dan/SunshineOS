@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Sunshine
+Comment=Original Sunshine OS Plasma theme, wallpaper, and desktop layout
+Type=Service
+X-KDE-ServiceTypes=Plasma/LookAndFeel
+X-KDE-PluginInfo-Author=Sunshine OS
+X-KDE-PluginInfo-Name=com.sunshineos.sunshine
+X-KDE-PluginInfo-Version=4.0
+X-KDE-PluginInfo-Website=https://github.com/tak0dan/SunshineOS
+X-KDE-PluginInfo-License=GPL-3.0-or-later
+X-KDE-PluginInfo-EnabledByDefault=true

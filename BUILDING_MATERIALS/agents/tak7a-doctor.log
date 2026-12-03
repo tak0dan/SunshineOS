@@ -1,0 +1,349 @@
+[0m
+> build · big-pickle
+I'll start by reading all the required files fully before making any changes.
+[0m$ [0mpwd && git status --short && git branch --show-current
+/home/tak/sunshineos-build/agents/wt-tak7a-doctor
+agent/tak-7a-doctor
+> build · big-pickle
+[0m→ [0mRead docs/team/research/tak-7a-NOTES.md 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-doctor 
+[0m→ [0mRead docs/team/breakage-catalogue.md 
+> build · big-pickle
+Now let me read the specified test scenarios fully.
+[0m$ [0mls -la /home/tak/sunshineos-build/agents/wt-tak7a-doctor/test/break/
+total 108
+drwxrws---+ 1 tak takshare 1176 лис 19 02:24 .
+drwxrws---+ 1 tak takshare  578 лис 19 02:24 ..
+-rw-rw----+ 1 tak takshare  343 лис 19 02:24 01-stale-db-lock.sh
+-rw-rw----+ 1 tak takshare  471 лис 19 02:24 02-empty-gnupg.sh
+-rw-rw----+ 1 tak takshare  473 лис 19 02:24 03-sync-dbs-deleted.sh
+-rw-rw----+ 1 tak takshare  463 лис 19 02:24 04-sync-db-truncated.sh
+-rw-rw----+ 1 tak takshare  524 лис 19 02:24 05-community-repo-readded.sh
+-rw-rw----+ 1 tak takshare  479 лис 19 02:24 06-sunshine-repo-removed.sh
+-rw-rw----+ 1 tak takshare  429 лис 19 02:24 07-initramfs-deleted.sh
+-rw-rw----+ 1 tak takshare  387 лис 19 02:24 08-vmlinuz-deleted.sh
+-rw-rw----+ 1 tak takshare  421 лис 19 02:24 09-grub-cfg-empty.sh
+-rw-rw----+ 1 tak takshare  404 лис 19 02:24 10-remove-sddm.sh
+-rw-rw----+ 1 tak takshare  481 лис 19 02:24 11-remove-networkmanager.sh
+-rw-rw----+ 1 tak takshare  401 лис 19 02:24 12-remove-sudo.sh
+-rw-rw----+ 1 tak takshare  579 лис 19 02:24 13-fstab-bad-esp-uuid.sh
+-rw-rw----+ 1 tak takshare  411 лис 19 02:24 14-esp-unmounted.sh
+-rw-rw----+ 1 tak takshare  466 лис 19 02:24 15-bootx64-deleted.sh
+-rw-rw----+ 1 tak takshare  474 лис 19 02:24 16-os-release-arch.sh
+-rw-rw----+ 1 tak takshare  567 лис 19 02:24 17-mkinitcpio-bad-hook.sh
+-rw-rw----+ 1 tak takshare  602 лис 19 02:24 18-root-disk-full.sh
+-rw-rw----+ 1 tak takshare  469 лис 19 02:24 19-networkmanager-stopped.sh
+-rw-rw----+ 1 tak takshare  446 лис 19 02:24 20-sudoers-broken.sh
+-rw-rw----+ 1 tak takshare  462 лис 19 02:24 21-corrupt-cache-package.sh
+-rw-rw----+ 1 tak takshare  523 лис 19 02:24 22-wrong-clock.sh
+-rw-rw----+ 1 tak takshare  534 лис 19 02:24 23-ucode-missing.sh
+-rw-rw----+ 1 tak takshare  416 лис 19 02:24 24-orphan-pacnew.sh
+-rw-rw----+ 1 tak takshare  605 лис 19 02:24 25-dkms-unbuilt.sh
+-rw-rw----+ 1 tak takshare  411 лис 19 02:24 26-partial-upgrade.sh
+-rw-rw----+ 1 tak takshare  552 лис 19 02:24 27-snapper-config-removed.sh
+> build · big-pickle
+[0m→ [0mRead test/break/04-sync-db-truncated.sh 
+[0m→ [0mRead test/break/03-sync-dbs-deleted.sh 
+[0m→ [0mRead test/break/05-community-repo-readded.sh 
+[0m→ [0mRead test/break/09-grub-cfg-empty.sh 
+[0m→ [0mRead test/break/11-remove-networkmanager.sh 
+[0m→ [0mRead test/break/10-remove-sddm.sh 
+> build · big-pickle
+[0m→ [0mRead test/break/17-mkinitcpio-bad-hook.sh 
+[0m→ [0mRead test/break/18-root-disk-full.sh 
+[0m→ [0mRead test/break/26-partial-upgrade.sh 
+[0m→ [0mRead test/break/24-orphan-pacnew.sh 
+[0m→ [0mRead test/break/19-networkmanager-stopped.sh 
+[0m→ [0mRead test/break/22-wrong-clock.sh 
+> build · big-pickle
+I've read all required files. Let me check the repo structure and baseline shellcheck before editing.
+[0m→ [0mRead test/break/08-vmlinuz-deleted.sh 
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && ls docs/team/reports/ 2>/dev/null; find . -name '*.hook' -not -path './.git/*' | head -30
+lint-agent-opencode.md
+./overlay/sirius/usr/share/libalpm/hooks/93-sunshine-declare.hook
+./pkgs/illogical-impulse-quickshell-git/quickshell-check.hook
+./profile/airootfs/etc/pacman.d/hooks/96-sunshine-wallpapers-build.hook
+./profile/airootfs/etc/pacman.d/hooks/uncomment-mirrors.hook
+./profile/airootfs/etc/pacman.d/hooks/zzzz99-remove-custom-hooks-from-airootfs.hook
+./profile/airootfs/usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook
+./profile/airootfs/usr/share/libalpm/hooks/90-sunshine-identity.hook
+./profile/airootfs/usr/share/libalpm/hooks/90-sunshine-nixos-grub.hook
+./profile/airootfs/usr/share/libalpm/hooks/91-sunshine-repo.hook
+./profile/airootfs/usr/share/libalpm/hooks/92-sunshine-apps.hook
+./profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook
+./profile/airootfs/usr/share/libalpm/hooks/95-sunshine-fastfetch.hook
+./profile/airootfs/usr/share/libalpm/hooks/96-sunshine-wallpapers.hook
+./profile/airootfs/usr/share/libalpm/hooks/98-sunshine-state.hook
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && PATH=/home/tak/.local/bin:$PATH shellcheck -S warning profile/airootfs/usr/local/bin/sunshine-doctor; echo "shellcheck exit: $?"
+shellcheck exit: 0
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/share/libalpm/hooks/90-sunshine-identity.hook 
+[0m→ [0mRead profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook 
+[0m→ [0mRead profile/airootfs/usr/share/libalpm/hooks/98-sunshine-state.hook 
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && find . -name 'sunshine-state-hook*' -not -path './.git/*' -print
+./overlay/system/usr/local/bin/sunshine-state-hook
+./profile/airootfs/usr/local/bin/sunshine-state-hook
+> build · big-pickle
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-state-hook 
+> build · big-pickle
+Now I'll create the working copy and patch it step by step.
+[0m$ [0mcp /home/tak/sunshineos-build/agents/wt-tak7a-doctor/profile/airootfs/usr/local/bin/sunshine-doctor /tmp/doctor-edit.sh && wc -l /tmp/doctor-edit.sh
+198 /tmp/doctor-edit.sh
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -30,8 +30,23 @@
+ if [ -d /etc/pacman.d/gnupg ] && pacman-key --list-keys 2>/dev/null | grep -qi 'Arch Linux'; then ok "package keyring present"
+ else bad "package keyring missing or empty"
+   [ $FIX = 1 ] && pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 && fx "keyring initialised"; fi
+ if out=$(pacman -Dk 2>&1); then ok "package database consistent"; else bad "package database problem: $(echo "$out" | head -2 | tr '\n' ' ')"; fi
++# every configured repository needs a sync database that is a readable archive
++sync_bad=; seen=
++for r in $(pacman-conf --repo-list 2>/dev/null) $(find /var/lib/pacman/sync -maxdepth 1 -name '*.db' -printf '%f\n' 2>/dev/null | sed 's/\.db$//'); do
++  case " $seen " in *" $r "*) continue;; esac
++  seen="$seen $r"
++  f="/var/lib/pacman/sync/$r.db"
++  [ -f "$f" ] && bsdtar -tf "$f" >/dev/null 2>&1 || sync_bad="$sync_bad $r"
++done
++if [ -z "$sync_bad" ]; then ok "sync databases are readable"
++else bad "sync database missing or damaged:$sync_bad"
++  if [ $FIX = 1 ]; then
++    for r in $sync_bad; do rm -f "/var/lib/pacman/sync/$r.db"; done
++    pacman -Sy --noconfirm >/dev/null 2>&1 && fx "sync databases refreshed" || bad "could not refresh sync databases"
++  fi
++fi
+ # the packages without which the system cannot boot or log in (a broken removal, a bad cleanup): --fix puts them back from the repositories
+ core_missing=
+ for p in base linux-firmware mkinitcpio grub sudo networkmanager sddm plasma-desktop pipewire pacman sunshine-base; do pacman -Qq "$p" >/dev/null 2>&1 || core_missing="$core_missing $p"; done
+ pacman -Qq linux linux-lts linux-zen linux-hardened linux-cachyos >/dev/null 2>&1 || core_missing="$core_missing linux"
+
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -53,9 +53,27 @@
+ if [ -z "$core_missing" ]; then ok "core packages are installed"
+ else bad "core packages missing:$core_missing"
+   if [ $FIX = 1 ]; then pacman -S --noconfirm --needed $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }; fi
+ fi
++# the login manager, the network service, sudo and every member of base must be installed
++need=
++for p in sddm networkmanager sudo $(pacman -Sgq base 2>/dev/null); do
++  pacman -Qq "$p" >/dev/null 2>&1 || case " $need " in *" $p "*) ;; *) need="$need $p";; esac
++done
++if [ -z "$need" ]; then ok "required packages are installed"
++else bad "required packages missing:$need (login manager, network service, sudo, base)"
++  if [ $FIX = 1 ]; then pacman -S --needed --noconfirm $need >/dev/null 2>&1 && fx "required packages installed:$need" || bad "could not install required packages"; fi
++fi
+ for r in community testing staging extra-testing core-testing multilib-testing; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null && { bad "pacman.conf has the obsolete or unstable repository [$r]"; [ $FIX = 1 ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1 && fx "obsolete repositories removed"; }; done
++# core and extra are required; report (never remove) any repository we do not know
++for r in core extra; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null || bad "pacman.conf does not list [$r] repository"; done
++for r in $(sed -n 's/^[[:space:]]*\[\([^]]*\)\].*/\1/p' /etc/pacman.conf 2>/dev/null); do
++  [ "$r" = options ] && continue
++  case " $r " in
++    " core "|" extra "|" multilib "|" sunshine "|" chaotic-aur ") ;;
++    *) warn "unknown repository [$r] in pacman.conf (checked, not removed)";;
++  esac
++done
+ n=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l); [ "$n" -gt 0 ] && warn "$n config update(s) waiting for review (*.pacnew)" || ok "no pending .pacnew files"
+ if /usr/local/bin/sunshine-repo check --quiet; then ok "[sunshine] repository is configured"
+ else bad "the [sunshine] package repository is missing or wrong in /etc/pacman.conf"
+   [ $FIX = 1 ] && /usr/local/bin/sunshine-repo ensure --quiet && fx "[sunshine] repository restored"; fi
+
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -104,8 +104,9 @@
+ for kd in /usr/lib/modules/*/; do
+   [ -f "$kd/vmlinuz" ] || continue; nk=$((nk+1))
+   base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+   [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
++  [ -f "/boot/vmlinuz-$base" ] && { cmp -s "/boot/vmlinuz-$base" "$kd/vmlinuz" && ok "kernel image matches module: $base" || { bad "/boot/vmlinuz-$base differs from the installed kernel"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored from module"; }; }
+   if [ -s "/boot/initramfs-$base.img" ]; then ok "initramfs present: $base"
+   else bad "/boot/initramfs-$base.img missing or empty"
+     if [ $FIX = 1 ]; then
+       kv=$(basename "$kd"); tmp=$(mktemp /boot/.initramfs.XXXXXX)
+
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -115,8 +115,17 @@
+     fi
+   fi
+ done
+ [ $nk = 0 ] && bad "no kernel is installed (pacman -S linux)"
++# a HOOKS name without an install file makes the next mkinitcpio build fail; report it, never edit
++hooks=$(sed -n 's/^[[:space:]]*HOOKS=(\([^)]*\)).*/\1/p' /etc/mkinitcpio.conf 2>/dev/null)
++if [ -n "$hooks" ]; then
++  badhook=
++  for h in $hooks; do [ -f "/usr/lib/initcpio/install/$h" ] || [ -f "/etc/initcpio/install/$h" ] || badhook="$badhook $h"; done
++  if [ -z "$badhook" ]; then ok "mkinitcpio hooks have install files"; else
++    for h in $badhook; do warn "mkinitcpio hook $h has no install file"; done
++  fi
++fi
+ if [ -e /var/lib/sunshine/initramfs_error ]; then bad "the last package transaction left an incomplete boot setup ($(cat /var/lib/sunshine/initramfs_error))"; [ $FIX = 1 ] && { /usr/local/bin/sunshine-state-hook >/dev/null 2>&1; [ -e /var/lib/sunshine/initramfs_error ] || fx "boot files complete again"; }; fi
+ if [ -f /var/lib/sunshine/last_update ]; then
+   age=$(( ($(date +%s) - $(stat -c %Y /var/lib/sunshine/last_update)) / 86400 ))
+   [ "$age" -gt 14 ] && warn "the last update was $age days ago (sunshine-update)" || ok "last update: $age day(s) ago"
+
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -130,8 +130,11 @@
+   age=$(( ($(date +%s) - $(stat -c %Y /var/lib/sunshine/last_update)) / 86400 ))
+   [ "$age" -gt 14 ] && warn "the last update was $age days ago (sunshine-update)" || ok "last update: $age day(s) ago"
+   [ "$(stat -c %Y /var/lib/sunshine/last_update)" -gt "$(awk '/^btime/{print $2}' /proc/stat)" ] && warn "an update was applied since the last restart: restart to use it"
+ fi
++if [ -e /var/lib/sunshine/partial_upgrade ]; then bad "partial upgrade detected: a full upgrade is needed"
++  if [ $FIX = 1 ]; then pacman -Syu --noconfirm >/dev/null 2>&1 && { rm -f /var/lib/sunshine/partial_upgrade; fx "full upgrade applied"; } || bad "could not apply a full upgrade"; fi
++else ok "no partial upgrade pending"; fi
+ if [ -d /sys/firmware/efi ]; then
+   if [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] || [ -f /boot/EFI/BOOT/BOOTX64.EFI ]; then ok "EFI fallback boot file present"
+   else bad "EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system"; [ $FIX = 1 ] && grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >/dev/null 2>&1 && fx "EFI fallback boot file restored"; fi
+ fi
+
+> build · big-pickle
+[0m✗ [0mEdit /tmp/doctor-edit.sh failed
+[91m[1mError: [0mCould not find oldString in /tmp/doctor-edit.sh. It must match exactly, including whitespace and indentation.
+
+The closest lines in the file:
+164: [ -f /boot/grub/grub.cfg ] && ok "GRUB menu present" || { bad "/boot/grub/grub.cfg missing"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "GRUB menu regenerated"; }
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -161,8 +161,11 @@
+   else bad "kernel image has holes: GRUB would fail with 'premature end of file'"
+     if [ $FIX = 1 ]; then cp --sparse=never --reflink=never /boot/vmlinuz-linux /boot/vmlinuz-linux.dense && mv -f /boot/vmlinuz-linux.dense /boot/vmlinuz-linux && fx "kernel rewritten"; fi; fi
+ fi
+ [ -f /boot/grub/grub.cfg ] && ok "GRUB menu present" || { bad "/boot/grub/grub.cfg missing"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "GRUB menu regenerated"; }
++if [ -f /boot/grub/grub.cfg ]; then
++  grep -q menuentry /boot/grub/grub.cfg 2>/dev/null && ok "GRUB menu has entries" || { bad "/boot/grub/grub.cfg has no menu entries"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "GRUB menu rebuilt"; }
++fi
+ if [ -d /sys/firmware/efi ]; then mountpoint -q /boot/efi && ok "EFI partition mounted" || warn "EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)"; fi
+ if findmnt --verify >/dev/null 2>&1; then ok "/etc/fstab consistent"; else warn "/etc/fstab has problems (run: findmnt --verify)"; fi
+ fi
+ 
+
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -178,9 +178,9 @@
+ fi
+ if [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ]; then
+   e=$(btrfs device stats / 2>/dev/null | awk '{s+=$2} END{print s+0}'); [ "${e:-0}" -gt 0 ] && warn "btrfs counted $e device error(s): run sunshine-doctor on a schedule and consider a scrub (sudo btrfs scrub start /)" || ok "btrfs reports no device errors"
+ fi
+-[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "clock is synchronised" || warn "clock is not synchronised (certificates and updates can fail)"
++[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "clock is synchronised" || { warn "clock is not synchronised (certificates and updates can fail)"; [ $FIX = 1 ] && timedatectl set-ntp true >/dev/null 2>&1 && fx "network time enabled"; }
+ swapon --noheadings 2>/dev/null | grep -q . && ok "swap is active" || warn "no swap is active (zram swap normally is: sunshine-performance on)"
+ fu=$(systemctl --failed --no-legend 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+ [ -z "${fu// }" ] && ok "no failed services" || warn "failed services: $fu"
+ use=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+
+> build · big-pickle
+[0m← [0mEdit /tmp/doctor-edit.sh
+Index: /tmp/doctor-edit.sh
+===================================================================
+--- /tmp/doctor-edit.sh
++++ /tmp/doctor-edit.sh
+@@ -183,10 +183,18 @@
+ swapon --noheadings 2>/dev/null | grep -q . && ok "swap is active" || warn "no swap is active (zram swap normally is: sunshine-performance on)"
+ fu=$(systemctl --failed --no-legend 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+ [ -z "${fu// }" ] && ok "no failed services" || warn "failed services: $fu"
+ use=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+-if [ "${use:-0}" -ge 95 ]; then bad "root disk ${use}% full"; elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root disk ${use}% used"; fi
+-[ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running"
++if [ "${use:-0}" -ge 95 ]; then bad "root disk ${use}% full"
++  if [ $FIX = 1 ]; then
++    before=$(df --output=avail -B1 / | tail -1 | tr -dc 0-9)
++    paccache -rk1 >/dev/null 2>&1; journalctl --vacuum-size=200M >/dev/null 2>&1
++    after=$(df --output=avail -B1 / | tail -1 | tr -dc 0-9)
++    freed=$(( (after - before) / 1048576 )); [ "$freed" -lt 0 ] && freed=0
++    fx "freed $freed MB"
++  fi
++elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root disk ${use}% used"; fi
++[ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || { warn "NetworkManager is not running"; [ $FIX = 1 ] && systemctl enable --now NetworkManager >/dev/null 2>&1 && fx "network service started"; }
+ [ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it"
+ 
+ if [ $LIVE = 0 ]; then
+   # lessons from other distributions' health tools and AI reviews: things that leave a system "booting but unusable"
+
+> build · big-pickle
+[0m$ [0mbash -n /tmp/doctor-edit.sh; echo "bash -n exit: $?"
+bash -n exit: 0
+[0m$ [0mPATH=/home/tak/.local/bin:$PATH shellcheck -S warning /tmp/doctor-edit.sh; echo "shellcheck exit: $?"
+shellcheck exit: 0
+> build · big-pickle
+[0m→ [0mRead /tmp/doctor-edit.sh [90m[offset=20, limit=120][0m
+> build · big-pickle
+[0m→ [0mRead /tmp/doctor-edit.sh [90m[offset=140, limit=90][0m
+> build · big-pickle
+Now I'll generate the unified diff and verify it applies cleanly.
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && diff -u profile/airootfs/usr/local/bin/sunshine-doctor /tmp/doctor-edit.sh > docs/team/reports/doctor-gaps.patch; sed -i '1s|.*|--- a/profile/airootfs/usr/local/bin/sunshine-doctor|; 2s|.*|+++ b/profile/airootfs/usr/local/bin/sunshine-doctor|' docs/team/reports/doctor-gaps.patch; head -5 docs/team/reports/doctor-gaps.patch; wc -l docs/team/reports/doctor-gaps.patch
+--- a/profile/airootfs/usr/local/bin/sunshine-doctor
++++ b/profile/airootfs/usr/local/bin/sunshine-doctor
+@@ -31,6 +31,21 @@
+ else bad "package keyring missing or empty"
+   [ $FIX = 1 ] && pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 && fx "keyring initialised"; fi
+118 docs/team/reports/doctor-gaps.patch
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && git apply --check docs/team/reports/doctor-gaps.patch; echo "git apply --check exit: $?"
+git apply --check exit: 0
+> build · big-pickle
+[0m→ [0mRead docs/team/reports/doctor-gaps.patch 
+> build · big-pickle
+Now the hook file and the report.
+[0m← [0mWrite docs/team/reports/96-sunshine-partial-upgrade.hook
+Created file successfully: docs/team/reports/96-sunshine-partial-upgrade.hook
+> build · big-pickle
+[0m← [0mWrite REPORT.md
+Created file successfully: REPORT.md
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && git status --short && git diff --stat && git apply --check docs/team/reports/doctor-gaps.patch && echo "apply check OK" && bash -n /tmp/doctor-edit.sh && PATH=/home/tak/.local/bin:$PATH shellcheck -S warning /tmp/doctor-edit.sh && echo "static checks OK"
+?? REPORT.md
+?? docs/team/reports/96-sunshine-partial-upgrade.hook
+?? docs/team/reports/doctor-gaps.patch
+apply check OK
+static checks OK
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-doctor && git add REPORT.md docs/team/reports/doctor-gaps.patch docs/team/reports/96-sunshine-partial-upgrade.hook && git commit -m "doctor: design patch for gap checks and partial-upgrade hook" && git status --short && git log -1 --oneline
+[agent/tak-7a-doctor 7b76e2e] doctor: design patch for gap checks and partial-upgrade hook
+ 3 files changed, 236 insertions(+)
+ create mode 100644 REPORT.md
+ create mode 100644 docs/team/reports/96-sunshine-partial-upgrade.hook
+ create mode 100644 docs/team/reports/doctor-gaps.patch
+7b76e2e doctor: design patch for gap checks and partial-upgrade hook
+> build · big-pickle
+Done. Committed on `agent/tak-7a-doctor` as `7b76e2e`.
+
+**Created (no source file changed):**
+- `docs/team/reports/doctor-gaps.patch` — one unified diff (6 hunks, 118 lines) adding all ten requested checks/repairs in the existing style.
+- `docs/team/reports/96-sunshine-partial-upgrade.hook` — proposed PostTransaction hook.
+- `REPORT.md` — what I did, file list, scenario mapping, helper script as a heredoc, verification, limitations, and senior-dev decisions.
+
+**Verification run:**
+- `bash -n /tmp/doctor-edit.sh` → exit 0
+- `shellcheck -S warning /tmp/doctor-edit.sh` → exit 0, no output (same as baseline)
+- `git apply --check docs/team/reports/doctor-gaps.patch` from repo root → exit 0
+
+**Flagged for the senior developer:** scenario 17 cannot fully pass with warn-only HOOKS validation, scenario 18's `<90%` verify may not be reached by `paccache`/journal vacuum alone, the new hook/helper still need an install path decision, and the partial-upgrade fix runs a full `pacman -Syu` non-interactively. No VM, pacman, systemctl or other forbidden command was run.

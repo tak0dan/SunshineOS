@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Starts the graphical installer. When an installed Sunshine OS is found on this computer, the installer gets the "Upgrade" page after
+# the welcome page (upgrade in place, keeping the files); otherwise it stays the plain installation.
+[ "$(id -u)" -eq 0 ] || exec sudo -E "$0" "$@"
+S=/etc/calamares/settings.conf
+[ -f "$S" ] || exec /usr/bin/calamares "$@"
+sed -i '/^  - sunshineupgrade$/d' "$S"
+if [ -f /usr/lib/calamares/modules/sunshineupgrade/module.desc ] && command -v sunshine-upgrade >/dev/null && timeout 120 sunshine-upgrade detect >/var/log/sunshine-upgrade-detect.log 2>&1; then
+  # only in the first "show" sequence, right after the welcome page
+  sed -i '0,/^  - welcome$/s//  - welcome\n  - sunshineupgrade/' "$S"
+fi
+exec /usr/bin/calamares "$@"

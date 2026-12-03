@@ -1,0 +1,143 @@
+[category]
+id = "maintenance"
+title = "Maintenance"
+icon = "🧰"
+order = 10
+
+[[section]]
+title = "Updates and mirrors"
+  [[section.action]]
+  id = "update.preflight"
+  title = "Check before updating"
+  description = "Space, lock, keyring, NVIDIA/kernel match, power and network. Changes nothing."
+  run = [["sunshine-preflight"]]
+  root = false
+  requires = ["sunshine-preflight"]
+  [[section.action]]
+  id = "update.system"
+  title = "Update everything"
+  description = "System, apps and extras with restore points, in a terminal so you can answer questions."
+  run = [["sunshine-update"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "mirrors.arch"
+  title = "Refresh Arch mirrors"
+  description = "Rank mirrors; the new list is used only when it works. The old one is kept."
+  run = [["sunshine-mirrors", "refresh", "arch"]]
+  requires = ["sunshine-mirrors"]
+  live = true
+  [[section.action]]
+  id = "mirrors.chaotic"
+  title = "Refresh Chaotic-AUR mirrors"
+  description = "Same for the Chaotic-AUR list."
+  run = [["sunshine-mirrors", "refresh", "chaotic"]]
+  requires = ["sunshine-mirrors"]
+  live = true
+  [[section.action]]
+  id = "mirrors.restore"
+  title = "Bring back the previous mirror list"
+  description = "Undo the last mirror refresh."
+  run = [["sunshine-mirrors", "restore", "arch"]]
+  requires = ["sunshine-mirrors"]
+  live = true
+
+[[section]]
+title = "Package manager"
+  [[section.action]]
+  id = "pacman.keys"
+  title = "Verify and refresh package keys"
+  description = "Initialise, populate and refresh the Arch keyring and the pinned Sunshine key."
+  run = [["pacman-key", "--init"], ["pacman-key", "--populate"], ["pacman", "-Sy", "--noconfirm", "--needed", "archlinux-keyring"], ["sunshine-repo", "ensure"]]
+  live = true
+  [[section.action]]
+  id = "pacman.repair"
+  title = "Fix the package manager"
+  description = "Stale lock, keyring, mirrors and databases."
+  run = [["sunshine-fix-pacman"]]
+  live = true
+  [[section.action]]
+  id = "pacman.reset-keys"
+  title = "Rebuild the keyring from nothing"
+  description = "For a broken keyring: removes it and creates it again."
+  confirm = "The package keyring is deleted and created again. Continue?"
+  run = [["sunshine-fix-pacman", "--reset-keys"]]
+  live = true
+  [[section.action]]
+  id = "pacman.check"
+  title = "Check the package database"
+  description = "Look for broken dependencies and missing files."
+  run = [["pacman", "-Dk"], ["sunshine-pacman-guard", "report"]]
+  requires = ["sunshine-pacman-guard"]
+  [[section.action]]
+  id = "pacman.reinstall-native"
+  title = "Reinstall all repository packages"
+  description = "Downloads and reinstalls every package from the repositories. Repairs damaged files; takes a long time."
+  confirm = "Every repository package is downloaded and installed again. This takes a long time. Continue?"
+  run = [["sunshine-toolbox-sys", "reinstall-native"]]
+  [[section.action]]
+  id = "pacman.pacnew"
+  title = "Review configuration updates (.pacnew)"
+  description = "Compare and merge new package configuration with yours."
+  run = [["sunshine-pacnew", "list"]]
+  root = false
+  terminal = true
+  [[section.action]]
+  id = "pacman.edit-repos"
+  title = "Edit repositories"
+  description = "Open /etc/pacman.conf in the editor."
+  run = [["sunshine-toolbox-edit", "/etc/pacman.conf"]]
+  root = false
+  terminal = true
+
+[[section]]
+title = "Clean up"
+  [[section.action]]
+  id = "clean.cache"
+  title = "Clean the package cache"
+  description = "Keep the two newest versions of each package and remove downloads of uninstalled ones."
+  run = [["paccache", "-rk2"], ["paccache", "-ruk0"]]
+  requires = ["paccache"]
+  [[section.action]]
+  id = "clean.orphans"
+  title = "Remove unused packages"
+  description = "Packages installed as dependencies that nothing needs now."
+  confirm = "Remove all orphaned packages? The list is shown in the log first."
+  run = [["sunshine-toolbox-sys", "remove-orphans"]]
+  [[section.action]]
+  id = "clean.journal"
+  title = "Shrink the system journal"
+  description = "Keep at most 200 MB of logs."
+  run = [["journalctl", "--vacuum-size=200M"]]
+  [[section.action]]
+  id = "clean.all"
+  title = "Guided clean-up"
+  description = "Old downloads, unused packages (asks), logs and old restore points."
+  run = [["sunshine-cleanup"]]
+  root = false
+  terminal = true
+
+[[section]]
+title = "Restore points"
+  [[section.action]]
+  id = "snapshot.create"
+  title = "Make a restore point now"
+  description = "Save the current system state before you try something."
+  run = [["sunshine-snapshot", "create", "{label}"]]
+  params = { label = "[A-Za-z0-9 ,.()'_-]{1,80}" }
+  requires = ["sunshine-snapshot"]
+  [[section.action]]
+  id = "snapshot.status"
+  title = "Restore point status"
+  description = "Which backend this system uses and whether it works."
+  run = [["sunshine-snapshot", "status"]]
+  requires = ["sunshine-snapshot"]
+  [[section.action]]
+  id = "snapshot.browse"
+  title = "Browse and restore"
+  description = "Btrfs Assistant (btrfs) or Timeshift, whichever this system uses."
+  run = [["sunshine-snapshot", "restore"]]
+  root = false
+  terminal = true
+  requires = ["sunshine-snapshot"]

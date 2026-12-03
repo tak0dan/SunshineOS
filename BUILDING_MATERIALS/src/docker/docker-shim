@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""A stand-in for the few `docker` commands the Sunshine build scripts use, for use INSIDE the builder container.
+
+The scripts normally start one throw-away builder container per step. Here the step runs in this container instead: the -v
+mounts become bind mounts, -e becomes the environment, and /etc/pacman.conf is put back afterwards so steps do not affect
+each other. This needs a privileged container (mkarchiso needs it anyway) and gives the build no access to the host's Docker.
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+VOLUMES = "/volumes"
+
+
+def parse_run(args):
+    env, mounts, i = {}, [], 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--rm", "-i", "--privileged", "-t"):
+            i += 1
+        elif a == "--network":                                # the step already runs in this container's network
+            i += 2
+        elif a in ("-e", "--env"):
+            key, eq, value = args[i + 1].partition("=")
+            env[key] = value if eq else os.environ.get(key, "")
+            i += 2
+        elif a in ("-v", "--volume"):
+            parts = args[i + 1].split(":")
+            mounts.append((parts[0], parts[1], len(parts) > 2 and parts[2] == "ro"))
+            i += 2
+        elif a.startswith("-"):
+            sys.exit(f"docker shim: unsupported option {a}")
+        else:
+            return env, mounts, args[i], args[i + 1:]
+    sys.exit("docker shim: no image given")
+
+
+def run(args):
+    env, mounts, _image, command = parse_run(args)
+    done, made = [], []
+    keep = "/tmp/pacman.conf.shim"
+    shutil.copy2("/etc/pacman.conf", keep)
+    try:
+        for source, target, readonly in mounts:
+            if not source.startswith("/"):
+                source = os.path.join(VOLUMES, source)       # a named volume
+                os.makedirs(source, exist_ok=True)
+            if not os.path.exists(source):
+                os.makedirs(source)
+            if not os.path.exists(target):
+                if os.path.isdir(source):
+                    os.makedirs(target)
+                else:
+                    os.makedirs(os.path.dirname(target) or "/", exist_ok=True)
+                    open(target, "w").close()
+                made.append(target)
+            subprocess.run(["mount", "--bind", source, target], check=True)
+            done.append(target)
+            if readonly:
+                subprocess.run(["mount", "-o", "remount,bind,ro", target], check=True)
+        return subprocess.run(command, env={**os.environ, **env}, cwd="/").returncode
+    finally:
+        for target in reversed(done):
+            if subprocess.run(["umount", "-R", target], capture_output=True).returncode:
+                subprocess.run(["umount", "-Rl", target])
+        for target in reversed(made):
+            try:
+                os.rmdir(target) if os.path.isdir(target) else os.remove(target)
+            except OSError:
+                pass
+        shutil.copy2(keep, "/etc/pacman.conf")
+
+
+if __name__ == "__main__":
+    argv = sys.argv[1:]
+    if argv[:1] == ["run"]:
+        sys.exit(run(argv[1:]))
+    if argv[:1] in (["info"], ["build"]) or argv[:2] == ["image", "inspect"]:
+        sys.exit(0)                                           # this container is the builder image
+    sys.exit(f"docker shim: unsupported command {' '.join(argv[:2])}")

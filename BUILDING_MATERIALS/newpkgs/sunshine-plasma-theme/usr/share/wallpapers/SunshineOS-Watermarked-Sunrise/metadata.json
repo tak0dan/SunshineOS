@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Wallpaper/Images",
+  "KPlugin": {
+    "Id": "SunshineOS-Watermarked-Sunrise",
+    "Name": "Sunshine OS - Sunrise",
+    "Authors": [
+      {
+        "Name": "Sunshine OS"
+      }
+    ],
+    "License": "All rights reserved"
+  }
+}

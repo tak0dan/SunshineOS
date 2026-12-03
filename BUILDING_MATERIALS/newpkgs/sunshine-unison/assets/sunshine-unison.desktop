@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine Unison
+GenericName=Shared desktop settings
+Comment=One set of settings for Hyprland, Plasma, XFCE and more
+Exec=sunshine-unison gui
+Icon=sunshine-unison
+Categories=Settings;DesktopSettings;Qt;
+Keywords=theme;appearance;hyprland;plasma;xfce;sync;

@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+import os
+import sys
+here = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, here if os.path.isdir(os.path.join(here, "sunshine_toolbox")) else "/usr/lib/sunshine-toolbox")
+from sunshine_toolbox.cli import main
+sys.exit(main())

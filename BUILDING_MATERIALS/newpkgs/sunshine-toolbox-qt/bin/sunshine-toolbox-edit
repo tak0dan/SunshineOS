@@ -1,0 +1,6 @@
+#!/bin/sh
+# Edit a system file safely: sudoedit works on a copy, so the editor itself never runs as root.
+f=$1
+case "$f" in /etc/pacman.conf|/etc/default/grub|/etc/fstab|/etc/mkinitcpio.conf|/etc/sunshine/*.conf) ;; *) echo "not an editable system file: $f" >&2; exit 2 ;; esac
+case "$f" in *..*) exit 2 ;; esac
+SUDO_EDITOR=${SUDO_EDITOR:-${EDITOR:-nano}} exec sudoedit "$f"

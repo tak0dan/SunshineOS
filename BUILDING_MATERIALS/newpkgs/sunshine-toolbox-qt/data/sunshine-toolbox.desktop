@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine Toolbox
+Comment=Maintenance, repair and setup tools of Sunshine OS
+Comment[uk]=Обслуговування, ремонт і налаштування Sunshine OS
+Exec=sunshine-toolbox
+Icon=applications-system
+Categories=System;Settings;
+Keywords=update;repair;clean;mirrors;kernel;drivers;

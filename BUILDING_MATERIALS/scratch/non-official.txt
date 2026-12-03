@@ -1,0 +1,14 @@
+breeze-plus
+calamares
+darkly-bin
+flat-remix-gtk
+illogical-impulse-bibata-modern-classic-bin
+illogical-impulse-microtex-git
+paru-bin
+ttf-material-symbols-variable-git
+ttf-readex-pro
+ttf-rubik-vf
+ttf-twemoji
+wlogout
+yay
+zen-browser-bin

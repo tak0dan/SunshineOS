@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Fetches the Sunshine OS sources at run time and composes the ISO. Everything is configured by environment variables:
+#   SUNSHINE_REPO / SUNSHINE_REF        the distribution (branch, tag or commit)
+#   TOOLS_REPO / TOOLS_REF              sunshineos-repo, which packages sunshine-base for the installer
+#   FAST=1                              light compression (minutes instead of an hour; bigger ISO)
+#   ZSTD_LEVEL=15                       the middle road used for releases
+#   OUTPUT_UID / OUTPUT_GID             owner of the files written to /output
+set -euo pipefail
+SUNSHINE_REPO=${SUNSHINE_REPO:-https://github.com/tak0dan/SunshineOS.git}
+SUNSHINE_REF=${SUNSHINE_REF:-main}
+TOOLS_REPO=${TOOLS_REPO:-https://github.com/tak0dan/sunshineos-repo.git}
+TOOLS_REF=${TOOLS_REF:-main}
+WORK=/build; SRC=$WORK/src; TOOLS=$WORK/scratch/repo
+export SUNSHINE_CACHE=/cache SUNSHINE_LOGS=/output/logs
+log() { printf '\n\033[1;36m### %s\033[0m\n' "$*"; }
+
+[ -e /dev/loop-control ] || { echo "the container must be privileged (mkarchiso needs loop devices and mounts)" >&2; exit 1; }
+mkdir -p /output/logs /cache /volumes/sunshineos-work
+
+fetch() { # repo ref directory: the newest commit of that branch, tag or hash, on every run
+  rm -rf "$3"; mkdir -p "$3"
+  git -C "$3" init -q
+  git -C "$3" remote add origin "$1"
+  git -C "$3" fetch -q origin "$2"          # full history: the tools version counts commits || { echo "cannot fetch '$2' from $1" >&2; exit 1; }
+  git -C "$3" checkout -q FETCH_HEAD
+}
+log "fetching sources"
+fetch "$SUNSHINE_REPO" "$SUNSHINE_REF" "$SRC"
+fetch "$TOOLS_REPO" "$TOOLS_REF" "$TOOLS"
+echo "SunshineOS      $SUNSHINE_REF  $(git -C "$SRC" log -1 --format='%h %cs %s')"
+echo "sunshineos-repo $TOOLS_REF  $(git -C "$TOOLS" log -1 --format='%h %cs %s')"
+git config --global --add safe.directory '*'
+
+# downloads and finished AUR packages are kept between runs in the cache volume
+mkdir -p /cache/repo /cache/pacman /cache/aur-src
+rm -rf "$SRC/repo"; ln -s /cache/repo "$SRC/repo"
+
+cd "$SRC"
+# the installer ships sunshine-base, built from the tools repository against this very tree (make-iso calls this before the image step)
+cat > /usr/local/bin/sunshine-base-hook <<HOOK
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$TOOLS"
+scripts/stage-src.sh "\$1"
+id builder &>/dev/null || useradd -m builder
+command -v cargo >/dev/null || pacman -Sy --noconfirm --needed rust
+mkdir -p out/repo
+for p in sunshine-base sunshine-update; do
+  rm -rf /tmp/sb && cp -r packages/\$p /tmp/sb && chown -R builder /tmp/sb
+  ( cd /tmp/sb && sudo -H -u builder makepkg -df --noconfirm )
+  rm -f out/repo/\$p-[0-9]*.pkg.tar.zst && cp /tmp/sb/\$p-[0-9]*.pkg.tar.zst out/repo/
+done
+HOOK
+chmod 755 /usr/local/bin/sunshine-base-hook
+
+status=0
+SUNSHINE_BASE_HOOK=/usr/local/bin/sunshine-base-hook FAST=${FAST:-} ZSTD_LEVEL=${ZSTD_LEVEL:-} ./make-iso.sh || status=$?
+[ $status = 0 ] || { echo "the ISO build failed; logs are in output/logs" >&2; exit $status; }
+
+outdir=out; [ -n "${FAST:-}" ] && outdir=out/fast
+rm -f /output/*.iso /output/SHA256SUMS /output/build-info.json
+cp "$outdir"/*.iso /output/
+( cd /output && sha256sum ./*.iso > SHA256SUMS )
+jq -n --arg sref "$SUNSHINE_REF" --arg ssha "$(git -C "$SRC" rev-parse HEAD)" --arg tref "$TOOLS_REF" --arg tsha "$(git -C "$TOOLS" rev-parse HEAD)" \
+  --arg iso "$(basename /output/*.iso)" --arg sum "$(cut -d' ' -f1 /output/SHA256SUMS)" --arg when "$(date -u +%FT%TZ)" --arg fast "${FAST:-}" \
+  '{iso:$iso, sha256:$sum, built:$when, fast:($fast!=""), sunshineos:{ref:$sref, commit:$ssha}, tools:{ref:$tref, commit:$tsha}}' > /output/build-info.json
+chown -R "${OUTPUT_UID:-0}:${OUTPUT_GID:-0}" /output
+log "done"
+cat /output/build-info.json

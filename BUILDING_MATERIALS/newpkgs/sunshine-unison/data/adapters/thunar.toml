@@ -1,0 +1,11 @@
+id = "thunar"
+name = "Thunar"
+color = "#a6da95"
+description = "The XFCE file manager, usable in any desktop"
+detect = ["thunar", "xfconf-query"]
+requires_all = true
+
+[map."files.single_click"]
+write = [{ backend = "xfconf", channel = "thunar", property = "/misc-single-click", type = "bool", format = "bool" }]
+[map."files.show_hidden"]
+write = [{ backend = "xfconf", channel = "thunar", property = "/last-show-hidden", type = "bool", format = "bool" }]

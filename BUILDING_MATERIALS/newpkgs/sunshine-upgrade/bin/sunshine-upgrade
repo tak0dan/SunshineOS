@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Upgrade an installed Sunshine OS in place from the live system, keeping the user data.
+
+sunshine-upgrade detect [--json]               installed Sunshine OS systems (read-only)
+sunshine-upgrade packages DEVICE [--json]      packages you installed that the new system does not bring
+sunshine-upgrade apply PLAN.json               do the upgrade (see the README for the plan format)
+sunshine-upgrade rollback DEVICE               put the previous system back
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+here = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, here if os.path.isdir(os.path.join(here, "sunshine_upgrade")) else "/usr/lib/sunshine-upgrade")
+from sunshine_upgrade import files, inventory, system  # noqa: E402
+
+
+def candidates(device):
+    install = next((i for i in system.detect() if i["device"] == device), None)
+    if not install:
+        raise files.UpgradeError(f"no Sunshine OS on {device}")
+    tmp = tempfile.mkdtemp()
+    system.mount(device, tmp, "ro,subvolid=5" if install["fs"] == "btrfs" else "ro,noload")
+    try:
+        root = os.path.join(tmp, install["root_subdir"]) if install["root_subdir"] else tmp
+        new = set(subprocess.run(["pacman", "-Qq"], capture_output=True, text=True).stdout.split())
+        repo = set(subprocess.run(["pacman", "-Slq"], capture_output=True, text=True).stdout.split())
+        return inventory.package_candidates(root, new, repo or None)
+    finally:
+        system.umount(tmp)
+        os.rmdir(tmp)
+
+
+def main(argv):
+    try:
+        if argv[:1] == ["detect"]:
+            found = system.detect()
+            if "--json" in argv:
+                print(json.dumps(found, indent=2))
+            else:
+                for i in found:
+                    print(f"{i['device']}  {i['release']}  ({i['fs']}, {i['package_count']} packages, flavor: {i['flavor']}, users: {', '.join(u['name'] for u in i['users']) or 'none'})")
+                if not found:
+                    print("no installed Sunshine OS found")
+            return 0 if found else 1
+        if argv[:1] == ["packages"] and len(argv) >= 2:
+            rows = candidates(argv[1])
+            print(json.dumps(rows, indent=2) if "--json" in argv else "\n".join(f"{r['name']:<40} {r['origin']}" for r in rows))
+            return 0
+        if argv[:1] == ["apply"] and len(argv) == 2:
+            with open(argv[1]) as f:
+                return system.apply(json.load(f))
+        if argv[:1] == ["hook"] and len(argv) == 3:
+            return system.hook(argv[1], argv[2])
+        if argv[:1] == ["rollback"] and len(argv) == 2:
+            return system.rollback(argv[1])
+    except (files.UpgradeError, OSError, ValueError) as e:
+        print(f"sunshine-upgrade: {e}", file=sys.stderr)
+        return 1
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,10 @@
+[Unit]
+Description=Rank the pacman mirror lists
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sunshine-mirrors refresh all
+Nice=19

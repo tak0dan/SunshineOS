@@ -1,0 +1,448 @@
+[0m
+> build · big-pickle
+I'll start by exploring the research directories and understanding what's available.
+[0m$ [0mdate '+%Y-%m-%d %H:%M:%S %Z'
+2026-11-19 02:39:03 CET
+> build · big-pickle
+[0m$ [0mls -la /home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin/sbctl-batch-sign
+-rwxrwx---+ 1 tak takshare 1371 лис 19 02:00 /home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin/sbctl-batch-sign
+[0m$ [0mls -la /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot
+total 28
+drwxrws---+ 1 tak takshare   122 лис 19 02:04 .
+drwxrws---+ 1 tak takshare  3796 лис 19 02:04 ..
+drwxrws---+ 1 tak takshare    12 лис 19 02:04 .CI
+-rw-rw----+ 1 tak takshare 14303 лис 19 02:04 garuda-secureboot
+-rw-rw----+ 1 tak takshare   116 лис 19 02:04 garuda-secureboot.install
+-rw-rw----+ 1 tak takshare   822 лис 19 02:04 PKGBUILD
+-rw-rw----+ 1 tak takshare   590 лис 19 02:04 .SRCINFO
+[0m$ [0mls -la /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/ && ls -la /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot 2>/dev/null || true
+total 84
+drwxrws---+ 1 tak takshare  614 лис 19 02:04 .
+drwxrws---+ 1 tak takshare 3796 лис 19 02:04 ..
+-rw-rw----+ 1 tak takshare  318 лис 19 02:04 01-snapshot-reject.hook
+-rw-rw----+ 1 tak takshare  376 лис 19 02:04 90-mkinitcpio-install.hook
+drwxrws---+ 1 tak takshare   12 лис 19 02:04 .CI
+-rw-rw----+ 1 tak takshare  238 лис 19 02:04 filesystem.hook
+-rw-rw----+ 1 tak takshare  274 лис 19 02:04 foreign.hook
+-rwxrwx---+ 1 tak takshare  176 лис 19 02:04 garuda-hooks.install
+-rwxrwx---+ 1 tak takshare 8378 лис 19 02:04 garuda-hooks-runner
+-rw-rw----+ 1 tak takshare  222 лис 19 02:04 garuda-hooks-runner.hook
+-rw-rw----+ 1 tak takshare   14 лис 19 02:04 .gitignore
+-rw-rw----+ 1 tak takshare  237 лис 19 02:04 grub-btrfs-config.hook
+-rw-rw----+ 1 tak takshare  200 лис 19 02:04 grub-install.hook
+-rw-rw----+ 1 tak takshare   55 лис 19 02:04 linux-modules-cleanup.conf
+-rw-rw----+ 1 tak takshare  236 лис 19 02:04 lsb-release.hook
+-rw-rw----+ 1 tak takshare  296 лис 19 02:04 orphans.hook
+-rw-rw----+ 1 tak takshare  392 лис 19 02:04 pacnew-check.hook
+-rw-rw----+ 1 tak takshare 4482 лис 19 02:04 PKGBUILD
+-rw-rw----+ 1 tak takshare 2281 лис 19 02:04 .SRCINFO
+-rw-rw----+ 1 tak takshare  345 лис 19 02:04 update-grub.hook
+-rw-rw----+ 1 tak takshare  249 лис 19 02:04 zzz_post.hook
+total 44
+drwxrws---+ 1 tak takshare  412 лис 19 02:04 .
+drwxrws---+ 1 tak takshare 3796 лис 19 02:04 ..
+-rw-rw----+ 1 tak takshare  215 лис 19 02:04 61-garuda-kernel-install-remove.hook
+-rw-rw----+ 1 tak takshare  187 лис 19 02:04 80-garuda-systemd-boot.preset
+-rw-rw----+ 1 tak takshare 1473 лис 19 02:04 95-garuda-fallback.install
+-rw-rw----+ 1 tak takshare  571 лис 19 02:04 95-garuda-kernel-install.hook
+-rw-rw----+ 1 tak takshare  257 лис 19 02:04 garuda-systemd-boot.install
+-rw-rw----+ 1 tak takshare  320 лис 19 02:04 install.conf
+-rw-rw----+ 1 tak takshare 1228 лис 19 02:04 kernel-install-uki
+-rw-rw----+ 1 tak takshare 1990 лис 19 02:04 PKGBUILD
+-rw-rw----+ 1 tak takshare 1356 лис 19 02:04 .SRCINFO
+-rw-rw----+ 1 tak takshare    2 лис 19 02:04 tries
+-rw-rw----+ 1 tak takshare  319 лис 19 02:04 uki.conf
+> build · big-pickle
+Now let me read the main files with line numbers.
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot/garuda-secureboot 
+[0m→ [0mRead /home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin/sbctl-batch-sign 
+> build · big-pickle
+Now let me read the supporting files from both projects.
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot/garuda-secureboot.install 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot/PKGBUILD 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/garuda-hooks-runner 
+> build · big-pickle
+Let me read the remaining hook files and the systemd-boot files.
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/update-grub.hook 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/grub-install.hook 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/garuda-hooks-runner.hook 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/kernel-install-uki 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/90-mkinitcpio-install.hook 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/95-garuda-kernel-install.hook 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/61-garuda-kernel-install-remove.hook 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/uki.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf 
+> build · big-pickle
+Let me search for how sbctl-batch-sign is called and check the repo structure.
+[0m✱ [0mGrep "sbctl-batch-sign|sbctl|secure.?boot" [90min /home/tak/sunshineos-build/research/CachyOS-Settings · 37 matches[0m
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && git status --short && git branch --show-current && ls -la && find docs -maxdepth 3 -type d 2>/dev/null | head -50
+agent/secureboot
+total 88
+drwxrws---+ 1 tak takshare   366 лис 19 02:38 .
+drwxrws---+ 1 tak takshare   618 лис 19 02:38 ..
+drwxrws---+ 1 tak takshare   194 лис 19 02:38 branding
+-rwxrwx---+ 1 tak takshare  2713 лис 19 02:38 build-aur.sh
+-rwxrwx---+ 1 tak takshare  2982 лис 19 02:38 build.sh
+drwxrws---+ 1 tak takshare    18 лис 19 02:38 catalogue
+-rw-rw----+ 1 tak takshare   167 лис 19 02:38 Dockerfile
+drwxrws---+ 1 tak takshare   102 лис 19 02:38 docs
+drwxrws---+ 1 tak takshare    94 лис 19 02:38 fastfetch
+-rw-rw----+ 1 tak takshare    68 лис 19 02:38 .git
+-rw-rw----+ 1 tak takshare   525 лис 19 02:38 .gitignore
+drwxrws---+ 1 tak takshare    46 лис 19 02:38 hyprland
+drwxrws---+ 1 tak takshare    50 лис 19 02:38 logs
+-rwxrwx---+ 1 tak takshare  7301 лис 19 02:38 make-iso.sh
+drwxrws---+ 1 tak takshare    88 лис 19 02:38 overlay
+drwxrws---+ 1 tak takshare   304 лис 19 02:38 pkgs
+drwxrws---+ 1 tak takshare   200 лис 19 02:38 profile
+-rw-rw----+ 1 tak takshare 20929 лис 19 02:38 README.md
+-rw-rw----+ 1 tak takshare 24807 лис 19 02:38 README.uk.md
+drwxrws---+ 1 tak takshare    12 лис 19 02:38 Screenshots
+drwxrws---+ 1 tak takshare   614 лис 19 02:38 test
+drwxrws---+ 1 tak takshare   638 лис 19 02:38 tools
+-rw-rw----+ 1 tak takshare     4 лис 19 02:38 VERSION
+-rw-rw----+ 1 tak takshare     4 лис 19 02:38 VERSION.sirius
+drwxrws---+ 1 tak takshare    30 лис 19 02:38 worker
+docs
+docs/img
+docs/previews
+docs/previews/sunshine-theme
+docs/screenshots
+docs/team
+docs/team/chat
+docs/team/drafts
+docs/team/inbox
+docs/team/log
+docs/team/reports
+docs/team/research
+> build · big-pickle
+The CachyOS `eac-setup` has rich sbctl logic. Let me read it and `eac-status`.
+[0m→ [0mRead /home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin/eac-setup 
+> build · big-pickle
+[0m→ [0mRead /home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin/eac-status 
+[0m✱ [0mGrep "sbctl sign|sbsign|sbverify|SecureBoot|Setup Mode|SetupMode|re-enroll" [90min /home/tak/sunshineos-build/research/CachyOS-Settings · 27 matches[0m
+> build · big-pickle
+Let me check the broader research directory for any other Secure Boot material, and check the Sunshine OS repo conventions (existing docs, tools, hooks).
+[0m$ [0mls -la /home/tak/sunshineos-build/research/ && find /home/tak/sunshineos-build/research -maxdepth 2 -iname '*secure*' -o -iname '*boot*' -o -iname '*sbctl*' 2>/dev/null | head -60
+total 32
+drwxrws---+ 1 tak takshare   516 лис 19 02:23 .
+drwxrws---+ 1 tak takshare   472 лис 19 02:33 ..
+drwxrws---+ 1 tak takshare   874 лис 19 02:00 cachyos-calamares
+drwxrws---+ 1 tak takshare   124 лис 19 02:00 CachyOS-Settings
+drwxrws---+ 1 tak takshare   792 лис 19 02:00 calamares
+drwxrws---+ 1 tak takshare   318 лис 19 02:00 chwd
+drwxrws---+ 1 tak takshare   426 лис 19 02:00 EndeavourOS-ISO
+drwxrws---+ 1 tak takshare  1650 лис 19 02:00 eos-bash-shared
+drwxrws---+ 1 tak takshare    28 лис 19 02:00 eos-iso
+drwxrws---+ 1 tak takshare   540 лис 19 02:00 garuda-assistant
+drwxrws---+ 1 tak takshare   422 лис 19 02:00 garuda-boot-repair
+drwxrws---+ 1 tak takshare   110 лис 19 02:00 garuda-common-settings
+drwxrws---+ 1 tak takshare   208 лис 19 02:00 garuda-tools
+drwxrws---+ 1 tak takshare   392 лис 19 02:04 g-garuda-nix
+drwxrws---+ 1 tak takshare   698 лис 19 02:04 g-garuda-system-maintenance
+drwxrws---+ 1 tak takshare   136 лис 19 02:04 g-garuda-tools
+drwxrws---+ 1 tak takshare  3796 лис 19 02:04 g-pkgbuilds
+-rw-rw----+ 1 tak takshare 13449 лис 19 02:23 NOTES-tak-7a.md
+-rw-rw----+ 1 tak takshare 12359 лис 19 02:17 tak-7a-breakage-catalogue.md
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/efiboot
+/home/tak/sunshineos-build/research/garuda-boot-repair
+/home/tak/sunshineos-build/research/garuda-boot-repair/garuda-boot-repair.desktop
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot
+/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot
+/home/tak/sunshineos-build/research/g-pkgbuilds/snapper-support-sdboot
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && ls -la docs/team/research/ && ls -la docs/team/log/ && ls -la overlay/system/usr/local/bin/ 2>/dev/null | head -60
+total 204
+drwxrws---+ 1 tak takshare   246 лис 19 02:38 .
+drwxrws---+ 1 tak takshare   138 лис 19 02:38 ..
+-rw-rw----+ 1 tak takshare 88901 лис 19 02:38 ai-answer-chatgpt.txt
+-rw-rw----+ 1 tak takshare 19232 лис 19 02:38 ai-answer-grok.txt
+-rw-rw----+ 1 tak takshare 37174 лис 19 02:38 ai-comparison.md
+-rw-rw----+ 1 tak takshare  3171 лис 19 02:38 ai-prompt.md
+-rw-rw----+ 1 tak takshare  8709 лис 19 02:38 tak-0-gaps.md
+-rw-rw----+ 1 tak takshare 13449 лис 19 02:38 tak-7a-NOTES.md
+-rw-rw----+ 1 tak takshare 20975 лис 19 02:38 tools-comparison-opencode.md
+total 12
+drwxrws---+ 1 tak takshare   52 лис 19 02:38 .
+drwxrws---+ 1 tak takshare  138 лис 19 02:38 ..
+-rw-rw----+ 1 tak takshare 3710 лис 19 02:38 senior.md
+-rw-rw----+ 1 tak takshare 1820 лис 19 02:38 tak-0.md
+-rw-rw----+ 1 tak takshare 3137 лис 19 02:38 tak-7a.md
+total 176
+drwxrws---+ 1 tak takshare  1022 лис 19 02:38 .
+drwxrws---+ 1 tak takshare    12 лис 19 02:38 ..
+-rwxrwx---+ 1 tak takshare  4373 лис 19 02:38 sunshine-backup
+-rwxrwx---+ 1 tak takshare  6925 лис 19 02:38 sunshine-desktops
+-rwxrwx---+ 1 tak takshare   777 лис 19 02:38 sunshine-detect-location
+-rwxrwx---+ 1 tak takshare  3024 лис 19 02:38 sunshine-diagnose
+-rwxrwx---+ 1 tak takshare  7790 лис 19 02:38 sunshine-drivers
+-rwxrwx---+ 1 tak takshare  8443 лис 19 02:38 sunshine-fix
+-rwxrwx---+ 1 tak takshare  6867 лис 19 02:38 sunshine-fix-pacman
+-rwxrwx---+ 1 tak takshare   804 лис 19 02:38 sunshine-game-run
+-rwxrwx---+ 1 tak takshare  5345 лис 19 02:38 sunshine-gaming
+-rwxrwx---+ 1 tak takshare   828 лис 19 02:38 sunshine-health-scan
+-rwxrwx---+ 1 tak takshare  5715 лис 19 02:38 sunshine-kernel
+-rwxrwx---+ 1 tak takshare  1285 лис 19 02:38 sunshine-live-setup
+-rwxrwx---+ 1 tak takshare  2044 лис 19 02:38 sunshine-migrate
+-rwxrwx---+ 1 tak takshare  3658 лис 19 02:38 sunshine-pacnew
+-rwxrwx---+ 1 tak takshare  9145 лис 19 02:38 sunshine-performance
+-rwxrwx---+ 1 tak takshare  4200 лис 19 02:38 sunshine-plasma-setup
+-rwxrwx---+ 1 tak takshare   353 лис 19 02:38 sunshine-prompt
+-rwxrwx---+ 1 tak takshare   654 лис 19 02:38 sunshine-register-base
+-rwxrwx---+ 1 tak takshare 19375 лис 19 02:38 sunshine-rescue
+-rwxrwx---+ 1 tak takshare  2211 лис 19 02:38 sunshine-reset-plasma
+-rwxrwx---+ 1 tak takshare  3420 лис 19 02:38 sunshine-restore-visuals
+-rwxrwx---+ 1 tak takshare   475 лис 19 02:38 sunshine-session-notice
+-rwxrwx---+ 1 tak takshare  1028 лис 19 02:38 sunshine-state-hook
+-rwxrwx---+ 1 tak takshare  3346 лис 19 02:38 sunshine-support
+-rwxrwx---+ 1 tak takshare   667 лис 19 02:38 sunshine-theme-wallpapers
+-rwxrwx---+ 1 tak takshare  7509 лис 19 02:38 sunshine-toolsync
+-rwxrwx---+ 1 tak takshare  2209 лис 19 02:38 sunshine-topbar
+-rwxrwx---+ 1 tak takshare  1943 лис 19 02:38 sunshine-update-check
+> build · big-pickle
+Let me review the existing team notes to align with the overall effort and avoid contradicting verified facts.
+[0m→ [0mRead docs/team/research/tak-7a-NOTES.md 
+[0m→ [0mRead /home/tak/sunshineos-build/research/tak-7a-breakage-catalogue.md 
+> build · big-pickle
+[0m→ [0mRead docs/team/log/senior.md [90m[limit=30][0m
+[0m→ [0mRead docs/team/log/tak-7a.md [90m[limit=30][0m
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && grep -rn "grub-install\|sbsign\|sbctl\|MOK\|shim" overlay pkgs profile tools test docs/team/research --include='*' -l 2>/dev/null | head -40
+overlay/system/usr/local/bin/sunshine-rescue
+overlay/system/usr/share/plasma/desktoptheme/Sunshine/widgets/monitor.svg
+pkgs/librepods/daemon/Main.qml
+profile/airootfs/etc/calamares/modules/bootloader.conf
+profile/airootfs/usr/local/bin/sunshine-boot-repair
+profile/airootfs/usr/local/bin/sunshine-doctor
+profile/airootfs/usr/local/bin/sunshine-install
+profile/airootfs/usr/local/bin/sunshine-rescue
+profile/airootfs/usr/share/plasma/desktoptheme/Sunshine/widgets/monitor.svg
+test/shots/th-dusk-settings.png
+test/shots/th-warm.png
+test/smoke.sh
+docs/team/research/ai-answer-chatgpt.txt
+docs/team/research/ai-answer-grok.txt
+docs/team/research/ai-comparison.md
+docs/team/research/tak-0-gaps.md
+docs/team/research/tak-7a-NOTES.md
+docs/team/research/tools-comparison-opencode.md
+> build · big-pickle
+Let me check how Sunshine installs GRUB and handles LUKS, plus a quick look at the design docs for context.
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && grep -n "grub-install\|bootloader-id\|efi-directory\|crypt" profile/airootfs/usr/local/bin/sunshine-install profile/airootfs/etc/calamares/modules/bootloader.conf profile/airootfs/usr/local/bin/sunshine-boot-repair 2>/dev/null | head -60
+profile/airootfs/usr/local/bin/sunshine-install:60:  [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null
+profile/airootfs/usr/local/bin/sunshine-install:96:ENCRYPT=${SUNSHINE_ENCRYPT:-no}        # yes: LUKS-encrypt the system (passphrase asked at every boot)
+profile/airootfs/usr/local/bin/sunshine-install:133:  if dialog --title "$TITLE" --defaultno --yesno "Encrypt the whole system?\n\nA passphrase will be asked every time the computer starts.\nIf it is forgotten, the data cannot be recovered." 11 62; then
+profile/airootfs/usr/local/bin/sunshine-install:136:      LUKSPASS=$(dialog --stdout --insecure --passwordbox "Disk encryption passphrase:" 10 64) || { cleanup; exit 130; }
+profile/airootfs/usr/local/bin/sunshine-install:142:  dialog --title "$TITLE" --yesno "Ready to install:\n\n  Disk:      $DISK  (ERASED)\n  Boot mode: $BOOT\n  Hostname:  $HOSTNAME_\n  User:      $USERNAME\n  Time zone: $TZ_\n  Language:  $LOCALE\n  Keyboard:  $KEYMAP\n  Filesystem: $FS\n  Encrypted:  $ENCRYPT\n\nContinue?" 18 60 || { cleanup; exit 130; }
+profile/airootfs/usr/local/bin/sunshine-install:177:  info "Encrypting the system partition"
+profile/airootfs/usr/local/bin/sunshine-install:179:  printf %s "$LUKSPASS" | cryptsetup luksFormat --type luks1 --batch-mode "$RAWROOT" - || die "cryptsetup luksFormat failed"
+profile/airootfs/usr/local/bin/sunshine-install:180:  printf %s "$LUKSPASS" | cryptsetup open "$RAWROOT" cryptroot - || die "cryptsetup open failed"
+profile/airootfs/usr/local/bin/sunshine-install:181:  ROOT=/dev/mapper/cryptroot
+profile/airootfs/usr/local/bin/sunshine-install:233:  # key file inside the (encrypted) system and its initramfs: GRUB asks for the passphrase, the initramfs does not ask again
+profile/airootfs/usr/local/bin/sunshine-install:234:  dd if=/dev/urandom of="$MNT/crypto_keyfile.bin" bs=512 count=4 status=none && chmod 000 "$MNT/crypto_keyfile.bin" || die "keyfile creation failed"
+profile/airootfs/usr/local/bin/sunshine-install:235:  printf %s "$LUKSPASS" | cryptsetup luksAddKey "$RAWROOT" "$MNT/crypto_keyfile.bin" - || die "cryptsetup luksAddKey failed"
+profile/airootfs/usr/local/bin/sunshine-install:288:{ echo 'HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck)'
+profile/airootfs/usr/local/bin/sunshine-install:289:  [ "$ENCRYPT" = yes ] && echo 'FILES=(/crypto_keyfile.bin)'; } > "$MNT/etc/mkinitcpio.conf.d/sunshine.conf"
+profile/airootfs/usr/local/bin/sunshine-install:319:printf '%s\n' 'GRUB_ENABLE_CRYPTODISK=y' 'GRUB_CMDLINE_LINUX="cryptdevice=UUID=$LUKS_UUID:cryptroot root=/dev/mapper/cryptroot cryptkey=rootfs:/crypto_keyfile.bin"' >> /etc/default/grub
+profile/airootfs/usr/local/bin/sunshine-install:324:grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck || echo "NVRAM entry failed (continuing with removable path)"
+profile/airootfs/usr/local/bin/sunshine-install:325:grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+profile/airootfs/usr/local/bin/sunshine-install:328:  echo "grub-install --target=i386-pc --recheck $DISK" >> "$MNT/root/.sunshine-chroot.sh"
+profile/airootfs/etc/calamares/modules/bootloader.conf:7:grubInstall: "grub-install"
+profile/airootfs/usr/local/bin/sunshine-boot-repair:17:  grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck >/tmp/sunshine-grub.log 2>&1 || echo "NVRAM entry could not be written (continuing with the removable path)"
+profile/airootfs/usr/local/bin/sunshine-boot-repair:18:  grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >>/tmp/sunshine-grub.log 2>&1 || { echo "${R}grub-install failed:${N}"; tail -3 /tmp/sunshine-grub.log; exit 1; }
+profile/airootfs/usr/local/bin/sunshine-boot-repair:22:  grub-install --target=i386-pc --recheck "/dev/$disk" >/tmp/sunshine-grub.log 2>&1 || { echo "${R}grub-install failed:${N}"; tail -3 /tmp/sunshine-grub.log; exit 1; }
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && grep -n -i "secureboot\|secure boot\|sbctl\|mok\|shim\|grub-install" docs/team/research/ai-comparison.md docs/team/research/tak-0-gaps.md | head -60
+docs/team/research/ai-comparison.md:32:snapper, pacdiff, sbctl, Garuda diagnostics). Grok's "Fedora system-check", "EndeavourOS doctor-like
+docs/team/research/ai-comparison.md:60:| 2 | GRUB EFI binary or NVRAM entry missing | C2, C3 | G6 | `efibootmgr -v; find /boot/efi -name grubx64.efi` | `grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck` (chroot) | Med | **HANDLED** — rescue `step_boot` (NVRAM + `--removable`), doctor restores `EFI/BOOT/BOOTX64.EFI`; NVRAM failure is only printed |
+docs/team/research/ai-comparison.md:68:| 10 | Secure Boot / module signature enforcement blocks boot or modules | — | G24, G36 | `mokutil --sb-state; dmesg | grep -i 'secure boot\|lockdown'` | sign with `sbctl`/enroll MOK (user decision) | High | **NOT HANDLED** — no `sbctl`, `mokutil` or signing code anywhere |
+docs/team/research/ai-comparison.md:210:24. **Secure Boot / signature enforcement breaks a module** (#10).
+docs/team/research/ai-comparison.md:211:    - Where: new `sunshine-secureboot` (sbctl wrapper); doctor Boot warning before reboot.
+docs/team/research/ai-comparison.md:212:    - Detect: `mokutil --sb-state`, `sbctl status`, `dmesg | grep -i 'module verification\|lockdown'`.
+docs/team/research/ai-comparison.md:213:    - Repair: sign with the enrolled key (`sbctl sign -s`), or tell the user to enroll; never disable Secure Boot or `module.sig_enforce=0` automatically.
+docs/team/research/ai-comparison.md:239:5. **Grok, Secure Boot:** "set `module.sig_enforce=0` temporarily or enroll keys" and "disable SB
+docs/team/research/ai-comparison.md:279:(report-only UUID/LABEL check) → `step_boot` (`grub-install` + `grub-mkconfig`) → `step_doctor`
+docs/team/research/tak-0-gaps.md:35:## J. Secure Boot / TPM / LUKS2 (catalogue only covers LUKS1 and generic Secure Boot)
+docs/team/research/tak-0-gaps.md:38:60. **Secure Boot enrolled with `sbctl`, then a kernel/boot binary update leaves it unsigned (sbctl didn't re-sign on a pacman hook, or the hook is missing).** DETECT `sbctl verify | grep -v '✓'` (unsigned files). REPAIR `sbctl sign-all` (only files already tracked — never auto-enroll new keys or change Secure Boot state itself). This is a sharper version of catalogue #11 and matches what CachyOS's `sbctl-batch-sign` pacman hook already automates (seen in research/CachyOS-Settings) — worth adopting the same hook here. Low.
+docs/team/research/tak-0-gaps.md:43:52 (no sound) > 46 (Steam won't start) > 57 (TLP/power-profiles-daemon double-enabled) > 60 (Secure Boot pacman hook, CachyOS already has the pattern) > 47 (Vulkan/driver mismatch) > 56 (Flatpak GL extension) > 59 (TPM2/LUKS2 initramfs hook).
+> build · big-pickle
+Let me check Sunshine's partition layout and GRUB config to ground the LUKS risk analysis.
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-install [90m[offset=160, limit=185][0m
+> build · big-pickle
+I have all the facts I need. Let me get the current timestamp and write the design document.
+[0m$ [0mdate '+%Y-%m-%d %H:%M:%S %Z'
+2026-11-19 02:40:56 CET
+> build · big-pickle
+[0m← [0mWrite docs/team/research/secureboot-design.md
+Created file successfully: docs/team/research/secureboot-design.md
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && wc -l docs/team/research/secureboot-design.md && date '+%Y-%m-%d %H:%M:%S %Z' && git status --short
+247 docs/team/research/secureboot-design.md
+2026-11-19 02:41:40 CET
+?? docs/team/research/secureboot-design.md
+> build · big-pickle
+Let me refine one important technical point about GRUB's kernel verification and the embedded pubkey question.
+[0m← [0mEdit docs/team/research/secureboot-design.md
+Index: docs/team/research/secureboot-design.md
+===================================================================
+--- docs/team/research/secureboot-design.md
++++ docs/team/research/secureboot-design.md
+@@ -136,11 +136,20 @@
+      would call a shim that is not present). Also do the `--removable` install to keep the fallback
+      `EFI/BOOT/BOOTX64.EFI` (Sunshine already installs both, `sunshine-install:324-325`).
+   4. `sbctl sign -s /boot/efi/EFI/SunshineOS/grubx64.efi`; `sbctl sign -s /boot/efi/EFI/BOOT/BOOTX64.EFI`;
+      `for f in /boot/vmlinuz-* ; do sbctl sign -s "$f"; done` (kernel pattern from `eac-setup:311-318`).
+-     Optionally sign `/boot/efi/EFI/SunshineOS/grub.cfg` if it is outside the signed core (GUESS: GRUB config
+-     verification depends on build/config).
+-  5. **Kernel modules are not signed with the db key by default.** The kernel checks module signatures against
++     The GRUB config is `/boot/grub/grub.cfg` (`sunshine-install:330`), inside the encrypted root; it is not
++     PE-signed and is read only after GRUB unlocks LUKS.
++  5. **Kernel verification needs an explicit choice.** With shim (Garuda's design) the `shim_lock` verifier in
++     GRUB checks kernel PE signatures via shim, so signing the kernel with the same MOK/db key is enough. In
++     our no-shim design there is no shim to call; passing `--disable-shim-lock` makes GRUB load the signed
++     kernel without verifying it, so firmware trust stops at GRUB. To check the kernel too, GRUB's own GPG
++     verification (`check_signatures=enforce` + `trust`) must be configured, and the GPG public key must be
++     available before any unverified file is read — that is exactly when a **custom `core.img` with an
++     embedded pubkey** is needed (`grub-mkimage --pubkey=<file>` is a **GUESS** for the exact option in our
++     GRUB version). Alternative: keep shim and drop `--disable-shim-lock` (then use `shim-signed` + MOK as
++     Garuda does). Decide this before implementation; the rest of this design assumes no shim.
++  6. **Kernel modules are not signed with the db key by default.** The kernel checks module signatures against
+      its own built-in keyring, not Secure Boot `db`, so `sbctl sign -s` on a `.ko` does not authorize it
+      (certain Linux behaviour). Stock Arch modules are signed by the kernel package; DKMS modules need a key
+      the kernel trusts (custom `CONFIG_MODULE_SIG_KEY` or, **GUESS**, shim's MOK on kernels that import it).
+      Offer `sign --modules` only when the user points to a kernel key, and document that DKMS/virtualbox/nvidia
+
+> build · big-pickle
+[0m→ [0mRead docs/team/research/secureboot-design.md [90m[offset=125, limit=45][0m
+> build · big-pickle
+[0m✗ [0mEdit docs/team/research/secureboot-design.md failed
+[91m[1mError: [0mCould not find oldString in /home/tak/sunshineos-build/agents/wt-secureboot/docs/team/research/secureboot-design.md. It must match exactly, including whitespace and indentation.
+
+The closest lines in the file:
+157:   6. `sbctl enroll-keys -m` (or `sbctl enroll-keys` for an MS-free system); refuse if not in Setup Mode.
+> build · big-pickle
+[0m✗ [0mEdit docs/team/research/secureboot-design.md failed
+[91m[1mError: [0mCould not find oldString in /home/tak/sunshineos-build/agents/wt-secureboot/docs/team/research/secureboot-design.md. It must match exactly, including whitespace and indentation.
+
+The closest lines in the file:
+156:      modules are the main failure case.
+157:   6. `sbctl enroll-keys -m` (or `sbctl enroll-keys` for an MS-free system); refuse if not in Setup Mode.
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && sed -n '155,158p' docs/team/research/secureboot-design.md | cat -A
+Offer `sign --modules` only when the user points to a kernel key, and document that DKMS/virtualbox/nvidia$
+     modules are the main failure case.$
+  6. `sbctl enroll-keys -m` (or `sbctl enroll-keys` for an MS-free system); refuse if not in Setup Mode.$
+     Verify: `sbctl status`, `sbctl verify`, `sbctl export-enrolled-keys --dir <tmp>` and compare our db cert.$
+> build · big-pickle
+[0m← [0mEdit docs/team/research/secureboot-design.md
+Index: docs/team/research/secureboot-design.md
+===================================================================
+--- docs/team/research/secureboot-design.md
++++ docs/team/research/secureboot-design.md
+@@ -153,9 +153,9 @@
+      (certain Linux behaviour). Stock Arch modules are signed by the kernel package; DKMS modules need a key
+      the kernel trusts (custom `CONFIG_MODULE_SIG_KEY` or, **GUESS**, shim's MOK on kernels that import it).
+      Offer `sign --modules` only when the user points to a kernel key, and document that DKMS/virtualbox/nvidia
+      modules are the main failure case.
+-  6. `sbctl enroll-keys -m` (or `sbctl enroll-keys` for an MS-free system); refuse if not in Setup Mode.
++  7. `sbctl enroll-keys -m` (or `sbctl enroll-keys` for an MS-free system); refuse if not in Setup Mode.
+      Verify: `sbctl status`, `sbctl verify`, `sbctl export-enrolled-keys --dir <tmp>` and compare our db cert.
+      Print: enable Secure Boot in firmware, reboot, confirm GRUB + LUKS prompt.
+ - `sign`: re-sign after updates: `sbctl sign-all`; `sbctl verify | awk '/✗/ {print $2}'` then
+   `sbctl sign -s <entry>` on new unsigned files (CachyOS pattern, `sbctl-batch-sign:23-36`), skipping
+
+> build · big-pickle
+[0m→ [0mRead docs/team/research/secureboot-design.md [90m[offset=228, limit=30][0m
+> build · big-pickle
+[0m← [0mEdit docs/team/research/secureboot-design.md
+Index: docs/team/research/secureboot-design.md
+===================================================================
+--- docs/team/research/secureboot-design.md
++++ docs/team/research/secureboot-design.md
+@@ -247,10 +247,10 @@
+ ## 4. Open questions / not verified here
+ 
+ - How Garuda's `garuda-dracut-support` signs kernels and initramfs (not in the read tree).
+ - Whether CachyOS invokes `sbctl-batch-sign` from a pacman hook (not found in the read tree).
+-- Exact `grub-mkimage` option for embedding a GPG public key into a custom `core.img` (**GUESS**: `--pubkey=`).
+-  Our design does **not** need a custom GPG-signed `core.img`: shim/PE db signatures plus a self-contained
+-  `--modules` core.img are sufficient for the described flow. GRUB's own `check_signatures=enforce`/`trust`
+-  GPG path is a separate, optional hardening step (GUESS on its exact grub.cfg syntax for current GRUB).
++- Exact `grub-mkimage` option for embedding a GPG public key into a custom `core.img` (**GUESS**: `--pubkey=`)
++  and the exact `check_signatures=enforce`/`trust` syntax for current GRUB (**GUESS**). Needed only if we
++  choose no-shim **and** require GRUB to verify the kernel; a self-contained `--modules` core.img alone only
++  guarantees GRUB itself loads. The shim alternative avoids this.
+ - Whether stock Arch/Sunshine kernels import shim MOK for module verification (**GUESS**: no); test #12 decides.
+-- VirtualBox OVMF_Setup Mode UI labels and whether efivar deletion works there (**GUESS**).
++- VirtualBox OVMF Setup Mode UI labels and whether efivar deletion works there (**GUESS**).
+
+> build · big-pickle
+[0m→ [0mRead docs/team/research/secureboot-design.md 
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && grep -n "run)\|Usage\|usage\|-- \|shift" profile/airootfs/usr/local/bin/sunshine-rescue | head -40
+14:#   sunshine-rescue run [DEV] -- CMD  run a command inside it
+31:# ---------------------------------------------------------------- finding systems
+83:# ---------------------------------------------------------------- mounting
+135:# ---------------------------------------------------------------- repairs (each prints what really happened)
+251:cmd=${1:-menu}; shift 2>/dev/null || true
+257:  run) dev=; [ "${1:-}" != -- ] && [ -n "${1:-}" ] && { dev=$1; shift; }; [ "${1:-}" = -- ] && shift; line=$(pick "$dev") || exit 1; do_mount "$line"; inchroot "$@"; rc=$?; do_umount; exit $rc ;;
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && sed -n '248,262p' profile/airootfs/usr/local/bin/sunshine-rescue
+}
+
+need arch-chroot; need lsblk
+cmd=${1:-menu}; shift 2>/dev/null || true
+case "$cmd" in
+  list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
+  umount) do_umount && ok "$(loc "unmounted")" ;;
+  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line" ;;
+  chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
+  run) dev=; [ "${1:-}" != -- ] && [ -n "${1:-}" ] && { dev=$1; shift; }; [ "${1:-}" = -- ] && shift; line=$(pick "$dev") || exit 1; do_mount "$line"; inchroot "$@"; rc=$?; do_umount; exit $rc ;;
+  fsck) line=$(pick "${1:-}") || exit 1; do_fsck "$line"; [ $fails = 0 ] ;;
+  passwd) user=${1:?user name}; line=$(pick "${2:-}") || exit 1; do_mount "$line"; do_passwd "$user" || { do_umount; exit 1; }; do_umount ;;
+  initramfs) line=$(pick "${1:-}") || exit 1; do_mount "$line"; step_kernel; do_umount; [ $fails = 0 ] ;;
+  bootloader) line=$(pick "${1:-}") || exit 1; do_mount "$line"; step_boot; do_umount; [ $fails = 0 ] ;;
+  repair)
+> build · big-pickle
+[0m← [0mEdit docs/team/research/secureboot-design.md
+Index: docs/team/research/secureboot-design.md
+===================================================================
+--- docs/team/research/secureboot-design.md
++++ docs/team/research/secureboot-design.md
+@@ -118,9 +118,9 @@
+ Sign **before** enrolling; enroll last. Keep Microsoft keys (`-m`) so dual boot survives.
+ 
+ ### 3.1 Subcommands and exact commands
+ 
+-- `status` (read-only, no root required): test `-d /sys/firmware/efi`; `sbctl status`; `mokutil --sb-state`
++- `status` (read-only; run as root so `sbctl` can read all files): test `-d /sys/firmware/efi`; `sbctl status`; `mokutil --sb-state`
+   if available; `sbctl verify`; `findmnt -no SOURCE /boot/efi`; print flag state and each unsigned file.
+   Read Setup Mode from `/sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c`
+   (byte 5, as in `eac-setup:81-87`).
+ - `setup` (root, UEFI, ESP mounted; require Setup Mode; refuse if keys already exist unless `--force`):
+
+> build · big-pickle
+Now let me create the append-only log with real timestamps.
+[0m$ [0mdate '+%Y-%m-%d %H:%M:%S %Z'
+2026-11-19 02:42:52 CET
+> build · big-pickle
+[0m← [0mWrite docs/team/log/opencode-secureboot.md
+Created file successfully: docs/team/log/opencode-secureboot.md
+> build · big-pickle
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-secureboot && git add docs/team/research/secureboot-design.md docs/team/log/opencode-secureboot.md && git commit -m "docs: Secure Boot research (Garuda/CachyOS) and sunshine-secureboot design" && git status --short && git log -1 --oneline
+[agent/secureboot be71df0] docs: Secure Boot research (Garuda/CachyOS) and sunshine-secureboot design
+ 2 files changed, 274 insertions(+)
+ create mode 100644 docs/team/log/opencode-secureboot.md
+ create mode 100644 docs/team/research/secureboot-design.md
+be71df0 docs: Secure Boot research (Garuda/CachyOS) and sunshine-secureboot design
+> build · big-pickle
+Done. Everything is committed on branch `agent/secureboot` (commit `be71df0`); nothing was pushed and no code was added.
+
+## What I did
+
+- **Read** (read-only) the Garuda and CachyOS Secure Boot implementations, their hooks, and Sunshine's own `sunshine-install`/`sunshine-rescue` for local facts.
+- **Wrote** `docs/team/research/secureboot-design.md` (255 lines, under the 400-line limit):
+  - **§1** Step-by-step description of Garuda's shim+MOK flow (`garuda-secureboot`, `garuda-hooks-runner`) and CachyOS's `sbctl-batch-sign` + `eac-setup`, with file:line references, package/firmware requirements (Setup Mode, MOK, shim).
+  - **§2** Risk table: bricked boot, LUKS lockout (Sunshine's LUKS1 + `GRUB_ENABLE_CRYPTODISK=y` means GRUB needs crypto modules in `core.img`), firmware key rejection (ASUS/Gigabyte/MSI caveats from CachyOS), unsigned kernels after updates, signature collisions — and each distro's mitigation.
+  - **§3** Concrete `sunshine-secureboot` design: `status|setup|sign|enroll|disable|undo`, exact `sbctl create-keys` / `enroll-keys -m` / `sign -s` and `grub-install --modules ... --disable-shim-lock --sbat` commands, pacman hook text, `--dry-run`, rollback through firmware Setup Mode + `sunshine-rescue`, and an OVMF/VirtualBox test matrix including how to put the VM firmware in Setup Mode.
+  - Explicit **GUESS** tags for unverified details (e.g. `grub-mkimage --pubkey`, VirtualBox UI labels) and an open-questions list (Garuda's kernel-signing helper isn't in the research tree; whether CachyOS calls `sbctl-batch-sign` from a hook isn't either).
+- **Notable design finding:** with no shim, firmware only verifies GRUB itself — GRUB needs its own GPG verification (embedded pubkey in `core.img`) to check kernels, or we must keep shim and drop `--disable-shim-lock`. This is flagged as a decision point before implementation.
+- **Logged** all steps with real `date` timestamps in `docs/team/log/opencode-secureboot.md`.

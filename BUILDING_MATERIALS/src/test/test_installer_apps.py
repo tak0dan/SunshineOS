@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""The apps ticked in the installer are what the first update installs: the Calamares job, the generated list and sunshine-apps."""
+import importlib.util, json, os, pathlib, shutil, stat, subprocess, tempfile, tomllib, unittest
+
+SRC = pathlib.Path(__file__).resolve().parent.parent
+APPS = SRC / "profile/airootfs/usr/local/bin/sunshine-apps"
+spec = importlib.util.spec_from_file_location("sunshineapps", SRC / "profile/airootfs/usr/lib/calamares/modules/sunshineapps/main.py")
+job = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(job)
+
+PACMAN = r'''#!/bin/sh
+S=$SUNSHINE_APPS_ROOT/fake
+case "$1" in
+  -Qq) grep -qx -- "$2" $S/installed ;;
+  -S) shift; for p in "$@"; do case "$p" in -*) ;; *) grep -qx -- "$p" $S/broken && exit 1;; esac; done
+      for p in "$@"; do case "$p" in -*) ;; *) echo "$p" >> $S/installed; echo "$p" >> $S/log;; esac; done ;;
+  *) exit 0 ;;
+esac
+'''
+
+
+class Job(unittest.TestCase):
+    def test_reads_both_kinds_of_entries_and_ignores_the_rest(self):
+        ops = [{"source": "netinstall@netinstall", "try_install": ["sunshine-app-zen", {"name": "sunshine-app-vlc"}, {"package": "sunshine-app-steam"}, "firefox", "sunshine-app-../x"]},
+               {"install": ["sunshine-app-zen"]}]
+        self.assertEqual(job.chosen(ops), ["zen", "vlc", "steam"])
+
+    def test_nothing_ticked(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(json.load(open(job.record(t, None))), {"selected": []})
+
+
+class Netinstall(unittest.TestCase):
+    def test_first_update_apps_start_ticked_and_the_committed_list_is_current(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = pathlib.Path(t) / "n.yaml"
+            subprocess.run(["python3", str(SRC / "tools/catalogue.py"), "netinstall", str(out)], check=True, capture_output=True)
+            text = out.read_text()
+        self.assertEqual(text, (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text())
+        for app in tomllib.loads((SRC / "catalogue/apps.toml").read_text())["app"]:
+            if app.get("first_update"):
+                block = text.split(f"- sunshine-app-{app['id']}\n")[0].rsplit("- name:", 1)[1]
+                self.assertIn("selected: true", block, app["id"])
+
+
+class FirstUpdate(unittest.TestCase):
+    def setUp(self):
+        self.r = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.r)
+        for d in ("fake", "bin", "etc", "var/lib/sunshine", "usr/share/sunshine"):
+            (self.r / d).mkdir(parents=True)
+        (self.r / "etc/pacman.conf").write_text("[multilib]\n")
+        (self.r / "usr/share/sunshine/catalogue.toml").write_text('[[app]]\nid="zen"\nfirst_update=true\n[[app]]\nid="libreoffice"\nfirst_update=true\n[[app]]\nid="vlc"\n')
+        (self.r / "fake/installed").write_text("sunshine-base\n")
+        (self.r / "fake/log").write_text("")
+        (self.r / "fake/broken").write_text("")
+        for name, body in (("pacman", PACMAN), ("curl", '#!/bin/sh\n[ ! -e "$SUNSHINE_APPS_ROOT/fake/offline" ]\n')):
+            p = self.r / "bin" / name
+            p.write_text(body)
+            p.chmod(p.stat().st_mode | stat.S_IXUSR)
+
+    def run_it(self):
+        env = dict(os.environ, SUNSHINE_APPS_ROOT=str(self.r), PATH=f"{self.r}/bin:{os.environ['PATH']}")
+        return subprocess.run(["bash", str(APPS), "first-update"], env=env, capture_output=True, text=True, timeout=60)
+
+    def record(self, *ids):
+        (self.r / "var/lib/sunshine/installer-apps.json").write_text(json.dumps({"selected": list(ids)}))
+
+    def installed(self):
+        return [x.removeprefix("sunshine-app-") for x in (self.r / "fake/log").read_text().split()]
+
+    def done(self):
+        return (self.r / "var/lib/sunshine/first-update-done").exists()
+
+    def test_without_a_record_the_catalogue_decides(self):
+        self.run_it()
+        self.assertEqual(self.installed(), ["zen", "libreoffice"])
+        self.assertTrue(self.done())
+
+    def test_unticked_apps_stay_away(self):
+        self.record("vlc", "zen")
+        self.run_it()
+        self.assertEqual(self.installed(), ["vlc", "zen"])
+
+    def test_everything_unticked(self):
+        self.record()
+        self.run_it()
+        self.assertEqual(self.installed(), [])
+        self.assertTrue(self.done())
+
+    def test_apps_the_installer_already_installed_are_skipped(self):
+        self.record("vlc", "zen")
+        (self.r / "fake/installed").write_text("sunshine-base\nsunshine-app-vlc\n")
+        self.run_it()
+        self.assertEqual(self.installed(), ["zen"])
+
+    def test_offline_waits(self):
+        self.record("vlc")
+        (self.r / "fake/offline").touch()
+        self.run_it()
+        self.assertEqual(self.installed(), [])
+        self.assertFalse(self.done())
+        (self.r / "fake/offline").unlink()
+        self.run_it()
+        self.assertEqual(self.installed(), ["vlc"])
+
+    def test_one_broken_package_does_not_hold_the_others_and_is_retried(self):
+        self.record("vlc", "zen")
+        (self.r / "fake/broken").write_text("sunshine-app-vlc\n")
+        self.run_it()
+        self.assertEqual(self.installed(), ["zen"])
+        self.assertFalse(self.done())
+        (self.r / "fake/broken").write_text("")
+        self.run_it()
+        self.assertEqual(self.installed(), ["zen", "vlc"])
+        self.assertTrue(self.done())
+
+    def test_a_damaged_record_installs_nothing(self):
+        (self.r / "var/lib/sunshine/installer-apps.json").write_text("{")
+        self.assertNotEqual(self.run_it().returncode, 0)
+        self.assertEqual(self.installed(), [])
+        self.assertFalse(self.done())
+
+
+if __name__ == "__main__":
+    unittest.main()

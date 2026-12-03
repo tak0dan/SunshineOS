@@ -1,0 +1,124 @@
+[category]
+id = "repair"
+title = "Repair"
+icon = "🛠"
+order = 20
+
+[[section]]
+title = "Whole system"
+  [[section.action]]
+  id = "doctor.check"
+  title = "Health check"
+  description = "Identity, boot, packages, disks, snapshots and services. Changes nothing."
+  run = [["sunshine-doctor"]]
+  live = true
+  [[section.action]]
+  id = "doctor.fix"
+  title = "Health check and repair"
+  description = "Also repairs what is safe to repair; it never removes your files or packages."
+  run = [["sunshine-doctor", "--fix"]]
+  live = true
+  [[section.action]]
+  id = "rescue.installed"
+  title = "Rescue an installed system"
+  description = "From the live USB: find the installed system and repair boot, packages, kernel or passwords."
+  run = [["sunshine-rescue"]]
+  root = false
+  terminal = true
+  live = true
+  requires = ["sunshine-rescue"]
+
+[[section]]
+title = "Something does not work"
+  [[section.action]]
+  id = "fix.network"
+  title = "Fix the network"
+  description = "NetworkManager, DNS, blocked radios."
+  run = [["sunshine-fix", "network"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "fix.audio"
+  title = "Fix sound"
+  description = "PipeWire, WirePlumber, muted or missing output."
+  run = [["sunshine-fix", "audio"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "fix.display"
+  title = "Fix the screen"
+  description = "Monitors and saved screen layout."
+  run = [["sunshine-fix", "display"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "fix.gpu"
+  title = "Fix graphics"
+  description = "Driver in use, OpenGL and Vulkan."
+  run = [["sunshine-fix", "gpu"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "fix.storage"
+  title = "Fix disk space and disk health"
+  description = "Free space, inodes, disk health."
+  run = [["sunshine-fix", "storage"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "fix.audio-reset"
+  title = "Restart the sound system"
+  description = "Restart PipeWire and WirePlumber for your user."
+  run = [["systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber"]]
+  root = false
+  live = true
+
+[[section]]
+title = "Boot"
+  [[section.action]]
+  id = "boot.repair"
+  title = "Repair the boot loader"
+  description = "Reinstall GRUB and rebuild the boot files."
+  run = [["sunshine-boot-repair"]]
+  root = false
+  terminal = true
+  [[section.action]]
+  id = "boot.initramfs"
+  title = "Rebuild the initramfs"
+  description = "Rebuild the early boot images of every kernel."
+  run = [["mkinitcpio", "-P"]]
+  [[section.action]]
+  id = "boot.menu"
+  title = "Rebuild the boot menu"
+  description = "Write grub.cfg again."
+  run = [["grub-mkconfig", "-o", "/boot/grub/grub.cfg"]]
+  requires = ["grub-mkconfig"]
+
+[[section]]
+title = "Desktop"
+  [[section.action]]
+  id = "desktop.reset-plasma"
+  title = "Reset the Plasma look"
+  description = "Put the Sunshine theme and panels back. Your settings are saved first."
+  run = [["sunshine-reset-plasma"]]
+  root = false
+  terminal = true
+  [[section.action]]
+  id = "desktop.visuals"
+  title = "Restore Sunshine visuals"
+  description = "Themes, icons and wallpapers, from what is on the system."
+  run = [["sunshine-restore-visuals", "--offline"]]
+  root = false
+  terminal = true
+  live = true
+  [[section.action]]
+  id = "desktop.snapper-reset"
+  title = "Set restore points up again"
+  description = "Detect the file system and configure the matching tool."
+  run = [["sunshine-snapshot", "setup"]]
+  requires = ["sunshine-snapshot"]

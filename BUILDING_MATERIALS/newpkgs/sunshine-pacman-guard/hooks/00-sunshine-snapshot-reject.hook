@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Checking that this is not a restore point...
+When = PreTransaction
+Exec = /usr/bin/sunshine-pacman-guard snapshot-reject
+AbortOnFail

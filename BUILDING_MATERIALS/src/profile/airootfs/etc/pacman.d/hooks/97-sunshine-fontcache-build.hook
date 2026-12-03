@@ -1,0 +1,13 @@
+# Image build only; the line below makes zzzz99 remove it again: remove from airootfs
+# mkarchiso exports SOURCE_DATE_EPOCH and the squashfs gets that time on every directory. fc-cache run by the stock hook therefore leaves
+# no usable system cache, and every live boot parses all fonts while the session starts. Give the font directories that time first.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = fontconfig
+
+[Action]
+Description = Building the system font cache of the image...
+When = PostTransaction
+Exec = /usr/bin/bash -c '[ -z "${SOURCE_DATE_EPOCH:-}" ] || find /usr/share/fonts -type d -exec touch -d "@$SOURCE_DATE_EPOCH" {} +; exec /usr/bin/fc-cache -sf'

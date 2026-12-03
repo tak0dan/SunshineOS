@@ -1,0 +1,318 @@
+#!/usr/bin/env bash
+# Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
+#   sunshine-doctor          check and report
+#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
+#   sunshine-doctor --quiet  only print problems
+FIX=0; Q=0
+for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; -h|--help) sed -n 2,6p "$0"; exit 0;; esac; done
+if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi   # needs root to read the boot menu and the restore points
+Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+fails=0; warns=0; fixed=0
+LIVE=0; [ -d /run/archiso ] && LIVE=1
+RESCUE=0; [ -n "${SUNSHINE_IN_RESCUE:-}" ] && { RESCUE=1; LIVE=0; }   # running inside sunshine-rescue's chroot: the installed system's files, but no running systemd or network state      # the live ISO: root is a RAM overlay, there is no /boot, no GRUB, no snapshots to check
+WSL=0; [ -f "${SUNSHINE_WSL_RELEASE:-/etc/sunshine/wsl-release}" ] && WSL=1   # Windows provides the kernel, boot and network
+ok()   { [ "$Q" = 1 ] || printf '  %s✔%s %s\n' "$G" "$N" "$(loc "$*")"; }
+warn() { warns=$((warns+1)); printf '  %s!%s %s\n' "$Y" "$N" "$(loc "$*")"; }
+bad()  { fails=$((fails+1)); printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }
+fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
+sec()  { [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
+[ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
+
+# a restore-point tool saved for another file system (and the other tool's timers and pacman hooks) is put right first, by the tool that owns the setting
+if [ $FIX = 1 ] && [ $LIVE = 0 ] && command -v sunshine-snapshot >/dev/null; then
+  was=$(sunshine-snapshot backend 2>/dev/null)
+  out=$(sunshine-snapshot reconcile 2>&1); rc=$?
+  [ -z "$out" ] || printf '%s\n' "$out" | sed 's/^/    /'
+  now=$(sunshine-snapshot backend 2>/dev/null)
+  [ $rc = 0 ] && [ "$was" != "$now" ] && fx "restore points reconfigured: $was -> $now"
+fi
+if [ $FIX = 1 ] && [ $LIVE = 0 ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then
+  snapper -c root create -d "before sunshine-doctor --fix" >/dev/null 2>&1 && printf '  %s\n' "$(loc "restore point made before repairing (undo from the boot menu or sunshine-snapshot)")"
+fi
+sec "Identity"
+if /usr/local/bin/sunshine-identity check --quiet; then ok "this is Sunshine OS ($(. /etc/os-release; echo "$PRETTY_NAME"))"
+else bad "system identity was changed (an update replaced os-release/issue)"
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-identity apply --quiet && fx "identity restored"; fi
+
+sec "Package manager"
+if [ -e /var/lib/pacman/db.lck ]; then
+  if pgrep -x pacman >/dev/null; then warn "a package operation is running right now"
+  else bad "stale lock file /var/lib/pacman/db.lck"; [ $FIX = 1 ] && rm -f /var/lib/pacman/db.lck && fx "lock removed"; fi
+else ok "no lock file"; fi
+if [ -d /etc/pacman.d/gnupg ] && pacman-key --list-keys 2>/dev/null | grep -qi 'Arch Linux'; then ok "package keyring present"
+else bad "package keyring missing or empty"
+  [ $FIX = 1 ] && pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 && fx "keyring initialised"; fi
+if out=$(pacman -Dk 2>&1); then ok "package database consistent"; else bad "package database problem: $(echo "$out" | head -2 | tr '\n' ' ')"; fi
+for r in $(pacman-conf --repo-list 2>/dev/null); do
+  db=/var/lib/pacman/sync/$r.db
+  if [ ! -s "$db" ]; then dbs_bad="$dbs_bad $r"; elif ! bsdtar -tf "$db" >/dev/null 2>&1; then dbs_bad="$dbs_bad $r"; [ $FIX = 1 ] && curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1 && rm -f "$db"; fi   # only with --fix and only when it can be downloaded again
+done
+for r in core extra; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null || bad "pacman.conf does not list the [$r] repository"; done
+if [ -n "${dbs_bad:-}" ]; then warn "package databases missing or damaged:$dbs_bad"; [ $FIX = 1 ] && pacman -Sy >/dev/null 2>&1 && fx "package databases downloaded again"; else ok "package databases are intact"; fi
+# a partial upgrade (pacman -Sy, then installing something, without -u) is the classic way to break Arch
+if [ -r /var/log/pacman.log ] && awk '/synchronizing package lists/{sync=1} /starting full system upgrade/{sync=0} /\[ALPM\] upgraded /{ if (sync) bad=1 } END{exit !bad}' /var/log/pacman.log; then
+  warn "packages were installed after a database refresh without a full upgrade (partial upgrade): sunshine-update fixes it"; [ $FIX = 1 ] && echo "    $(loc "not repaired automatically (a full upgrade is big): run sunshine-update now")"
+else ok "no partial upgrade detected"; fi
+if [ $RESCUE = 0 ] && command -v zstd >/dev/null; then
+  badpk=; for f in $(ls -t /var/cache/pacman/pkg/*.pkg.tar.zst 2>/dev/null | head -40); do zstd -tq "$f" >/dev/null 2>&1 || badpk="$badpk $(basename "$f")"; done
+  if [ -z "$badpk" ]; then ok "recent cached packages are intact"
+  else warn "damaged package file(s) in the cache:$badpk (an update would fail on them)"
+    if [ $FIX = 1 ]; then for f in $badpk; do rm -f "/var/cache/pacman/pkg/$f" "/var/cache/pacman/pkg/$f.sig"; done; fx "damaged cached packages removed (they download again)"; fi
+  fi
+fi
+# the packages without which the system cannot boot or log in (a broken removal, a bad cleanup): --fix puts them back from the repositories
+core_missing=
+core="base linux-firmware mkinitcpio grub sudo networkmanager sddm plasma-desktop pipewire pacman sunshine-base"
+[ $WSL = 1 ] && core="base sudo plasma-desktop pipewire pacman"
+for p in $core; do pacman -Qq "$p" >/dev/null 2>&1 || core_missing="$core_missing $p"; done
+[ $WSL = 1 ] || pacman -Qq 2>/dev/null | grep -qE '^linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos[a-z-]*)?$' || core_missing="$core_missing linux"
+if [ -z "$core_missing" ]; then ok "core packages are installed"
+else bad "core packages missing:$core_missing"
+  if [ $FIX = 1 ]; then
+    ow=(); case " $core_missing " in *" sunshine-base "*) ow=(--overwrite '*');; esac      # its files are already on the disk (shipped in the image): taking ownership is what is wanted
+    pacman -S --noconfirm --needed "${ow[@]}" $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }
+  fi
+fi
+for r in community testing staging extra-testing core-testing multilib-testing; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null && { bad "pacman.conf has the obsolete or unstable repository [$r]"; [ $FIX = 1 ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1 && fx "obsolete repositories removed"; }; done
+n=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
+if [ "$n" -gt 0 ]; then warn "$n config update(s) waiting for review (*.pacnew)"; [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-pacnew ] && /usr/local/bin/sunshine-pacnew auto 2>/dev/null | sed 's/^/    /' && fx "safe config updates applied (sunshine-pacnew review shows the rest)"; else ok "no pending .pacnew files"; fi
+if /usr/local/bin/sunshine-repo check --quiet; then ok "[sunshine] repository is configured"
+else bad "the [sunshine] package repository is missing or wrong in /etc/pacman.conf"
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-repo ensure --quiet && fx "[sunshine] repository restored"; fi
+if grep -q '^\[sunshine-hypr\]' /etc/pacman.conf 2>/dev/null; then warn "installer leftover [sunshine-hypr] in pacman.conf"; fi
+for p in $([ $WSL = 1 ] || echo sddm) plasma-desktop; do pacman -Qq $p >/dev/null 2>&1 || warn "expected package not installed: $p"; done
+
+sec "Desktop"
+if pacman -Qq ttf-material-symbols-variable >/dev/null 2>&1; then
+  have=$(pacman -Q ttf-material-symbols-variable | awk '{print $2}'); keep=$(ls /usr/share/sunshine/pkgs/ttf-material-symbols-variable-*.pkg.tar.zst 2>/dev/null | head -1)
+  want=$(basename "${keep:-x}" | sed -E 's/^ttf-material-symbols-variable-(.*)-any\.pkg\.tar\.zst$/\1/')
+  if [ -z "$keep" ] || [ "$have" = "$want" ]; then ok "icon font is the tested version ($have)"
+  else bad "icon font was replaced by $have (tested: $want): Hyprland icons show as odd letters"
+    [ $FIX = 1 ] && pacman -U --noconfirm "$keep" >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 && fx "tested icon font restored (log out and in again)"; fi
+fi
+if ls /home/*/.cache/hyprland/hyprlandCrashReport*.txt >/dev/null 2>&1; then
+  last=$(ls -t /home/*/.cache/hyprland/hyprlandCrashReport*.txt | head -1)
+  if grep -q 'eglInitialize\|EGL_NOT_INITIALIZED\|failed to create screen' "$last" 2>/dev/null; then
+    warn "Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma"
+  else warn "Hyprland crashed before ($(basename "$last")); Plasma is the fallback session"; fi
+fi
+# a first-day Hyprland install that failed (no network, mirror down) leaves a list of what is missing: finish it or clear the note
+if [ -s /var/lib/sunshine/hyprland-failed ]; then
+  still=(); for p in $(cat /var/lib/sunshine/hyprland-failed); do pacman -Qq "$p" >/dev/null 2>&1 || still+=("$p"); done
+  if [ ${#still[@]} -eq 0 ]; then ok "the earlier incomplete Hyprland install is complete now"; [ $FIX = 1 ] && rm -f /var/lib/sunshine/hyprland-failed
+  else bad "the Hyprland desktop is incomplete: ${#still[@]} package(s) missing (${still[*]:0:6} ...)"
+    if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pacman -S --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed; fx "Hyprland packages installed"; fi
+  fi
+fi
+if { command -v start-hyprland >/dev/null || command -v Hyprland >/dev/null; } && [ ! -e /usr/share/sunshine/wayland-sessions/sunshine-hyprland.desktop ] && [ -x "/usr/local""/bin/sunshine-hyprland-session" ]; then
+  bad "Hyprland is installed but missing from the login screen"
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-sessions sync && fx "login screen updated"
+elif [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-sessions ]; then /usr/local/bin/sunshine-sessions sync >/dev/null 2>&1; fi
+
+sec "Boot"
+if [ $WSL = 1 ]; then ok "WSL: Windows provides the kernel and boot"
+elif [ $LIVE = 1 ]; then ok "live session: boot files are checked on the installed system"
+else
+# every installed kernel (linux, linux-lts, linux-zen ...) needs its image and its initramfs
+nk=0
+for kd in /usr/lib/modules/*/; do
+  [ -f "$kd/vmlinuz" ] || continue; nk=$((nk+1))
+  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+  if [ -f "/boot/vmlinuz-$base" ] && ! cmp -s "$kd/vmlinuz" "/boot/vmlinuz-$base"; then bad "/boot/vmlinuz-$base differs from the installed kernel (damaged or half-copied)"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base rewritten"; fi
+  [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
+  if [ -s "/boot/initramfs-$base.img" ]; then ok "initramfs present: $base"
+  else bad "/boot/initramfs-$base.img missing or empty"
+    if [ $FIX = 1 ]; then
+      kv=$(basename "$kd"); tmp=$(mktemp /boot/.initramfs.XXXXXX)
+      if mkinitcpio -k "$kv" -g "$tmp" >/tmp/sunshine-mkinitcpio.log 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "/boot/initramfs-$base.img" && chmod 600 "/boot/initramfs-$base.img" && fx "initramfs rebuilt: $base"
+      else rm -f "$tmp"; bad "mkinitcpio failed (kept nothing half-written); see /tmp/sunshine-mkinitcpio.log"; tail -3 /tmp/sunshine-mkinitcpio.log; fi
+    fi
+  fi
+done
+[ $nk = 0 ] && bad "no kernel is installed (pacman -S linux)"
+# a marker left by the installer (written before the first initramfs existed) or by a transaction that has since been repaired: look again before reporting
+if [ -e /var/lib/sunshine/initramfs_error ]; then
+  allok=1; for kd in /usr/lib/modules/*/; do [ -f "$kd/vmlinuz" ] || continue; b=linux; [ -f "$kd/pkgbase" ] && b=$(cat "$kd/pkgbase"); [ -f "/boot/vmlinuz-$b" ] && [ -s "/boot/initramfs-$b.img" ] || allok=0; done
+  [ $allok = 1 ] && rm -f /var/lib/sunshine/initramfs_error
+fi
+if [ -e /var/lib/sunshine/initramfs_error ] && pgrep -x pacman >/dev/null; then warn "a package transaction is running right now: the boot files are checked after it"
+elif [ -e /var/lib/sunshine/initramfs_error ]; then bad "the last package transaction left an incomplete boot setup ($(cat /var/lib/sunshine/initramfs_error))"; [ $FIX = 1 ] && { /usr/local/bin/sunshine-state-hook >/dev/null 2>&1; [ -e /var/lib/sunshine/initramfs_error ] || fx "boot files complete again"; }; fi
+if [ -f /var/lib/sunshine/last_update ]; then
+  age=$(( ($(date +%s) - $(stat -c %Y /var/lib/sunshine/last_update)) / 86400 ))
+  [ "$age" -gt 14 ] && warn "the last update was $age days ago (sunshine-update)" || ok "last update: $age day(s) ago"
+  [ "$(stat -c %Y /var/lib/sunshine/last_update)" -gt "$(awk '/^btime/{print $2}' /proc/stat)" ] && warn "an update was applied since the last restart: restart to use it"
+fi
+if [ -d /sys/firmware/efi ]; then
+  if [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] || [ -f /boot/EFI/BOOT/BOOTX64.EFI ]; then ok "EFI fallback boot file present"
+  else bad "EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system"; [ $FIX = 1 ] && grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >/dev/null 2>&1 && fx "EFI fallback boot file restored"; fi
+fi
+bf=$(df --output=avail -BM /boot | tail -1 | tr -dc 0-9); [ "${bf:-999}" -lt 100 ] && warn "/boot has only ${bf} MB free (kernel updates may fail: remove old kernels with sunshine-kernel remove)" || ok "/boot has ${bf} MB free"
+if [ -d /sys/firmware/efi ] && mountpoint -q /boot/efi; then ef=$(df --output=avail -BM /boot/efi | tail -1 | tr -dc 0-9); [ "${ef:-99}" -lt 5 ] && warn "EFI partition has only ${ef} MB free"; fi
+case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in
+  GenuineIntel) pacman -Qq intel-ucode >/dev/null 2>&1 && ok "Intel microcode installed" || { warn "intel-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed intel-ucode >/dev/null 2>&1 && fx "intel-ucode installed"; };;
+  AuthenticAMD) pacman -Qq amd-ucode >/dev/null 2>&1 && ok "AMD microcode installed" || { warn "amd-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed amd-ucode >/dev/null 2>&1 && fx "amd-ucode installed"; };;
+esac
+if command -v dkms >/dev/null && [ -n "$(dkms status 2>/dev/null)" ]; then
+  if dkms status 2>/dev/null | grep -v installed | grep -q .; then warn "a DKMS module (NVIDIA, VirtualBox ...) is not built for a kernel"; [ $FIX = 1 ] && dkms autoinstall >/dev/null 2>&1 && fx "DKMS modules built"
+  else ok "DKMS modules are built"; fi
+fi
+if [ -f /boot/vmlinuz-linux ] && [ "$(findmnt -no FSTYPE /boot 2>/dev/null || findmnt -no FSTYPE /)" = btrfs ]; then
+  # GRUB cannot read btrfs files that end in a hole ("premature end of file")
+  if python3 -I - <<'PY'
+import os,sys
+f=os.open("/boot/vmlinuz-linux",os.O_RDONLY); sz=os.fstat(f).st_size
+try: h=os.lseek(f,0,os.SEEK_HOLE)
+except OSError: sys.exit(0)
+sys.exit(0 if h>=sz else 1)
+PY
+  then ok "kernel image fully allocated (GRUB can read it)"
+  else bad "kernel image has holes: GRUB would fail with 'premature end of file'"
+    if [ $FIX = 1 ]; then cp --sparse=never --reflink=never /boot/vmlinuz-linux /boot/vmlinuz-linux.dense && mv -f /boot/vmlinuz-linux.dense /boot/vmlinuz-linux && fx "kernel rewritten"; fi; fi
+fi
+if grep -q menuentry /boot/grub/grub.cfg 2>/dev/null; then ok "GRUB menu present"; else bad "/boot/grub/grub.cfg is missing or has no boot entries"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && grep -q menuentry /boot/grub/grub.cfg && fx "GRUB menu regenerated"; fi
+if [ -d /sys/firmware/efi ]; then
+  if mountpoint -q /boot/efi; then ok "EFI partition mounted"
+  else warn "EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)"
+    if [ $FIX = 1 ] && grep -qE '[[:space:]]/boot/efi[[:space:]]' /etc/fstab; then mount /boot/efi 2>/dev/null && mountpoint -q /boot/efi && fx "EFI partition mounted"; fi
+  fi
+fi
+if findmnt --verify >/dev/null 2>&1; then ok "/etc/fstab consistent"; else warn "/etc/fstab has problems (run: findmnt --verify)"; fi
+fi
+
+sec "System"
+if command -v smartctl >/dev/null; then
+  for d in $(lsblk -dno NAME,TYPE | awk '$2=="disk" && $1!~/^(zram|loop|sr|ram)/{print $1}'); do
+    r=$(smartctl -H "/dev/$d" 2>/dev/null | grep -iE 'overall-health|SMART Health Status' | head -1)
+    case "$r" in *PASSED*|*OK*) ok "disk $d health: passed";; *FAIL*) bad "disk $d reports SMART FAILURE: back up your data now";; esac
+  done
+fi
+if [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ]; then
+  e=$(btrfs device stats / 2>/dev/null | awk '{s+=$2} END{print s+0}'); [ "${e:-0}" -gt 0 ] && warn "btrfs counted $e device error(s): run sunshine-doctor on a schedule and consider a scrub (sudo btrfs scrub start /)" || ok "btrfs reports no device errors"
+fi
+[ $RESCUE = 1 ] || { [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "clock is synchronised" || warn "clock is not synchronised (certificates and updates can fail)" ; }
+[ $RESCUE = 1 ] || { swapon --noheadings 2>/dev/null | grep -q . && ok "swap is active" || warn "no swap is active (zram swap normally is: sunshine-performance on)" ; }
+if [ $RESCUE = 0 ]; then
+fu=$(systemctl --failed --no-legend 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+[ -z "${fu// }" ] && ok "no failed services" || warn "failed services: $fu"
+fi
+use=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+if [ "${use:-0}" -ge 95 ]; then bad "root disk ${use}% full"
+  if [ $FIX = 1 ]; then
+    before=$(df --output=avail -B1 / | tail -1 | tr -dc 0-9)
+    paccache -ruk0 >/dev/null 2>&1; paccache -rk1 >/dev/null 2>&1; journalctl --vacuum-size=200M >/dev/null 2>&1
+    after=$(df --output=avail -B1 / | tail -1 | tr -dc 0-9); freed=$(( (after - before) / 1048576 )); [ "$freed" -lt 0 ] && freed=0
+    fx "freed $freed MB (old package files and journal)"
+  fi
+elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root disk ${use}% used"; fi
+[ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running" ; }
+[ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it" ; }
+
+if [ $LIVE = 0 ]; then
+  # lessons from other distributions' health tools and AI reviews: things that leave a system "booting but unusable"
+  grep -q ' / .* ro[ ,]' /proc/mounts && bad "the root file system is mounted read-only (a disk error forced it): run sunshine-rescue fsck from the live session" || ok "root is writable"
+  if [ -L /etc/resolv.conf ] && [ ! -e /etc/resolv.conf ]; then bad "/etc/resolv.conf is a dead link (no DNS)"; [ $FIX = 1 ] && ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf && systemctl enable --now systemd-resolved >/dev/null 2>&1 && fx "DNS link restored"
+  elif [ ! -s /etc/resolv.conf ]; then bad "/etc/resolv.conf is empty (no DNS)"; [ $FIX = 1 ] && ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf && systemctl enable --now systemd-resolved >/dev/null 2>&1 && fx "DNS link restored"
+  else ok "DNS configuration present"; fi
+  if [ -f /boot/grub/grub.cfg ]; then
+    case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in GenuineIntel) u=intel-ucode;; AuthenticAMD) u=amd-ucode;; *) u=;; esac
+    if [ -n "$u" ] && pacman -Qq "$u" >/dev/null 2>&1 && grep -qE '^HOOKS=.*microcode' /etc/mkinitcpio.conf 2>/dev/null; then ok "microcode is built into the initramfs"
+    elif [ -n "$u" ] && pacman -Qq "$u" >/dev/null 2>&1; then grep -q "$u" /boot/grub/grub.cfg && ok "microcode is in the boot menu" || { warn "$u is installed but the GRUB menu does not load it"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "boot menu rebuilt (microcode added)"; }; fi
+  fi
+  # an encrypted root needs the encrypt hook in the initramfs, or the system cannot ask for the passphrase
+  if grep -qE 'cryptdevice=|rd.luks' /proc/cmdline || [ "$(findmnt -no SOURCE / | cut -c1-12)" = /dev/mapper/ ]; then
+    if grep -qE '^HOOKS=.*(encrypt|sd-encrypt)' /etc/mkinitcpio.conf; then ok "initramfs can unlock the encrypted disk"
+    else bad "the root is encrypted but mkinitcpio.conf has no encrypt hook: the next boot would stop at the passphrase"; fi
+  fi
+fi
+
+if [ $LIVE = 0 ]; then
+  bad_hooks=$(. /etc/mkinitcpio.conf 2>/dev/null; for h in "${HOOKS[@]}"; do [ -e "/usr/lib/initcpio/install/$h" ] || [ -e "/etc/initcpio/install/$h" ] || printf '%s ' "$h"; done)
+  [ -z "$bad_hooks" ] && ok "mkinitcpio hooks all exist" || { bad "mkinitcpio.conf names hooks that do not exist: $bad_hooks (the next kernel update would fail to build an initramfs)"; }
+  for svc in $([ $WSL = 1 ] || echo NetworkManager sddm); do
+    pacman -Qq "$([ $svc = sddm ] && echo sddm || echo networkmanager)" >/dev/null 2>&1 || continue
+    systemctl is-enabled --quiet "$svc" 2>/dev/null && ok "$svc is enabled" || { bad "$svc is not enabled"; [ $FIX = 1 ] && systemctl enable "$svc" >/dev/null 2>&1 && fx "$svc enabled"; }
+  done
+[ $RESCUE = 1 ] || [ $WSL = 1 ] || { systemctl is-active --quiet NetworkManager 2>/dev/null || { warn "NetworkManager is not running"; [ $FIX = 1 ] && systemctl start NetworkManager >/dev/null 2>&1 && fx "NetworkManager started"; } ; }
+  if command -v visudo >/dev/null; then
+    if visudo -c >/dev/null 2>&1; then ok "sudo configuration is valid"
+    else bad "sudo configuration has a syntax error (sudo would refuse to work)"
+      if [ $FIX = 1 ]; then
+        for f in /etc/sudoers.d/*; do [ -f "$f" ] && ! visudo -cf "$f" >/dev/null 2>&1 && mv "$f" "$f.broken" && fx "broken sudoers.d file set aside: $f.broken"; done
+        visudo -c >/dev/null 2>&1 || { [ -f /etc/sudoers.pacnew ] && cp /etc/sudoers /etc/sudoers.broken && cp /etc/sudoers.pacnew /etc/sudoers && fx "sudoers restored from the packaged copy (old one kept as sudoers.broken)"; }
+      fi
+    fi
+  fi
+[ $RESCUE = 1 ] || { [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] || { [ $FIX = 1 ] && timedatectl set-ntp true >/dev/null 2>&1 && systemctl restart systemd-timesyncd >/dev/null 2>&1 && { for _ in 1 2 3 4 5 6 7 8 9 10; do [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && break; sleep 2; done; fx "time synchronisation switched on"; }; } ; }
+  ru=$(df --output=pcent / | tail -1 | tr -dc 0-9); if [ "${ru:-0}" -ge 95 ] && [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-fix ]; then /usr/local/bin/sunshine-fix storage >/dev/null 2>&1; [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -lt "$ru" ] && fx "space freed (old package files, logs, thumbnails)"; fi
+fi
+
+if [ $LIVE = 0 ]; then
+  if [ -f /boot/grub/grub.cfg ]; then
+    badroot=; for u in $(grep -o 'root=UUID=[A-Fa-f0-9-]*' /boot/grub/grub.cfg | sort -u | cut -d= -f3); do blkid -U "$u" >/dev/null 2>&1 || badroot="$badroot $u"; done
+    if [ -z "$badroot" ]; then ok "the boot menu points to an existing root partition"
+    else bad "the GRUB menu boots from a root UUID that no longer exists:$badroot (the system would stop at boot)"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "boot menu rebuilt for the current root"; fi
+  fi
+  [ -e /etc/localtime ] && ok "time zone is set" || { warn "no time zone is set (clock shows UTC)"; }
+  [ -s /etc/locale.conf ] && ok "system language is set" || warn "no system language is set (/etc/locale.conf is missing: localectl set-locale LANG=en_US.UTF-8)"
+  for u in NetworkManager bluetooth cups sddm systemd-resolved systemd-timesyncd; do
+    [ $RESCUE = 0 ] && systemctl is-failed --quiet "$u" 2>/dev/null && { warn "$u failed"; [ $FIX = 1 ] && systemctl reset-failed "$u" 2>/dev/null; [ $FIX = 1 ] && systemctl restart "$u" 2>/dev/null && fx "$u restarted"; }
+  done
+fi
+
+if [ $LIVE = 0 ] && [ $RESCUE = 0 ]; then
+  if systemctl is-enabled --quiet NetworkManager 2>/dev/null && systemctl is-enabled --quiet systemd-networkd-wait-online.service 2>/dev/null; then
+    warn "systemd-networkd-wait-online is enabled next to NetworkManager: the boot waits up to 2 minutes for it"
+    [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-migrate ] && { /usr/local/bin/sunshine-migrate redo 0005-faster-boot >/dev/null 2>&1; /usr/local/bin/sunshine-migrate run >/dev/null 2>&1; fx "boot no longer waits for the network"; }
+  fi
+  bt=$(systemd-analyze 2>/dev/null | grep -oP '= \K.*' | head -1); [ -n "$bt" ] && echo "  boot time: $bt"
+fi
+
+sec "Restore points"
+if [ $LIVE = 1 ]; then ok "live session: restore points are checked on the installed system"
+else
+fs=$(findmnt -no FSTYPE / 2>/dev/null)
+saved=; command -v sunshine-snapshot >/dev/null && saved=$(sunshine-snapshot backend 2>/dev/null)
+off_by_setup=0; grep -qx 'OFF_REASON=setup' /etc/sunshine/snapshots.conf 2>/dev/null && off_by_setup=1
+mismatch=0; case "$saved:$fs" in snapper:btrfs) ;; snapper:*) mismatch=1;; timeshift:btrfs) mismatch=1;; esac
+if [ "$fs" = overlay ]; then warn "a restore point (snapshot) is booted: restore points are checked after a normal start"
+elif [ "$saved" = none ] && [ $off_by_setup = 0 ]; then ok "restore points are switched off for this system"
+elif [ "$saved" = none ]; then warn "restore points are off because their tool could not be set up (install snapper on btrfs, timeshift otherwise, then: sudo sunshine-snapshot setup)"
+elif [ $mismatch = 1 ]; then bad "restore points are set to $saved, which does not fit the $fs root (run: sudo sunshine-snapshot reconcile)"
+elif [ "$fs" != btrfs ]; then
+  # not btrfs: restore points are Timeshift (rsync) copies
+  if ! command -v timeshift >/dev/null; then warn "root is $fs: Timeshift is not installed (sudo pacman -S timeshift)"
+  elif [ -e /etc/timeshift/timeshift.json ]; then
+    ok "Timeshift configured for $fs"
+    systemctl is-enabled sunshine-timeshift.timer >/dev/null 2>&1 && ok "daily restore point timer enabled" || { warn "daily restore point timer is not enabled"; [ $FIX = 1 ] && systemctl enable --now sunshine-timeshift.timer >/dev/null 2>&1 && fx "timer enabled"; }
+    c=$(timeshift --list --scripted 2>/dev/null | grep -cE '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}')
+    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+  else bad "Timeshift is not configured"; [ $FIX = 1 ] && /usr/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "Timeshift set up"; fi
+else
+  if [ -e /etc/snapper/configs/root ]; then ok "snapper configured for /"
+  else bad "snapper is not configured"; [ $FIX = 1 ] && /usr/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshots set up"; fi
+  for u in snapper-timeline.timer snapper-cleanup.timer grub-btrfsd.service; do
+    systemctl is-enabled "$u" >/dev/null 2>&1 && ok "$u enabled" || { warn "$u not enabled"; [ $FIX = 1 ] && systemctl enable --now "$u" >/dev/null 2>&1 && fx "$u enabled"; }; done
+  if [ -e /etc/snapper/configs/root ]; then
+    if [ $RESCUE = 0 ] && ! snapper -c root list >/dev/null 2>&1; then bad "snapper cannot read its snapshots (.snapshots missing or on another disk)"; [ $FIX = 1 ] && /usr/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshot backend set up again"; fi
+    c=$(snapper -c root list --columns number 2>/dev/null | grep -c '^ *[1-9]')
+    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+  fi
+  pacman -Q snap-pac >/dev/null 2>&1 && ok "automatic snapshot before/after every update (snap-pac)" || warn "snap-pac missing: updates are not snapshotted"
+  grep -q 'grub-btrfs\|snapshots-btrfs' /boot/grub/grub.cfg 2>/dev/null && ok "snapshots appear in the GRUB menu" || warn "no snapshot entries in the GRUB menu yet"
+fi
+fi
+
+if [ -x /usr/local/bin/sunshine-declare ]; then
+  sec "Declarative setup (Sirius)"
+  if [ -f /etc/sunshine/declarative.toml ]; then
+    if /usr/local/bin/sunshine-declare status --quiet; then ok "system matches /etc/sunshine/declarative.toml"
+    else warn "the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)"; [ $FIX = 1 ] && /usr/local/bin/sunshine-declare apply --quiet && fx "declarative setup applied"; fi
+  else bad "/etc/sunshine/declarative.toml is missing"; fi
+  command -v nix >/dev/null && { systemctl is-active --quiet nix-daemon.socket && ok "nix daemon socket active" || { warn "nix-daemon.socket is not active"; [ $FIX = 1 ] && systemctl enable --now nix-daemon.socket >/dev/null 2>&1 && fx "nix daemon socket enabled"; }; } || bad "nix is not installed"
+fi
+
+echo
+if [ $fails -eq 0 ]; then printf '%s%sAll good%s' "$G" "$B" "$N"; [ $warns -gt 0 ] && printf ' (%s note(s))' "$warns"; echo
+else printf '%s%s%s problem(s) found%s' "$R" "$B" "$fails" "$N"; [ $FIX = 0 ] && printf ' — run: sunshine-doctor --fix'; echo; fi
+exit $((fails>0))

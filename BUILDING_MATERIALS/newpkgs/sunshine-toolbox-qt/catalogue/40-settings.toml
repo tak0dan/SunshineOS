@@ -1,0 +1,110 @@
+[category]
+id = "settings"
+title = "System settings"
+icon = "⚙"
+order = 40
+
+[[section]]
+title = "Performance"
+  [[section.action]]
+  id = "perf.profile"
+  title = "Sunshine performance profile"
+  description = "Memory, disk and network tuning; switching it off removes exactly what it added."
+  kind = "toggle"
+  run = [["sunshine-performance", "on"]]
+  off = [["sunshine-performance", "off"]]
+  state = ["test", "-f", "/etc/sysctl.d/99-sunshine-performance.conf"]
+  requires = ["sunshine-performance"]
+  [[section.action]]
+  id = "perf.ananicy"
+  title = "Ananicy-cpp"
+  description = "Gives interactive programs priority."
+  service = "ananicy-cpp.service"
+  [[section.action]]
+  id = "perf.irqbalance"
+  title = "irqbalance"
+  description = "Spreads hardware interrupts over cores."
+  service = "irqbalance.service"
+  [[section.action]]
+  id = "perf.oomd"
+  title = "systemd-oomd"
+  description = "Ends a runaway program before the system freezes."
+  service = "systemd-oomd.service"
+  [[section.action]]
+  id = "perf.fstrim"
+  title = "Weekly SSD trim"
+  description = "Keeps SSDs fast."
+  service = "fstrim.timer"
+  [[section.action]]
+  id = "perf.paccache"
+  title = "Weekly package cache clean-up"
+  description = "paccache timer."
+  service = "paccache.timer"
+  [[section.action]]
+  id = "perf.mirrors-timer"
+  title = "Weekly mirror ranking"
+  description = "Keeps download mirrors fresh."
+  service = "sunshine-mirrors.timer"
+  requires = ["sunshine-mirrors"]
+
+[[section]]
+title = "Power"
+  [[section.action]]
+  id = "power.profiles"
+  title = "Power profiles"
+  description = "power-profiles-daemon."
+  service = "power-profiles-daemon.service"
+  [[section.action]]
+  id = "power.thermald"
+  title = "thermald (Intel)"
+  description = "Temperature management for Intel laptops."
+  service = "thermald.service"
+
+[[section]]
+title = "Remote access"
+  [[section.action]]
+  id = "remote.sshd"
+  title = "SSH server"
+  description = "Allow logging in over the network. Check the firewall."
+  confirm = "Turn the SSH server on? Others on your network can then try to log in."
+  service = "sshd.service"
+
+[[section]]
+title = "DNS"
+  [[section.action]]
+  id = "dns.default"
+  title = "DNS from your network"
+  description = "Use what the router or provider gives."
+  run = [["sunshine-toolbox-sys", "dns", "default"]]
+  [[section.action]]
+  id = "dns.cloudflare"
+  title = "Cloudflare DNS"
+  description = "1.1.1.1 with DNS over TLS."
+  run = [["sunshine-toolbox-sys", "dns", "cloudflare"]]
+  [[section.action]]
+  id = "dns.quad9"
+  title = "Quad9 DNS"
+  description = "9.9.9.9, blocks known malicious domains."
+  run = [["sunshine-toolbox-sys", "dns", "quad9"]]
+  [[section.action]]
+  id = "dns.google"
+  title = "Google DNS"
+  description = "8.8.8.8."
+  run = [["sunshine-toolbox-sys", "dns", "google"]]
+
+[[section]]
+title = "Desktops"
+  [[section.action]]
+  id = "desktops.list"
+  title = "More desktops"
+  description = "See which desktops and window managers can be added next to Plasma."
+  run = [["sunshine-desktops", "list"]]
+  root = false
+  requires = ["sunshine-desktops"]
+  [[section.action]]
+  id = "desktops.install"
+  title = "Install a desktop"
+  description = "Added next to Plasma; choose it at the login screen."
+  run = [["sunshine-desktops", "install", "{desktop}"]]
+  params = { desktop = "gnome|xfce|sway|hyprland|cinnamon|mate|lxqt|i3|budgie|cosmic" }
+  requires = ["sunshine-desktops"]

@@ -1,0 +1,133 @@
+[category]
+id = "gaming"
+title = "Gaming"
+icon = "🎮"
+order = 50
+
+[[section]]
+title = "Set up"
+  [[section.action]]
+  id = "gaming.setup"
+  title = "Gaming setup for this computer"
+  description = "Drivers for your card, Steam, Gamemode and MangoHud."
+  run = [["sunshine-gaming", "install", "base"]]
+  requires = ["sunshine-gaming"]
+  [[section.action]]
+  id = "gaming.status"
+  title = "What is installed"
+  description = "Graphics card and gaming packages."
+  run = [["sunshine-gaming", "status"]]
+  root = false
+  requires = ["sunshine-gaming"]
+
+[[section]]
+title = "Launchers and compatibility"
+  [[section.action]]
+  id = "gaming.steam"
+  title = "Steam"
+  description = "Needs the multilib repository."
+  packages = ["steam"]
+  [[section.action]]
+  id = "gaming.lutris"
+  title = "Lutris"
+  description = "Games from many sources."
+  packages = ["lutris"]
+  [[section.action]]
+  id = "gaming.heroic"
+  title = "Heroic"
+  description = "Epic, GOG and Amazon games."
+  packages = ["heroic-games-launcher-bin"]
+  [[section.action]]
+  id = "gaming.wine"
+  title = "Wine and Winetricks"
+  description = "Run Windows programs."
+  packages = ["wine", "winetricks"]
+  [[section.action]]
+  id = "gaming.bottles"
+  title = "Bottles"
+  description = "Windows programs in separate bottles."
+  packages = ["bottles"]
+  [[section.action]]
+  id = "gaming.protonup"
+  title = "ProtonUp-Qt"
+  description = "Extra Proton versions."
+  packages = ["protonup-qt"]
+  [[section.action]]
+  id = "gaming.prism"
+  title = "Prism Launcher"
+  description = "Minecraft launcher."
+  packages = ["prismlauncher"]
+
+[[section]]
+title = "Tools and controllers"
+  [[section.action]]
+  id = "gaming.mangohud"
+  title = "MangoHud and GOverlay"
+  description = "Frame-rate overlay."
+  packages = ["mangohud", "goverlay"]
+  [[section.action]]
+  id = "gaming.gamescope"
+  title = "Gamescope"
+  description = "Game compositor for scaling and limiting."
+  packages = ["gamescope"]
+  [[section.action]]
+  id = "gaming.gamemode"
+  title = "GameMode"
+  description = "Performance mode while a game runs."
+  packages = ["gamemode"]
+  [[section.action]]
+  id = "gaming.antimicrox"
+  title = "AntiMicroX"
+  description = "Map controllers to keys."
+  packages = ["antimicrox"]
+  [[section.action]]
+  id = "gaming.piper"
+  title = "Piper"
+  description = "Configure gaming mice."
+  packages = ["piper"]
+
+[[section]]
+title = "Emulators"
+  [[section.action]]
+  id = "emu.retroarch"
+  title = "RetroArch"
+  description = "Many consoles in one front end."
+  packages = ["retroarch"]
+  [[section.action]]
+  id = "emu.dolphin"
+  title = "Dolphin Emulator"
+  description = "GameCube and Wii."
+  packages = ["dolphin-emu"]
+  [[section.action]]
+  id = "emu.ppsspp"
+  title = "PPSSPP"
+  description = "PSP."
+  packages = ["ppsspp"]
+
+[[section]]
+title = "Free games"
+  [[section.action]]
+  id = "game.supertuxkart"
+  title = "SuperTuxKart"
+  description = "Kart racing."
+  packages = ["supertuxkart"]
+  [[section.action]]
+  id = "game.0ad"
+  title = "0 A.D."
+  description = "Real-time strategy."
+  packages = ["0ad"]
+  [[section.action]]
+  id = "game.xonotic"
+  title = "Xonotic"
+  description = "Arena shooter."
+  packages = ["xonotic"]
+  [[section.action]]
+  id = "game.openttd"
+  title = "OpenTTD"
+  description = "Transport business."
+  packages = ["openttd"]
+  [[section.action]]
+  id = "game.wesnoth"
+  title = "Battle for Wesnoth"
+  description = "Turn-based strategy."
+  packages = ["wesnoth"]

@@ -1,0 +1,12 @@
+[Unit]
+Description=Report an unfinished Sunshine OS update (reports only: never removes locks, never resumes on its own)
+ConditionPathExists=/var/lib/sunshine/state/pending
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sunshine-state status
+SuccessExitStatus=4
+
+[Install]
+WantedBy=multi-user.target

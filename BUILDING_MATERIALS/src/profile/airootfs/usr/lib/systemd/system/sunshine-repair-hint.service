@@ -1,0 +1,8 @@
+# started by "systemd.wants=" of the installed system's repair boot entry
+[Unit]
+Description=Sunshine OS repair mode: say what to do at the login prompt
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh -c 'mkdir -p /run/issue.d && echo "REPAIR MODE: log in with your user name and password; the repair menu opens." > /run/issue.d/sunshine-repair.issue'

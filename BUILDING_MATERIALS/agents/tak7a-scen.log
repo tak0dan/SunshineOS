@@ -1,0 +1,1012 @@
+[0m
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && ls && echo "---" && ls test/break/ | head -40 && echo "---" && cat test/break-repair.sh | head -120
+branding
+build-aur.sh
+build.sh
+catalogue
+Dockerfile
+docs
+fastfetch
+hyprland
+logs
+make-iso.sh
+overlay
+pkgs
+profile
+README.md
+README.uk.md
+Screenshots
+test
+tools
+VERSION
+VERSION.sirius
+worker
+---
+01-stale-db-lock.sh
+02-empty-gnupg.sh
+03-sync-dbs-deleted.sh
+04-sync-db-truncated.sh
+05-community-repo-readded.sh
+06-sunshine-repo-removed.sh
+07-initramfs-deleted.sh
+08-vmlinuz-deleted.sh
+09-grub-cfg-empty.sh
+10-remove-sddm.sh
+11-remove-networkmanager.sh
+12-remove-sudo.sh
+13-fstab-bad-esp-uuid.sh
+14-esp-unmounted.sh
+15-bootx64-deleted.sh
+16-os-release-arch.sh
+17-mkinitcpio-bad-hook.sh
+18-root-disk-full.sh
+19-networkmanager-stopped.sh
+20-sudoers-broken.sh
+21-corrupt-cache-package.sh
+22-wrong-clock.sh
+23-ucode-missing.sh
+24-orphan-pacnew.sh
+25-dkms-unbuilt.sh
+26-partial-upgrade.sh
+27-snapper-config-removed.sh
+---
+#!/usr/bin/env bash
+# Break-and-repair test for an INSTALLED Sunshine OS in a VirtualBox VM: breaks the system on purpose in one way per scenario (test/break/*.sh),
+# checks that sunshine-doctor reports it, repairs it, verifies the system is really fine, and rolls the VM back with a snapshot.
+#
+#   test/break-repair.sh NAME                 run every scenario in test/break/
+#   test/break-repair.sh NAME 01 07 fstab     only these (number, or part of the file name)
+#   test/break-repair.sh --list               list the scenarios
+# Environment: SSH_PORT (default 2223: the NAT forward of the VM to its sshd), SSH_USER/SSH_PASS (default sunshine/sunshine, passwordless sudo),
+#              NO_SNAPSHOT=1 (do not take/restore snapshots: the scenarios clean up by hand; for quick iteration only),
+#              KEEP=1 (do not roll back after a scenario that failed, so you can look at the broken VM),
+#              LIVE_BOOT_TIMEOUT (seconds to wait for a boot, default 420).
+# A scenario file (sourced in a fresh subshell) defines:
+#   TITLE="..."            short name
+#   LIVE=1                 (optional) the repair needs the live ISO: the VM is rebooted into it and `sunshine-rescue repair` is run there
+#   DETECT_ONLY=1          (optional) only the detection is tested (nothing to repair automatically, e.g. a pacnew list)
+#   precondition()         (optional) return non-zero to SKIP (e.g. "only on btrfs")
+#   break()                break the system (use vm / vmr)
+#   expect_detect()        print an extended regex that the output of `sunshine-doctor` must match once broken
+#   repair()               (optional) default: sudo sunshine-doctor --fix  (LIVE: sunshine-rescue repair)
+#   repair_alt()           (optional) another Sunshine tool that should fix it when the doctor does not (reported as "doctor gap")
+#   verify()               return 0 when the system is really OK again (use vm / vmr)
+# Result per scenario: PASS (detected, repaired, verified, doctor clean), GAP (works only with repair_alt, or the doctor did not detect it),
+# FAIL, SKIP. The log is test/tmp/break-NAME.log.
+# shellcheck disable=SC1090
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 2
+DIR=test/break
+if [ "${1:-}" = --list ]; then for f in "$DIR"/*.sh; do (TITLE=; LIVE=0; . "$f"; printf '%-34s %s%s\n' "$(basename "$f" .sh)" "$TITLE" "$([ "${LIVE:-0}" = 1 ] && echo '  [live ISO]')"); done; exit 0; fi
+NAME=${1:?usage: test/break-repair.sh VMNAME [scenario ...]}; shift
+SSH_PORT=${SSH_PORT:-2223}; SSH_USER=${SSH_USER:-sunshine}; SSH_PASS=${SSH_PASS:-sunshine}
+SNAP=sunshine-break-base
+BOOT_TIMEOUT=${LIVE_BOOT_TIMEOUT:-420}
+mkdir -p test/tmp; LOG=test/tmp/break-$NAME.log; : > "$LOG"
+SSHOPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=8 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 -p "$SSH_PORT")
+ANSI=$'s/\x1b\\[[0-9;]*[A-Za-z]//g'
+log() { printf '%s\n' "$*" | tee -a "$LOG" >/dev/null; }
+say() { printf '%s\n' "$*"; log "$*"; }
+
+# ---- talking to the VM ------------------------------------------------------------------------------------------------------------
+vm()  { sshpass -p "$SSH_PASS" ssh "${SSHOPTS[@]}" "$SSH_USER@127.0.0.1" bash -s <<<"$*"; }                 # as the user
+vmr() { sshpass -p "$SSH_PASS" ssh "${SSHOPTS[@]}" "$SSH_USER@127.0.0.1" sudo -n bash -s <<<"$*"; }       # as root
+vm_su() { { sleep 2; echo "$SSH_PASS"; sleep 90; } | sshpass -p "$SSH_PASS" ssh -tt "${SSHOPTS[@]}" "$SSH_USER@127.0.0.1" "su -c '$*'" 2>&1 | tr -d '\r'; }   # when sudo itself is broken
+vm_up() { sshpass -p "$SSH_PASS" ssh "${SSHOPTS[@]}" "$SSH_USER@127.0.0.1" true 2>/dev/null; }
+wait_vm() { local i; for ((i=0; i<BOOT_TIMEOUT/5; i++)); do vm_up && return 0; sleep 5; done; return 1; }
+doctor_out() { vmr 'sunshine-doctor 2>&1' 2>&1 | sed "$ANSI"; }
+bad_count() { printf '%s\n' "$1" | grep -c '✘'; }
+export -f vm vmr vm_su 2>/dev/null; export SSH_PORT SSH_USER SSH_PASS
+vbox() { VBoxManage "$@" >>"$LOG" 2>&1; }
+vm_state() { VBoxManage showvminfo "$NAME" --machinereadable 2>/dev/null | sed -n 's/^VMState="\(.*\)"/\1/p'; }
+power_off() { [ "$(vm_state)" = running ] && vbox controlvm "$NAME" poweroff; local i; for i in 1 2 3 4 5 6 7 8 9 10; do [ "$(vm_state)" = running ] || return 0; sleep 2; done; }
+power_on() { vbox startvm "$NAME" --type gui; }
+
+for t in sshpass VBoxManage; do command -v "$t" >/dev/null || { echo "missing: $t"; exit 2; }; done
+VBoxManage showvminfo "$NAME" >/dev/null 2>&1 || { echo "no such VM: $NAME"; exit 2; }
+vm_up || { echo "cannot reach $NAME over ssh on port $SSH_PORT (is it running and installed?)"; exit 2; }
+
+# ---- snapshots --------------------------------------------------------------------------------------------------------------------
+snap_take() { [ "${NO_SNAPSHOT:-0}" = 1 ] && return 0; VBoxManage snapshot "$NAME" list 2>/dev/null | grep -q "$SNAP" || vbox snapshot "$NAME" take "$SNAP" --live; }
+snap_restore() {
+  [ "${NO_SNAPSHOT:-0}" = 1 ] && return 0
+  power_off; vbox snapshot "$NAME" restore "$SNAP"; power_on; wait_vm || { say "!! the VM did not come back after the rollback"; return 1; }
+}
+snap_drop() { [ "${NO_SNAPSHOT:-0}" = 1 ] && return 0; vbox snapshot "$NAME" delete "$SNAP"; }
+
+# ---- the live ISO repair path -----------------------------------------------------------------------------------------------------
+live_repair() {   # reboot into the live ISO, run the rescue tool on the installed disk, reboot into the installed system
+  power_off; vbox modifyvm "$NAME" --boot1 dvd --boot2 disk; power_on
+  wait_vm || { say "!! live ISO did not come up"; vbox modifyvm "$NAME" --boot1 disk --boot2 dvd; return 1; }
+  vm 'test -d /run/archiso' || say "!! this is not the live session (is the ISO attached and first in the boot order?)"
+  local out; out=$(vmr "${LIVE_CMD:-sunshine-rescue repair} 2>&1" 2>&1 | sed "$ANSI")
+  log "---- live repair output"; log "$out"
+  power_off; vbox modifyvm "$NAME" --boot1 disk --boot2 dvd; power_on
+  wait_vm || { say "!! the installed system did not boot after the repair"; return 1; }
+  return 0
+}
+
+# ---- one scenario -----------------------------------------------------------------------------------------------------------------
+declare -a ROWS
+run_scenario() {
+  local file=$1 id; id=$(basename "$file" .sh)
+  local t0=$SECONDS res=PASS why=
+  (
+    TITLE=; LIVE=0; DETECT_ONLY=0
+    # shellcheck source=/dev/null
+    . "$file"
+    declare -F break >/dev/null || { echo "SKIP no break()"; exit 0; }
+    if declare -F precondition >/dev/null && ! precondition; then echo "SKIP precondition not met"; exit 0; fi
+    log; log "================ $id: $TITLE"
+    base=$(doctor_out); nb=$(bad_count "$base"); log "baseline doctor: $nb problem(s)"
+    # shellcheck disable=SC2105
+    break >>"$LOG" 2>&1
+    sleep 2
+    out=$(doctor_out); log "---- doctor after break"; log "$out"
+    pat=$(expect_detect); detect=no; printf '%s\n' "$out" | grep -Eqi -- "$pat" && detect=yes
+    log "detect: $detect (expected /$pat/)"
+    repaired=no
+    if [ "${DETECT_ONLY:-0}" = 1 ]; then echo "$detect:detect-only:-"; exit 0; fi
+    if [ "${LIVE:-0}" = 1 ]; then
+      live_repair || { echo "FAIL:live repair did not complete"; exit 0; }
+    elif declare -F repair >/dev/null; then repair >>"$LOG" 2>&1; else vmr 'sunshine-doctor --fix 2>&1' 2>&1 | sed "$ANSI" >>"$LOG"; fi
+    sleep 2
+    verify >>"$LOG" 2>&1 && repaired=yes
+    alt=no
+    if [ "$repaired" = no ] && declare -F repair_alt >/dev/null; then
+      log "---- doctor did not repair it: trying the specific tool"
+      repair_alt >>"$LOG" 2>&1; sleep 2; verify >>"$LOG" 2>&1 && alt=yes
+    fi
+    after=$(doctor_out); na=$(bad_count "$after"); log "---- doctor after repair: $na problem(s) (baseline $nb)"; [ "$na" -gt "$nb" ] && log "$after"
+    clean=yes; [ "$na" -gt "$nb" ] && clean=no
+    echo "$detect:$repaired:$alt:$clean"
+  ) > "$LOG.row" 2>>"$LOG"
+  local row; row=$(tail -1 "$LOG.row")
+  case "$row" in
+    SKIP*) res=SKIP; why=${row#SKIP } ;;
+    FAIL:*) res=FAIL; why=${row#FAIL:} ;;
+    *:detect-only:*) [ "${row%%:*}" = yes ] && res=PASS || { res=GAP; why="doctor does not detect it"; } ;;
+    yes:yes:no:yes) res=PASS ;;
+    *)
+      IFS=: read -r d r a c <<<"$row"
+      if [ "$r" = yes ] || [ "$a" = yes ]; then res=GAP; [ "$d" = no ] && why="not detected by the doctor; "; [ "$r" = no ] && [ "$a" = yes ] && why="${why}doctor does not repair it (the specific tool does); "; [ "$c" = no ] && why="${why}doctor reports new problems afterwards; "
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && sed -n '120,220p' test/break-repair.sh
+if [ "$r" = yes ] || [ "$a" = yes ]; then res=GAP; [ "$d" = no ] && why="not detected by the doctor; "; [ "$r" = no ] && [ "$a" = yes ] && why="${why}doctor does not repair it (the specific tool does); "; [ "$c" = no ] && why="${why}doctor reports new problems afterwards; "
+      else res=FAIL; why="not repaired (detected=$d)"; fi ;;
+  esac
+  local title; title=$(TITLE=; . "$file"; echo "$TITLE")
+  ROWS+=("$(printf '%-5s %-30s %4ss  %s' "$res" "$id" "$((SECONDS-t0))" "$why")")
+  say "$res  $id  ($title)  ${why}"
+  if [ "$res" = FAIL ] && [ "${KEEP:-0}" = 1 ]; then say "KEEP=1: the VM stays broken for inspection; stopping."; exit 1; fi
+}
+
+# ---- main -------------------------------------------------------------------------------------------------------------------------
+files=()
+if [ $# -eq 0 ]; then files=("$DIR"/*.sh); else
+  for a in "$@"; do for f in "$DIR"/*.sh; do case "$(basename "$f")" in *"$a"*) files+=("$f");; esac; done; done
+fi
+[ ${#files[@]} -gt 0 ] || { echo "no scenario matches"; exit 2; }
+say "break-repair on $NAME (ssh port $SSH_PORT), ${#files[@]} scenario(s), log $LOG"
+snap_take || true
+for f in "${files[@]}"; do
+  run_scenario "$f"
+  snap_restore || { say "cannot continue: rollback failed"; break; }
+done
+snap_drop || true
+echo; echo "================ summary"; printf '%s\n' "${ROWS[@]}" | tee -a "$LOG"
+p=$(printf '%s\n' "${ROWS[@]}" | grep -c '^PASS'); g=$(printf '%s\n' "${ROWS[@]}" | grep -c '^GAP'); f=$(printf '%s\n' "${ROWS[@]}" | grep -c '^FAIL'); s=$(printf '%s\n' "${ROWS[@]}" | grep -c '^SKIP')
+echo "PASS $p   GAP $g   FAIL $f   SKIP $s"; [ "$f" -eq 0 ]
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && for f in 08-vmlinuz-deleted.sh 15-bootx64-deleted.sh 24-orphan-pacnew.sh 27-snapper-config-removed.sh 07-initramfs-deleted.sh; do echo "===== $f"; cat test/break/$f; done
+===== 08-vmlinuz-deleted.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="/boot/vmlinuz-linux deleted"
+break() { vmr 'rm -f /boot/vmlinuz-linux'; }
+expect_detect() { echo 'vmlinuz-linux missing'; }
+verify() { vmr 'test -s /boot/vmlinuz-linux && file -b /boot/vmlinuz-linux | grep -q "Linux kernel"'; }
+===== 15-bootx64-deleted.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="EFI/BOOT/BOOTX64.EFI (fallback loader) deleted"
+precondition() { vm 'test -d /sys/firmware/efi && test -f /boot/efi/EFI/BOOT/BOOTX64.EFI'; }
+break() { vmr 'rm -f /boot/efi/EFI/BOOT/BOOTX64.EFI'; }
+expect_detect() { echo 'EFI fallback boot file'; }
+verify() { vmr 'test -f /boot/efi/EFI/BOOT/BOOTX64.EFI'; }
+===== 24-orphan-pacnew.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="unreviewed .pacnew files for pacman.conf-adjacent and sudoers files"
+DETECT_ONLY=1
+break() { vmr 'touch /etc/pacman.d/mirrorlist.pacnew /etc/sudoers.pacnew; ls /etc/*.pacnew /etc/pacman.d/*.pacnew'; }
+expect_detect() { echo '\.pacnew'; }
+verify() { true; }
+===== 27-snapper-config-removed.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="snapper config for / removed (btrfs only)"
+precondition() { vm 'findmnt -no FSTYPE / | grep -q btrfs && test -e /etc/snapper/configs/root'; }
+break() { vmr 'rm -f /etc/snapper/configs/root; sed -i "s/^SNAPPER_CONFIGS=.*/SNAPPER_CONFIGS=\"\"/" /etc/conf.d/snapper 2>/dev/null; true'; }
+expect_detect() { echo 'snapper is not configured'; }
+verify() { vmr 'test -e /etc/snapper/configs/root'; }
+===== 07-initramfs-deleted.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="/boot/initramfs-linux.img deleted"
+break() { vmr 'rm -f /boot/initramfs-linux.img'; }
+expect_detect() { echo 'initramfs.*(missing|empty)'; }
+verify() { vmr 'test "$(stat -c%s /boot/initramfs-linux.img)" -gt 5000000 && lsinitcpio /boot/initramfs-linux.img >/dev/null'; }
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && for f in 06-sunshine-repo-removed.sh 09-grub-cfg-empty.sh 13-fstab-bad-esp-uuid.sh 14-esp-unmounted.sh 16-os-release-arch.sh 17-mkinitcpio-bad-hook.sh 21-corrupt-cache-package.sh 22-wrong-clock.sh 23-ucode-missing.sh 26-partial-upgrade.sh; do echo "===== $f"; cat test/break/$f; echo; done
+===== 06-sunshine-repo-removed.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="[sunshine] repository removed from pacman.conf"
+break() { vmr "awk 'BEGIN{s=0} /^\\[sunshine\\]/{s=1;next} /^\\[/{s=0} !s' /etc/pacman.conf > /tmp/pc.new && cp /tmp/pc.new /etc/pacman.conf"; }
+expect_detect() { echo '\[sunshine\].*(repository|missing)'; }
+verify() { vmr 'pacman-conf --repo-list | grep -qx sunshine'; }
+
+===== 09-grub-cfg-empty.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="/boot/grub/grub.cfg emptied (file exists, no menu entries)"
+break() { vmr ': > /boot/grub/grub.cfg'; }
+expect_detect() { echo 'grub\.cfg|GRUB menu'; }
+verify() { vmr 'grep -q menuentry /boot/grub/grub.cfg'; }
+repair_alt() { vmr 'yes y | sunshine-boot-repair'; }
+
+===== 13-fstab-bad-esp-uuid.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="/etc/fstab: wrong UUID for the EFI partition (boot drops to emergency mode)"
+LIVE=1
+precondition() { vm 'test -d /sys/firmware/efi && grep -q /boot/efi /etc/fstab'; }
+break() { vmr "sed -i 's#^UUID=[A-Fa-f0-9-]*\\([[:space:]]\\+/boot/efi\\)#UUID=DEAD-BEEF\\1#' /etc/fstab; grep -c DEAD-BEEF /etc/fstab"; }
+expect_detect() { echo 'fstab'; }
+verify() { vmr 'findmnt --verify >/dev/null 2>&1 && mountpoint -q /boot/efi'; }
+
+===== 14-esp-unmounted.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="EFI partition not mounted at /boot/efi"
+precondition() { vm 'test -d /sys/firmware/efi && mountpoint -q /boot/efi'; }
+break() { vmr 'umount /boot/efi'; }
+expect_detect() { echo 'EFI partition not mounted'; }
+verify() { vmr 'mountpoint -q /boot/efi'; }
+
+===== 16-os-release-arch.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="os-release replaced by Arch's (identity lost)"
+break() { vmr 'cp -n /usr/lib/os-release /root/os-release.sunshine-test; printf "NAME=\"Arch Linux\"\nPRETTY_NAME=\"Arch Linux\"\nID=arch\n" > /usr/lib/os-release'; }
+expect_detect() { echo 'identity was changed'; }
+verify() { vmr 'sunshine-identity check --quiet'; }
+
+===== 17-mkinitcpio-bad-hook.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="mkinitcpio.conf with a hook that does not exist (next kernel update would fail)"
+break() { vmr "sed -i 's/^HOOKS=(/HOOKS=(nonexistenthook /' /etc/mkinitcpio.conf; grep -c nonexistenthook /etc/mkinitcpio.conf"; }
+expect_detect() { echo 'mkinitcpio|hook'; }
+verify() { vmr 'mkinitcpio -k "$(ls /usr/lib/modules | tail -1)" -g /tmp/break-test.img >/dev/null 2>&1; rc=$?; rm -f /tmp/break-test.img; exit $rc'; }
+
+===== 21-corrupt-cache-package.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="corrupt package file in the pacman cache"
+break() { vmr 'head -c 4096 /dev/urandom > /var/cache/pacman/pkg/broken-1-1-any.pkg.tar.zst'; }
+expect_detect() { echo 'cache|corrupt'; }
+verify() { vmr '! test -e /var/cache/pacman/pkg/broken-1-1-any.pkg.tar.zst'; }
+repair_alt() { vmr 'sunshine-fix-pacman'; }
+
+===== 22-wrong-clock.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="system clock wrong and NTP off (TLS and signature errors follow)"
+break() { vmr 'timedatectl set-ntp false; date -s "2020-01-01 00:00:00" >/dev/null; date +%Y'; }
+expect_detect() { echo 'clock is not synchronised'; }
+verify() { vmr 'sleep 5; [ "$(timedatectl show -p NTPSynchronized --value)" = yes ]'; }
+repair_alt() { vmr 'timedatectl set-ntp true; sleep 10'; }
+
+===== 23-ucode-missing.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="CPU microcode package removed"
+precondition() { vm 'pacman -Qq intel-ucode amd-ucode 2>/dev/null | grep -q .'; }
+break() { vmr 'pacman -Rdd --noconfirm intel-ucode amd-ucode >/dev/null 2>&1; ! pacman -Qq intel-ucode amd-ucode 2>/dev/null | grep -q .'; }
+expect_detect() { echo 'ucode|microcode'; }
+verify() { vmr 'pacman -Qq intel-ucode amd-ucode 2>/dev/null | grep -q .'; }
+
+===== 26-partial-upgrade.sh
+# shellcheck shell=bash disable=SC2034,SC2148
+# Scenario for test/break-repair.sh (see the header of that script for the functions a scenario defines).
+TITLE="partial upgrade: databases refreshed (pacman -Sy) without upgrading"
+DETECT_ONLY=1
+break() { vmr 'pacman -Sy --noconfirm >/dev/null 2>&1; pacman -Qu | wc -l'; }
+expect_detect() { echo 'partial upgrade|(database|databases).*newer'; }
+verify() { true; }
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && grep -rl "vmlinuz-linux missing\|EFI fallback boot file\|snapper is not configured" . 2>/dev/null | head; echo "---"; find . -name 'sunshine-doctor*' 2>/dev/null | head
+./logs/VM_Test_Report_2026-11-18/commands-and-outputs.log
+./logs/VM_Test_Report_2026-11-18/fixes/sunshine-doctor
+./logs/VM_Test_Report_2026-11-18/raw/SuOS-repair-test.log
+./logs/VM_Test_Report_2026-11-18/raw/SuOS-test-raw.log
+./logs/VM_Test_Report_2026-11-18/remediation.log
+./logs/VM_Test_Report_2026-11-18/screenshots/ocr.txt
+./profile/airootfs/usr/local/bin/sunshine-doctor
+./test/break/08-vmlinuz-deleted.sh
+./test/break/15-bootx64-deleted.sh
+./test/break/27-snapper-config-removed.sh
+---
+./logs/VM_Test_Report_2026-11-18/fixes/sunshine-doctor
+./profile/airootfs/usr/local/bin/sunshine-doctor
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && grep -n "vmlinuz\|BOOTX64\|efi fallback\|core\|mirrorlist\|which\|pacman.conf\|snapshot" profile/airootfs/usr/local/bin/sunshine-doctor | head -60
+2:# Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
+12:LIVE=0; [ -d /run/archiso ] && LIVE=1      # the live ISO: root is a RAM overlay, there is no /boot, no GRUB, no snapshots to check
+34:# the packages without which the system cannot boot or log in (a broken removal, a bad cleanup): --fix puts them back from the repositories
+35:core_missing=
+36:for p in base linux-firmware mkinitcpio grub sudo networkmanager sddm plasma-desktop pipewire pacman sunshine-base; do pacman -Qq "$p" >/dev/null 2>&1 || core_missing="$core_missing $p"; done
+37:pacman -Qq linux linux-lts linux-zen linux-hardened linux-cachyos >/dev/null 2>&1 || core_missing="$core_missing linux"
+38:if [ -z "$core_missing" ]; then ok "core packages are installed"
+39:else bad "core packages missing:$core_missing"
+40:  if [ $FIX = 1 ]; then pacman -S --noconfirm --needed $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }; fi
+42:for r in community testing staging extra-testing core-testing multilib-testing; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null && { bad "pacman.conf has the obsolete or unstable repository [$r]"; [ $FIX = 1 ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1 && fx "obsolete repositories removed"; }; done
+45:else bad "the [sunshine] package repository is missing or wrong in /etc/pacman.conf"
+47:if grep -q '^\[sunshine-hypr\]' /etc/pacman.conf 2>/dev/null; then warn "installer leftover [sunshine-hypr] in pacman.conf"; fi
+72:  [ -f "$kd/vmlinuz" ] || continue; nk=$((nk+1))
+74:  [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
+92:  if [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] || [ -f /boot/EFI/BOOT/BOOTX64.EFI ]; then ok "EFI fallback boot file present"
+93:  else bad "EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system"; [ $FIX = 1 ] && grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >/dev/null 2>&1 && fx "EFI fallback boot file restored"; fi
+105:if [ -f /boot/vmlinuz-linux ] && [ "$(findmnt -no FSTYPE /boot 2>/dev/null || findmnt -no FSTYPE /)" = btrfs ]; then
+109:f=os.open("/boot/vmlinuz-linux",os.O_RDONLY); sz=os.fstat(f).st_size
+116:    if [ $FIX = 1 ]; then cp --sparse=never --reflink=never /boot/vmlinuz-linux /boot/vmlinuz-linux.dense && mv -f /boot/vmlinuz-linux.dense /boot/vmlinuz-linux && fx "kernel rewritten"; fi; fi
+170:    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+171:  else bad "Timeshift is not configured"; [ $FIX = 1 ] && /usr/local/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "Timeshift set up"; fi
+174:  else bad "snapper is not configured"; [ $FIX = 1 ] && /usr/local/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshots set up"; fi
+179:    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+181:  pacman -Q snap-pac >/dev/null 2>&1 && ok "automatic snapshot before/after every update (snap-pac)" || warn "snap-pac missing: updates are not snapshotted"
+182:  grep -q 'grub-btrfs\|snapshots-btrfs' /boot/grub/grub.cfg 2>/dev/null && ok "snapshots appear in the GRUB menu" || warn "no snapshot entries in the GRUB menu yet"
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && sed -n '1,200p' profile/airootfs/usr/local/bin/sunshine-doctor
+#!/usr/bin/env bash
+# Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
+#   sunshine-doctor          check and report
+#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
+#   sunshine-doctor --quiet  only print problems
+FIX=0; Q=0
+for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; -h|--help) sed -n 2,6p "$0"; exit 0;; esac; done
+if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi   # needs root to read the boot menu and the restore points
+Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+fails=0; warns=0; fixed=0
+LIVE=0; [ -d /run/archiso ] && LIVE=1      # the live ISO: root is a RAM overlay, there is no /boot, no GRUB, no snapshots to check
+ok()   { [ "$Q" = 1 ] || printf '  %s✔%s %s\n' "$G" "$N" "$(loc "$*")"; }
+warn() { warns=$((warns+1)); printf '  %s!%s %s\n' "$Y" "$N" "$(loc "$*")"; }
+bad()  { fails=$((fails+1)); printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }
+fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
+sec()  { [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
+[ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
+
+sec "Identity"
+if /usr/local/bin/sunshine-identity check --quiet; then ok "this is Sunshine OS ($(. /etc/os-release; echo "$PRETTY_NAME"))"
+else bad "system identity was changed (an update replaced os-release/issue)"
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-identity apply --quiet && fx "identity restored"; fi
+
+sec "Package manager"
+if [ -e /var/lib/pacman/db.lck ]; then
+  if pgrep -x pacman >/dev/null; then warn "a package operation is running right now"
+  else bad "stale lock file /var/lib/pacman/db.lck"; [ $FIX = 1 ] && rm -f /var/lib/pacman/db.lck && fx "lock removed"; fi
+else ok "no lock file"; fi
+if [ -d /etc/pacman.d/gnupg ] && pacman-key --list-keys 2>/dev/null | grep -qi 'Arch Linux'; then ok "package keyring present"
+else bad "package keyring missing or empty"
+  [ $FIX = 1 ] && pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 && fx "keyring initialised"; fi
+if out=$(pacman -Dk 2>&1); then ok "package database consistent"; else bad "package database problem: $(echo "$out" | head -2 | tr '\n' ' ')"; fi
+# the packages without which the system cannot boot or log in (a broken removal, a bad cleanup): --fix puts them back from the repositories
+core_missing=
+for p in base linux-firmware mkinitcpio grub sudo networkmanager sddm plasma-desktop pipewire pacman sunshine-base; do pacman -Qq "$p" >/dev/null 2>&1 || core_missing="$core_missing $p"; done
+pacman -Qq linux linux-lts linux-zen linux-hardened linux-cachyos >/dev/null 2>&1 || core_missing="$core_missing linux"
+if [ -z "$core_missing" ]; then ok "core packages are installed"
+else bad "core packages missing:$core_missing"
+  if [ $FIX = 1 ]; then pacman -S --noconfirm --needed $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }; fi
+fi
+for r in community testing staging extra-testing core-testing multilib-testing; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null && { bad "pacman.conf has the obsolete or unstable repository [$r]"; [ $FIX = 1 ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1 && fx "obsolete repositories removed"; }; done
+n=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l); [ "$n" -gt 0 ] && warn "$n config update(s) waiting for review (*.pacnew)" || ok "no pending .pacnew files"
+if /usr/local/bin/sunshine-repo check --quiet; then ok "[sunshine] repository is configured"
+else bad "the [sunshine] package repository is missing or wrong in /etc/pacman.conf"
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-repo ensure --quiet && fx "[sunshine] repository restored"; fi
+if grep -q '^\[sunshine-hypr\]' /etc/pacman.conf 2>/dev/null; then warn "installer leftover [sunshine-hypr] in pacman.conf"; fi
+for p in sddm plasma-desktop; do pacman -Qq $p >/dev/null 2>&1 || warn "expected package not installed: $p"; done
+
+sec "Desktop"
+if pacman -Qq ttf-material-symbols-variable >/dev/null 2>&1; then
+  have=$(pacman -Q ttf-material-symbols-variable | awk '{print $2}'); keep=$(ls /usr/share/sunshine/pkgs/ttf-material-symbols-variable-*.pkg.tar.zst 2>/dev/null | head -1)
+  want=$(basename "${keep:-x}" | sed -E 's/^ttf-material-symbols-variable-(.*)-any\.pkg\.tar\.zst$/\1/')
+  if [ -z "$keep" ] || [ "$have" = "$want" ]; then ok "icon font is the tested version ($have)"
+  else bad "icon font was replaced by $have (tested: $want): Hyprland icons show as odd letters"
+    [ $FIX = 1 ] && pacman -U --noconfirm "$keep" >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 && fx "tested icon font restored (log out and in again)"; fi
+fi
+if ls /home/*/.cache/hyprland/hyprlandCrashReport*.txt >/dev/null 2>&1; then
+  last=$(ls -t /home/*/.cache/hyprland/hyprlandCrashReport*.txt | head -1)
+  if grep -q 'eglInitialize\|EGL_NOT_INITIALIZED\|failed to create screen' "$last" 2>/dev/null; then
+    warn "Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma"
+  else warn "Hyprland crashed before ($(basename "$last")); Plasma is the fallback session"; fi
+fi
+if [ -n "$(ls /usr/share/wayland-sessions/hyprland*.desktop 2>/dev/null)" ] && ! grep -rq 'sunshine/wayland-sessions' /etc/sddm.conf.d 2>/dev/null; then warn "login screen lists the stock Hyprland sessions (no safety net)"; fi
+
+sec "Boot"
+if [ $LIVE = 1 ]; then ok "live session: boot files are checked on the installed system"
+else
+# every installed kernel (linux, linux-lts, linux-zen ...) needs its image and its initramfs
+nk=0
+for kd in /usr/lib/modules/*/; do
+  [ -f "$kd/vmlinuz" ] || continue; nk=$((nk+1))
+  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
+  [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
+  if [ -s "/boot/initramfs-$base.img" ]; then ok "initramfs present: $base"
+  else bad "/boot/initramfs-$base.img missing or empty"
+    if [ $FIX = 1 ]; then
+      kv=$(basename "$kd"); tmp=$(mktemp /boot/.initramfs.XXXXXX)
+      if mkinitcpio -k "$kv" -g "$tmp" >/tmp/sunshine-mkinitcpio.log 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "/boot/initramfs-$base.img" && chmod 600 "/boot/initramfs-$base.img" && fx "initramfs rebuilt: $base"
+      else rm -f "$tmp"; bad "mkinitcpio failed (kept nothing half-written); see /tmp/sunshine-mkinitcpio.log"; tail -3 /tmp/sunshine-mkinitcpio.log; fi
+    fi
+  fi
+done
+[ $nk = 0 ] && bad "no kernel is installed (pacman -S linux)"
+if [ -e /var/lib/sunshine/initramfs_error ]; then bad "the last package transaction left an incomplete boot setup ($(cat /var/lib/sunshine/initramfs_error))"; [ $FIX = 1 ] && { /usr/local/bin/sunshine-state-hook >/dev/null 2>&1; [ -e /var/lib/sunshine/initramfs_error ] || fx "boot files complete again"; }; fi
+if [ -f /var/lib/sunshine/last_update ]; then
+  age=$(( ($(date +%s) - $(stat -c %Y /var/lib/sunshine/last_update)) / 86400 ))
+  [ "$age" -gt 14 ] && warn "the last update was $age days ago (sunshine-update)" || ok "last update: $age day(s) ago"
+  [ "$(stat -c %Y /var/lib/sunshine/last_update)" -gt "$(awk '/^btime/{print $2}' /proc/stat)" ] && warn "an update was applied since the last restart: restart to use it"
+fi
+if [ -d /sys/firmware/efi ]; then
+  if [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] || [ -f /boot/EFI/BOOT/BOOTX64.EFI ]; then ok "EFI fallback boot file present"
+  else bad "EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system"; [ $FIX = 1 ] && grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >/dev/null 2>&1 && fx "EFI fallback boot file restored"; fi
+fi
+bf=$(df --output=avail -BM /boot | tail -1 | tr -dc 0-9); [ "${bf:-999}" -lt 100 ] && warn "/boot has only ${bf} MB free (kernel updates may fail: remove old kernels with sunshine-kernel remove)" || ok "/boot has ${bf} MB free"
+if [ -d /sys/firmware/efi ] && mountpoint -q /boot/efi; then ef=$(df --output=avail -BM /boot/efi | tail -1 | tr -dc 0-9); [ "${ef:-99}" -lt 5 ] && warn "EFI partition has only ${ef} MB free"; fi
+case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in
+  GenuineIntel) pacman -Qq intel-ucode >/dev/null 2>&1 && ok "Intel microcode installed" || { warn "intel-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed intel-ucode >/dev/null 2>&1 && fx "intel-ucode installed"; };;
+  AuthenticAMD) pacman -Qq amd-ucode >/dev/null 2>&1 && ok "AMD microcode installed" || { warn "amd-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed amd-ucode >/dev/null 2>&1 && fx "amd-ucode installed"; };;
+esac
+if command -v dkms >/dev/null && [ -n "$(dkms status 2>/dev/null)" ]; then
+  if dkms status 2>/dev/null | grep -v installed | grep -q .; then warn "a DKMS module (NVIDIA, VirtualBox ...) is not built for a kernel"; [ $FIX = 1 ] && dkms autoinstall >/dev/null 2>&1 && fx "DKMS modules built"
+  else ok "DKMS modules are built"; fi
+fi
+if [ -f /boot/vmlinuz-linux ] && [ "$(findmnt -no FSTYPE /boot 2>/dev/null || findmnt -no FSTYPE /)" = btrfs ]; then
+  # GRUB cannot read btrfs files that end in a hole ("premature end of file")
+  if python3 -I - <<'PY'
+import os,sys
+f=os.open("/boot/vmlinuz-linux",os.O_RDONLY); sz=os.fstat(f).st_size
+try: h=os.lseek(f,0,os.SEEK_HOLE)
+except OSError: sys.exit(0)
+sys.exit(0 if h>=sz else 1)
+PY
+  then ok "kernel image fully allocated (GRUB can read it)"
+  else bad "kernel image has holes: GRUB would fail with 'premature end of file'"
+    if [ $FIX = 1 ]; then cp --sparse=never --reflink=never /boot/vmlinuz-linux /boot/vmlinuz-linux.dense && mv -f /boot/vmlinuz-linux.dense /boot/vmlinuz-linux && fx "kernel rewritten"; fi; fi
+fi
+[ -f /boot/grub/grub.cfg ] && ok "GRUB menu present" || { bad "/boot/grub/grub.cfg missing"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "GRUB menu regenerated"; }
+if [ -d /sys/firmware/efi ]; then mountpoint -q /boot/efi && ok "EFI partition mounted" || warn "EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)"; fi
+if findmnt --verify >/dev/null 2>&1; then ok "/etc/fstab consistent"; else warn "/etc/fstab has problems (run: findmnt --verify)"; fi
+fi
+
+sec "System"
+if command -v smartctl >/dev/null; then
+  for d in $(lsblk -dno NAME,TYPE | awk '$2=="disk" && $1!~/^(zram|loop|sr|ram)/{print $1}'); do
+    r=$(smartctl -H "/dev/$d" 2>/dev/null | grep -iE 'overall-health|SMART Health Status' | head -1)
+    case "$r" in *PASSED*|*OK*) ok "disk $d health: passed";; *FAIL*) bad "disk $d reports SMART FAILURE: back up your data now";; esac
+  done
+fi
+if [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ]; then
+  e=$(btrfs device stats / 2>/dev/null | awk '{s+=$2} END{print s+0}'); [ "${e:-0}" -gt 0 ] && warn "btrfs counted $e device error(s): run sunshine-doctor on a schedule and consider a scrub (sudo btrfs scrub start /)" || ok "btrfs reports no device errors"
+fi
+[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "clock is synchronised" || warn "clock is not synchronised (certificates and updates can fail)"
+swapon --noheadings 2>/dev/null | grep -q . && ok "swap is active" || warn "no swap is active (zram swap normally is: sunshine-performance on)"
+fu=$(systemctl --failed --no-legend 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
+[ -z "${fu// }" ] && ok "no failed services" || warn "failed services: $fu"
+use=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+if [ "${use:-0}" -ge 95 ]; then bad "root disk ${use}% full"; elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root disk ${use}% used"; fi
+[ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running"
+[ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it"
+
+if [ $LIVE = 0 ]; then
+  # lessons from other distributions' health tools and AI reviews: things that leave a system "booting but unusable"
+  grep -q ' / .* ro[ ,]' /proc/mounts && bad "the root file system is mounted read-only (a disk error forced it): run sunshine-rescue fsck from the live session" || ok "root is writable"
+  if [ -L /etc/resolv.conf ] && [ ! -e /etc/resolv.conf ]; then bad "/etc/resolv.conf is a dead link (no DNS)"; [ $FIX = 1 ] && ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf && systemctl enable --now systemd-resolved >/dev/null 2>&1 && fx "DNS link restored"
+  elif [ ! -s /etc/resolv.conf ]; then bad "/etc/resolv.conf is empty (no DNS)"; [ $FIX = 1 ] && ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf && systemctl enable --now systemd-resolved >/dev/null 2>&1 && fx "DNS link restored"
+  else ok "DNS configuration present"; fi
+  if [ -f /boot/grub/grub.cfg ]; then
+    case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in GenuineIntel) u=intel-ucode;; AuthenticAMD) u=amd-ucode;; *) u=;; esac
+    if [ -n "$u" ] && pacman -Qq "$u" >/dev/null 2>&1; then grep -q "$u" /boot/grub/grub.cfg && ok "microcode is in the boot menu" || { warn "$u is installed but the GRUB menu does not load it"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "boot menu rebuilt (microcode added)"; }; fi
+  fi
+  # an encrypted root needs the encrypt hook in the initramfs, or the system cannot ask for the passphrase
+  if grep -qE 'cryptdevice=|rd.luks' /proc/cmdline || [ "$(findmnt -no SOURCE / | cut -c1-12)" = /dev/mapper/ ]; then
+    if grep -qE '^HOOKS=.*(encrypt|sd-encrypt)' /etc/mkinitcpio.conf; then ok "initramfs can unlock the encrypted disk"
+    else bad "the root is encrypted but mkinitcpio.conf has no encrypt hook: the next boot would stop at the passphrase"; fi
+  fi
+fi
+
+sec "Restore points"
+if [ $LIVE = 1 ]; then ok "live session: restore points are checked on the installed system"
+else
+fs=$(findmnt -no FSTYPE / 2>/dev/null)
+if [ "$fs" != btrfs ]; then
+  # not btrfs: restore points are Timeshift (rsync) copies
+  if ! command -v timeshift >/dev/null; then warn "root is $fs: Timeshift is not installed (sudo pacman -S timeshift)"
+  elif [ -e /etc/timeshift/timeshift.json ]; then
+    ok "Timeshift configured for $fs"
+    systemctl is-enabled sunshine-timeshift.timer >/dev/null 2>&1 && ok "daily restore point timer enabled" || { warn "daily restore point timer is not enabled"; [ $FIX = 1 ] && systemctl enable --now sunshine-timeshift.timer >/dev/null 2>&1 && fx "timer enabled"; }
+    c=$(timeshift --list --scripted 2>/dev/null | grep -cE '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}')
+    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+  else bad "Timeshift is not configured"; [ $FIX = 1 ] && /usr/local/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "Timeshift set up"; fi
+else
+  if [ -e /etc/snapper/configs/root ]; then ok "snapper configured for /"
+  else bad "snapper is not configured"; [ $FIX = 1 ] && /usr/local/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshots set up"; fi
+  for u in snapper-timeline.timer snapper-cleanup.timer grub-btrfsd.service; do
+    systemctl is-enabled "$u" >/dev/null 2>&1 && ok "$u enabled" || { warn "$u not enabled"; [ $FIX = 1 ] && systemctl enable --now "$u" >/dev/null 2>&1 && fx "$u enabled"; }; done
+  if [ -e /etc/snapper/configs/root ]; then
+    c=$(snapper -c root list --columns number 2>/dev/null | grep -c '^ *[1-9]')
+    [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+  fi
+  pacman -Q snap-pac >/dev/null 2>&1 && ok "automatic snapshot before/after every update (snap-pac)" || warn "snap-pac missing: updates are not snapshotted"
+  grep -q 'grub-btrfs\|snapshots-btrfs' /boot/grub/grub.cfg 2>/dev/null && ok "snapshots appear in the GRUB menu" || warn "no snapshot entries in the GRUB menu yet"
+fi
+fi
+
+if [ -x /usr/local/bin/sunshine-declare ]; then
+  sec "Declarative setup (Sirius)"
+  if [ -f /etc/sunshine/declarative.toml ]; then
+    if /usr/local/bin/sunshine-declare status --quiet; then ok "system matches /etc/sunshine/declarative.toml"
+    else warn "the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)"; [ $FIX = 1 ] && /usr/local/bin/sunshine-declare apply --quiet && fx "declarative setup applied"; fi
+  else bad "/etc/sunshine/declarative.toml is missing"; fi
+  command -v nix >/dev/null && { systemctl is-active --quiet nix-daemon.socket && ok "nix daemon socket active" || { warn "nix-daemon.socket is not active"; [ $FIX = 1 ] && systemctl enable --now nix-daemon.socket >/dev/null 2>&1 && fx "nix daemon socket enabled"; }; } || bad "nix is not installed"
+fi
+
+echo
+if [ $fails -eq 0 ]; then printf '%s%sAll good%s' "$G" "$B" "$N"; [ $warns -gt 0 ] && printf ' (%s note(s))' "$warns"; echo
+else printf '%s%s%s problem(s) found%s' "$R" "$B" "$fails" "$N"; [ $FIX = 0 ] && printf ' — run: sunshine-doctor --fix'; echo; fi
+exit $((fails>0))
+> build · beam-free
+[0m$ [0mls /home/tak/sunshineos-build/research 2>/dev/null; echo "---"; find /home/tak/sunshineos-build/research -type f 2>/dev/null | head -40
+cachyos-calamares
+CachyOS-Settings
+calamares
+chwd
+EndeavourOS-ISO
+eos-bash-shared
+eos-iso
+garuda-assistant
+garuda-boot-repair
+garuda-common-settings
+garuda-tools
+g-garuda-nix
+g-garuda-system-maintenance
+g-garuda-tools
+g-pkgbuilds
+NOTES-tak-7a.md
+tak-7a-breakage-catalogue.md
+---
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/applypatch-msg.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/commit-msg.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/fsmonitor-watchman.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/post-update.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/pre-applypatch.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/pre-commit.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/pre-merge-commit.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/pre-push.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/pre-rebase.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/pre-receive.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/prepare-commit-msg.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/push-to-checkout.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/sendemail-validate.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/hooks/update.sample
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/info/exclude
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/description
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/objects/pack/pack-7991fde9b5cf521f2d4a390bcacbb74b39e48948.pack
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/objects/pack/pack-7991fde9b5cf521f2d4a390bcacbb74b39e48948.rev
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/objects/pack/pack-7991fde9b5cf521f2d4a390bcacbb74b39e48948.idx
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/refs/heads/main
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/refs/remotes/origin/HEAD
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/shallow
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/packed-refs
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/logs/refs/remotes/origin/HEAD
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/logs/refs/heads/main
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/logs/HEAD
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/HEAD
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/config
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.git/index
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.github/FUNDING.yml
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/.github/workflows/gitlab.yml
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/CHANGELOG.md
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/LICENSE
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/README.md
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/airootfs/etc/conf.d/spice-vdagentd
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/airootfs/etc/dracut.conf.d/eos-defaults.conf
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/airootfs/etc/environment
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/airootfs/etc/group
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/airootfs/etc/gshadow
+/home/tak/sunshineos-build/research/EndeavourOS-ISO/airootfs/etc/hostname
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && cat /home/tak/sunshineos-build/research/tak-7a-breakage-catalogue.md 2>/dev/null | head -200
+# 40 ways an Arch-based desktop breaks: detect, repair, risk (by tak-7a, 2026-11-19)
+
+Environments: **RUN** = running system as root. **LIVE** = live session; `sunshine-rescue run -- CMD` (or `arch-chroot /mnt/sunshine-rescue CMD`) after `sunshine-rescue mount`.
+"Never auto" = a human must confirm. Each item is meant to become one test: break it, run the repair, verify the DETECT command now passes.
+
+## A. Boot
+
+1. **Missing/wrong kernel image** `/boot/vmlinuz-linux` (partial upgrade, full /boot).
+   DETECT `test -s /boot/vmlinuz-linux && file -b /boot/vmlinuz-linux | grep -q 'Linux kernel'`. REPAIR RUN/LIVE `cp /usr/lib/modules/$(ls /usr/lib/modules|tail -1)/vmlinuz /boot/vmlinuz-linux` (or `pacman -S linux`). Risk low. Never auto: delete other kernels.
+2. **Empty/short initramfs** (mkinitcpio killed by ENOSPC). DETECT `[ $(stat -c%s /boot/initramfs-linux.img) -gt 5000000 ] && lsinitcpio /boot/initramfs-linux.img >/dev/null`. REPAIR `mkinitcpio -P` (write to a temp file then mv; sunshine-boot-repair does). Risk low.
+3. **/boot full.** DETECT `[ $(df --output=avail -B1M /boot|tail -1) -gt 100 ]`. REPAIR `paccache -rk1`, remove `*.img` of removed kernels, `pacman -Rns` unused kernels (ask). Never auto: remove the running kernel.
+4. **GRUB config missing/stale** (`grub.cfg` absent or no menuentry). DETECT `grep -q menuentry /boot/grub/grub.cfg`. REPAIR `grub-mkconfig -o /boot/grub/grub.cfg`. Risk low.
+5. **GRUB not installed / ESP wiped.** DETECT UEFI `ls /boot/efi/EFI/BOOT/BOOTX64.EFI /boot/efi/EFI/SunshineOS/grubx64.efi`; BIOS `dd if=/dev/DISK bs=512 count=1|strings|grep -q GRUB`. REPAIR LIVE/RUN `grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck` plus `--removable`; BIOS `grub-install --target=i386-pc /dev/DISK`. Risk medium (writes NVRAM); never auto on a disk the user did not pick.
+6. **fstab UUID wrong** (cloned disk, wrong edit). DETECT per line `blkid -U UUID`; `findmnt --verify --fstab`. REPAIR rewrite the line with the UUID of the mounted device from `lsblk -f` (LIVE); keep `fstab.sunshine-backup`. Risk medium. Never auto: delete lines.
+7. **fstab missing `nofail` on removable/secondary disk -> emergency mode.** DETECT `findmnt --verify`; journal `Dependency failed for`. REPAIR add `nofail,x-systemd.device-timeout=5s`. Risk low.
+8. **Root device not found (initramfs hooks wrong: no `encrypt`/`btrfs`/`keyboard`).** DETECT `lsinitcpio /boot/initramfs-linux.img | grep -E 'btrfs|dm-crypt|usbhid'`; compare with `HOOKS` in /etc/mkinitcpio.conf and root fs type. REPAIR set hooks, `mkinitcpio -P`. Risk medium.
+9. **LUKS: no keyfile/`cryptdevice` mismatch** (luks1 installs). DETECT `grep cryptdevice /etc/default/grub` vs `blkid -t TYPE=crypto_LUKS`. REPAIR LIVE: open, mount, fix `GRUB_CMDLINE_LINUX`, `GRUB_ENABLE_CRYPTODISK=y`, mkinitcpio, grub-install. Never auto: `luksFormat`, `luksErase`.
+10. **Wrong default kernel in GRUB after removing a kernel.** DETECT `grub-editenv list; grep -c 'with Linux' /boot/grub/grub.cfg`. REPAIR `grub-set-default 0` after mkconfig. Risk low.
+11. **Secure Boot on, unsigned GRUB/kernel -> "bad shim signature".** DETECT `bootctl status | grep -i 'secure boot'` or `mokutil --sb-state`. REPAIR RUN: tell the user to disable it, or `sbctl` flow. Never auto: enroll keys.
+12. **Dual boot: Windows entry gone.** DETECT `os-prober` output vs grub.cfg; `GRUB_DISABLE_OS_PROBER=false`. REPAIR set it, `grub-mkconfig`. Risk low.
+13. **Btrfs snapshot boot menu broken (grub-btrfs).** DETECT `systemctl is-enabled grub-btrfsd; ls /boot/grub/grub-btrfs.cfg`. REPAIR `grub-mkconfig`, enable `grub-btrfsd`. Risk low.
+14. **Hibernate/resume device wrong.** DETECT `grep resume /proc/cmdline` vs swap UUID. REPAIR remove `resume=` if no swap. Low.
+
+## B. Packages and updates
+
+15. **Stale `/var/lib/pacman/db.lck`.** DETECT `[ -e db.lck ] && ! pgrep -x pacman`. REPAIR `rm`. Risk none.
+16. **Interrupted upgrade (half-installed, "unable to lock", partial downloads).** DETECT `find /var/cache/pacman/pkg -name '*.part' -o -name 'download-*'`; `pacman -Qk 2>&1|grep -v '0 altered'`. REPAIR delete partials, `pacman -Syu`. Risk low. Never auto: `-Rdd`.
+17. **Keyring broken ("invalid or corrupted package (PGP signature)", unknown key).** DETECT `pacman-key --list-keys` empty, `pacman -Syy` error text. REPAIR `rm -rf /etc/pacman.d/gnupg; pacman-key --init; pacman-key --populate archlinux`; then `pacman -S archlinux-keyring` first. Risk low (live: gnupg dir is a mount: empty it).
+18. **Corrupt sync databases.** DETECT `for f in /var/lib/pacman/sync/*.db; do bsdtar -tf $f >/dev/null; done`. REPAIR remove, `pacman -Syy`. Low.
+19. **Corrupt local db (`/var/lib/pacman/local/*/desc` missing).** DETECT `pacman -Dk`. REPAIR restore from `/var/lib/pacman` backup or `pacman -S --overwrite '*' $(pkg)`. Medium. Never auto: delete local db entries.
+20. **Removed a core package (`pacman -Rdd`, `base`, `linux`, `systemd`).** DETECT `pacman -Qg base` vs `pacman -Qq base`-members: `comm -13 <(pacman -Qq|sort) <(pacman -Sgq base|sort)`; `pacman -Qk`. REPAIR `pacman -S --needed $(pacman -Sgq base) linux linux-firmware` (LIVE with chroot if pacman itself is gone: `pacman --sysroot`/`-r /mnt`). Low.
+21. **Missing/overwritten files of a package.** DETECT `pacman -Qkk 2>&1|grep -v ' 0 altered'` (ignore config files). REPAIR `pacman -S --noconfirm $(pkgs)` after backing up configs. Medium (overwrites local edits of non-config files).
+22. **Mirrors dead / slow (404, timeouts).** DETECT `pacman -Syy` fails; `curl -fsI --max-time 5 $(first Server)/core/os/x86_64/core.db`. REPAIR `rate-mirrors --allow-root arch` -> /etc/pacman.d/mirrorlist (keep backup); fallback `Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch`. Low.
+23. **Custom repo broken/unsigned ([sunshine], [chaotic-aur]).** DETECT `pacman -Sy` error for that repo. REPAIR comment the repo out temporarily and tell the user (never leave the system unable to update). Low.
+24. **pacman.conf missing core/extra or edited wrongly.** DETECT `grep -E '^\[(core|extra)\]'`; `pacman-conf --repo-list`. REPAIR restore `pacman.conf.pacnew`. Low.
+25. **Unmerged .pacnew for security-critical files (mirrorlist, pacman.conf, sudoers, mkinitcpio.conf, grub, fstab).** DETECT `find /etc -name '*.pacnew'`. REPAIR `pacdiff -o` listing; auto-merge only when the user never changed the file (compare to packaged `pacman -Qo` md5). Never auto: merge sudoers/fstab.
+26. **Partial upgrade / library mismatch (`libicu`, `libssl` .so.N not found).** DETECT `ldd $(command -v pacman) | grep 'not found'`; `pacman -Qk`; `checkupdates` shows major .so bumps. REPAIR full `pacman -Syu` (never `-Sy pkg`); if pacman itself is broken: LIVE chroot or static `pacman-static`. Medium.
+27. **Kernel/modules mismatch after upgrade without reboot (`/usr/lib/modules/$(uname -r)` missing).** DETECT `[ -d /usr/lib/modules/$(uname -r) ]`. REPAIR tell the user to reboot; do not load modules. Pacman hook "last update" helps (`kernel-modules-hook`).
+28. **DKMS module failed (nvidia/virtualbox) after kernel update.** DETECT `dkms status | grep -v installed`. REPAIR `dkms autoinstall -k $(ls /usr/lib/modules)`; install matching `*-headers`. Low.
+29. **AUR helper broken after libalpm bump (paru: `libalpm.so.NN`).** DETECT `paru --version`. REPAIR `pacman -S paru` (from [chaotic]/[sunshine]) or rebuild `paru -S paru`. Low.
+
+## C. Drivers, graphics, display
+
+30. **NVIDIA driver/kernel mismatch -> black screen or fallback to llvmpipe.** DETECT `nvidia-smi` fails but `lspci -k | grep -A3 NVIDIA` shows nvidia; `glxinfo -B | grep llvmpipe`. REPAIR `nvidia-open-dkms` (Turing+) or `nvidia-dkms`, `nvidia-utils`, `nvidia_drm.modeset=1 fbdev=1`, `mkinitcpio -P`. Medium. Never auto on hybrid laptops without PRIME check.
+31. **Hybrid graphics: wrong GPU renders / external monitor dead.** DETECT `lspci | grep -E 'VGA|3D'` count 2; `prime-run glxinfo -B`. REPAIR `nvidia-prime`/`switcheroo-control`, `__NV_PRIME_RENDER_OFFLOAD=1`; Wayland: `KWIN_DRM_DEVICES`. Medium.
+32. **SDDM does not start (black screen / loops).** DETECT `systemctl --failed`; `journalctl -b -u sddm -p err`. REPAIR `systemctl reset-failed sddm`; move `/etc/sddm.conf.d/*` away one by one; set session to plasma-x11 as fallback; `pacman -S sddm`. Low.
+33. **Broken user session config (Plasma panel gone, wrong theme, crash loop).** DETECT `journalctl --user -b | grep -c 'plasmashell.*segfault'`; `~/.config/plasma-org.kde.plasma.desktop-appletsrc` missing applets. REPAIR rename `~/.config/plasma*` and `~/.cache/plasmashell` to `.bak`, re-run `sunshine-plasma-setup --reapply` (keep the backup). Low; never auto-delete user files.
+34. **No Wayland session file / wrong `Session=` in sddm state.** DETECT `ls /usr/share/wayland-sessions/plasma.desktop`; `/var/lib/sddm/state.conf`. REPAIR reinstall `plasma-workspace`, write the state file. Low.
+35. **Missing firmware (Wi-Fi/GPU) after minimal install.** DETECT `dmesg | grep -i 'firmware.*failed'`. REPAIR `pacman -S linux-firmware` (+ `linux-firmware-nvidia`, `sof-firmware`, `alsa-firmware`). Low.
+
+## D. Disk and filesystem
+
+36. **Root filesystem full (ENOSPC), includes btrfs metadata full.** DETECT `df -h /`; `btrfs fi usage /` (Free (estimated) vs metadata). REPAIR `paccache -rk1`, `journalctl --vacuum-size=200M`, `snapper delete` old, `btrfs balance start -dusage=5 /`. Medium. Never auto: delete user files.
+37. **Filesystem errors (ext4 needs fsck, btrfs csum errors).** DETECT `journalctl -b -k | grep -E 'EXT4-fs error|BTRFS error|I/O error'`; `btrfs device stats /`; `smartctl -H`. REPAIR LIVE unmounted `e2fsck -fy`; btrfs: `btrfs scrub start -B`, `btrfs check --readonly` first. Never auto: `btrfs check --repair`, `-fy` on a mounted fs.
+38. **Snapshots eat the disk / snapper timeline huge.** DETECT `snapper list|wc -l`; `btrfs qgroup show`. REPAIR `snapper cleanup number; snapper cleanup timeline`. Low.
+39. **Swap/zram misconfigured -> freezes under load.** DETECT `swapon --show`; `zramctl`; `free -m`. REPAIR `/etc/systemd/zram-generator.conf`, `earlyoom`. Low.
+
+## E. Network, users, time
+
+40. **No network after update (NetworkManager disabled / iwd conflict / DNS).** DETECT `systemctl is-active NetworkManager`; `nmcli g`; `resolvectl status`; `getent hosts archlinux.org`. REPAIR `systemctl enable --now NetworkManager`; disable duplicate (dhcpcd, iwd standalone); `ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf`. Low.
+41. **User locked out (sudoers broken, wheel missing, password lost, faillock).** DETECT `visudo -c`; `id USER | grep wheel`; `faillock --user USER`. REPAIR LIVE `sunshine-rescue passwd USER`, `visudo` fix via chroot, `faillock --user USER --reset`. Never auto: change sudoers content, only restore the packaged `/etc/sudoers` if `visudo -c` fails.
+42. **Home directory permissions/ownership wrong, `~/.local` unwritable (login loops).** DETECT `find ~ -maxdepth 2 ! -user $USER`. REPAIR `chown -R USER: ~` only for the dotfiles that are root-owned. Medium.
+43. **Clock wrong -> TLS/pacman signature errors.** DETECT `timedatectl show -p NTPSynchronized`. REPAIR `timedatectl set-ntp true`; `hwclock --systohc`. Low.
+44. **Locale/keymap broken (`locale: Cannot set`).** DETECT `locale 2>&1|grep -i cannot`; `/etc/locale.gen` lines. REPAIR `locale-gen`, write `/etc/locale.conf`. Low.
+45. **Identity overwritten by filesystem update (os-release).** DETECT `sunshine-identity check`. REPAIR `sunshine-identity apply` (pacman hook). Low.
+
+## What must never be done automatically (summary)
+`pacman -Rdd` or removing kernels/base; `btrfs check --repair`; `fsck -y` on a mounted filesystem; `luks*` format/erase; `grub-install` to a disk the user did not choose; merging sudoers/fstab pacnews; deleting anything in the user's home; enrolling Secure Boot keys; changing partition tables; writing NVRAM on a machine other than the one being repaired.
+
+## Suggested test harness shape (for test/break-repair.sh)
+For each numbered item a tiny function `break_N` (runs in the VM over ssh/guestcontrol) and `verify_N` (the DETECT command must succeed), driven in a loop: snapshot the VM (VBoxManage snapshot), break, run `sunshine-doctor --fix` (RUN items) or reboot into live + `sunshine-rescue repair` (LIVE items), verify, restore the snapshot. Items 1-5, 15-18, 20, 22, 24, 36, 40 are cheapest and cover most real-world failures.
+> build · beam-free
+[0m$ [0mcat /home/tak/sunshineos-build/research/NOTES-tak-7a.md 2>/dev/null | head -200
+# How EndeavourOS, Garuda and CachyOS detect/repair the break-repair scenarios (tak-7a, 2026-11-19)
+
+Sources read (paths under `~/sunshineos-build/research/`): `g-pkgbuilds/garuda-health/garuda-health` (Python, 1559 lines), `g-pkgbuilds/garuda-hooks/garuda-hooks-runner` + `pacnew-check.hook`, `g-pkgbuilds/garuda-libs/pacdiff-merge`, `g-pkgbuilds/garuda-update/main-update`, `garuda-boot-repair/mainwindow.cpp`, `eos-iso/root/usr/bin/eos-update`, `CachyOS-Settings/usr/bin/{cachyos-bugreport.sh,sbctl-batch-sign}`. Scenario numbers are the files in `test/break/`.
+Nothing here is guessed: where a tool was not found in those trees it says "not found".
+
+## What each distro really has
+
+**Garuda** (the most complete): `garuda-health` is a catalogue of ~25 checks with severities (NO_ISSUE, INFO, LOW, HIGH, CRITICAL) and prioritised fixers that ask for consent (`run_interactive_command(..., require_consent=True)`), run in a fixed priority order, and exclude each other (e.g. a full update fix excludes the pacman.conf fix). Checks: core packages (`base`, `chaotic-keyring`, `chaotic-mirrorlist` = CRITICAL, line 514), important packages, deprecated/optional packages, **pacman.conf must exist and contain `[garuda] [core] [extra] [chaotic-aur]`** (572), NVIDIA driver + kernel module state (616-730), btrfs root free space (732), btrfs timers, dracut in use, pipewire in use, **partial upgrade** (856, a flag file `/var/lib/garuda/partial_upgrade` set by a pacman hook: after a transaction that did not do a full `-Syu`, if `pacman -Qu` is not empty the hook touches the flag; empty -> removes it and touches `last_update`; `garuda-hooks-runner` lines 60-71), outdated system (>2 weeks), pending reboot, failed systemd services, old btrfs snapshots (fix: `snapper-tools delete-old`), CPU temperature, **time sync** (fix `timedatectl set-ntp true`, line 386), SMART, RAM, **initramfs build success flag** `/var/lib/garuda/initramfs_error` (set/removed by the hook, lines 162-171; fix `dracut-rebuild`), snapper services and config (fix = reset config), **kernels in /boot** (1220: for every kernel in `/usr/lib/modules` both `/boot/vmlinuz-<k>` and `/boot/initramfs-<k>.img` must exist, and the image must be **byte-identical** to `/usr/lib/modules/<k>/vmlinuz` (`filecmp.cmp(..., shallow=False)`); no valid kernel = CRITICAL, one missing = HIGH), EFI boot manager entry (1284: `efibootmgr` current entry must be "Garuda"), packagekit.
+`garuda-hooks-runner`: after a GRUB upgrade it re-runs `grub-install --no-nvram` for the EFI binary, installs only the GRUB modules the config needs, signs with `sbsign` when Secure Boot keys exist, and **keeps the fallback copies `EFI/Boot/grubx64.efi` and `bootx64.efi` identical** (`cmp -s`, lines 96-130). It also refuses pacman operations while booted into a snapshot (line 78).
+`pacnew-check.hook`: after every transaction prints `pacdiff -o`. `pacdiff-merge`: makes a snapper snapshot first, skips `/etc/pacman.d/mirrorlist` (deletes its pacnew), refuses files with `chattr +i`, merges with meld.
+`garuda-update/main-update`: mirrors via `rate-mirrors --allow-root --max-delay=21600` (falls back to `reflector --latest 10 --age 2 ...`), **throws the result away if the file is empty** ("a bug in rate-mirrors creates empty files sometimes"), retries a failed transaction with `--overwrite` when the only conflicts are `__pycache__/*.pyc` files, has `--no-space-check`, AUR via paru/yay.
+`garuda-boot-repair` (Qt, from live): detects LUKS (`cryptsetup isLuks` -> `luksOpen ... chrootfs`), mounts btrfs `subvol=@`, binds dev/sys/proc, reads the target's `/etc/fstab` to mount `/boot` and `/boot/efi`, `chroot ... grub-install --target=i386-pc|<arch>-efi --bootloader-id=Garuda --recheck --force` then `update-grub`, unmounts and closes LUKS. **Only GRUB** (no initramfs, kernel, fstab, fsck, password).
+
+**EndeavourOS**: `eos-update` (`eos-iso/root/usr/bin/eos-update`): handles a dangling `db.lck` (line 645), checks free disk space before updating (`--min-free-bytes`), updates `archlinux-keyring endeavouros-keyring` first (line 161), `--keyrings-reset` (157): **moves** `/etc/pacman.d/gnupg` to `/root/pacman-key.bak.<date>` (a backup, not a delete), `pacman-key --init`, `--populate archlinux endeavouros`, `-Syy`, `-Syu`; `ClearDatabases` (167: `rm -r /var/lib/pacman/sync`), `paccache -rk 1..5` (236-250), shows archlinux.org news, wraps yay/paru, mirror list editing with reflector instructions. No health checker and no live-session repair tool found in `eos-iso/root` (the `grep` for chroot only finds translations and the ISO build script).
+
+**CachyOS** (`CachyOS-Settings`): no doctor/repair tool found there. What exists: `cachyos-bugreport.sh` (root, writes `cachyos-bugreport.log`, asks before including sensitive parts), `paste-cachyos` (upload), `sbctl-batch-sign` (signs many EFI files for Secure Boot, important when dual booting Windows; refuses on Limine), `game-performance`, `kerver`, `topmem`, `pci-latency`, `eac-setup`, `dlss-swapper`, sysctl (`70-cachyos-settings.conf`), `zram-generator.conf`, `thp-shrinker`, `coredump` tmpfiles, modprobe files. Hardware: `chwd` profiles (`research/chwd/profiles/pci/graphic_drivers/profiles.toml`) which run `mkinitcpio -P` after driver changes.
+
+## Per scenario
+
+| # | Scenario | Garuda | EndeavourOS | CachyOS | Sunshine today (doctor 181 lines + tools) |
+|---|---|---|---|---|---|
+| 01 | stale db.lck | `garuda-bash-config`/`garuda-fish-config` and `garuda-assistant` (`garudaassistant.cpp`) reference `db.lck` (shell helper / assistant action; not read in detail) | `eos-update` (645) removes it when pacman is not running | not found | doctor `--fix` removes it |
+| 02 | empty gnupg | `garuda-assistant` (`garudaassistant.cpp`) calls `pacman-key` (not read in detail) | `--keyrings-reset` (moves the dir to a **backup**, init, populate, `-Syy`, `-Syu`) | not found | doctor `--fix` and `sunshine-fix-pacman` (deletes, no backup: adopt EOS backup) |
+| 03 | sync dbs deleted | `main-update` uses `-yy` when `DATABASE_UPDATED=force` | `ClearDatabases` + normal update re-downloads | not found | `sunshine-fix-pacman` only repairs damaged ones; doctor does not look: **gap** |
+| 04 | truncated sync db | as 03 | as 03 | not found | `sunshine-fix-pacman` (`bsdtar -tf`) yes, doctor no |
+| 05 | [community] re-added | health checks required repos only (missing, not extra) | not found | not found | neither; **our doctor should compare `pacman-conf --repo-list` with a known good list and flag unknown repos that return 404** |
+| 06 | [sunshine] removed | `check_pacman_conf` CRITICAL, fix = remote pacman.conf replacement (295-310) | not found | not found | doctor + `sunshine-repo ensure` (good) |
+| 07 | initramfs deleted | `check_kernels_in_boot` + `/var/lib/garuda/initramfs_error` flag | not found | `chwd` runs `mkinitcpio -P` after driver changes | doctor per kernel (good) |
+| 08 | vmlinuz deleted | as 07 (and **content comparison**) | not found | not found | doctor restores a missing one; **does not detect a present but wrong/corrupt image: adopt Garuda's `cmp` against `/usr/lib/modules/<k>/vmlinuz`** |
+| 09 | grub.cfg empty | grub hook runs `update-grub` after GRUB upgrades | not found | not found | doctor only tests that the file exists: **gap** (test `grep -q menuentry`) |
+| 10 | sddm removed | core/important packages check -> `pacman -S` | not found | not found | doctor warns only: **gap** (no fix) |
+| 11 | networkmanager removed | `networkmanager-support` package; health enables services (`fix_enable_services`, line 275) | not found | not found | doctor warns only |
+| 12 | sudo removed | not found | not found | not found | not covered anywhere; live `sunshine-rescue run -- pacman -S sudo` would work; **add to rescue repair: reinstall `base sudo` members missing** |
+| 13 | fstab wrong ESP UUID | boot-repair reads the target's fstab only to mount | not found | not found | `sunshine-rescue` reports missing UUIDs but does not fix: **gap** (could rewrite with `blkid`/`lsblk -f` after asking) |
+| 14 | ESP unmounted | not found | not found | not found | doctor warns |
+| 15 | BOOTX64.EFI deleted | hooks keep the fallback `EFI/Boot/*.efi` identical to the main binary | not found | not found | doctor restores via `grub-install --removable` (good; Garuda's cmp check would also catch a *stale* fallback) |
+| 16 | os-release replaced | `garuda-hooks-runner` line 8 rewrites `/usr/lib/os-release` after filesystem updates | not found | not found | `sunshine-identity` + hook (good) |
+| 17 | bad mkinitcpio hook | uses dracut; `initramfs_error` flag after failed build | not found | `chwd` calls `mkinitcpio -P` | our hook records `initramfs_error`; nothing validates HOOKS before: **add `mkinitcpio -k <ver> -g /tmp/x` dry build to doctor** |
+| 18 | root full | `check_btrfs_root_storage` (732), old-snapshot cleanup | space check before update (`--min-free-bytes`), `paccache -rkN` | not found | `sunshine-update` got a space check; doctor flags >=95% but does not free space |
+| 19 | NetworkManager stopped | `fix_enable_services` | not found | not found | doctor warns only |
+| 20 | broken sudoers.d | not found | not found | not found | nobody; **needs live rescue (`visudo -c`, move bad file to /root)** |
+| 21 | corrupt cache package | `garuda-assistant` references `paccache` (not read in detail) | `paccache` | not found | `sunshine-fix-pacman` (`zstd -t`) yes |
+| 22 | wrong clock | `check_time_sync` + fix `timedatectl set-ntp true` (consent) | not found | not found | doctor warns only: **gap** |
+| 23 | ucode missing | not found | `shellprocess_removeucode.conf` (installer removes the other vendor's ucode) | not found | doctor installs (good) |
+| 24 | orphan pacnew | `pacnew-check.hook` after every transaction + `pacdiff-merge` with snapshot, skip list, `chattr +i` check | `--pacdiff` (deprecated option) | not found | doctor counts them; no hook, no merge helper: **gap** |
+| 25 | DKMS unbuilt | `fix_dkms_rebuild` (441) | not found | not found | doctor `dkms autoinstall` (good) |
+| 26 | partial upgrade | flag-file approach (856 + hook 60-71): **the cleanest design** | `eos-update` always runs `-Syu` | not found | not detected: **adopt the hook flag** (PostTransaction: `pacman -Qu` non-empty after a non-full transaction -> `/var/lib/sunshine/partial_upgrade`; doctor fix = `pacman -Syu`) |
+| 27 | snapper config removed | `check_snapper_config` + `fix_snapper_reset_config` | not found | not found | doctor + `sunshine-snapshots-setup` (good) |
+
+## Things their tools handle that ours does not (adopt, in priority order)
+
+1. **Partial-upgrade flag via pacman hook** (Garuda `garuda-hooks-runner` 60-71; check 856). Real and common cause of unbootable systems.
+2. **Kernel integrity by content**, not presence (Garuda check at 1220: `filecmp` `/boot/vmlinuz-<k>` vs `/usr/lib/modules/<k>/vmlinuz`).
+3. **Required-repos check with a CRITICAL level for core/extra and unknown-repo detection** (Garuda 572).
+4. **Core package set check** (Garuda 514: `base` + distro keyrings) as a CRITICAL with a fix that reinstalls `pacman -Sgq base` members.
+5. **Keyring reset that keeps a backup** (EOS `ResetKeyrings`, line 157) and **update keyrings first** (EOS line 161); we already do keyring first in `sunshine-update`.
+6. **Empty mirrorlist guard** (Garuda `main-update` 62-80: discard the rate-mirrors result if empty). Ours checks `grep '^Server'`: fine.
+7. **EFI fallback copies kept identical to the main loader** after a GRUB update (Garuda hook 96-130) instead of only checking the file exists.
+8. **`efibootmgr` check** that our entry is the current/first boot entry (Garuda 1284), plus a repair `efibootmgr -c`.
+9. **pacnew workflow**: PostTransaction hook listing `.pacnew` (Garuda `pacnew-check.hook`), merge helper with pre-merge snapshot, skip list (mirrorlist), `lsattr` immutability check (`pacdiff-merge`).
+10. **Consent + priority + exclusion model for fixers** (Garuda `Fixer(priority, excludes, actions)`): our doctor repairs in file order; it never asks.
+11. **Refuse package operations while booted into a read-only snapshot** (Garuda hook line 78) with a clear message.
+12. **Secure Boot helper** (CachyOS `sbctl-batch-sign`) and a doctor check `mokutil --sb-state` / `bootctl status`.
+13. **Bug report collector** (CachyOS `cachyos-bugreport.sh`: root-only dmesg, ask before including sensitive parts, `.old` rotation) vs our `sunshine-diagnose`: compare the content list.
+14. **Retry with `--overwrite` for known harmless conflicts** (Garuda `main-update` 44-47: only `__pycache__/*.pyc`).
+
+## What ours does that they do not (keep, advertise)
+Live rescue of the whole system, not only GRUB (`sunshine-rescue`: fsck, package db/keyring, kernel, initramfs, fstab check, GRUB UEFI+BIOS, password reset, chroot, LUKS and btrfs subvolumes); identity protection hook; one tool per concern but one doctor (`--fix` is non-interactive); signed tool updates independent of the ISO.
+
+## Scenarios to add to the harness (their tools have checks for them)
+28 vmlinuz present but corrupt (truncate to 1 MB; Garuda detects, ours does not); 29 EFI fallback loader present but stale (copy a random file over BOOTX64.EFI); 30 NVRAM entry lost (`efibootmgr -B`); 31 booted into a read-only btrfs snapshot then update; 32 `pacman.conf` without `[core]`; 33 required package `base` member removed (`pacman -Rdd coreutils` is too destructive for a VM test: use `util-linux`); 34 empty mirrorlist.
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && ls tools overlay 2>/dev/null; find . -name 'sunshine-boot-repair*' -o -name 'sunshine-rescue*' 2>/dev/null | head; echo "---grep efibootmgr---"; grep -rl "efibootmgr" . 2>/dev/null | grep -v '.git/' | head
+overlay:
+fastfetch-logo.txt
+quickshell
+sirius
+skel
+system
+
+tools:
+aur-list.sh
+build-sunshineos-patch.sh
+build-venv.sh
+catalogue.py
+fetch-chaotic.sh
+fix-pkg-modes.sh
+gen-grub-theme.py
+import-dots.sh
+import-end4.sh
+install-logos.py
+install-store-icons.py
+make-art.py
+make-grub-icon.py
+make-logos.py
+make-sunshine-theme.py
+prefetch.sh
+publish-assets.sh
+publish-tools.sh
+release-github.sh
+sunshineos-edits.py
+./overlay/system/usr/local/bin/sunshine-rescue
+./profile/airootfs/home/sunshine/Desktop/sunshine-rescue.desktop
+./profile/airootfs/usr/local/bin/sunshine-boot-repair
+./profile/airootfs/usr/local/bin/sunshine-rescue
+./profile/airootfs/usr/share/applications/sunshine-rescue.desktop
+---grep efibootmgr---
+./docs/team/research/tak-7a-NOTES.md
+./profile/packages.aarch64
+./profile/packages.x86_64
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && grep -n "efibootmgr\|NVRAM\|BOOTX64\|grubx64" profile/airootfs/usr/local/bin/sunshine-boot-repair profile/airootfs/usr/local/bin/sunshine-rescue
+profile/airootfs/usr/local/bin/sunshine-boot-repair:17:  grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck >/tmp/sunshine-grub.log 2>&1 || echo "NVRAM entry could not be written (continuing with the removable path)"
+profile/airootfs/usr/local/bin/sunshine-rescue:148:    inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --bootloader-id=SunshineOS --recheck >"$LOG.grub" 2>&1 || echo "$(loc "NVRAM entry could not be written (continuing with the fallback path)")"
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && sed -n '1,240p' profile/airootfs/usr/local/bin/sunshine-fix-pacman
+#!/usr/bin/env bash
+# Repairs the package manager and the AUR helper. Steps taken from what Garuda (garuda-update, garuda-health) and EndeavourOS
+# (eos-update, reflector-simple, eos-rankmirrors) do, adapted: stale lock, keyring reset, mirror ranking with fallbacks, broken or
+# partial databases, interrupted transactions, corrupt cached packages, pacman.conf sanity, the Sunshine repository, the AUR helper.
+# Every step reports what really happened: a step that failed is shown as failed and the exit status is 1.
+# usage: sunshine-fix-pacman [--reset-keys]
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; t() { printf '%s' "${2:-$1}"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+fails=0
+fail() { fails=$((fails + 1)); bad "$*"; }
+
+sec "$(t repair_lock 'Lock file')"
+if [ -e /var/lib/pacman/db.lck ]; then
+  if pgrep -x pacman >/dev/null; then fail "pacman is running right now; close it first."; exit 1; fi
+  rm -f /var/lib/pacman/db.lck && ok "stale lock removed" || fail "could not remove /var/lib/pacman/db.lck"
+else ok "no lock"; fi
+
+sec "pacman.conf"
+if grep -q '^\[core\]' /etc/pacman.conf && grep -q '^\[extra\]' /etc/pacman.conf; then ok "pacman.conf has core and extra"
+elif [ -f /etc/pacman.conf.pacnew ]; then cp /etc/pacman.conf /etc/pacman.conf.broken && cp /etc/pacman.conf.pacnew /etc/pacman.conf && ok "core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)"
+else fail "core/extra are missing from /etc/pacman.conf and there is no packaged copy to restore"; fi
+# repositories that no longer exist or are unstable break every sync ([community] was merged into [extra] in 2024; testing/staging are for packagers)
+for r in community community-testing testing core-testing extra-testing multilib-testing staging kde-unstable gnome-unstable; do
+  if grep -q "^\[$r\]" /etc/pacman.conf; then
+    cp -n /etc/pacman.conf /etc/pacman.conf.sunshine-backup
+    sed -i "/^\[$r\]/,/^\[/{/^\[$r\]/d;/^\[/!d}" /etc/pacman.conf
+    sed -i '/^\[$/d' /etc/pacman.conf
+    ok "removed the obsolete or unstable repository [$r] (backup: pacman.conf.sunshine-backup)"
+  fi
+done
+command -v faillock >/dev/null && for u in $(awk -F: '$3>=1000 && $3<60000{print $1}' /etc/passwd); do faillock --user "$u" 2>/dev/null | grep -q '^[0-9]' && faillock --user "$u" --reset && ok "login lock of $u cleared"; done
+grep -q '^ParallelDownloads' /etc/pacman.conf || sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 5/' /etc/pacman.conf
+
+sec "$(t repair_keyring 'Keyring')"           # garuda-update: reset the keyring when it is broken
+reset_keyring() {
+  local g=/etc/pacman.d/gnupg
+  if mountpoint -q "$g"; then find "$g" -mindepth 1 -delete 2>/dev/null          # live session: the directory is a mount, empty it instead
+  else rm -rf "$g"; fi
+  [ -z "$(ls -A "$g" 2>/dev/null)" ] || return 1                                    # still there: do not claim success
+  pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1
+}
+if [ "${1:-}" = --reset-keys ] || ! pacman-key --list-keys >/dev/null 2>&1; then
+  if reset_keyring; then ok "keyring recreated and populated"; else fail "the keyring could not be recreated (the directory is busy or init failed)"; fi
+elif pacman-key --populate >/dev/null 2>&1; then ok "keyring populated"
+else fail "pacman-key --populate failed"; fi
+
+sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
+cp -n /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.sunshine-backup
+new=$(mktemp)
+if command -v rate-mirrors >/dev/null && rate-mirrors --allow-root --protocol https --save="$new" arch >/dev/null 2>&1 && grep -q '^Server' "$new"; then
+  install -m644 "$new" /etc/pacman.d/mirrorlist && ok "mirrors ranked (rate-mirrors)"
+elif command -v reflector >/dev/null && reflector --latest 20 --protocol https --sort rate --save "$new" >/dev/null 2>&1 && grep -q '^Server' "$new"; then
+  install -m644 "$new" /etc/pacman.d/mirrorlist && ok "mirrors ranked (reflector)"
+else echo "$(loc "mirror ranking was not possible (no tool, or no network): keeping the current list")"; fi
+rm -f "$new"
+grep -q '^Server' /etc/pacman.d/mirrorlist || { cp /etc/pacman.d/mirrorlist.sunshine-backup /etc/pacman.d/mirrorlist; grep -q '^Server' /etc/pacman.d/mirrorlist || echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' >> /etc/pacman.d/mirrorlist; bad "no usable mirror: restored the backup / added the Arch geo mirror"; }
+
+sec "Sunshine repository"
+/usr/local/bin/sunshine-repo ensure && ok "[sunshine] repository is configured" || fail "could not configure the [sunshine] repository"
+
+sec "$(t repair_db 'Databases')"               # damaged sync databases are removed so they download again
+for db in /var/lib/pacman/sync/*.db; do [ -f "$db" ] && ! bsdtar -tf "$db" >/dev/null 2>&1 && { rm -f "$db"; echo "removed damaged $(basename "$db")"; }; done
+if out=$(pacman -Syy --noconfirm 2>&1); then ok "package databases synchronised"; else fail "could not synchronise the package databases: $(printf '%s' "$out" | tail -1)"; fi
+
+sec "Interrupted updates and cached packages"   # a failed transaction leaves partial downloads and bad cache files
+find /var/cache/pacman/pkg -name '*.part' -delete 2>/dev/null; find /var/cache/pacman/pkg -maxdepth 1 -name 'download-*' -type d -exec rm -rf {} + 2>/dev/null
+for p in /var/cache/pacman/pkg/*.pkg.tar.zst; do [ -f "$p" ] && ! zstd -tq "$p" 2>/dev/null && { rm -f "$p" "$p.sig"; echo "removed corrupt $(basename "$p")"; }; done
+if out=$(pacman -S --needed --noconfirm archlinux-keyring 2>&1); then ok "archlinux-keyring is current"; else fail "archlinux-keyring: $(printf '%s' "$out" | tail -1)"; fi
+if out=$(pacman -Dk 2>&1); then ok "package database is consistent"; else fail "package database problems: $(printf '%s' "$out" | head -2 | tr '\n' ' ')"; fi
+
+sec "AUR helper"                                   # paru / yay
+found=0
+for h in paru yay; do
+  command -v "$h" >/dev/null || continue
+  found=1
+  if "$h" --version >/dev/null 2>&1; then ok "$h works"
+  else
+    bad "$h does not start (broken libalpm after an update?): reinstalling"
+    if pacman -S --noconfirm "$h" >/dev/null 2>&1 || pacman -S --noconfirm "$h-bin" >/dev/null 2>&1; then "$h" --version >/dev/null 2>&1 && ok "$h reinstalled" || fail "$h still does not start"
+    else fail "could not reinstall $h"; fi
+  fi
+done
+[ $found = 1 ] || echo "$(loc "no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)")"
+
+echo
+if [ "$fails" -eq 0 ]; then printf '%s\n' "$(t repair_done 'Done. Try the update again.')"; exit 0
+else bad "$fails step(s) failed: the package manager may still be broken (see above)"; exit 1; fi
+> build · beam-free
+[0m← [0mWrite test/break/28-vmlinuz-corrupt.sh
+Created file successfully: test/break/28-vmlinuz-corrupt.sh
+[0m← [0mWrite test/break/29-efi-fallback-stale.sh
+Created file successfully: test/break/29-efi-fallback-stale.sh
+[0m← [0mWrite test/break/30-nvram-entry-lost.sh
+Created file successfully: test/break/30-nvram-entry-lost.sh
+> build · beam-free
+[0m← [0mWrite test/break/32-base-member-removed.sh
+Created file successfully: test/break/32-base-member-removed.sh
+[0m← [0mWrite test/break/31-pacman-conf-no-core.sh
+Created file successfully: test/break/31-pacman-conf-no-core.sh
+[0m← [0mWrite test/break/33-mirrorlist-empty.sh
+Created file successfully: test/break/33-mirrorlist-empty.sh
+[0m← [0mWrite test/break/34-booted-snapshot-note.sh
+Created file successfully: test/break/34-booted-snapshot-note.sh
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && export PATH="/home/tak/.local/bin:$PATH" && for f in test/break/28-*.sh test/break/29-*.sh test/break/30-*.sh test/break/31-*.sh test/break/32-*.sh test/break/33-*.sh test/break/34-*.sh; do echo "=== $f"; bash -n "$f" && echo "bash -n OK"; shellcheck -S warning "$f" && echo "shellcheck OK"; done
+=== test/break/28-vmlinuz-corrupt.sh
+bash -n OK
+shellcheck OK
+=== test/break/29-efi-fallback-stale.sh
+bash -n OK
+shellcheck OK
+=== test/break/30-nvram-entry-lost.sh
+bash -n OK
+shellcheck OK
+=== test/break/31-pacman-conf-no-core.sh
+bash -n OK
+shellcheck OK
+=== test/break/32-base-member-removed.sh
+bash -n OK
+shellcheck OK
+=== test/break/33-mirrorlist-empty.sh
+bash -n OK
+shellcheck OK
+=== test/break/34-booted-snapshot-note.sh
+bash -n OK
+shellcheck OK
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && ./test/break-repair.sh --list
+01-stale-db-lock                   stale pacman lock file (no pacman running)
+02-empty-gnupg                     empty /etc/pacman.d/gnupg (keyring gone)
+03-sync-dbs-deleted                /var/lib/pacman/sync/*.db deleted
+04-sync-db-truncated               truncated sync database (core.db cut to 64 bytes)
+05-community-repo-readded          [community] (removed from Arch) re-added to pacman.conf
+06-sunshine-repo-removed           [sunshine] repository removed from pacman.conf
+07-initramfs-deleted               /boot/initramfs-linux.img deleted
+08-vmlinuz-deleted                 /boot/vmlinuz-linux deleted
+09-grub-cfg-empty                  /boot/grub/grub.cfg emptied (file exists, no menu entries)
+10-remove-sddm                     login manager removed (pacman -Rdd sddm)
+11-remove-networkmanager           NetworkManager removed (pacman -Rdd networkmanager)
+12-remove-sudo                     sudo removed (pacman -Rdd sudo): no root access for the user  [live ISO]
+13-fstab-bad-esp-uuid              /etc/fstab: wrong UUID for the EFI partition (boot drops to emergency mode)  [live ISO]
+14-esp-unmounted                   EFI partition not mounted at /boot/efi
+15-bootx64-deleted                 EFI/BOOT/BOOTX64.EFI (fallback loader) deleted
+16-os-release-arch                 os-release replaced by Arch's (identity lost)
+17-mkinitcpio-bad-hook             mkinitcpio.conf with a hook that does not exist (next kernel update would fail)
+18-root-disk-full                  root file system full (fake package files fill the pacman cache)
+19-networkmanager-stopped          NetworkManager service stopped and failed
+20-sudoers-broken                  broken file in /etc/sudoers.d (sudo refuses to run for everyone)  [live ISO]
+21-corrupt-cache-package           corrupt package file in the pacman cache
+22-wrong-clock                     system clock wrong and NTP off (TLS and signature errors follow)
+23-ucode-missing                   CPU microcode package removed
+24-orphan-pacnew                   unreviewed .pacnew files for pacman.conf-adjacent and sudoers files
+25-dkms-unbuilt                    DKMS module not built for the installed kernel
+26-partial-upgrade                 partial upgrade: databases refreshed (pacman -Sy) without upgrading
+27-snapper-config-removed          snapper config for / removed (btrfs only)
+28-vmlinuz-corrupt                 /boot/vmlinuz-linux present but corrupt (random data)
+29-efi-fallback-stale              EFI/BOOT/BOOTX64.EFI (fallback loader) present but stale
+30-nvram-entry-lost                NVRAM boot entry for SunshineOS lost
+31-pacman-conf-no-core             [core] section removed from /etc/pacman.conf
+32-base-member-removed             a small member of the base group removed (which)
+33-mirrorlist-empty                /etc/pacman.d/mirrorlist emptied
+34-booted-snapshot-note            system booted from a read-only snapshot (note only)
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && git status --short && echo "---" && git branch --show-current
+?? test/break/28-vmlinuz-corrupt.sh
+?? test/break/29-efi-fallback-stale.sh
+?? test/break/30-nvram-entry-lost.sh
+?? test/break/31-pacman-conf-no-core.sh
+?? test/break/32-base-member-removed.sh
+?? test/break/33-mirrorlist-empty.sh
+?? test/break/34-booted-snapshot-note.sh
+---
+agent/tak-7a-scen
+> build · beam-free
+[0m← [0mWrite REPORT.md
+Created file successfully: REPORT.md
+> build · beam-free
+[0m$ [0mcd /home/tak/sunshineos-build/agents/wt-tak7a-scen && git add test/break/28-vmlinuz-corrupt.sh test/break/29-efi-fallback-stale.sh test/break/30-nvram-entry-lost.sh test/break/31-pacman-conf-no-core.sh test/break/32-base-member-removed.sh test/break/33-mirrorlist-empty.sh test/break/34-booted-snapshot-note.sh REPORT.md && git commit -m "Add break-repair scenarios 28-34" && git status --short
+[agent/tak-7a-scen 51a4da3] Add break-repair scenarios 28-34
+ 8 files changed, 122 insertions(+)
+ create mode 100644 REPORT.md
+ create mode 100644 test/break/28-vmlinuz-corrupt.sh
+ create mode 100644 test/break/29-efi-fallback-stale.sh
+ create mode 100644 test/break/30-nvram-entry-lost.sh
+ create mode 100644 test/break/31-pacman-conf-no-core.sh
+ create mode 100644 test/break/32-base-member-removed.sh
+ create mode 100644 test/break/33-mirrorlist-empty.sh
+ create mode 100644 test/break/34-booted-snapshot-note.sh
+> build · beam-free
+Created and committed the 7 new scenarios (28–34) plus `REPORT.md` on branch `agent/tak-7a-scen`. All scenario files pass `bash -n` and `shellcheck -S warning`, and `test/break-repair.sh --list` shows 34 scenarios.

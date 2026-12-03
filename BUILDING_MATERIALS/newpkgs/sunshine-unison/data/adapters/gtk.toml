@@ -1,0 +1,21 @@
+id = "gtk"
+name = "GTK apps"
+color = "#c6a0f6"
+description = "GTK 3 and 4 settings.ini, for window managers without a settings daemon"
+detect = []
+
+[map."appearance.color_scheme"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-application-prefer-dark-theme", map = { dark = "1", light = "0" } }, { backend = "ini", file = "gtk-4.0/settings.ini", section = "Settings", key = "gtk-application-prefer-dark-theme", map = { dark = "1", light = "0" } }]
+[map."appearance.gtk_theme"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-theme-name" }]
+[map."appearance.icon_theme"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-icon-theme-name" }, { backend = "ini", file = "gtk-4.0/settings.ini", section = "Settings", key = "gtk-icon-theme-name" }]
+[map."appearance.cursor_theme"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-cursor-theme-name" }, { backend = "ini", file = "gtk-4.0/settings.ini", section = "Settings", key = "gtk-cursor-theme-name" }]
+[map."appearance.cursor_size"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-cursor-theme-size" }, { backend = "ini", file = "gtk-4.0/settings.ini", section = "Settings", key = "gtk-cursor-theme-size" }]
+[map."appearance.font"]
+needs = ["appearance.font_size"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-font-name", template = "{value} {appearance.font_size}" }, { backend = "ini", file = "gtk-4.0/settings.ini", section = "Settings", key = "gtk-font-name", template = "{value} {appearance.font_size}" }]
+[map."motion.animations"]
+write = [{ backend = "ini", file = "gtk-3.0/settings.ini", section = "Settings", key = "gtk-enable-animations", format = "bool" }]

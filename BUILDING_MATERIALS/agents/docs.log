@@ -1,0 +1,1592 @@
+[0m
+> build · deepseek-v4.1-flash-free
+I'll start by exploring the worktree and reading all the scripts.
+[0m$ [0mls -la overlay/system/usr/local/bin/ 2>/dev/null; echo "---"; ls -la profile/airootfs/usr/local/bin/ 2>/dev/null
+total 136
+drwxrws---+ 1 tak takshare   824 лис 19 02:08 .
+drwxrws---+ 1 tak takshare    12 лис 19 02:08 ..
+-rwxrwx---+ 1 tak takshare  6831 лис 19 02:08 sunshine-desktops
+-rwxrwx---+ 1 tak takshare   777 лис 19 02:08 sunshine-detect-location
+-rwxrwx---+ 1 tak takshare  3024 лис 19 02:08 sunshine-diagnose
+-rwxrwx---+ 1 tak takshare  6644 лис 19 02:08 sunshine-drivers
+-rwxrwx---+ 1 tak takshare  6867 лис 19 02:08 sunshine-fix-pacman
+-rwxrwx---+ 1 tak takshare   804 лис 19 02:08 sunshine-game-run
+-rwxrwx---+ 1 tak takshare  5345 лис 19 02:08 sunshine-gaming
+-rwxrwx---+ 1 tak takshare  5523 лис 19 02:08 sunshine-kernel
+-rwxrwx---+ 1 tak takshare  1285 лис 19 02:08 sunshine-live-setup
+-rwxrwx---+ 1 tak takshare  2044 лис 19 02:08 sunshine-migrate
+-rwxrwx---+ 1 tak takshare  9119 лис 19 02:08 sunshine-performance
+-rwxrwx---+ 1 tak takshare  4200 лис 19 02:08 sunshine-plasma-setup
+-rwxrwx---+ 1 tak takshare   353 лис 19 02:08 sunshine-prompt
+-rwxrwx---+ 1 tak takshare   654 лис 19 02:08 sunshine-register-base
+-rwxrwx---+ 1 tak takshare 14167 лис 19 02:08 sunshine-rescue
+-rwxrwx---+ 1 tak takshare  3420 лис 19 02:08 sunshine-restore-visuals
+-rwxrwx---+ 1 tak takshare   475 лис 19 02:08 sunshine-session-notice
+-rwxrwx---+ 1 tak takshare  1028 лис 19 02:08 sunshine-state-hook
+-rwxrwx---+ 1 tak takshare   667 лис 19 02:08 sunshine-theme-wallpapers
+-rwxrwx---+ 1 tak takshare  6494 лис 19 02:08 sunshine-toolsync
+-rwxrwx---+ 1 tak takshare  2209 лис 19 02:08 sunshine-topbar
+-rwxrwx---+ 1 tak takshare  1943 лис 19 02:08 sunshine-update-check
+---
+total 372
+drwxrws---+ 1 tak takshare  1796 лис 19 02:08 .
+drwxrws---+ 1 tak takshare    22 лис 19 02:08 ..
+-rwxrwx---+ 1 tak takshare   550 лис 19 02:08 awww-daemon
+-rwxrwx---+ 1 tak takshare   615 лис 19 02:08 choose-mirror
+-rwxrwx---+ 1 tak takshare  7020 лис 19 02:08 livecd-sound
+-rwxrwx---+ 1 tak takshare  5947 лис 19 02:08 sunshine-apps
+-rwxrwx---+ 1 tak takshare  2366 лис 19 02:08 sunshine-boot-repair
+-rwxrwx---+ 1 tak takshare  1491 лис 19 02:08 sunshine-cleanup
+-rwxrwx---+ 1 tak takshare   806 лис 19 02:08 sunshine-crypt-setup
+-rwxrwx---+ 1 tak takshare  6831 лис 19 02:08 sunshine-desktops
+-rwxrwx---+ 1 tak takshare   777 лис 19 02:08 sunshine-detect-location
+-rwxrwx---+ 1 tak takshare  3024 лис 19 02:08 sunshine-diagnose
+-rwxrwx---+ 1 tak takshare 15745 лис 19 02:08 sunshine-doctor
+-rwxrwx---+ 1 tak takshare  6644 лис 19 02:08 sunshine-drivers
+-rwxrwx---+ 1 tak takshare  3078 лис 19 02:08 sunshine-fastfetch-patch
+-rwxrwx---+ 1 tak takshare  6867 лис 19 02:08 sunshine-fix-pacman
+-rwxrwx---+ 1 tak takshare   804 лис 19 02:08 sunshine-game-run
+-rwxrwx---+ 1 tak takshare  5345 лис 19 02:08 sunshine-gaming
+-rwxrwx---+ 1 tak takshare  4613 лис 19 02:08 sunshine-hyprland-install
+-rwxrwx---+ 1 tak takshare  1965 лис 19 02:08 sunshine-identity
+-rwxrwx---+ 1 tak takshare  1388 лис 19 02:08 sunshine-info
+-rw-rw----+ 1 tak takshare 19316 лис 19 02:08 sunshine-install
+-rwxrwx---+ 1 tak takshare  5523 лис 19 02:08 sunshine-kernel
+-rwxrwx---+ 1 tak takshare  1285 лис 19 02:08 sunshine-live-setup
+-rwxrwx---+ 1 tak takshare  2044 лис 19 02:08 sunshine-migrate
+-rwxrwx---+ 1 tak takshare   611 лис 19 02:08 sunshine-nixos-grub
+-rwxrwx---+ 1 tak takshare  9119 лис 19 02:08 sunshine-performance
+-rwxrwx---+ 1 tak takshare 41170 лис 19 02:08 sunshine-pet
+-rwxrwx---+ 1 tak takshare  4200 лис 19 02:08 sunshine-plasma-setup
+-rwxrwx---+ 1 tak takshare 12427 лис 19 02:08 sunshine-pods
+-rw-rw----+ 1 tak takshare  3019 лис 19 02:08 sunshine-post-install
+-rwxrwx---+ 1 tak takshare   353 лис 19 02:08 sunshine-prompt
+-rwxrwx---+ 1 tak takshare   654 лис 19 02:08 sunshine-register-base
+-rwxrwx---+ 1 tak takshare  5352 лис 19 02:08 sunshine-repo
+-rwxrwx---+ 1 tak takshare 14167 лис 19 02:08 sunshine-rescue
+-rwxrwx---+ 1 tak takshare  3420 лис 19 02:08 sunshine-restore-visuals
+-rwxrwx---+ 1 tak takshare  1465 лис 19 02:08 sunshine-session
+-rwxrwx---+ 1 tak takshare   475 лис 19 02:08 sunshine-session-notice
+-rwxrwx---+ 1 tak takshare   345 лис 19 02:08 sunshine-set-shell
+-rwxrwx---+ 1 tak takshare  4472 лис 19 02:08 sunshine-snapshot
+-rwxrwx---+ 1 tak takshare  4568 лис 19 02:08 sunshine-snapshots-setup
+-rwxrwx---+ 1 tak takshare  1028 лис 19 02:08 sunshine-state-hook
+-rwxrwx---+ 1 tak takshare  1873 лис 19 02:08 sunshine-term
+-rwxrwx---+ 1 tak takshare   667 лис 19 02:08 sunshine-theme-wallpapers
+-rwxrwx---+ 1 tak takshare  8043 лис 19 02:08 sunshine-toolbox
+-rwxrwx---+ 1 tak takshare  6494 лис 19 02:08 sunshine-toolsync
+-rwxrwx---+ 1 tak takshare  2209 лис 19 02:08 sunshine-topbar
+-rw-rw----+ 1 tak takshare   219 лис 19 02:08 sunshine-update
+-rwxrwx---+ 1 tak takshare  1943 лис 19 02:08 sunshine-update-check
+-rw-rw----+ 1 tak takshare   532 лис 19 02:08 sunshine-update-notifier
+-rw-rw----+ 1 tak takshare  8606 лис 19 02:08 sunshine-update-run
+-rwxrwx---+ 1 tak takshare  2216 лис 19 02:08 sunshine-webapp
+-rw-rw----+ 1 tak takshare  7101 лис 19 02:08 sunshine-welcome
+[0m$ [0mpwd && git status && git branch --show-current && ls
+/home/tak/sunshineos-build/agents/wt-docs
+On branch agent/docs
+nothing to commit, working tree clean
+agent/docs
+branding
+build-aur.sh
+build.sh
+catalogue
+Dockerfile
+docs
+fastfetch
+hyprland
+logs
+make-iso.sh
+overlay
+pkgs
+profile
+README.md
+README.uk.md
+Screenshots
+test
+tools
+VERSION
+VERSION.sirius
+worker
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-rescue 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-kernel 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-gaming 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-performance 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-desktops 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-drivers 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-toolsync 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-migrate 
+[0m→ [0mRead overlay/system/usr/local/bin/sunshine-game-run 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-doctor 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-update-run 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-boot-repair 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-fix-pacman 
+> build · deepseek-v4.1-flash-free
+[0m$ [0mls -la docs/ && echo "---" && grep -rn "TOOLS.md\|docs/" README.md | head -30
+total 12
+drwxrws---+ 1 tak takshare  106 лис 19 02:08 .
+drwxrws---+ 1 tak takshare  366 лис 19 02:08 ..
+drwxrws---+ 1 tak takshare   26 лис 19 02:08 devlog
+drwxrws---+ 1 tak takshare  212 лис 19 02:08 img
+drwxrws---+ 1 tak takshare   28 лис 19 02:08 previews
+-rw-rw----+ 1 tak takshare 7554 лис 19 02:08 ROADMAP.md
+drwxrws---+ 1 tak takshare  136 лис 19 02:08 screenshots
+-rw-rw----+ 1 tak takshare 2597 лис 19 02:08 TOOLS-README.md
+---
+5:<img src="docs/img/logo.png" width="128" alt="Sunshine OS logo">
+13:<a href="https://tak0dan.github.io/sunshineos-site/?download=1#install"><img src="docs/img/btn-download.svg" alt="Download Sunshine OS" height="56"></a>&nbsp;&nbsp;<a href="https://tak0dan.github.io/sunshineos-site/"><img src="docs/img/btn-site.svg" alt="Open the website" height="56"></a>
+26:<img src="docs/img/palette.svg" width="720" alt="">
+30:![Sunshine OS home page](docs/screenshots/hero.png)
+54:![Introduction](docs/screenshots/intro.png)
+70:![Install section of the website](docs/screenshots/install.png)
+81:![What is included](docs/screenshots/features.png)
+117:![Themes](docs/screenshots/themes.png)
+157:![System tools](docs/screenshots/tools.png)
+271:<img src="docs/img/ukraine.svg" alt="The creator's country, Ukraine, was invaded by russia in 2014 and again, in full scale, in 2022. The war continues. #russiaIsATerroristState" width="100%">
+[0m$ [0mfor f in sunshine-rescue sunshine-kernel sunshine-performance sunshine-gaming sunshine-drivers sunshine-desktops sunshine-toolsync sunshine-migrate sunshine-game-run; do if cmp -s overlay/system/usr/local/bin/$f profile/airootfs/usr/local/bin/$f; then echo "same: $f"; else echo "DIFF: $f"; fi; done; for f in sunshine-doctor sunshine-update-run sunshine-fix-pacman sunshine-boot-repair; do ls overlay/system/usr/local/bin/$f 2>/dev/null && cmp -s overlay/system/usr/local/bin/$f profile/airootfs/usr/local/bin/$f && echo "same: $f"; done
+same: sunshine-rescue
+same: sunshine-kernel
+same: sunshine-performance
+same: sunshine-gaming
+same: sunshine-drivers
+same: sunshine-desktops
+same: sunshine-toolsync
+same: sunshine-migrate
+same: sunshine-game-run
+overlay/system/usr/local/bin/sunshine-fix-pacman
+same: sunshine-fix-pacman
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS-README.md 
+[0m$ [0mls /usr/local/lib/sunshine/ 2>/dev/null; ls overlay/system/usr/local/lib/sunshine/ 2>/dev/null; echo "---"; grep -n "Sunshine tools\|sunshine-" README.md | sed -n 1,60p
+i18n.py
+ui.sh
+---
+37:<a href="#the-sunshine-tools">Tools</a> ·
+121:The installer is Calamares with Sunshine's own modules. `sunshine-install` copies the live system to disk offline; the extra work is done by `shellprocess` steps defined in `profile/airootfs/etc/calamares/`.
+138:Besides the steps below, the installer notes the install location (`shellprocess@location`, default language of the tools) and registers the shipped `sunshine-base` package with pacman (`shellprocess@ownbase`, so tool updates arrive through normal updates).
+142:| `shellprocess@cleanup` | `sunshine-post-install` strips the live-session settings from the target system (runs in the chroot, before the user is created) |
+143:| `shellprocess@hyprland` | `sunshine-hyprland-install` runs from the live system (not in the chroot): installs the Hyprland payload — dotfiles, offline package repository and Python venv — into the target |
+144:| `shellprocess@usershell` | `sunshine-set-shell` gives the new user fish as the login shell |
+145:| `shellprocess@crypt` | `sunshine-crypt-setup` puts Calamares' `/crypto_keyfile.bin` into the initramfs so the passphrase is asked once, by GRUB |
+146:| `shellprocess@snapshots` | `sunshine-snapshots-setup` creates the snapper config for `/`, the timeline and cleanup timers, and a first snapshot |
+150:- **Sol** is the main edition; **Sirius** adds the declarative setup (`sunshine-declare`, Nix and its daemon). Nothing else differs. `build.sh` removes Nix for Sol (`SUNSHINE_EDITION`).
+151:- **Repositories.** `[sunshine]` is signed and first in `/etc/pacman.conf`; `sunshine-repo` keeps it there and adds **Chaotic-AUR** on the first update. `sunshine-update` ranks the mirrors with `rate-mirrors`.
+155:## The Sunshine tools
+161:| `sunshine-doctor` | Health check of identity, package manager, desktop, boot files, services and restore points. `--fix` repairs what is safe to repair and never removes your packages or files; `--quiet` prints only problems |
+162:| `sunshine-rescue` | From the live session: finds the installed system (LUKS, btrfs `@`, ext4, XFS), mounts it like fstab does and repairs package database, kernel, initramfs, GRUB, fstab; password reset, fsck, chroot |
+163:| `sunshine-toolsync` | Pulls the newest tools from [sunshine-tools](https://github.com/tak0dan/sunshine-tools) (signed manifest, SHA-256 per file, rollback); `sunshine-update` runs it first |
+164:| `sunshine-kernel` | Several kernels side by side (linux, lts, zen, hardened, CachyOS ...): install, remove, default boot entry |
+165:| `sunshine-performance` | One switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal limits; `bench` prints the numbers |
+166:| `sunshine-gaming` | Graphics stack for the detected GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope and tuning |
+167:| `sunshine-drivers` | Detects hardware and installs drivers: NVIDIA (open modules, DKMS for every kernel, Wayland settings, PRIME), Broadcom Wi-Fi, laptop helpers, guest tools |
+168:| `sunshine-desktops` | Installs GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm or Awesome next to Plasma |
+169:| `sunshine-snapshot` | Restore points (btrfs snapshots) in plain words: list, create, delete |
+170:| `sunshine-boot-repair` | Rebuilds the initramfs, checks the kernel image, regenerates GRUB and its menu on an installed system |
+171:| `sunshine-fix-pacman` | Clears stale locks, repairs a broken keyring, ranks mirrors, rebuilds damaged databases, repairs the AUR helper; every step reports what really happened |
+172:| `sunshine-cleanup` | Frees disk space: old package files, unused packages (asks first), old logs, old restore points |
+173:| `sunshine-update` | GUI entry point: opens a terminal that runs `sunshine-update-run` under a polkit prompt: ranks the mirrors (`rate-mirrors`), updates system, AUR, Flatpak (and Nix on Sirius packages) |
+174:| `sunshine-update-notifier`, `sunshine-update-check` | User timer that checks for updates; the state drives the taskbar update widget (red dot: package updates; download arrow: a new release, Sunshine repository updates or more than 50 packages) |
+175:| `sunshine-diagnose` | Full system diagnosis written to `~/Sunshine-Diagnostics` (the newest 20 are kept), 10 minutes after each graphical login and after every update |
+176:| `sunshine-restore-visuals` | Pulls the themes and visual configs from [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) and applies them; offline it applies the installed ones and says what is missing |
+177:| `sunshine-declare` | Sirius only: makes the system match `/etc/sunshine/declarative.toml` (pacman packages, Nix packages, services) |
+178:| `sunshine-identity` | Keeps `os-release`, `lsb-release`, `issue` and `motd` as Sunshine OS; a pacman hook runs it after every update of `filesystem` |
+179:| `sunshine-info` | System information to paste into a support request |
+180:| `sunshine-prompt` | Switch the terminal prompt style (`tokyo` or `pastel`) |
+181:| `sunshine-term`, `sunshine-session` | Terminal with the Sunshine start-up animation, then fastfetch, then your shell |
+182:| `sunshine-session-notice` | If Hyprland cannot start (for example inside VirtualBox), Plasma starts instead and tells you why |
+190:A plain Arch update of the `filesystem` package would turn the system back into "Arch Linux". The `sunshine-identity` pacman hook puts the Sunshine OS identity back, so `fastfetch`, `os-release` and the login screen stay correct.
+194:One application for pacman, the AUR and Flatpak. Installed packages are marked and sources are colour coded. Source: [tak0dan/sunshine-store](https://github.com/tak0dan/sunshine-store).
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-cleanup 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-update 
+[0m→ [0mRead profile/airootfs/usr/local/bin/sunshine-snapshot 
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead profile/airootfs/usr/local/lib/sunshine/ui.sh 
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -rn "sunshine-performance\|sunshine-gaming\|sunshine-toolsync\|sunshine-migrate" --include='*.sh' --include='*.service' --include='*.desktop' --include='*.hook' . 2>/dev/null | grep -v "bin/sunshine-performance:" | grep -v "bin/sunshine-gaming:" | head -30
+./profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook:10:Exec = /usr/local/bin/sunshine-migrate
+./tools/publish-tools.sh:3:# laid out as they are installed) and a signed release `tools` is made, which `sunshine-toolsync` on every Sunshine OS system pulls from.
+./tools/publish-tools.sh:46:gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Tools of Sunshine OS: rescue, doctor, update, gaming, kernel, desktops. Pulled by sunshine-update (sunshine-toolsync)." >/dev/null
+./tools/publish-tools.sh:54:else gh release create "$TAG" --repo "$REPO" --title "Sunshine tools" --notes "Signed tool release pulled by sunshine-toolsync. Replaced on every publish." --latest=false; fi
+[0m$ [0mgrep -rn "sunshine-drivers" --include='*' . 2>/dev/null | grep -v "^./overlay/system/usr/local/bin/sunshine-drivers" | grep -v "^./profile/airootfs/usr/local/bin/sunshine-drivers" | head -20
+./README.md:167:| `sunshine-drivers` | Detects hardware and installs drivers: NVIDIA (open modules, DKMS for every kernel, Wayland settings, PRIME), Broadcom Wi-Fi, laptop helpers, guest tools |
+./profile/airootfs/usr/local/bin/sunshine-apps:63:    if [ -x /usr/local/bin/sunshine-drivers ] && [ ! -e /var/lib/sunshine/drivers-done ] && online; then
+./profile/airootfs/usr/local/bin/sunshine-apps:64:      /usr/local/bin/sunshine-drivers auto >>"$LOG" 2>&1; touch /var/lib/sunshine/drivers-done; log "hardware drivers checked (sunshine-drivers detect shows what was found)"
+./profile/airootfs/usr/local/bin/sunshine-toolbox:73:        (tr("🔌  Drivers"), tr("Detect the hardware and install what it needs (NVIDIA, Wi-Fi, laptop helpers)"), lambda: term("sunshine-drivers detect; echo; sunshine-drivers install", "Drivers"), have("sunshine-drivers") and not LIVE),
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -rn "sunshine-toolsync\|sunshine-performance\|sunshine-game-run" profile/airootfs/etc profile/airootfs/usr/share/applications 2>/dev/null | head -20
+(no output)
+[0m$ [0msed -n 45,80p profile/airootfs/usr/local/bin/sunshine-apps; echo "--- hook"; cat profile/airootfs/usr/share/libalpm/hooks/94-sunshine-migrate.hook 2>/dev/null; echo "--- tool conf"; ls profile/airootfs/etc/sunshine/ 2>/dev/null; cat profile/airootfs/etc/sunshine/tools.conf 2>/dev/null
+pkgs=(); for i in "$@"; do pkgs+=("sunshine-app-$i"); done
+    # The app packages depend on sunshine-base. On a system where its files are in place but pacman does not own them (the live session,
+    # or an install where the registration step could not run) installing it would stop with "exists in filesystem": take ownership first.
+    if ! pacman -Qq sunshine-base >/dev/null 2>&1; then
+      log "registering sunshine-base with pacman (its files are already in place)"
+      pacman -S --noconfirm --needed --overwrite '*' sunshine-base >> "$LOG" 2>&1 || log "could not register sunshine-base (see $LOG)"
+    fi
+    # Steam, Wine and friends need the 32-bit repository
+    if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+      sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+      grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+      pacman -Sy --noconfirm >/dev/null 2>&1
+    fi
+    pacman -S --needed --noconfirm "${pkgs[@]}" && exec "$0" apply ;;
+  first-update)
+    # never in the live session: LibreOffice and the rest would fill the 1 GiB RAM overlay and vanish at the next boot
+    [ -d /run/archiso ] && { echo "live session: the first-update apps are installed on the installed system"; exit 0; }
+    # hardware drivers first (NVIDIA, Wi-Fi, laptop helpers), once, when the network is there; never blocks the apps below
+    if [ -x /usr/local/bin/sunshine-drivers ] && [ ! -e /var/lib/sunshine/drivers-done ] && online; then
+      /usr/local/bin/sunshine-drivers auto >>"$LOG" 2>&1; touch /var/lib/sunshine/drivers-done; log "hardware drivers checked (sunshine-drivers detect shows what was found)"
+    fi
+    [ -e /var/lib/sunshine/first-update-done ] && { echo "first-update apps were already handled"; exit 0; }
+    ids=$(python3 - <<'PY'
+import tomllib,pathlib
+p=pathlib.Path("/usr/share/sunshine/catalogue.toml")
+print(" ".join(a["id"] for a in tomllib.loads(p.read_text())["app"] if a.get("first_update")) if p.exists() else "")
+PY
+)
+    [ -n "$ids" ] || { echo "no catalogue found"; exit 0; }
+    online || { log "first update apps ($ids) wait for the internet"; exit 0; }
+    "$0" install $ids && touch /var/lib/sunshine/first-update-done ;;
+  *) sed -n 2,12p "$0"; exit 2 ;;
+esac
+--- hook
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = sunshine-base
+
+[Action]
+Description = Applying Sunshine OS migrations...
+When = PostTransaction
+Exec = /usr/local/bin/sunshine-migrate
+--- tool conf
+repos.conf
+snapshots.conf
+tools.conf
+# Sunshine tools settings. Per-user overrides: ~/.config/sunshine/tools.conf
+# cozy:      on = warm messages with sun and tea emojis, off = plain messages
+# animation: on = ASCII graph while an action runs, the Sunshine animation when it succeeded
+# language:  auto (Ukrainian when the system language is Ukrainian or the install location file says Toulouse), en, uk
+cozy=on
+animation=on
+language=auto
+# visuals_on_update: on = every Sunshine update also pulls the latest themes from the assets repository (your own visual changes are backed up first)
+visuals_on_update=off
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -rn "liveuser\|username\|USER=" profile/airootfs/etc/calamares 2>/dev/null | head; ls profile/airootfs/etc/calamares 2>/dev/null | head -30; grep -rn "archiso" profile/airootfs/etc/systemd/system 2>/dev/null | head
+branding
+modules
+settings.conf
+profile/airootfs/etc/systemd/system/sunshine-first-snapshot.service:5:ConditionPathExists=!/run/archiso
+profile/airootfs/etc/systemd/system/sunshine-live-setup.service:4:ConditionPathExists=/run/archiso
+[0m$ [0mgrep -rn "sunshine" profile/airootfs/etc/passwd 2>/dev/null; cat profile/airootfs/etc/hostname 2>/dev/null; grep -rn "users:" -A5 profile/airootfs/etc/calamares/modules/users.conf 2>/dev/null | head
+2:sunshine:x:1000:1000:Sunshine Live User:/home/sunshine:/usr/bin/fish
+sunshineos
+> build · deepseek-v4.1-flash-free
+I've read all 13 scripts plus the shared UI library and the related snapshot/cleanup tools. Now I'll write the guide.
+[0m← [0mWrite docs/TOOLS.md
+Created file successfully: docs/TOOLS.md
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -rn "sunshine-gaming\|sunshine-performance\|sunshine-drivers" profile/airootfs/etc/calamares 2>/dev/null | head -20; grep -rn "performance" profile/airootfs/etc/calamares/modules/shellprocess.conf 2>/dev/null | head
+(no output)
+[0m$ [0mgrep -rn "sunshine-performance" profile/airootfs/etc profile/airootfs/usr/local/bin/sunshine-post-install overlay 2>/dev/null | head -20
+overlay/system/usr/local/bin/sunshine-gaming:39:  [ -x /usr/local/bin/sunshine-performance ] && echo "$(loc "More tuning: sunshine-performance on")"
+overlay/system/usr/local/bin/sunshine-performance:4:#   sunshine-performance status     what is on and what the numbers are
+overlay/system/usr/local/bin/sunshine-performance:5:#   sunshine-performance on         apply the profile (the installer does this by default)
+overlay/system/usr/local/bin/sunshine-performance:6:#   sunshine-performance off        take it away again
+overlay/system/usr/local/bin/sunshine-performance:7:#   sunshine-performance bench      boot time, memory, slowest services, disk scheduler (to compare before and after)
+overlay/system/usr/local/bin/sunshine-performance:10:F_SYSCTL=/etc/sysctl.d/99-sunshine-performance.conf
+overlay/system/usr/local/bin/sunshine-performance:30:# Sunshine OS performance profile (sunshine-performance on/off)
+overlay/system/usr/local/bin/sunshine-performance:89:  ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -rn "performance on\|sunshine-performance on\|sunshine-performance" --include='*' . 2>/dev/null | grep -v "bin/sunshine-performance" | head -20
+./README.md:165:| `sunshine-performance` | One switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal limits; `bench` prints the numbers |
+./docs/TOOLS-README.md:15:| `sunshine-performance` | one switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal; `bench` shows the numbers |
+./docs/devlog/2026-11-19.md:9:- 02:00 New tools written: sunshine-rescue (live repair of an installed system), sunshine-kernel, sunshine-performance, sunshine-gaming, sunshine-desktops.
+./docs/devlog/2026-11-19.md:15:- 01:45-02:00 New tools written: sunshine-rescue (live repair of installed systems), sunshine-kernel, sunshine-performance, sunshine-gaming, sunshine-desktops, sunshine-toolsync (+ tools/publish-tools.sh, signed releases; verified against a local server incl. tamper tests). sunshine-base 0.5 published (no window-title applet).
+./docs/TOOLS.md:15:| `sunshine-performance` | One switch for system tuning: zram, kernel settings, I/O schedulers, earlyoom, TRIM, journal limits | installed system |
+./docs/TOOLS.md:387:## `sunshine-performance`
+./docs/TOOLS.md:400:| `sunshine-performance status` | Show which parts are on, the active services, zram, and the current kernel values. |
+./docs/TOOLS.md:401:| `sunshine-performance on` | Apply the profile. Installs `earlyoom` and, when available, `ananicy-cpp`. |
+./docs/TOOLS.md:402:| `sunshine-performance off` | Remove the files the profile wrote and disable its services. |
+./docs/TOOLS.md:403:| `sunshine-performance bench` | Print boot time, memory, slowest services, disk schedulers, load and CPU governor. Read-only. |
+./docs/TOOLS.md:410:$ sunshine-performance status
+./docs/TOOLS.md:429:$ sudo sunshine-performance on
+./docs/TOOLS.md:440:A restart applies everything; check the numbers with: sunshine-performance bench
+./docs/TOOLS.md:453:$ sunshine-performance bench
+./docs/TOOLS.md:468:$ sudo sunshine-performance off
+./docs/TOOLS.md:476:* `/etc/sysctl.d/99-sunshine-performance.conf` — swappiness, cache pressure, dirty limits, `max_map_count`, BBR network settings.
+./docs/TOOLS.md:508:$ sudo sunshine-performance off
+./docs/TOOLS.md:615:More tuning: sunshine-performance on
+./docs/TOOLS.md:1201:  ! no swap is active (zram swap normally is: sunshine-performance on)
+./docs/TOOLS.md:2014:sudo sunshine-performance on
+> build · deepseek-v4.1-flash-free
+[0m$ [0mcat profile/airootfs/usr/local/bin/sunshine-post-install 2>/dev/null | sed -n 1,120p; echo ---; grep -rn "performance" pkgs profile/airootfs/etc 2>/dev/null | head -20
+#!/usr/bin/env bash
+# Runs inside the installed system (chroot) before user creation: strips live-session settings.
+cd / || exit 1
+rm -f  etc/mkinitcpio.conf.d/archiso.conf etc/sddm.conf.d/autologin.conf etc/sudoers.d/10-live \
+       etc/ssh/sshd_config.d/10-archiso.conf etc/systemd/journald.conf.d/volatile-storage.conf \
+       etc/systemd/logind.conf.d/do-not-suspend.conf root/.zlogin root/.automated_script.sh \
+       etc/pacman.d/hooks/uncomment-mirrors.hook etc/pacman.d/hooks/zzzz99-remove-custom-hooks-from-airootfs.hook \
+       etc/systemd/system/choose-mirror.service etc/systemd/system/pacman-init.service \
+       etc/systemd/system/etc-pacman.d-gnupg.mount etc/systemd/system/livecd-*.service etc/systemd/system/sunshine-live-setup.service etc/systemd/system/multi-user.target.wants/sunshine-live-setup.service \
+       etc/systemd/network/20-*.network etc/systemd/system/systemd-loop@.service \
+       etc/systemd/system/multi-user.target.wants/{choose-mirror,pacman-init,livecd-talk,sshd,vboxservice,vmtoolsd}.service \
+       etc/systemd/system/sound.target.wants/livecd-alsa-unmuter.service
+rm -f etc/systemd/system/ldconfig.service etc/systemd/system/systemd-update-done.service
+rm -rf etc/systemd/system/pacman-init.service.d etc/systemd/system/getty@tty1.service.d etc/systemd/system/systemd-networkd-wait-online.service.d
+userdel -r sunshine 2>/dev/null; getent group sunshine >/dev/null && groupdel sunshine 2>/dev/null
+rm -rf /home/sunshine
+echo "Sunshine OS" > etc/motd
+/usr/local/bin/sunshine-identity apply --quiet 2>/dev/null
+# GRUB look: Sunshine theme (gray, charcoal, pastel orange); /boot is read by GRUB, so no btrfs compression there (see mount.conf)
+if [ -f etc/default/grub ]; then
+  sed -i '/^#\?GRUB_THEME=/d;/^#\?GRUB_GFXMODE=/d;/^#\?GRUB_TERMINAL_OUTPUT=/d' etc/default/grub
+  printf '%s\n' 'GRUB_THEME="/usr/share/grub/themes/sunshine/theme.txt"' 'GRUB_GFXMODE=auto' 'GRUB_TERMINAL_OUTPUT=gfxterm' 'GRUB_GFXPAYLOAD_LINUX=keep' 'GRUB_DISABLE_BOOTNEXT=true' >> etc/default/grub
+fi
+# kernel image + standard (non-archiso) initramfs setup
+# GRUB cannot read btrfs files that end in a hole ("premature end of file"), and the unpacked image is sparse:
+# rewrite the kernel fully allocated (no sparse, no reflink) both in /boot and in /usr/lib/modules.
+for k in usr/lib/modules/*/vmlinuz; do
+  [ -f "$k" ] || continue
+  cp --sparse=never --reflink=never "$k" "$k.dense" && mv -f "$k.dense" "$k" && chmod 644 "$k"
+  cp --sparse=never --reflink=never "$k" boot/vmlinuz-linux.dense && mv -f boot/vmlinuz-linux.dense boot/vmlinuz-linux && chmod 644 boot/vmlinuz-linux
+done
+cat > etc/mkinitcpio.d/linux.preset <<'EOP'
+ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default')
+default_image="/boot/initramfs-linux.img"
+EOP
+echo 'HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck)' > etc/mkinitcpio.conf.d/sunshine.conf
+pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1
+exit 0
+---
+> build · deepseek-v4.1-flash-free
+[0m$ [0mfind pkgs -maxdepth 3 -type f | head -40; grep -rn "performance" pkgs 2>/dev/null | head
+pkgs/illogical-impulse-bibata-modern-classic-bin/PKGBUILD
+pkgs/illogical-impulse-microtex-git/.gitignore
+pkgs/illogical-impulse-microtex-git/PKGBUILD
+pkgs/illogical-impulse-quickshell-git/.gitignore
+pkgs/illogical-impulse-quickshell-git/PKGBUILD
+pkgs/illogical-impulse-quickshell-git/quickshell-check.hook
+pkgs/librepods/PKGBUILD
+pkgs/librepods/daemon/BasicControlCommand.hpp
+pkgs/librepods/daemon/BatteryIndicator.qml
+pkgs/librepods/daemon/BluetoothMonitor.cpp
+pkgs/librepods/daemon/BluetoothMonitor.h
+pkgs/librepods/daemon/CMakeLists.txt
+pkgs/librepods/daemon/KeysQRDialog.qml
+pkgs/librepods/daemon/LICENSE
+pkgs/librepods/daemon/Main.qml
+pkgs/librepods/daemon/PodColumn.qml
+pkgs/librepods/daemon/QRCodeImageProvider.hpp
+pkgs/librepods/daemon/README.md
+pkgs/librepods/daemon/SegmentedControl.qml
+pkgs/librepods/daemon/Theme.qml
+pkgs/librepods/daemon/UPSTREAM.md
+pkgs/librepods/daemon/airpods_packets.h
+pkgs/librepods/daemon/autostartmanager.hpp
+pkgs/librepods/daemon/battery.hpp
+pkgs/librepods/daemon/controlreconnect.hpp
+pkgs/librepods/daemon/deviceinfo.hpp
+pkgs/librepods/daemon/eardetection.hpp
+pkgs/librepods/daemon/enums.h
+pkgs/librepods/daemon/hearing-aid-adjustments.py
+pkgs/librepods/daemon/ipcpath.hpp
+pkgs/librepods/daemon/ipcverb.hpp
+pkgs/librepods/daemon/librepods-ctl.cpp
+pkgs/librepods/daemon/librepods.service
+pkgs/librepods/daemon/logger.h
+pkgs/librepods/daemon/lowbatterywatcher.hpp
+pkgs/librepods/daemon/main.cpp
+pkgs/librepods/daemon/notifier.hpp
+pkgs/librepods/daemon/playerstatuswatcher.cpp
+pkgs/librepods/daemon/snaptogrid.hpp
+pkgs/librepods/daemon/systemsleepmonitor.hpp
+> build · deepseek-v4.1-flash-free
+Now I'll review the draft for accuracy and fix a few claims that don't match the code.
+[0m$ [0mgrep -n "lsissue\|The same with several\|0001-pacman\|0002-sddm\|0003-hyprland\|gdm is installed\|installer turns it on\|held awake\|before and after package\|Enables \`ParallelDownloads\`\|This is safe for ext4\|use \`sunshine-rescue chroot\`\|continues where\|Latest Arch Linux news" docs/TOOLS.md
+144:The same with several systems. The tool still asks which one only if `DEV` matches more than one entry.
+393:**When to use it.** A fresh install (the installer turns it on by default). A desktop that stutters when memory is full.
+1013:  0001-pacman-community-merged.sh            ok
+1014:  0002-sddm-session-path.sh                  new
+1015:  0003-hyprland-portal.sh                    failed:1
+1022:✔ 0002-sddm-session-path.sh: session path updated
+1031:$ sudo sunshine-migrate redo 0003-hyprland-portal.sh
+1032:✔ 0003-hyprland-portal.sh will run again
+1034:✔ 0003-hyprland-portal.sh: portal configured
+1107:* the session is held awake with `systemd-inhibit`;
+1216:* **Identity:** `os-release`, `lsissue` and the Sunshine identity files still say Sunshine OS.
+1302:☀ Latest Arch Linux news (read if something looks important)
+1366:* Makes restore points automatically before and after package transactions when snapshots are set up
+1464:* Enables `ParallelDownloads` when the line is missing.
+1668:This is safe for ext4 and XFS. On btrfs it only reports; it does not repair.
+1680:It removes a stale lock when no package manager is running and continues where the last run stopped.
+2088:   If the snapshots do not appear, use `sunshine-rescue chroot` from the live session and run the restore from inside
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -140,10 +140,8 @@
+ ```
+ $ sudo SUNSHINE_LUKS_PASS='your passphrase' sunshine-rescue repair /dev/nvme0n1p2
+ ```
+ 
+-The same with several systems. The tool still asks which one only if `DEV` matches more than one entry.
+-
+ Repair the boot loader only:
+ 
+ ```
+ $ sudo sunshine-rescue bootloader
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -387,9 +387,9 @@
+ **What it is for.** Apply a tested performance profile with one switch: compressed swap in RAM (zram), kernel settings for games,
+ I/O schedulers for NVMe/SSD/HDD, earlyoom, ananicy-cpp, weekly TRIM, journal limits, faster shutdown, build settings, watchdog and
+ writeback tuning, and sane time servers.
+ 
+-**When to use it.** A fresh install (the installer turns it on by default). A desktop that stutters when memory is full.
++**When to use it.** A fresh install, when `status` shows that the profile is off. A desktop that stutters when memory is full.
+ You want to compare numbers before and after. You want to remove the tuning because something behaves strangely.
+ 
+ ### Commands
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1007,11 +1007,11 @@
+ See the state:
+ 
+ ```
+ $ sunshine-migrate list
+-  0001-pacman-community-merged.sh            ok
+-  0002-sddm-session-path.sh                  new
+-  0003-hyprland-portal.sh                    failed:1
++  0001-pacman-community-merged               ok
++  0002-sddm-session-path                     new
++  0003-hyprland-portal                       failed:1
+ ```
+ 
+ Run what is pending:
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1016,9 +1016,9 @@
+ Run what is pending:
+ 
+ ```
+ $ sudo sunshine-migrate
+-✔ 0002-sddm-session-path.sh: session path updated
++✔ 0002-sddm-session-path: session path updated
+ migrations applied: 1
+ ```
+ 
+ When everything already ran, it prints nothing and exits successfully.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1025,12 +1025,12 @@
+ 
+ Run one again:
+ 
+ ```
+-$ sudo sunshine-migrate redo 0003-hyprland-portal.sh
+-✔ 0003-hyprland-portal.sh will run again
++$ sudo sunshine-migrate redo 0003-hyprland-portal
++✔ 0003-hyprland-portal will run again
+ $ sudo sunshine-migrate
+-✔ 0003-hyprland-portal.sh: portal configured
++✔ 0003-hyprland-portal: portal configured
+ migrations applied: 1
+ ```
+ 
+ ### What it changes on the system
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1101,9 +1101,9 @@
+ 
+ Nothing on disk. While the game runs:
+ 
+ * the power profile is set to `performance`;
+-* the session is held awake with `systemd-inhibit`;
++* `systemd-inhibit` keeps the running session from being treated as idle;
+ * Gamemode applies its scheduling and priority rules.
+ 
+ When the game exits, the power profile is restored.
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1210,9 +1210,9 @@
+ ```
+ 
+ ### What it checks
+ 
+-* **Identity:** `os-release`, `lsissue` and the Sunshine identity files still say Sunshine OS.
++* **Identity:** `os-release`, `lsb-release`, `issue` and the Sunshine identity files still say Sunshine OS.
+ * **Package manager:** lock file, keyring, database consistency, core packages, obsolete repositories,
+   pending `.pacnew` files, the `[sunshine]` repository, installer leftovers.
+ * **Desktop:** the tested icon font, Hyprland crash reports, the login screen sessions.
+ * **Boot:** every kernel has an image and an initramfs, the last update left the boot files complete,
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1360,10 +1360,10 @@
+ * Clears the login lock of your user if there were too many wrong passwords.
+ * Runs `sunshine-doctor --quiet --fix`, removes old cached packages with `paccache -rqk2`, and prints unused packages
+   and `.pacnew` files for you to review.
+ * Installs apps you queued in Sunshine Store, and the first-update apps (LibreOffice, Zen and similar) on the first update.
+-* Makes restore points automatically before and after package transactions when snapshots are set up
+-  (btrfs: `snap-pac`; other file systems: Timeshift pre-hook).
++* Makes restore points automatically when snapshots are set up: before and after every package transaction on btrfs
++  with `snap-pac`, and before the transaction with the Timeshift pre-hook on other file systems.
+ * Writes a diagnosis after the update in the background (`sunshine-diagnose --after-update`), when available.
+ 
+ ### How to undo it
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1458,9 +1458,9 @@
+ * Removes these obsolete or unstable repositories when present: `community`, `community-testing`, `testing`,
+   `core-testing`, `extra-testing`, `multilib-testing`, `staging`, `kde-unstable`, `gnome-unstable`.
+   It keeps a backup as `/etc/pacman.conf.sunshine-backup` before the first removal.
+ * Clears the login lock (`faillock`) of every normal user.
+-* Enables `ParallelDownloads` when the line is missing.
++* Uncomments `ParallelDownloads` when the setting is commented out in `/etc/pacman.conf`.
+ * Rebuilds the keyring when it is broken or when `--reset-keys` is given: it deletes `/etc/pacman.d/gnupg`
+   (or empties it in the live session) and runs `pacman-key --init` and `pacman-key --populate`.
+ * Ranks the mirrors with `rate-mirrors`, or `reflector` when `rate-mirrors` is not installed.
+   It keeps `/etc/pacman.d/mirrorlist.sunshine-backup`. If no mirror works, it restores the backup or adds the Arch geo mirror.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1662,9 +1662,9 @@
+ ```
+ sudo sunshine-rescue fsck
+ ```
+ 
+-This is safe for ext4 and XFS. On btrfs it only reports; it does not repair.
++It repairs ext4 and XFS while they are unmounted. On btrfs it only reports; it does not repair.
+ 
+ ## 3. The update failed halfway
+ 
+ The update stopped with an error. The message usually says what to do.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1674,9 +1674,9 @@
+ ```
+ sudo sunshine-update
+ ```
+ 
+-It removes a stale lock when no package manager is running and continues where the last run stopped.
++It removes a stale lock when no package manager is running. The next run installs what is still missing.
+ 
+ 2. If it says another update is running, close the other window and try again.
+ 3. If the lock stays although nothing is running, repair pacman first:
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -2082,10 +2082,10 @@
+ sudo sunshine-rescue bootloader
+ ```
+ 
+ 3. Restart and use the GRUB snapshot menu as above.
+-   If the snapshots do not appear, use `sunshine-rescue chroot` from the live session and run the restore from inside
+-   the installed system.
++   If the snapshots do not appear in the menu, run `sudo sunshine-rescue bootloader` from the live session.
++   It rebuilds the GRUB menu, and the snapshot entries come back when `grub-btrfs` is set up.
+ 
+ **Only the Sunshine tools are broken:**
+ 
+ ```
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -n "gdm\|GNOME's" docs/TOOLS.md
+845:* It installs but does not enable a display manager. Sunshine OS uses `sddm`; GNOME's `gdm` is installed but not enabled,
+> build · deepseek-v4.1-flash-free
+[0m$ [0msed -n 840,850p docs/TOOLS.md
+### What it changes on the system
+
+* `install` refreshes the package lists once (`pacman -Sy`), checks that every package of that desktop exists,
+  makes a restore point on btrfs with snapper when it is set up, and installs the packages with pacman.
+* It installs but does not enable a display manager. Sunshine OS uses `sddm`; GNOME's `gdm` is installed but not enabled,
+  so the two do not fight.
+* `default` writes `/var/lib/sddm/state.conf` with the session file the login screen should preselect.
+  This only affects SDDM. It does not change what starts after a login on another display manager.
+* `remove` removes each package separately with `pacman -Rns`, so shared dependencies and packages needed by other software stay.
+* It does not touch your personal settings in `/home`.
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -841,10 +841,9 @@
+ ### What it changes on the system
+ 
+ * `install` refreshes the package lists once (`pacman -Sy`), checks that every package of that desktop exists,
+   makes a restore point on btrfs with snapper when it is set up, and installs the packages with pacman.
+-* It installs but does not enable a display manager. Sunshine OS uses `sddm`; GNOME's `gdm` is installed but not enabled,
+-  so the two do not fight.
++* It does not enable or start a display manager. Sunshine OS uses `sddm`, and this tool leaves it in charge.
+ * `default` writes `/var/lib/sddm/state.conf` with the session file the login screen should preselect.
+   This only affects SDDM. It does not change what starts after a login on another display manager.
+ * `remove` removes each package separately with `pacman -Rns`, so shared dependencies and packages needed by other software stay.
+ * It does not touch your personal settings in `/home`.
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -n '^## [0-9]' docs/TOOLS.md; echo ---; grep -c '^## ' docs/TOOLS.md
+1564:## 1. Black screen after an update
+1597:## 2. The system will not boot
+1667:## 3. The update failed halfway
+1699:## 4. pacman says keyring errors
+1734:## 5. I forgot my password
+1770:## 6. The disk is full
+1821:## 7. Wi-Fi vanished after an update
+1871:## 8. NVIDIA: the screen is black
+1916:## 9. The wrong kernel booted
+1953:## 10. I want another desktop
+1990:## 11. A game runs slow
+2041:## 12. I want to go back to yesterday
+---
+27
+[0m$ [0mgrep -n '^## `sunshine' docs/TOOLS.md; echo "--- fences:"; awk '/^```/{n++} END{print n, (n%2? "ODD":"even")}' docs/TOOLS.md; echo "--- lines:"; wc -l docs/TOOLS.md; echo "--- trailing spaces:"; grep -n ' $' docs/TOOLS.md | head
+42:## `sunshine-rescue`
+267:## `sunshine-kernel`
+385:## `sunshine-performance`
+526:## `sunshine-gaming`
+651:## `sunshine-drivers`
+762:## `sunshine-desktops`
+868:## `sunshine-toolsync`
+987:## `sunshine-migrate`
+1052:## `sunshine-game-run`
+1116:## `sunshine-doctor`
+1266:## `sunshine-update-run`
+1385:## `sunshine-fix-pacman`
+1491:## `sunshine-boot-repair`
+--- fences:
+312 even
+--- lines:
+2097 docs/TOOLS.md
+--- trailing spaces:
+103:> 
+206:$
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -n "off\` removes the files listed above\|While the game runs\|If you answer \`n\`\|In the live session it repairs the live environment" docs/TOOLS.md
+498:`off` removes the files listed above and the `# SUNSHINE` block from `/etc/default/earlyoom`,
+1101:Nothing on disk. While the game runs:
+1348:If you answer `n`, the update stops without changing packages. If you answer `y`, it continues.
+1395:It can run on the installed system and in the live session. In the live session it repairs the live environment;
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -494,9 +494,9 @@
+ * installs `ananicy-cpp` (and `cachyos-ananicy-rules` when available) and enables `ananicy-cpp.service`;
+ * enables `fstrim.timer`;
+ * reloads sysctl and udev rules.
+ 
+-`off` removes the files listed above and the `# SUNSHINE` block from `/etc/default/earlyoom`,
++`off` removes the setting files it wrote (the zram generator file excepted) and the `# SUNSHINE` block from `/etc/default/earlyoom`,
+ and disables `earlyoom.service` and `ananicy-cpp.service`. It does **not** remove the installed packages.
+ It also leaves `/etc/systemd/zram-generator.conf` and `fstrim.timer` in place, so zram swap and weekly TRIM stay.
+ The output says this: "zram swap and the installed packages stay".
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1097,9 +1097,9 @@
+   If `powerprofilesctl` is not there, the game simply runs with the other helpers.
+ 
+ ### What it changes on the system
+ 
+-Nothing on disk. While the game runs:
++Nothing on disk. While the game runs, with the helpers installed:
+ 
+ * the power profile is set to `performance`;
+ * `systemd-inhibit` keeps the running session from being treated as idle;
+ * Gamemode applies its scheduling and priority rules.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1344,9 +1344,9 @@
+   ...
+ Have you read it and want to continue anyway? [y/N]
+ ```
+ 
+-If you answer `n`, the update stops without changing packages. If you answer `y`, it continues.
++If you answer `n`, the update stops before the package update. If you answer `y`, it continues.
+ 
+ ### What it changes on the system
+ 
+ * Updates the Sunshine tools (`sunshine-toolsync update`) and makes sure the `[sunshine]` repository is configured.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1391,10 +1391,11 @@
+ **When to use it.** pacman fails with keyring errors. The databases are damaged. A download was interrupted.
+ "Unable to lock database" appears although no update is running. The AUR helper does not start.
+ `sunshine-doctor` reports package manager problems.
+ 
+-It can run on the installed system and in the live session. In the live session it repairs the live environment;
+-for an installed system use `sunshine-rescue`, which runs the right commands inside it.
++It can run on the installed system and in the live session. In the live session it repairs the live environment.
++To repair an installed system, run `sunshine-rescue repair`, or open `sunshine-rescue chroot` and run
++`sunshine-fix-pacman` inside it.
+ 
+ ### Commands
+ 
+ | Command | What it does |
+
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS.md [90m[limit=270][0m
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS.md [90m[offset=267, limit=260][0m
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS.md [90m[limit=345, offset=526][0m
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS.md [90m[limit=400, offset=868][0m
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS.md [90m[limit=330, offset=1266][0m
+> build · deepseek-v4.1-flash-free
+[0m→ [0mRead docs/TOOLS.md [90m[limit=520, offset=1596][0m
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1573,9 +1573,9 @@
+ ```
+ sudo sunshine-doctor --fix
+ ```
+ 
+-4. If the computer has NVIDIA, check and reinstall the driver settings, then rebuild the boot files:
++4. If the computer has NVIDIA, repair the driver and the boot files, then restart:
+ 
+ ```
+ sunshine-drivers detect
+ sudo sunshine-doctor --fix
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1577,8 +1577,9 @@
+ 4. If the computer has NVIDIA, repair the driver and the boot files, then restart:
+ 
+ ```
+ sunshine-drivers detect
++sudo sunshine-drivers install
+ sudo sunshine-doctor --fix
+ sudo sunshine-kernel rebuild
+ sudo reboot
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1708,12 +1708,12 @@
+ ```
+ timedatectl
+ ```
+ 
+-If it is wrong, enable time synchronisation and try again:
++If it is wrong, turn on time synchronisation and try again:
+ 
+ ```
+-sudo systemctl restart systemd-timesyncd
++sudo timedatectl set-ntp true
+ ```
+ 
+ 2. Rebuild the keyring and repair pacman:
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1942,10 +1942,11 @@
+ ```
+ sudo sunshine-kernel remove linux-zen
+ ```
+ 
+-5. In GRUB you can also pick a kernel once. With the Sunshine OS setting `GRUB_SAVEDEFAULT=false`,
+-   that one-time choice is not remembered after the next start. Use `sunshine-kernel default` to make it permanent.
++5. In GRUB you can also pick a kernel once. With the setting that `sunshine-kernel default` writes
++   (`GRUB_SAVEDEFAULT=false`), that one-time choice is not remembered after the next start.
++   Use `sunshine-kernel default` to make it permanent.
+ 
+ 6. If a kernel does not boot after an update, boot the older one, then rebuild its boot files:
+ 
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -2095,6 +2095,6 @@
+ ```
+ 
+ This puts back the previous tool files. It does not undo package updates or migrations.
+ 
+-**After a full update**, a restore point is made automatically before and after the package transaction when snapshots
+-are set up. Pick the point from before the update.
++**After a full update**, a restore point is made automatically before the package transaction when snapshots
++are set up (and after it too on btrfs with `snap-pac`). Pick the point from before the update.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -988,10 +988,10 @@
+ 
+ **What it is for.** Run small, one-time fixes on an already installed system after an update: a setting that moved,
+ a removed widget, a new default. Each migration runs once and must be safe to run twice.
+ 
+-**When to use it.** You normally do not. `sunshine-update` and the pacman hook run it automatically when `sunshine-base`
+-is installed or upgraded, and `sunshine-toolsync update` runs it at the end.
++**When to use it.** You normally do not. The pacman hook runs it automatically when `sunshine-base` is installed or
++upgraded, and `sunshine-update` runs it through `sunshine-toolsync`.
+ Use it by hand to see the state, to retry a failed migration, or to run one again after you changed something.
+ 
+ ### Commands
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -530,9 +530,9 @@
+ 
+ **When to use it.** After a fresh install. A new graphics card. Steam does not start a game. You want the MangoHud overlay
+ or Gamemode. You want the extra launchers.
+ 
+-It needs internet. Packages that are not in the enabled repositories are skipped and listed.
++It needs internet for `install`. Packages that are not in the enabled repositories are skipped and listed.
+ 
+ ### Commands
+ 
+ | Command | What it does |
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -396,9 +396,9 @@
+ | Command | What it does |
+ |---------|--------------|
+ | `sunshine-performance status` | Show which parts are on, the active services, zram, and the current kernel values. |
+ | `sunshine-performance on` | Apply the profile. Installs `earlyoom` and, when available, `ananicy-cpp`. |
+-| `sunshine-performance off` | Remove the files the profile wrote and disable its services. |
++| `sunshine-performance off` | Remove the setting files and disable its services. |
+ | `sunshine-performance bench` | Print boot time, memory, slowest services, disk schedulers, load and CPU governor. Read-only. |
+ 
+ ### Examples
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1377,9 +1377,9 @@
+ ```
+ $ sudo sunshine-toolsync rollback
+ ```
+ 
+-If the update stopped halfway, run it again. Stopping does not break the system; the next run continues.
++If the update stopped halfway, run it again. Stopping does not break the system; the next run installs what is still missing.
+ 
+ ---
+ 
+ ## `sunshine-fix-pacman`
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -34,9 +34,10 @@
+ * Lines that come from another program (pacman, mkinitcpio, grub-install) can look different on your computer.
+   The examples are realistic, not fixed text.
+ * If your system language is Ukrainian, the tools speak Ukrainian. To force English, put `language=en`
+   in `~/.config/sunshine/tools.conf`.
+-* Exit status: `0` means success, `1` means a problem was found or a step failed, `2` means wrong usage.
++* Exit status is usually `0` for success, `1` when the tool found a problem or a repair step failed, and `2` for
++  wrong usage. Read the last line of the output; that is the reliable answer.
+ 
+ ---
+ 
+ ## `sunshine-rescue`
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1550,9 +1550,8 @@
+ 
+ ---
+ 
+ # Something is wrong, what do I do?
+-
+ Start here:
+ 
+ * If you can log in to the desktop, open a terminal and run `sudo sunshine-doctor --fix`.
+ * If the screen is black but the computer runs, press `Ctrl+Alt+F3` to get a text console. Log in there.
+
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1549,9 +1549,9 @@
+ If GRUB does not start at all, use `sunshine-rescue` from the live USB.
+ 
+ ---
+ 
+-# Something is wrong, what do I do?
++## Something is wrong, what do I do?
+ Start here:
+ 
+ * If you can log in to the desktop, open a terminal and run `sudo sunshine-doctor --fix`.
+ * If the screen is black but the computer runs, press `Ctrl+Alt+F3` to get a text console. Log in there.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1561,9 +1561,9 @@
+ * Do not run two package tools at the same time. Wait for one to finish.
+ 
+ The commands below assume the tool names are in your `PATH`, which they are on Sunshine OS.
+ 
+-## 1. Black screen after an update
++### 1. Black screen after an update
+ 
+ The system starts but the screen stays black. This is usually the graphics driver or the kernel.
+ 
+ 1. Wait one minute and move the mouse. Some updates rebuild drivers and take a while.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1595,9 +1595,9 @@
+ 
+ 6. If no kernel helps, boot a restore point from the GRUB menu (situation 12).
+ 7. If you cannot get a text console at all, use the live USB and situation 2.
+ 
+-## 2. The system will not boot
++### 2. The system will not boot
+ 
+ You are in the live session. Nothing on the disk starts, or GRUB itself is broken.
+ 
+ 1. Start the Sunshine OS live USB. Choose the live session.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1665,9 +1665,9 @@
+ ```
+ 
+ It repairs ext4 and XFS while they are unmounted. On btrfs it only reports; it does not repair.
+ 
+-## 3. The update failed halfway
++### 3. The update failed halfway
+ 
+ The update stopped with an error. The message usually says what to do.
+ 
+ 1. Run the update again:
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1697,9 +1697,9 @@
+    do what it says, then run the update again.
+ 
+ Stopping an update does not break the system. The next run finishes the job.
+ 
+-## 4. pacman says keyring errors
++### 4. pacman says keyring errors
+ 
+ Messages like `invalid or corrupted package (PGP signature)`, `signature from ... is unknown trust`,
+ or `key ... could not be looked up`.
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1732,9 +1732,9 @@
+ ```
+ sudo sunshine-doctor --fix
+ ```
+ 
+-## 5. I forgot my password
++### 5. I forgot my password
+ 
+ If you can still log in as another administrator, use that account:
+ 
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1768,9 +1768,9 @@
+ 
+ For a script, `SUNSHINE_NEW_PASS` works, but the password is then visible in the process list and in the shell history.
+ Do not use it on a shared computer.
+ 
+-## 6. The disk is full
++### 6. The disk is full
+ 
+ 1. See where the space went:
+ 
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1819,9 +1819,9 @@
+ ```
+ sudo sunshine-update
+ ```
+ 
+-## 7. Wi-Fi vanished after an update
++### 7. Wi-Fi vanished after an update
+ 
+ The network worked before the update and now there is no Wi-Fi device or no networks.
+ 
+ 1. Check whether the radio is blocked:
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1869,9 +1869,9 @@
+ when the mirrors have the matching driver.
+ 
+ 7. Use a cable or USB tethering for internet while you repair Wi-Fi.
+ 
+-## 8. NVIDIA: the screen is black
++### 8. NVIDIA: the screen is black
+ 
+ The computer starts, the disk works, but the graphical screen stays black. This is usually a kernel and NVIDIA driver mismatch.
+ 
+ 1. Press `Ctrl+Alt+F3` and log in.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1914,9 +1914,9 @@
+ 
+ 6. The updater normally prevents this: it refuses to install a new `linux` when the matching `nvidia-open` is not
+    in the same update. If you see that message, wait a few hours and update again.
+ 
+-## 9. The wrong kernel booted
++### 9. The wrong kernel booted
+ 
+ 1. See which kernel is running:
+ 
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1952,9 +1952,9 @@
+ ```
+ sudo sunshine-kernel rebuild
+ ```
+ 
+-## 10. I want another desktop
++### 10. I want another desktop
+ 
+ 1. See what is available and what is installed:
+ 
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1989,9 +1989,9 @@
+ ```
+ 
+ Plasma stays. Shared packages stay. Your files stay.
+ 
+-## 11. A game runs slow
++### 11. A game runs slow
+ 
+ 1. See what is installed and whether the GPU is detected:
+ 
+ ```
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -2040,9 +2040,9 @@
+ 
+ 7. Check in the game itself: lower shadows and textures first, then try another Proton version in Steam,
+    **Properties**, **Compatibility**.
+ 
+-## 12. I want to go back to yesterday
++### 12. I want to go back to yesterday
+ 
+ You want the system as it was before an update or a change.
+ 
+ **If the system still starts:**
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0msed -n 1545,1572p docs/TOOLS.md; echo "---"; grep -n '^#\|^##\|^###' docs/TOOLS.md | tail -20
+### How to undo it
+
+There is no undo and no backup of the old initramfs. The operation is safe to repeat.
+If the result is worse, boot another kernel or a restore point from the GRUB menu, then repair again.
+If GRUB does not start at all, use `sunshine-rescue` from the live USB.
+
+---
+
+## Something is wrong, what do I do?
+Start here:
+
+* If you can log in to the desktop, open a terminal and run `sudo sunshine-doctor --fix`.
+* If the screen is black but the computer runs, press `Ctrl+Alt+F3` to get a text console. Log in there.
+  Press `Ctrl+Alt+F2` or `Ctrl+Alt+F1` to go back to the graphical screen.
+* If the installed system does not boot at all, start the Sunshine OS live USB and use `sunshine-rescue`
+  (situation 2). In the live session, it finds and mounts the installed system for you.
+* Do not run two package tools at the same time. Wait for one to finish.
+
+The commands below assume the tool names are in your `PATH`, which they are on Sunshine OS.
+
+### 1. Black screen after an update
+
+The system starts but the screen stays black. This is usually the graphics driver or the kernel.
+
+1. Wait one minute and move the mouse. Some updates rebuild drivers and take a while.
+2. Press `Ctrl+Alt+F3` and log in on the text console.
+3. Run the health check and repair:
+
+---
+1409:### Example
+1454:### What it changes on the system
+1475:### How to undo it
+1493:## `sunshine-boot-repair`
+1506:### Commands
+1532:### What it changes on the system
+1545:### How to undo it
+1553:## Something is wrong, what do I do?
+1565:### 1. Black screen after an update
+1599:### 2. The system will not boot
+1669:### 3. The update failed halfway
+1701:### 4. pacman says keyring errors
+1736:### 5. I forgot my password
+1772:### 6. The disk is full
+1823:### 7. Wi-Fi vanished after an update
+1873:### 8. NVIDIA: the screen is black
+1918:### 9. The wrong kernel booted
+1956:### 10. I want another desktop
+1993:### 11. A game runs slow
+2044:### 12. I want to go back to yesterday
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1550,8 +1550,9 @@
+ 
+ ---
+ 
+ ## Something is wrong, what do I do?
++
+ Start here:
+ 
+ * If you can log in to the desktop, open a terminal and run `sudo sunshine-doctor --fix`.
+ * If the screen is black but the computer runs, press `Ctrl+Alt+F3` to get a text console. Log in there.
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1392,9 +1392,10 @@
+ **When to use it.** pacman fails with keyring errors. The databases are damaged. A download was interrupted.
+ "Unable to lock database" appears although no update is running. The AUR helper does not start.
+ `sunshine-doctor` reports package manager problems.
+ 
+-It can run on the installed system and in the live session. In the live session it repairs the live environment.
++It can run on the installed system and in the live session. In the live session it repairs the live environment;
++changes there are lost when you restart the live session.
+ To repair an installed system, run `sunshine-rescue repair`, or open `sunshine-rescue chroot` and run
+ `sunshine-fix-pacman` inside it.
+ 
+ ### Commands
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -543,9 +543,10 @@
+ | `sunshine-gaming install [LEVEL]` | Install the graphics stack and games software. `LEVEL` is `base` (default) or `full`. |
+ | `sunshine-gaming tune` | Apply only the game tuning: sysctl, open-file limits, Gamemode group, ananicy. |
+ 
+ `base` installs the graphics packages, Vulkan loaders, Steam, Gamemode (64 and 32 bit) and MangoHud (64 and 32 bit).
+-`full` also installs Lutris, Wine staging, Winetricks, Gamescope, Goverlay, ProtonUp-Qt, Heroic and Proton-GE.
++`full` also installs Lutris, Wine staging, Winetricks, Gamescope, Goverlay, ProtonUp-Qt, Heroic, Proton-GE
++and the 32-bit libraries those need.
+ 
+ ### Examples
+ 
+ See the current state:
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -n "first_update" -A6 catalogue/*.toml 2>/dev/null | head -40; ls catalogue
+10:#   first_update  true: offered/installed on the very first update
+11-#   selected    true: ticked by default in the installer
+12-# Needs [multilib] in pacman.conf: steam, wine, lib32 packages.
+13-
+14-# ------------------------------------------------------------------ Everyday
+15-[[app]]
+16-id = "firefox"
+--
+28:first_update = true
+29-[[app]]
+30-id = "okular"
+31-name = "Okular"
+32-group = "Everyday"
+33-desc = "PDF and Markdown reader (the default for both)"
+34-pacman = ["okular"]
+--
+42:first_update = true
+43-[[app]]
+44-id = "gwenview"
+45-name = "Gwenview"
+46-group = "Everyday"
+47-desc = "Image and video viewer (set as the default for pictures and videos)"
+48-pacman = ["gwenview"]
+apps.toml
+[0m$ [0mgrep -rn "libreoffice\|zen-browser\|zen " catalogue profile/airootfs/usr/share/sunshine/catalogue.toml 2>/dev/null | head -20
+catalogue/apps.toml:27:aur = ["zen-browser-bin"]
+catalogue/apps.toml:37:id = "libreoffice"
+catalogue/apps.toml:41:pacman = ["libreoffice-fresh"]
+profile/airootfs/usr/share/sunshine/catalogue.toml:27:aur = ["zen-browser-bin"]
+profile/airootfs/usr/share/sunshine/catalogue.toml:37:id = "libreoffice"
+profile/airootfs/usr/share/sunshine/catalogue.toml:41:pacman = ["libreoffice-fresh"]
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -236,8 +236,14 @@
+ 
+ Pass them after `sudo`, not before, for example `sudo SUNSHINE_LUKS_PASS='...' sunshine-rescue repair`.
+ Otherwise `sudo` may remove them from the environment.
+ 
++Skip the file system check when you know the disk is fine:
++
++```
++$ sudo SUNSHINE_RESCUE_FSCK=0 sunshine-rescue repair
++```
++
+ ### What it changes on the system
+ 
+ * It mounts the installed system read-write and mounts its `/boot`, EFI partition, `/home` and other `fstab` entries.
+ * `fsck` and `repair` can change the file system: `e2fsck -fy` repairs ext2/ext3/ext4, `xfs_repair` repairs XFS,
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -893,10 +893,15 @@
+ | `sunshine-toolsync update [--force]` | Install the newest tools. Only files that differ are replaced; the old ones are kept. |
+ | `sunshine-toolsync rollback` | Put back the files of the previous update. |
+ | `sunshine-toolsync verify` | Check the installed tools against the manifest of the installed version. |
+ 
+-`--force` makes `update` download and apply the same version again. It is mainly for testing.
++`--force` makes `update` download and apply the same version again. It is mainly for testing:
+ 
++```
++$ sudo sunshine-toolsync update --force
++✔ tools updated: 2026.11.2 -> 2026.11.2 (0 files changed, 0 refused)
++```
++
+ ### Examples
+ 
+ Check the versions:
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1146,8 +1146,16 @@
+ | `sunshine-doctor -h`, `--help` | Show the short usage text. |
+ 
+ `--fix` and `--quiet` can be combined: `sunshine-doctor --fix --quiet` is what the updater uses at the end.
+ 
++```
++$ sunshine-doctor --help
++# Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
++#   sunshine-doctor          check and report
++#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
++#   sunshine-doctor --quiet  only print problems
++```
++
+ ### Examples
+ 
+ A healthy system:
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1063,10 +1063,11 @@
+ ---
+ 
+ ## `sunshine-game-run`
+ 
+-**What it is for.** Start a game with the helpers that make it run better: MangoHud for the overlay, Gamemode for CPU and GPU
+-priority, and the "performance" power profile for as long as the game runs. The power profile goes back to normal when the game exits.
++**What it is for.** Start a game with the helpers that make it run better: MangoHud for the overlay, Gamemode for CPU
++scheduling and process priority, and the "performance" power profile for as long as the game runs. The power profile goes
++back to normal when the game exits.
+ 
+ **When to use it.** In Steam launch options, in a desktop launcher, or in a terminal when you start a game.
+ It is not a launcher by itself: it wraps the command that starts the game.
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1302,8 +1302,19 @@
+ | `sudo sunshine-update-run` | Run the same update directly in your terminal. |
+ 
+ `sunshine-update-run` has no options. It explains each step and stops with a clear message when it cannot continue.
+ 
++Directly in a terminal, without the extra window:
++
++```
++$ sudo sunshine-update-run
++☀ Sunshine OS update
++...
++Press Enter to close this window.
++```
++
++The output is the same as in the window.
++
+ Run it through `sunshine-update` when you can. With plain `sudo`, the tool cannot tell which user you are:
+ it skips the AUR update, the per-user update check, the login-lock reset, and it updates only system Flatpaks.
+ 
+ ### Example
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mawk '/^```/{n++} END{print "fences:", n, (n%2? "ODD":"even")}' docs/TOOLS.md; wc -l docs/TOOLS.md; grep -n '^## ' docs/TOOLS.md; echo "---"; grep -n '^### ' docs/TOOLS.md | tail -14
+fences: 320 even
+2134 docs/TOOLS.md
+9:## The tools at a glance
+27:## How to read the examples
+43:## `sunshine-rescue`
+274:## `sunshine-kernel`
+392:## `sunshine-performance`
+533:## `sunshine-gaming`
+659:## `sunshine-drivers`
+770:## `sunshine-desktops`
+876:## `sunshine-toolsync`
+1000:## `sunshine-migrate`
+1065:## `sunshine-game-run`
+1130:## `sunshine-doctor`
+1288:## `sunshine-update-run`
+1418:## `sunshine-fix-pacman`
+1526:## `sunshine-boot-repair`
+1586:## Something is wrong, what do I do?
+---
+1565:### What it changes on the system
+1578:### How to undo it
+1599:### 1. Black screen after an update
+1633:### 2. The system will not boot
+1703:### 3. The update failed halfway
+1735:### 4. pacman says keyring errors
+1770:### 5. I forgot my password
+1806:### 6. The disk is full
+1857:### 7. Wi-Fi vanished after an update
+1907:### 8. NVIDIA: the screen is black
+1952:### 9. The wrong kernel booted
+1990:### 10. I want another desktop
+2027:### 11. A game runs slow
+2078:### 12. I want to go back to yesterday
+> build · deepseek-v4.1-flash-free
+[0m$ [0msed -n 1,8p profile/airootfs/usr/local/bin/sunshine-doctor; echo "=== help output:"; sed -n 2,6p profile/airootfs/usr/local/bin/sunshine-doctor
+#!/usr/bin/env bash
+# Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
+#   sunshine-doctor          check and report
+#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
+#   sunshine-doctor --quiet  only print problems
+FIX=0; Q=0
+for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; -h|--help) sed -n 2,6p "$0"; exit 0;; esac; done
+if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi   # needs root to read the boot menu and the restore points
+=== help output:
+# Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
+#   sunshine-doctor          check and report
+#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
+#   sunshine-doctor --quiet  only print problems
+FIX=0; Q=0
+> build · deepseek-v4.1-flash-free
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -1153,10 +1153,13 @@
+ # Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
+ #   sunshine-doctor          check and report
+ #   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
+ #   sunshine-doctor --quiet  only print problems
++FIX=0; Q=0
+ ```
+ 
++The last line is an internal line that this version prints by mistake. Ignore it.
++
+ ### Examples
+ 
+ A healthy system:
+ 
+
+[0m← [0mEdit docs/TOOLS.md
+Index: docs/TOOLS.md
+===================================================================
+--- docs/TOOLS.md
++++ docs/TOOLS.md
+@@ -447,10 +447,10 @@
+ 
+ If a package is not in the enabled repositories, the tool says so and continues:
+ 
+ ```
+-✔ earlyoom could not be installed (offline?): skipped
+-✔ ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped
++earlyoom could not be installed (offline?): skipped
++ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped
+ ```
+ 
+ Measure the result:
+ 
+
+> build · deepseek-v4.1-flash-free
+[0m$ [0mls profile/airootfs/usr/share/libalpm/hooks/ | grep -i snap; grep -rn "sunshine-snapshot" profile/airootfs/usr/share/libalpm/hooks/ 2>/dev/null
+profile/airootfs/usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook:11:Exec = /usr/local/bin/sunshine-snapshot pre-hook
+> build · deepseek-v4.1-flash-free
+[0m$ [0mgrep -rn "snap-pac\|snapper" profile/packages* profile/airootfs/etc/calamares/modules/*.conf 2>/dev/null | head -20; ls profile | head
+profile/packages.x86_64:262:snapper
+profile/packages.x86_64:263:snap-pac
+airootfs
+bootstrap_packages
+efiboot
+grub
+packages.aarch64
+packages.x86_64
+pacman.conf
+profiledef.sh
+syslinux
+> build · deepseek-v4.1-flash-free
+[91m[1mError: [0mFree usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.

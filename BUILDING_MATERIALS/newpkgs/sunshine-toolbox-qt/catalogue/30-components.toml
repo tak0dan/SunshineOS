@@ -1,0 +1,130 @@
+[category]
+id = "components"
+title = "System components"
+icon = "🧩"
+order = 30
+
+[[section]]
+title = "Sound"
+  [[section.action]]
+  id = "audio.pipewire"
+  title = "PipeWire audio"
+  description = "PipeWire with ALSA, PulseAudio and JACK support."
+  packages = ["pipewire", "pipewire-alsa", "pipewire-pulse", "pipewire-jack", "wireplumber"]
+  [[section.action]]
+  id = "audio.easyeffects"
+  title = "EasyEffects"
+  description = "Equaliser and effects for PipeWire."
+  packages = ["easyeffects"]
+  [[section.action]]
+  id = "audio.studio-plugins"
+  title = "Studio plugins (Calf, LSP)"
+  description = "LV2 effect plugins."
+  packages = ["calf", "lsp-plugins"]
+  [[section.action]]
+  id = "audio.realtime"
+  title = "Real-time audio permission"
+  description = "Add your user to the realtime group for low-latency audio."
+  run = [["gpasswd", "-a", "{username}", "realtime"]]
+  params = { username = "username" }
+
+[[section]]
+title = "Bluetooth"
+  [[section.action]]
+  id = "bluetooth.stack"
+  title = "Bluetooth"
+  description = "BlueZ, its tools and the Plasma applet, with the service on."
+  packages = ["bluez", "bluez-utils", "bluedevil"]
+  services = ["bluetooth.service"]
+
+[[section]]
+title = "Containers and virtual machines"
+  [[section.action]]
+  id = "containers.docker"
+  title = "Docker"
+  description = "Docker with Compose and its socket."
+  packages = ["docker", "docker-compose"]
+  services = ["docker.socket"]
+  [[section.action]]
+  id = "containers.podman"
+  title = "Podman"
+  description = "Daemonless containers."
+  packages = ["podman"]
+  [[section.action]]
+  id = "containers.distrobox"
+  title = "Distrobox"
+  description = "Other distributions inside containers."
+  packages = ["distrobox"]
+  [[section.action]]
+  id = "containers.docker-group"
+  title = "Use Docker without sudo"
+  description = "Add a user to the docker group (this gives that user root-level power)."
+  confirm = "Members of the docker group can become root. Continue?"
+  run = [["gpasswd", "-a", "{username}", "docker"]]
+  params = { username = "username" }
+  [[section.action]]
+  id = "virt.qemu"
+  title = "Virtual machines (QEMU/KVM)"
+  description = "QEMU, libvirt and Virtual Machine Manager."
+  packages = ["qemu-desktop", "libvirt", "virt-manager", "dnsmasq", "edk2-ovmf"]
+  services = ["libvirtd.service"]
+
+[[section]]
+title = "Firewall and network"
+  [[section.action]]
+  id = "firewall.ufw"
+  title = "UFW firewall"
+  description = "Simple firewall. Only one firewall should be on."
+  packages = ["ufw"]
+  services = ["ufw.service"]
+  [[section.action]]
+  id = "firewall.firewalld"
+  title = "firewalld"
+  description = "Zone-based firewall. Only one firewall should be on."
+  packages = ["firewalld"]
+  services = ["firewalld.service"]
+  [[section.action]]
+  id = "firewall.opensnitch"
+  title = "OpenSnitch"
+  description = "Ask before programs open connections."
+  packages = ["opensnitch"]
+  services = ["opensnitchd.service"]
+  [[section.action]]
+  id = "network.avahi"
+  title = "Network discovery"
+  description = "Find printers and shares on the local network."
+  packages = ["avahi", "nss-mdns"]
+  services = ["avahi-daemon.service"]
+  [[section.action]]
+  id = "network.modemmanager"
+  title = "Mobile broadband"
+  description = "ModemManager for 4G and 5G modems."
+  packages = ["modemmanager"]
+  services = ["ModemManager.service"]
+
+[[section]]
+title = "Printing and scanning"
+  [[section.action]]
+  id = "print.cups"
+  title = "Printing"
+  description = "CUPS and the printer settings."
+  packages = ["cups", "cups-pdf", "system-config-printer"]
+  services = ["cups.socket"]
+  [[section.action]]
+  id = "scan.sane"
+  title = "Scanning"
+  description = "SANE and Skanlite."
+  packages = ["sane", "sane-airscan", "skanlite"]
+
+[[section]]
+title = "Extras"
+  [[section.action]]
+  id = "extras.flatpak"
+  title = "Flatpak"
+  description = "Sandboxed apps."
+  packages = ["flatpak"]
+  [[section.action]]
+  id = "extras.fwupd"
+  title = "Firmware updates"
+  description = "fwupd for BIOS and device firmware."
+  packages = ["fwupd"]

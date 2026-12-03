@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Sunshine theme preview</title><style>
+:root{--bg:#0b1020;--card:#191923;--text:#f4f0eb;--acc:#e87932;--gold:#ffd27a;--mut:#aaa3a0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif;padding:32px 16px}
+main{max-width:1100px;margin:auto}h1{margin:0 0 4px;background:linear-gradient(90deg,#e87932,#f5a442,#ffd27a);-webkit-background-clip:text;color:transparent}
+h2{color:var(--gold);margin:36px 0 8px}p{color:var(--mut);margin:4px 0 12px}
+img{width:100%;border-radius:12px;display:block;border:1px solid #e87932}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.n{background:var(--card);padding:14px 18px;border-radius:12px;border:1px solid #6b3f27}
+</style></head><body><main><h1>Sunshine theme</h1>
+<p>Dark smoked glass with an orange-amber-gold gradient rim. Midnight navy surfaces, warm white text, burnt orange selection. Screenshots from the live system.</p>
+<h2>Application launcher</h2><img src="menu.png" alt="launcher"><p>Custom Sunshine start menu (not Kickoff), centred, 30% of the screen wide and 60% high, gold glow at the bottom centre, matte blur glass on real hardware (the VM has no GPU blur): search, 4-column Pinned grid with All apps, Recommended with More, user and power footer. Top bar with live NET / DISK / CPU / GPU graphs above. Recommended stays empty until files are used.</p>
+<h2>Top bar and update widget</h2><img src="topbar.png" alt="top bar"><p>Left: window buttons, window title, global menu. Centre: clock. Right: live graphs (network, disk, CPU, GPU) and user switcher. Bottom right: the update widget, shown here with the download-arrow state (distro or Sunshine repository update, or more than 50 packages); with a few package updates it shows a red dot instead.</p>
+<h2>Desktop</h2><img src="desktop.png" alt="desktop">
+<h2>Window frame (gradient rim, rounded, soft shadow, active and inactive)</h2><img src="frame.png" alt="window frame" style="max-width:260px">
+<h2>Palette</h2><div class="g">
+<div class="n"><b style="color:#e87932">#E87932</b> burnt orange (accent)<br><b style="color:#f5a442">#F5A442</b> amber<br><b style="color:#ffd27a">#FFD27A</b> gold (highlights)</div>
+<div class="n"><b>#0B1020</b> midnight navy<br><b>#151729</b> deep indigo<br><b>#191923</b> glass<br><b>#24202A</b> elevated</div>
+<div class="n"><b>#F4F0EB</b> warm white text<br><b style="color:#aaa3a0">#AAA3A0</b> secondary<br><b style="color:#69636a">#69636A</b> disabled</div></div>
+<h2>Notes</h2><div class="n">Window corners are 4 px: KWin's Aurorae cannot round a frame more than its border width, so the specified 10 px needs a KWin effect and is tracked on the roadmap. Blur is enabled in kwinrc; the VM has no GPU compositing so blur is not visible in these screenshots.</div>
+</main></body></html>

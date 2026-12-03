@@ -1,0 +1,155 @@
+id = "taskbar"
+name = "Sunshine Taskbar"
+version = "2.0.0"
+description = "end-4's dock and top bar, made adjustable: dock at the top, drag to reorder; rearrange, move or hide the bar's parts"
+
+[[hook]]
+file = "modules/common/Config.qml"
+before = "property JsonObject background: JsonObject {"
+text = '''
+property JsonObject sunshineTaskbar: JsonObject {
+    property JsonObject dock: JsonObject {
+        property bool top: false            // the dock on the top edge instead of the bottom
+        property bool reorder: true         // drag pinned applications to reorder them
+    }
+    property JsonObject bar: JsonObject {
+        property bool custom: false         // off: end-4's own arrangement
+        property list<string> left: ["sidebar", "window"]
+        property list<string> center: ["resources", "media", "files", "workspaces", "clock", "utils", "battery"]
+        property list<string> right: ["weather", "spacer", "tray", "indicators"]
+    }
+}
+'''
+
+# ---- the dock
+[[hook]]
+file = "modules/ii/dock/Dock.qml"
+replace = """
+anchors {
+bottom: true
+left: true
+right: true
+}
+"""
+text = '''
+readonly property bool atTop: Config.options.sunshineTaskbar.dock.top
+anchors {
+    bottom: !dockRoot.atTop
+    top: dockRoot.atTop
+    left: true
+    right: true
+}
+'''
+
+[[hook]]
+file = "modules/ii/dock/Dock.qml"
+replace = 'topMargin: dockRoot.reveal ? 0 : Config.options?.dock.hoverToReveal ? (dockRoot.implicitHeight - Config.options.dock.hoverRegionHeight) : (dockRoot.implicitHeight + 1)'
+text = '''
+// hidden below the screen, or above it when the dock is at the top
+topMargin: (dockRoot.reveal ? 0 : Config.options?.dock.hoverToReveal ? (dockRoot.implicitHeight - Config.options.dock.hoverRegionHeight) : (dockRoot.implicitHeight + 1)) * (dockRoot.atTop ? -1 : 1)
+'''
+
+[[hook]]
+file = "modules/ii/dock/DockApps.qml"
+replace = """
+gravity: Edges.Top | Edges.Right
+edges: Edges.Top | Edges.Left
+"""
+text = '''
+// window previews open away from the screen edge
+gravity: (Config.options.sunshineTaskbar.dock.top ? Edges.Bottom : Edges.Top) | Edges.Right
+edges: (Config.options.sunshineTaskbar.dock.top ? Edges.Bottom : Edges.Top) | Edges.Left
+'''
+
+[[hook]]
+file = "modules/ii/dock/DockApps.qml"
+after = "bottomInset: Appearance.sizes.hyprlandGapsOut + root.buttonPadding"
+text = '''
+
+// drag a pinned application sideways to move it
+id: s4button
+property real s4shift: 0
+z: s4drag.active ? 5 : 0
+transform: Translate { x: s4drag.active ? s4button.s4shift : 0 }
+DragHandler {
+    id: s4drag
+    target: null
+    enabled: Config.options.sunshineTaskbar.dock.reorder && s4button.modelData.pinned
+    yAxis.enabled: false
+    grabPermissions: PointerHandler.CanTakeOverFromAnything
+    onActiveTranslationChanged: if (active) s4button.s4shift = activeTranslation.x
+    onActiveChanged: {
+        if (active) return
+        const by = S4Reorder.steps(s4button.s4shift, s4button.width + listView.spacing)
+        s4button.s4shift = 0
+        const next = S4Reorder.moved(Array.from(Config.options.dock.pinnedApps), s4button.modelData.appId, by)
+        if (next) Config.options.dock.pinnedApps = next
+    }
+}
+'''
+
+[[hook]]
+file = "modules/ii/dock/DockApps.qml"
+after = "import qs.modules.common.functions"
+text = '''
+import "../../sunshine4/taskbar/reorder.js" as S4Reorder
+'''
+
+# ---- the top bar: end-4's three sections step aside only while the custom arrangement is on
+[[hook]]
+file = "modules/ii/bar/BarContent.qml"
+after = "import qs.modules.ii.bar.weather"
+text = '''
+import qs.modules.sunshine4.taskbar as S4Bar
+'''
+
+[[hook]]
+file = "modules/ii/bar/BarContent.qml"
+after = "property var screen: root.QsWindow.window?.screen"
+text = '''
+readonly property bool s4custom: Config.options.sunshineTaskbar.bar.custom
+Loader {
+    anchors.fill: parent
+    z: 5
+    active: root.s4custom
+    sourceComponent: S4Bar.CustomBar { screen: root.screen; shortened: root.useShortenedForm }
+}
+'''
+
+[[hook]]
+file = "modules/ii/bar/BarContent.qml"
+after = "id: barLeftSideMouseArea"
+text = "visible: !root.s4custom"
+
+[[hook]]
+file = "modules/ii/bar/BarContent.qml"
+after = "id: middleSection"
+text = "visible: !root.s4custom"
+
+[[hook]]
+file = "modules/ii/bar/BarContent.qml"
+after = "id: barRightSideMouseArea"
+text = "visible: !root.s4custom"
+
+# ---- a page in end-4's settings
+# the import is what makes the page's own types (the BarModules singleton among them) known to the settings window
+[[hook]]
+file = "settings.qml"
+after = "import qs.modules.common.functions as CF"
+text = '''
+import qs.modules.sunshine4.taskbar as S4Settings
+'''
+
+[[hook]]
+file = "settings.qml"
+before = """
+{
+name: Translation.tr("About"),
+"""
+text = '''
+{
+    name: "Sunshine",
+    icon: "wb_sunny",
+    component: "modules/sunshine4/taskbar/SunshineConfig.qml"
+},
+'''

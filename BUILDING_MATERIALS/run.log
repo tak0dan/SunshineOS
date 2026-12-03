@@ -1,0 +1,19 @@
+
+[1;36m==> Preflight[0m
+
+[1;36m==> 1/4 builder image[0m
+present
+
+[1;36m==> 2/4 AUR packages[0m
+build-aur: nothing to build
+
+[1;36m==> 3/4 Hyprland payload[0m
+skeleton present
+venv present
+
+[1;36m==> 4/4 ISO[0m
+
+[1;36m==> Done[0m
+-rw-rw----+ 1 tak tak 2,7G лис 13 00:39 out/sunshineos-2026.11.12-x86_64.iso
+158253a72b0ba7e56507c0e5f3a4a6639321ae5aa6641e29bb9d23dce9f355b1  ./sunshineos-2026.11.12-x86_64.iso
+exit 0

@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+import os
+import sys
+
+here = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "state")
+sys.path.insert(0, here if os.path.isdir(os.path.join(here, "sunshine_state")) else "/usr/lib/sunshine-evolution/state")
+sys.dont_write_bytecode = True
+from sunshine_state.release import main  # noqa: E402
+
+sys.exit(main())

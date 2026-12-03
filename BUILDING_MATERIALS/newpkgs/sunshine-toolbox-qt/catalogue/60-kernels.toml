@@ -1,0 +1,60 @@
+[category]
+id = "kernels"
+title = "Kernels and drivers"
+icon = "🐧"
+order = 60
+
+[[section]]
+title = "Kernels"
+  [[section.action]]
+  id = "kernel.list"
+  title = "Installed kernels"
+  description = "Which kernel runs now and what the boot menu starts."
+  run = [["sunshine-kernel", "list"]]
+  root = false
+  requires = ["sunshine-kernel"]
+  [[section.action]]
+  id = "kernel.available"
+  title = "Kernels you can install"
+  description = "From the enabled repositories."
+  run = [["sunshine-kernel", "available"]]
+  root = false
+  requires = ["sunshine-kernel"]
+  [[section.action]]
+  id = "kernel.install"
+  title = "Install a kernel"
+  description = "With its headers; added to the boot menu next to the others."
+  run = [["sunshine-kernel", "install", "{kernel}"]]
+  params = { kernel = "linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos[a-z0-9-]*)?" }
+  requires = ["sunshine-kernel"]
+  [[section.action]]
+  id = "kernel.remove"
+  title = "Remove a kernel"
+  description = "Never the running one, never the last one."
+  confirm = "Remove this kernel?"
+  run = [["sunshine-kernel", "remove", "{kernel}"]]
+  params = { kernel = "linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos[a-z0-9-]*)?" }
+  requires = ["sunshine-kernel"]
+  [[section.action]]
+  id = "kernel.default"
+  title = "Boot this kernel by default"
+  description = "Choose the default boot entry."
+  run = [["sunshine-kernel", "default", "{kernel}"]]
+  params = { kernel = "linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos[a-z0-9-]*)?" }
+  requires = ["sunshine-kernel"]
+
+[[section]]
+title = "Drivers"
+  [[section.action]]
+  id = "drivers.detect"
+  title = "Detect hardware"
+  description = "What this computer has and what it needs."
+  run = [["sunshine-drivers", "detect"]]
+  requires = ["sunshine-drivers"]
+  live = true
+  [[section.action]]
+  id = "drivers.install"
+  title = "Install the drivers it needs"
+  description = "NVIDIA, Broadcom Wi-Fi, laptop helpers, virtual machine tools."
+  run = [["sunshine-drivers", "install"]]
+  requires = ["sunshine-drivers"]
