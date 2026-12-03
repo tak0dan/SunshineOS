@@ -9,6 +9,7 @@ for name, src in (("sunshine-store", "store-basic"), ("sunshine-store-theme", "s
     im = Image.open(f"{P}/branding/logo/store/{src}.png")
     for s in (16, 22, 24, 32, 48, 64, 128, 256, 512):
         d = f"{S}/icons/hicolor/{s}x{s}/apps" if name != "system-software-install" else f"{S}/icons/hicolor/{s}x{s}/apps"
+        if (name, s) == ("sunshine-store", 256): continue   # that file belongs to the sunshine-store package
         os.makedirs(d, exist_ok=True); im.resize((s, s), Image.LANCZOS).save(f"{d}/{name}.png")
 shutil.copy(f"{P}/branding/logo/store/store-basic.png", f"{S}/sunshine/logos/store-basic.png")
 shutil.copy(f"{P}/branding/logo/store/store-theme.png", f"{S}/sunshine/logos/store-theme.png")

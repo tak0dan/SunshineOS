@@ -33,7 +33,7 @@ echo "build-aur: $*"
 docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" \
   sunshineos-builder bash -c '
-  # packages built earlier in ./repo can be dependencies of later ones (e.g. sunshine-store needs uni-pkg-git)
+  # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
   chmod -R a+rX /repo; [ -f /repo/sunshine.db.tar.gz ] && ! grep -q "^\[sunshine\]" /etc/pacman.conf && printf "[sunshine]\\nSigLevel = Optional TrustAll\\nServer = file:///repo\\n" >> /etc/pacman.conf
   pacman -Sy --noconfirm >/dev/null 2>&1
   id builder &>/dev/null || useradd -m builder
@@ -46,8 +46,12 @@ docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
       if [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
       cd $p
       BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) makepkg -sCf --noconfirm --needed --skippgpcheck
-      ls /repo | grep -E \"^$p(-debug)?-[^-]+-[0-9]+-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
-      cp -f *.pkg.tar.zst /repo/" || { echo "### FAILED: $p"; failed+=("$p"); }
+      for f in *.pkg.tar.zst; do
+        n=\$(echo \$f | sed -E \"s/-[^-]+-[^-]+-[^-]+[.]pkg[.]tar[.]zst//\")
+        [ \$n != $p ] && [ -d /pkgs/\$n-git ] && continue   # a split recipe also builds what a local -git recipe provides: the two conflict
+        ls /repo | grep -E \"^\$n-[^-]+-[0-9]+-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
+        cp -f \$f /repo/
+      done" || { echo "### FAILED: $p"; failed+=("$p"); }
   done
   cd /repo && rm -f sunshine.db* sunshine.files* && repo-add sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")
   chown -R "$HOST_UID:$HOST_GID" /repo /aur /srcdest
