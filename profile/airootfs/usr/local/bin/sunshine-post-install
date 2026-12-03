@@ -22,6 +22,8 @@ userdel -r sunshine 2>/dev/null; getent group sunshine >/dev/null && groupdel su
 rm -rf /home/sunshine
 echo "Sunshine OS" > etc/motd
 sun_run "Applying Sunshine identity" /usr/local/bin/sunshine-identity apply --quiet || true
+# the live medium's NVIDIA driver and settings: kept only when this computer runs on them
+/usr/local/bin/sunshine-live-nvidia cleanup || true
 # GRUB look: Sunshine theme (gray, charcoal, pastel orange); /boot is read by GRUB, so no btrfs compression there (see mount.conf)
 if [ -f etc/default/grub ]; then
   sed -i '/^#\?GRUB_THEME=/d;/^#\?GRUB_GFXMODE=/d;/^#\?GRUB_TERMINAL_OUTPUT=/d' etc/default/grub

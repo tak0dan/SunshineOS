@@ -401,6 +401,8 @@ case "$(systemd-detect-virt 2>/dev/null)" in
 esac
 # take over the shipped sunshine-base package, so tool updates arrive with normal updates
 /usr/local/bin/sunshine-register-base || true
+# the live medium's NVIDIA driver and settings: kept only when this computer runs on them
+/usr/local/bin/sunshine-live-nvidia cleanup || true
 /usr/local/bin/sunshine-identity apply --quiet
 sed -i 's/^#\?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Sunshine OS"/' /etc/default/grub
 sed -i '/^#\?GRUB_THEME=/d;/^#\?GRUB_GFXMODE=/d;/^#\?GRUB_TERMINAL_OUTPUT=/d' /etc/default/grub

@@ -6,11 +6,16 @@ Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; B=$'\e[1m'; N=$'\e[0m'
 [ -d /run/archiso ] && { echo "$(loc "Run this on the installed system, not from the live ISO.")"; exit 1; }
 read -rp "Reinstall GRUB and rebuild the boot files of this system? [y/N] " a; [ "${a,,}" = y ] || exit 0
 sec "Kernel and initramfs"
-kv=$(ls /usr/lib/modules | head -1)
-[ -f "/usr/lib/modules/$kv/vmlinuz" ] && cp --sparse=never --reflink=never "/usr/lib/modules/$kv/vmlinuz" /boot/vmlinuz-linux && chmod 644 /boot/vmlinuz-linux && echo "$(loc "kernel image rewritten")"
-tmp=$(mktemp /boot/.initramfs.XXXXXX)
-if mkinitcpio -k "$kv" -g "$tmp" >/tmp/sunshine-mkinitcpio.log 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" /boot/initramfs-linux.img && echo "initramfs rebuilt"
-else rm -f "$tmp"; echo "${R}mkinitcpio failed (the old initramfs is untouched):${N}"; tail -5 /tmp/sunshine-mkinitcpio.log; exit 1; fi
+n=0
+for k in /usr/lib/modules/*/; do
+  [ -f "$k/vmlinuz" ] || continue
+  kv=$(basename "$k"); base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
+  cp --sparse=never --reflink=never "$k/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && echo "$(loc "kernel image rewritten"): $base"
+  tmp=$(mktemp /boot/.initramfs.XXXXXX)
+  if mkinitcpio -k "$kv" -g "$tmp" >/tmp/sunshine-mkinitcpio.log 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "/boot/initramfs-$base.img" && echo "initramfs rebuilt: $base"; n=$((n+1))
+  else rm -f "$tmp"; echo "${R}mkinitcpio failed (the old initramfs is untouched):${N}"; tail -5 /tmp/sunshine-mkinitcpio.log; exit 1; fi
+done
+[ $n -gt 0 ] || { echo "${R}no installed kernel found in /usr/lib/modules${N}"; exit 1; }
 sec "GRUB"
 if [ -d /sys/firmware/efi ]; then
   mountpoint -q /boot/efi || mount /boot/efi 2>/dev/null || { echo "${R}EFI partition is not mounted at /boot/efi${N}"; exit 1; }

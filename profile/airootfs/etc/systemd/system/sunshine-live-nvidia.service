@@ -1,0 +1,9 @@
+# LIVE MEDIUM ONLY, started by "systemd.wants=" of the NVIDIA boot entries
+[Unit]
+Description=Load the NVIDIA driver (live medium)
+After=systemd-modules-load.service systemd-udev-trigger.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sunshine-live-nvidia start

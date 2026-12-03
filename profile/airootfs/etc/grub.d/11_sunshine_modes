@@ -1,0 +1,51 @@
+#!/bin/sh
+# Safe graphics, repair mode and NVIDIA entries for the installed system. Each is the first entry of 10_linux (same kernel, root, encryption,
+# btrfs and microcode handling) with its own title and kernel parameters.
+# RULES for a grub.d script: stdout is pasted into grub.cfg, so NOTHING but menu entries may be printed there.
+linux=${SUNSHINE_10_LINUX:-/etc/grub.d/10_linux}
+sys=${SUNSHINE_SYS:-/sys}
+modules=${SUNSHINE_MODULES:-/usr/lib/modules}
+[ -x "$linux" ] || exit 0
+
+entry() {   # entry ID TITLE PARAMETERS
+  GRUB_DISABLE_SUBMENU=true GRUB_DISABLE_RECOVERY=true GRUB_SAVEDEFAULT=false GRUB_CMDLINE_LINUX_DEFAULT="$3" "$linux" 2>/dev/null |
+    awk -v id="$1" -v title="$2" '
+      !on && /^menuentry / { on = 1
+        sub(/^menuentry \047[^\047]*\047/, "menuentry \047" title "\047")
+        sub(/menuentry_id_option \047[^\047]*\047/, "menuentry_id_option \047" id "\047") }
+      on { print; if (/^}/) exit }'
+}
+nvidia_card() {
+  for p in "$sys"/bus/pci/devices/*; do
+    [ "$(cat "$p/vendor" 2>/dev/null)" = 0x10de ] || continue
+    case $(cat "$p/class" 2>/dev/null) in 0x03*) return 0;; esac
+  done
+  return 1
+}
+nvidia_module() {   # is the driver installed for the kernel the entry boots?
+  base=$(printf '%s\n' "$1" | sed -n 's|^[[:space:]]*linux[^/]*[^[:space:]]*/vmlinuz-\([^[:space:]]*\).*|\1|p' | head -n1)
+  for k in "$modules"/*/; do
+    [ "$(cat "$k/pkgbase" 2>/dev/null)" = "$base" ] || continue
+    [ -n "$(find "$k" -name 'nvidia.ko*' 2>/dev/null)" ] && return 0
+  done
+  return 1
+}
+
+cmdline=$GRUB_CMDLINE_LINUX_DEFAULT
+entry sunshine-safe-graphics "Sunshine OS: safe graphics (nomodeset)" "$cmdline nomodeset"
+entry sunshine-repair "Sunshine OS: repair mode (text console)" "loglevel=6 nomodeset systemd.unit=multi-user.target sunshine.repair systemd.wants=sunshine-repair-hint.service"
+nvidia_card || exit 0
+nv=$(entry sunshine-nvidia "Sunshine OS: NVIDIA driver (modesetting)" "$cmdline modprobe.blacklist=nouveau,nova_core,nova_drm nvidia-drm.modeset=1 nvidia-drm.fbdev=1")
+[ -n "$nv" ] && nvidia_module "$nv" || exit 0
+# hidden when the disk is started on a computer without an NVIDIA card (shown when GRUB cannot tell)
+cat <<'EOF'
+set sunshine_nvidia=unknown
+if insmod setpci ; then
+  set sunshine_nv_id=
+  if setpci -d 10de: -v sunshine_nv_id VENDOR_ID ; then
+    if [ -n "${sunshine_nv_id}" ]; then set sunshine_nvidia=yes; else set sunshine_nvidia=no; fi
+  fi
+fi
+if [ "${sunshine_nvidia}" != no ]; then
+EOF
+printf '%s\nfi\n' "$nv"
