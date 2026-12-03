@@ -19,6 +19,9 @@ app and a root module. None of that is reproduced here; get it from upstream.
 
 ## What was modified
 
+- **Pictures** (Sunshine OS): the product renders in `assets/*.png` were replaced by our own drawings (`../art/make-art.py`,
+  GPL-3.0-or-later). The unused SF Symbols font was removed. Neither was ours or upstream's to redistribute.
+
 130 commits of Linux daemon work sit on top of the fork point. The changes that
 matter to this widget:
 

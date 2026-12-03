@@ -12,7 +12,7 @@ Column {
     // 2D glyph path (Nerd Font mdi-headphones family) gated behind
     // `use2D`. Default OFF: the generic mdi-headphones glyph is the
     // same for every AirPods model, which user-tested as worse than
-    // the per-model product photos because it loses model identity.
+    // the per-model pictures because it loses model identity.
     // Path is kept for a future tick that ships proper per-model SVG
     // outlines (one per AirPods, AirPods 2, AirPods 3, AirPods 4,
     // AirPods Pro, AirPods Pro 2, AirPods Pro 3, AirPods Max).
@@ -41,7 +41,7 @@ Column {
     }
 
     // 2D glyph variant: single Nerd-Font character at large size. Same
-    // visual footprint as the photo for layout stability; no new asset
+    // visual footprint as the picture for layout stability; no new asset
     // shipped because the font is system-installed.
     Text {
         visible: root.use2D
@@ -57,7 +57,7 @@ Column {
         renderType: Text.NativeRendering
     }
 
-    // Legacy photo asset path. Kept for the fallback when use2D is
+    // Per-model picture (our drawings, ../art/make-art.py). Kept for the fallback when use2D is
     // false — lets a future settings toggle flip back to the
     // skeuomorphic look without re-introducing the assets via QRC.
     Image {

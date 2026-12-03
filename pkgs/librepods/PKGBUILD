@@ -4,11 +4,11 @@
 # itself a modified copy of https://github.com/kavishdevar/librepods (GPL-3.0). See daemon/UPSTREAM.md.
 pkgname=librepods
 pkgver=1.0.0.sunshine1
-pkgrel=1
+pkgrel=2
 pkgdesc='AirPods daemon: battery of each pod and the case, noise control, ear detection (Sunshine OS build)'
 arch=('x86_64')
 url='https://github.com/kavishdevar/librepods'
-license=('GPL-3.0-or-later')
+license=('GPL-3.0-or-later' 'MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-connectivity' 'qt6-svg' 'libpulse' 'openssl' 'bluez')
 makedepends=('cmake' 'ninja' 'qt6-tools' 'pkgconf')
 options=('!debug')
@@ -25,5 +25,8 @@ package() {
   install -d "$pkgdir/usr/lib/systemd/user"
   mv "$pkgdir/usr/share/systemd/user/librepods.service" "$pkgdir/usr/lib/systemd/user/librepods.service"
   install -Dm644 "$startdir/daemon/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # QR-Code-generator is linked into the binary; MIT wants its notice with every copy
+  sed -n '1,/\*\//p' "$startdir/daemon/thirdparty/QR-Code-generator/qrcodegen.hpp" |
+    install -Dm644 /dev/stdin "$pkgdir/usr/share/licenses/$pkgname/QR-Code-generator.MIT"
   install -Dm644 "$startdir/daemon/UPSTREAM.md" "$pkgdir/usr/share/doc/$pkgname/UPSTREAM.md"
 }
