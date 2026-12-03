@@ -46,12 +46,14 @@ open_luks() {   # open every LUKS container (asks for the passphrase in a termin
   done
 }
 scan() {
-  local tmp dev fs sub; tmp=$(mktemp -d)
+  local tmp dev fs sub o; tmp=$(mktemp -d)
   open_luks >/dev/null
   for dev in $(lsblk -rpno NAME,FSTYPE | awk '$2 ~ /^(ext4|ext3|btrfs|xfs|f2fs)$/{print $1}'); do
     fs=$(lsblk -rno FSTYPE "$dev" | head -1)
     case "$(findmnt -rno TARGET -S "$dev" 2>/dev/null | head -1)" in /run/archiso*|/) continue;; esac
-    mount -o ro,noload "$dev" "$tmp" 2>/dev/null || mount -o ro "$dev" "$tmp" 2>/dev/null || continue
+    # no journal or log replay: a plain "ro" mount of an unclean file system still writes to the disk
+    case "$fs" in ext3|ext4) o=ro,noload;; btrfs) o=ro,rescue=nologreplay;; *) o=ro,norecovery;; esac
+    mount -o "$o" "$dev" "$tmp" 2>/dev/null || continue
     if [ -f "$tmp/etc/os-release" ] && [ -f "$tmp/etc/fstab" ]; then
       printf '%s\t%s\t%s\n' "$dev" "$fs" "$(osname "$tmp/etc/os-release")"
     elif [ "$fs" = btrfs ]; then
@@ -355,6 +357,8 @@ case "$cmd" in
     echo "  4) $(loc "Reset a user password")"; echo "  5) $(loc "Check the file system")"; echo "  6) $(loc "Open a shell inside the installed system")"; echo "  q) $(loc "Quit")"
     echo "  7) $(loc "Change installed-system password requirement")"
     read -rp "> " c </dev/tty
+    case "$c" in 1|2|3|4|5|6|7)
+      read -rp "$(loc "This can change the installed system on the disk. Continue? [y/N] ")" a </dev/tty; [ "${a,,}" = y ] || exit 0;; esac
     case "$c" in 1) exec "$0" repair;; 2) exec "$0" bootloader;; 3) exec "$0" initramfs;; 5) exec "$0" fsck;; 6) exec "$0" chroot;; 7) exec "$0" policy;;
       4)
         line=$(pick "") || exit 1

@@ -37,6 +37,9 @@ file_permissions=(
   ["/usr/local/bin/sunshine-firstlogin"]="0:0:755"
   ["/usr/local/bin/sunshine-update-run"]="0:0:755"
   ["/usr/local/bin/sunshine-rescue-boot"]="0:0:755"
+  ["/usr/local/bin/sunshine-repair-mode"]="0:0:755"
+  ["/usr/local/bin/sunshine-live-nvidia"]="0:0:755"
+  ["/etc/grub.d/11_sunshine_modes"]="0:0:755"
   ["/usr/local/bin/sunshine-update-notifier"]="0:0:755"
 )
 

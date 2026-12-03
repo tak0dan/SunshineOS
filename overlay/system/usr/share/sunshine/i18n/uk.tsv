@@ -324,3 +324,19 @@ Cloning the Sunshine assets	Клоную матеріали Sunshine
 Plasma theme, window frame, widgets, colours	Тема Plasma, рамка вікон, віджети, кольори
 Visuals restored	Вигляд відновлено
 System updated	Систему оновлено
+Sunshine OS repair mode	Режим відновлення Sunshine OS
+Look for installed systems on this computer now? The disks are only read. [y/N]	Пошукати встановлені системи на цьому комп'ютері зараз? Диски лише читаються. [y/N]
+Repair an installed system (finds it, also encrypted; chroot, boot loader, passwords)	Відновити встановлену систему (знаходить її, також зашифровану; chroot, завантажувач, паролі)
+Disk health (SMART)	Стан дисків (SMART)
+Recover lost partitions or files (testdisk)	Відновити втрачені розділи або файли (testdisk)
+testdisk can change partition tables if you tell it to. Start it? [y/N]	testdisk може змінити таблиці розділів, якщо ви накажете. Запустити? [y/N]
+Check this system (changes nothing)	Перевірити цю систему (нічого не змінює)
+Check and repair this system	Перевірити й відновити цю систему
+This changes the installed system. Continue? [y/N]	Це змінить встановлену систему. Продовжити? [y/N]
+Repair the boot loader	Відновити завантажувач
+Connect to a network	Під'єднатися до мережі
+Command line (arch-chroot and the other tools; type exit to come back)	Командний рядок (arch-chroot та інші інструменти; щоб повернутися, введіть exit)
+Restart	Перезавантажити
+Leave this menu	Вийти з цього меню
+Open the menu again with: sunshine-repair-mode	Відкрити меню знову: sunshine-repair-mode
+This can change the installed system on the disk. Continue? [y/N] 	Це може змінити встановлену систему на диску. Продовжити? [y/N] 

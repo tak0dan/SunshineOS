@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = sunshine-base
+Target = nvidia-utils
+Target = nvidia-open*
+
+[Action]
+Description = Updating the boot menu (repair, safe graphics and NVIDIA entries)...
+When = PostTransaction
+Exec = /usr/bin/sh -c 'if [ -f /boot/grub/grub.cfg ] && [ -x /etc/grub.d/11_sunshine_modes ]; then grub-mkconfig -o /boot/grub/grub.cfg; fi'
