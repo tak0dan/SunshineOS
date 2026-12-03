@@ -86,6 +86,8 @@ class Config(Base):
     def test_swap_without_hibernation_only_touches_fstab(self):
         grub = self.get("etc/default/grub")
         self.tool("apply", self.root, 1, "swap")
+        # found in a VM: Hibernate was offered, the image was refused at the next start and the session was lost
+        self.assertIn("AllowHibernation=no", self.get("etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf"))
         self.assertIn("\n/swapfile none swap defaults 0 0\n", self.get("etc/fstab"))
         self.assertEqual(self.get("etc/default/grub"), grub)
         self.assertEqual(self.get("etc/mkinitcpio.conf.d/sunshine.conf"), HOOKS)
@@ -96,6 +98,7 @@ class Config(Base):
         self.put("etc/default/grub", 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6 resume=UUID=old"\nGRUB_ENABLE_CRYPTODISK=y\n' + CRYPT + "\n")
         self.tool("apply", self.root, 1, "hibernate")
         once = [self.get(f) for f in ("etc/fstab", "etc/default/grub", "etc/mkinitcpio.conf.d/sunshine.conf")]
+        self.assertFalse((self.root / "etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf").exists())
         self.tool("apply", self.root, 1, "hibernate")
         self.assertEqual(once, [self.get(f) for f in ("etc/fstab", "etc/default/grub", "etc/mkinitcpio.conf.d/sunshine.conf")])
         fstab, grub, hooks = once

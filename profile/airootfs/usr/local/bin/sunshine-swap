@@ -60,7 +60,15 @@ apply() { # root gib mode
     echo "UUID=$uuid /swap btrfs subvol=/@swap,defaults,noatime 0 0" >> "$root/etc/fstab"
   fi
   awk -v p="$path" '$1 == p {f=1} END {exit !f}' "$root/etc/fstab" || echo "$path none swap defaults 0 0" >> "$root/etc/fstab"
-  [ "$mode" = hibernate ] || { echo "swap: $gib GiB in $path"; return 0; }
+  # Without the resume wiring below, systemd still offers Hibernate (it finds the swap file by itself) but the image is refused at the next
+  # start and the open session is lost. So hibernation is allowed only when it was chosen.
+  local nohib=$root/etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf
+  if [ "$mode" != hibernate ]; then
+    mkdir -p "${nohib%/*}"
+    printf '# Sunshine OS: swap without hibernation was chosen at installation. Delete this file only after setting up resume=.\n[Sleep]\nAllowHibernation=no\nAllowHybridSleep=no\nAllowSuspendThenHibernate=no\n' > "$nohib"
+    echo "swap: $gib GiB in $path"; return 0
+  fi
+  rm -f "$nohib"
 
   # where the file starts on the device, in pages: the kernel reads the hibernation image from there
   if [ "$fstype" = btrfs ]; then
