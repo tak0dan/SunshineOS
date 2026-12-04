@@ -4,6 +4,7 @@
 . /usr/local/lib/sunshine/ui.sh 2>/dev/null
 REPO=${SUNSHINE_ASSETS_REPO:-https://github.com/tak0dan/sunshineos-assets.git}
 DEST=$HOME/.local/share/sunshine/visuals; STAMP=$(date +%Y%m%d-%H%M%S); NEW=$DEST/$STAMP; mkdir -p "$DEST"
+SKEL=${SUNSHINE_SKEL:-/etc/skel}
 PROFILE_SRC=""
 online=false; [ "${1:-}" != --offline ] && curl -fsI --max-time 6 https://github.com >/dev/null 2>&1 && online=true
 if $online; then
@@ -62,7 +63,7 @@ if [ -n "${PROFILE_SRC:-}" ] && [ -d "$PROFILE_SRC/profiles" ]; then
 fi
 # GTK settings: missing files inherit the Sunshine defaults in /etc/skel.
 for f in gtk-3.0/settings.ini gtk-4.0/settings.ini gtk-3.0/gtk.css gtk-4.0/gtk.css; do
-  [ -f "$HOME/.config/$f" ] || { [ -f "/etc/skel/.config/$f" ] && install -D -m 644 "/etc/skel/.config/$f" "$HOME/.config/$f"; }
+  [ -f "$HOME/.config/$f" ] || { [ -f "$SKEL/.config/$f" ] && install -D -m 644 "$SKEL/.config/$f" "$HOME/.config/$f"; }
 done
 if [[ " ${components[*]} " == *" plasma "* ]]; then
   [ -x /usr/local/bin/sunshine-plasma-setup ] && sun_wait "Plasma theme, window frame, widgets, colours" /dev/null /usr/local/bin/sunshine-plasma-setup --reapply
