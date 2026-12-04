@@ -14,6 +14,12 @@ cd "$(dirname "$0")"
 CACHE=${SUNSHINE_CACHE:-$PWD/cache}   # packages and downloads are kept here between builds
 mkdir -p "$CACHE/pacman" out repo
 chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true
+# The AUR build may leave newly built packages beside an older database (for example after a package is added manually).
+# Rebuild the local database before pacstrap so the ISO always installs the package archives currently in repo/.
+if compgen -G 'repo/*.pkg.tar.zst' >/dev/null; then
+  docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD/repo:/repo" sunshineos-builder bash -c \
+    'cd /repo && rm -f sunshine.db* sunshine.files* && repo-add -q sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-") && chown "$HOST_UID:$HOST_GID" sunshine.db.tar.gz sunshine.db'
+fi
 # The preinstalled (one-time) packages: everything the build made itself. sunshine-sources moves each to its real source after installing.
 python3 tools/gen-preinstalled.py repo profile/airootfs/usr/share/sunshine/preinstalled.toml
 
