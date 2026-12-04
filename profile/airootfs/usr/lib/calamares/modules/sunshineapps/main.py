@@ -7,6 +7,7 @@ was ticked, and keeps unticked apps (also the ones offered at the first update b
 import json
 import os
 import re
+import shutil
 import subprocess
 import tomllib
 
@@ -18,6 +19,7 @@ except ImportError:                      # unit tests
 PREFIX = "sunshine-app-"
 YAML = "/usr/share/sunshine/netinstall.yaml"
 CATALOGUE = "/usr/share/sunshine/catalogue.toml"
+VISUALS = "/usr/share/sunshine/visuals/profiles"
 RECORD = "var/lib/sunshine/installer-apps.json"
 # Written by the "Database password" page: only a password hash, root-only, on the live system's memory file system
 LIVE_SECRET = "/run/sunshine-installer/db-auth"
@@ -74,6 +76,45 @@ def prune_unselected_desktops(root, ids):
         raise RuntimeError("could not remove unselected desktop packages: " + detail)
 
 
+def configure_desktops(root, ids):
+    """Seed new users and SDDM from the selected desktop profiles shipped in the ISO."""
+    names = {"desktop-gnome": "gnome", "desktop-xfce": "xfce", "desktop-cosmic": "cosmic", "desktop-sway": "sway"}
+    selected = [ident for ident in ids if ident in names]
+    for ident in selected:
+        profile = os.path.join(VISUALS, names[ident])
+        config = os.path.join(profile, "config")
+        if os.path.isdir(config):
+            target = os.path.join(root, "etc/skel/.config")
+            os.makedirs(target, exist_ok=True)
+            shutil.copytree(config, target, dirs_exist_ok=True)
+        if ident == "desktop-gnome":
+            dconf = os.path.join(profile, "dconf.ini")
+            if os.path.isfile(dconf):
+                db = os.path.join(root, "etc/dconf/db/local.d")
+                os.makedirs(db, exist_ok=True)
+                shutil.copy2(dconf, os.path.join(db, "00-sunshine-gnome"))
+                user_profile = os.path.join(root, "etc/dconf/profile/user")
+                os.makedirs(os.path.dirname(user_profile), exist_ok=True)
+                if not os.path.exists(user_profile):
+                    with open(user_profile, "w") as f:
+                        f.write("user-db:user\nsystem-db:local\n")
+                subprocess.run(["chroot", root, "dconf", "update"], capture_output=True, check=False)
+    if len(selected) != 1:
+        return
+    sessions = {
+        "desktop-gnome": ("/usr/share/wayland-sessions/gnome.desktop", "/usr/share/wayland-sessions/gnome-wayland.desktop", "/usr/share/xsessions/gnome.desktop"),
+        "desktop-xfce": ("/usr/share/xsessions/xfce.desktop",),
+        "desktop-cosmic": ("/usr/share/wayland-sessions/cosmic.desktop",),
+        "desktop-sway": ("/usr/share/wayland-sessions/sway.desktop",),
+    }
+    session = next((p for p in sessions[selected[0]] if os.path.isfile(os.path.join(root, p.lstrip("/")))), None)
+    if session:
+        state = os.path.join(root, "var/lib/sddm/state.conf")
+        os.makedirs(os.path.dirname(state), exist_ok=True)
+        with open(state, "w") as f:
+            f.write("[Last]\nSession=" + session + "\n")
+
+
 def hand_over_secret(root, ids, live=LIVE_SECRET):
     """Moves the database password hash into the new system (only when a database app is ticked). The live copy always goes."""
     try:
@@ -114,8 +155,9 @@ def run():
     if operations is not None:
         try:
             prune_unselected_desktops(root, chosen(operations))
+            configure_desktops(root, chosen(operations))
         except (OSError, RuntimeError, TypeError) as e:
-            return ("Optional desktops could not be configured", str(e))
+            return ("Selected desktops could not be configured", str(e))
     try:
         # Even a failed record must not leave the password hash on the live system's memory file system.
         hand_over_secret(root, chosen(operations))

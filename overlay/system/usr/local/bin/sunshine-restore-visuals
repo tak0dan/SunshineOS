@@ -31,6 +31,9 @@ else
   echo "offline: applying the themes and component profiles already on the system"
   PROFILE_SRC=$(find "$DEST" -mindepth 2 -maxdepth 2 -type d -name src | sort | tail -1)
 fi
+if [ -z "${PROFILE_SRC:-}" ] || [ ! -d "$PROFILE_SRC/profiles" ]; then
+  [ ! -d /usr/share/sunshine/visuals/profiles ] || PROFILE_SRC=/usr/share/sunshine/visuals
+fi
 sec "Applying"
 components=()
 pacman -Qq plasma-workspace >/dev/null 2>&1 && components+=(plasma)

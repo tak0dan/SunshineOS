@@ -67,6 +67,26 @@ class DesktopPruning(unittest.TestCase):
             self.assertNotIn("gtk3", removed)  # shared with the selected GNOME stack
 
 
+class DesktopProfiles(unittest.TestCase):
+    def test_selected_gnome_profile_is_seeded_and_becomes_default_session(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            profiles = pathlib.Path(t) / "profiles"
+            config = profiles / "gnome/config/gnome-shell"
+            config.mkdir(parents=True)
+            (config / "favorite-apps").write_text("['sunshine-store.desktop']\n")
+            (profiles / "gnome/dconf.ini").write_text("[org/gnome/desktop/interface]\ncolor-scheme='prefer-dark'\n")
+            session = root / "usr/share/wayland-sessions/gnome.desktop"
+            session.parent.mkdir(parents=True)
+            session.write_text("[Desktop Entry]\nName=GNOME\n")
+            with mock.patch.object(job, "VISUALS", str(profiles)), mock.patch.object(job.subprocess, "run"):
+                job.configure_desktops(str(root), ["desktop-gnome"])
+            self.assertEqual((root / "etc/skel/.config/gnome-shell/favorite-apps").read_text(), "['sunshine-store.desktop']\n")
+            self.assertIn("system-db:local", (root / "etc/dconf/profile/user").read_text())
+            self.assertTrue((root / "etc/dconf/db/local.d/00-sunshine-gnome").is_file())
+            self.assertIn("Session=/usr/share/wayland-sessions/gnome.desktop", (root / "var/lib/sddm/state.conf").read_text())
+
+
 class FirstUpdate(unittest.TestCase):
     def setUp(self):
         self.r = pathlib.Path(tempfile.mkdtemp())
