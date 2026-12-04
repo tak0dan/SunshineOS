@@ -4,10 +4,12 @@
 . /usr/local/lib/sunshine/ui.sh 2>/dev/null
 REPO=${SUNSHINE_ASSETS_REPO:-https://github.com/tak0dan/sunshineos-assets.git}
 DEST=$HOME/.local/share/sunshine/visuals; STAMP=$(date +%Y%m%d-%H%M%S); NEW=$DEST/$STAMP; mkdir -p "$DEST"
+PROFILE_SRC=""
 online=false; [ "${1:-}" != --offline ] && curl -fsI --max-time 6 https://github.com >/dev/null 2>&1 && online=true
 if $online; then
   sec "Pulling the latest themes and configs"
   if sun_wait "Cloning the Sunshine assets" /dev/null env GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 "$REPO" "$NEW/src"; then
+    PROFILE_SRC=$NEW/src
     mkdir -p "$NEW/backup"
     # configs: the replaced files are kept in the backup directory first
     if [ -d "$NEW/src/config" ]; then
@@ -20,25 +22,68 @@ if $online; then
     fi
     ok "pulled into $NEW (replaced configs are in $NEW/backup)"
     ls -1dt "$DEST"/20* 2>/dev/null | tail -n +4 | while read -r old; do rm -rf "$old"; done       # keep the last 3 pulls
-  else bad "could not pull from the repository; applying what is installed"; fi
-else echo "offline: applying the themes that are already installed"; fi
+  else
+    bad "could not pull from the repository; applying the last saved component profiles"
+    PROFILE_SRC=$(find "$DEST" -mindepth 2 -maxdepth 2 -type d -name src ! -path "$NEW/src" | sort | tail -1)
+  fi
+else
+  echo "offline: applying the themes and component profiles already on the system"
+  PROFILE_SRC=$(find "$DEST" -mindepth 2 -maxdepth 2 -type d -name src | sort | tail -1)
+fi
 sec "Applying"
+components=()
+pacman -Qq plasma-workspace >/dev/null 2>&1 && components+=(plasma)
+pacman -Qq gnome-shell >/dev/null 2>&1 && components+=(gnome)
+pacman -Qq xfce4-session >/dev/null 2>&1 && components+=(xfce)
+pacman -Qq cosmic-session >/dev/null 2>&1 && components+=(cosmic)
+pacman -Qq sway >/dev/null 2>&1 && components+=(sway)
+apply_profile_tree() {
+  local component=$1 kind=$2 source="$PROFILE_SRC/profiles/$1/$2" target backup entry name
+  [ -d "$source" ] || source="$PROFILE_SRC/profiles/desktop-$component/$kind"
+  [ -d "$source" ] || return 0
+  case "$kind" in config) target="$HOME/.config" ;; share) target="$HOME/.local/share" ;; esac
+  mkdir -p "$target"
+  backup="$NEW/backup/$component/$kind"; mkdir -p "$backup"
+  for entry in "$source"/*; do
+    [ -e "$entry" ] || continue
+    name=$(basename "$entry")
+    [ ! -e "$target/$name" ] || cp -a "$target/$name" "$backup/" 2>/dev/null || true
+  done
+  cp -a "$source/." "$target/"
+}
+if [ -n "${PROFILE_SRC:-}" ] && [ -d "$PROFILE_SRC/profiles" ]; then
+  for component in "${components[@]}"; do
+    apply_profile_tree "$component" config
+    [ "$component" = plasma ] || apply_profile_tree "$component" share
+    if [ "$component" = gnome ] && [ -f "$PROFILE_SRC/profiles/gnome/dconf.ini" ] && command -v dconf >/dev/null; then
+      dconf load /org/gnome/ < "$PROFILE_SRC/profiles/gnome/dconf.ini" 2>/dev/null || true
+    fi
+  done
+fi
 # GTK settings: missing files inherit the Sunshine defaults in /etc/skel.
 for f in gtk-3.0/settings.ini gtk-4.0/settings.ini gtk-3.0/gtk.css gtk-4.0/gtk.css; do
   [ -f "$HOME/.config/$f" ] || { [ -f "/etc/skel/.config/$f" ] && install -D -m 644 "/etc/skel/.config/$f" "$HOME/.config/$f"; }
 done
-[ -x /usr/local/bin/sunshine-plasma-setup ] && sun_wait "Plasma theme, window frame, widgets, colours" /dev/null /usr/local/bin/sunshine-plasma-setup --reapply
-command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme SunshineDark >/dev/null 2>&1
-command -v plasma-apply-desktoptheme >/dev/null && plasma-apply-desktoptheme Sunshine >/dev/null 2>&1
-kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze 2>/dev/null
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__Sunshine 2>/dev/null
-qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+if [[ " ${components[*]} " == *" plasma "* ]]; then
+  [ -x /usr/local/bin/sunshine-plasma-setup ] && sun_wait "Plasma theme, window frame, widgets, colours" /dev/null /usr/local/bin/sunshine-plasma-setup --reapply
+  command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme SunshineDark >/dev/null 2>&1
+  command -v plasma-apply-desktoptheme >/dev/null && plasma-apply-desktoptheme Sunshine >/dev/null 2>&1
+  kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze 2>/dev/null
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__Sunshine 2>/dev/null
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+fi
 # say what is really in place, not what was hoped for
 missing=()
-have_dir() { [ -d "/usr/share/$1" ] || [ -d "$HOME/.local/share/$1" ]; }
-have_dir plasma/desktoptheme/Sunshine || missing+=("Plasma theme")
-have_dir aurorae/themes/Sunshine || missing+=("window frame")
-{ [ -f /usr/share/color-schemes/SunshineDark.colors ] || [ -f "$HOME/.local/share/color-schemes/SunshineDark.colors" ]; } || missing+=("colour scheme")
+if [[ " ${components[*]} " == *" plasma "* ]]; then
+  have_dir() { [ -d "/usr/share/$1" ] || [ -d "$HOME/.local/share/$1" ]; }
+  have_dir plasma/desktoptheme/Sunshine || missing+=("Plasma theme")
+  have_dir aurorae/themes/Sunshine || missing+=("window frame")
+  { [ -f /usr/share/color-schemes/SunshineDark.colors ] || [ -f "$HOME/.local/share/color-schemes/SunshineDark.colors" ]; } || missing+=("colour scheme")
+fi
 grep -q '^gtk-theme-name' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null || missing+=("GTK settings")
-if [ ${#missing[@]} -eq 0 ]; then ok "visuals restored"; sun_success_anim 2>/dev/null; cozy_done 2>/dev/null
-else bad "visuals only partly restored; missing: ${missing[*]} (connect to the internet and run this again)"; exit 1; fi
+if [ ${#components[@]} -gt 0 ] && [ ${#missing[@]} -eq 0 ]; then
+  ok "visuals restored for: ${components[*]}"; sun_success_anim 2>/dev/null; cozy_done 2>/dev/null
+else
+  [ ${#components[@]} -gt 0 ] || missing+=("no supported desktop or window manager is installed")
+  bad "visuals only partly restored; ${missing[*]}"; exit 1
+fi
