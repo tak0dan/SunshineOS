@@ -113,8 +113,8 @@ check("42_nixos prints nothing when an EFI partition is mounted",o=="0",o or "no
 o=run("command -v grub-mkconfig >/dev/null && command -v grub-script-check >/dev/null && echo yes")
 check("GRUB config tools are present",o=="yes",o or "missing")
 o=run("for p in timeshift snapper sunshine-snapshot; do pacman -Qq $p >/dev/null 2>&1 || exit 1; done; echo yes"); check("snapper, timeshift and sunshine-snapshot packages are installed",o=="yes",o or "no answer")
-o=run("store=$(pacman -Q sunshine-store 2>/dev/null | awk '{print $2}'); uni=$(pacman -Q uni-pkg-git 2>/dev/null | awk '{print $2}'); [ -n \"$store\" ] && [ -n \"$uni\" ] && [ $(vercmp \"$store\" 0.12.3) -ge 0 ] && [ $(vercmp \"$uni\" 0.8.2.r54.g68ee616-1) -ge 0 ] && printf '%s / %s' \"$store\" \"$uni\"")
-check("current Sunshine Store and UNI are in the ISO",bool(o),o or "older or missing package")
+o=run("store=$(timeout 8 pacman -Q sunshine-store 2>/dev/null | awk '{print $2}'); uni=$(timeout 8 pacman -Q uni-pkg-git 2>/dev/null | awk '{print $2}'); printf 'versions=%s/%s ' \"$store\" \"$uni\"; [ -n \"$store\" ] && [ -n \"$uni\" ] && [ $(vercmp \"$store\" 0.12.3) -ge 0 ] && [ $(vercmp \"$uni\" 0.8.2.r54.g68ee616-1) -ge 0 ] && echo OK",timeout=20)
+check("current Sunshine Store and UNI are in the ISO",bool(o) and "OK" in o,o or "version query timed out")
 o=run("sunshine-snapshot backend"); check("sunshine-snapshot backend command runs in the live session",o=="unconfigured" or o in ("snapper","timeshift","none"),o or "no answer")
 o=run("test -x /etc/grub.d/42_nixos && test -f /usr/share/libalpm/hooks/90-sunshine-nixos-grub.hook && sh -n /etc/grub.d/42_nixos && echo yes"); check("NixOS GRUB hook is installed",o=="yes",o or "missing")
 # graphical session: the live user is logged in automatically; wait for the desktop, then look at the screen
