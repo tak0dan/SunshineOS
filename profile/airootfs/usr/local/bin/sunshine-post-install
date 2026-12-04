@@ -57,7 +57,13 @@ systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1
 case "$(systemd-detect-virt 2>/dev/null)" in
   oracle) systemctl enable vboxservice.service >/dev/null 2>&1 ;;
   vmware) systemctl enable vmtoolsd.service vmware-vmblock-fuse.service >/dev/null 2>&1 ;;
-  kvm|qemu) systemctl enable qemu-guest-agent.service spice-vdagentd.service >/dev/null 2>&1 ;;
+  kvm|qemu)
+    systemctl enable qemu-guest-agent.service >/dev/null 2>&1
+    # spice-vdagent is optional and is not included in every edition's base image.
+    if [ -e /usr/lib/systemd/system/spice-vdagentd.service ]; then
+      systemctl enable spice-vdagentd.service >/dev/null 2>&1
+    fi
+    ;;
 esac
 # the login screen starts on Plasma
 mkdir -p var/lib/sddm; printf '[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\n' > var/lib/sddm/state.conf; chown -R sddm:sddm var/lib/sddm 2>/dev/null || true

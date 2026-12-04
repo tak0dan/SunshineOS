@@ -203,7 +203,7 @@ dbus-run-session -- plasmashell --no-respawn
 
 | | |
 | --- | --- |
-| Packages in the live image | 312 listed in `profile/packages.x86_64` (Sol leaves out `nix`) |
+| Packages in the live image | 319 listed in `profile/packages.x86_64` (Sol leaves out `nix`) |
 | Packages in the Hyprland payload | 114 (`hyprland/packages.txt`), shipped as an offline repository |
 | Sunshine commands and helpers | 58 `sunshine-*` scripts under `profile/airootfs/usr/local/bin`, plus separately packaged tools |
 | Local package recipes | 20 `PKGBUILD`s in `pkgs/` |
@@ -212,6 +212,8 @@ dbus-run-session -- plasmashell --no-respawn
 ### The look
 
 A warm, dark palette by default: gold on deep indigo, five themes (Sunrise, Noon, Ember, Dusk, Midnight) shared by the desktop and the website.
+
+![Sunshine OS installed desktop with the Gate Dawn wallpaper](docs/screenshots/desktop-gate-dawn.png)
 
 ![Themes](docs/screenshots/themes.png)
 
@@ -251,7 +253,7 @@ Besides the steps below, the installer notes the install location (`shellprocess
 
 - **Sol** is the main edition; **Sirius** adds the declarative setup (`sunshine-declare`, Nix and its daemon). Nothing else differs. `build.sh` removes Nix for Sol (`SUNSHINE_EDITION`).
 - **Repositories.** `[sunshine]` is signed and first in `/etc/pacman.conf`; `sunshine-repo` keeps it there and adds **Chaotic-AUR** on the first update. `sunshine-update` ranks the mirrors with `rate-mirrors`.
-- **Desktop.** The Plasma session has its own look: a Windows 11 style start menu (`com.sunshineos.startmenu`), a top bar with global menu, centred clock and live NET/DISK/CPU/GPU graphs, a taskbar update widget, the Sunshine Plasma theme (package `sunshine-plasma-theme`, recipe 4.1.0, with extra wallpapers), window frame and Kvantum style. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
+- **Desktop.** The Plasma session has its own look: a Windows 11 style start menu (`com.sunshineos.startmenu`), a top bar with global menu, centred clock and live NET/DISK/CPU/GPU graphs, a taskbar update widget, the Sunshine Plasma theme (package `sunshine-plasma-theme`, recipe 4.1.4, with extra wallpapers), window frame and Kvantum style. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
 - **Signing channels (2026).** The `[sunshine]` repository and the tools are published as the signed releases `repo-2026` and `tools-2026`, signed with key `E748DE96A5233ECCEA291583D3967EB8630509CB`. The `sunshine-keyring` package carries the key, its pin and `channels.conf`; `repo-keys` checks and rotates keys. The packages in `repo-2026` can be older than the recipes in these sources until the next publish. The older `repo` and `tools` releases stay untouched; systems that still trust the previous key need a transition package, which is not published yet.
 - **Design.** Colours, type, spacing, radii, shadows and motion of the new apps are derived from formulas (OKLCH hue rotation, a modular scale, nested radius = outer radius − padding − border), not picked by hand.
 - **Tools UI.** Every shell tool shares `usr/local/lib/sunshine/ui.sh` (friendly messages, ASCII graph while a step runs, the braille sun when it succeeded, Ukrainian word list `uk.tsv`); settings in `/etc/sunshine/tools.conf`.

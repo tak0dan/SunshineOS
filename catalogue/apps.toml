@@ -339,7 +339,7 @@ pacman = ["gnome-shell", "gnome-session", "gnome-control-center", "nautilus", "g
 id = "desktop-xfce"
 name = "Xfce desktop"
 group = "Desktops"
-desc = "Light and traditional"
+desc = "Minimal Sunshine styling; light and traditional"
 pacman = ["xfce4-session", "xfce4-panel", "xfdesktop", "xfwm4", "xfce4-settings", "thunar", "xfce4-terminal", "xfce4-whiskermenu-plugin"]
 [[app]]
 id = "desktop-cinnamon"
@@ -371,3 +371,9 @@ name = "Sway (tiling)"
 group = "Desktops"
 desc = "i3-style tiling on Wayland"
 pacman = ["sway", "swaybg", "swayidle", "swaylock", "waybar", "foot", "wofi", "grim", "slurp"]
+[[app]]
+id = "desktop-cosmic"
+name = "COSMIC desktop"
+group = "Desktops"
+desc = "System76's Rust desktop"
+pacman = ["cosmic-app-library", "cosmic-applets", "cosmic-bg", "cosmic-comp", "cosmic-files", "cosmic-greeter", "cosmic-idle", "cosmic-initial-setup", "cosmic-launcher", "cosmic-monitor", "cosmic-notifications", "cosmic-osd", "cosmic-osk", "cosmic-panel", "cosmic-player", "cosmic-randr", "cosmic-screenshot", "cosmic-session", "cosmic-settings", "cosmic-settings-daemon", "cosmic-sound-theme", "cosmic-store", "cosmic-terminal", "cosmic-text-editor", "cosmic-theme-bundles", "cosmic-viewer", "cosmic-wallpapers", "cosmic-workspaces", "popsicle", "xdg-desktop-portal-cosmic"]

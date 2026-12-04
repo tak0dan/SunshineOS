@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The apps ticked in the installer are what the first update installs: the Calamares job, the generated list and sunshine-apps."""
-import importlib.util, json, os, pathlib, shutil, stat, subprocess, tempfile, tomllib, unittest
+import importlib.util, json, os, pathlib, re, shutil, stat, subprocess, tempfile, tomllib, unittest
+from unittest import mock
 
 SRC = pathlib.Path(__file__).resolve().parent.parent
 APPS = SRC / "profile/airootfs/usr/local/bin/sunshine-apps"
@@ -41,6 +42,29 @@ class Netinstall(unittest.TestCase):
             if app.get("first_update"):
                 block = text.split(f"- sunshine-app-{app['id']}\n")[0].rsplit("- name:", 1)[1]
                 self.assertIn("selected: true", block, app["id"])
+
+    def test_desktop_choices_are_the_four_iso_bundles(self):
+        text = (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text()
+        block = text.split('- name: "Desktops"', 1)[1].split('\n- name:', 1)[0]
+        self.assertEqual(set(re.findall(r"sunshine-app-(desktop-[a-z]+)", block)),
+                         {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"})
+
+
+class DesktopPruning(unittest.TestCase):
+    def test_offline_install_keeps_selected_stack_and_prunes_the_other_iso_bundles(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            (root / "etc").mkdir(parents=True)
+            (root / "etc/pacman.conf").write_text("[core]\n")
+            catalogue = pathlib.Path(t) / "catalogue.toml"
+            catalogue.write_text('''[[app]]\nid="desktop-gnome"\npacman=["gnome-shell", "gtk3"]\n[[app]]\nid="desktop-xfce"\npacman=["xfce4-session", "gtk3"]\n[[app]]\nid="desktop-cosmic"\npacman=["cosmic-session"]\n[[app]]\nid="desktop-sway"\npacman=["sway"]\n''')
+            with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                job.prune_unselected_desktops(str(root), ["desktop-gnome"])
+            cmd = run.call_args.args[0]
+            removed = set(cmd[cmd.index("-Rns") + 2:])
+            self.assertEqual(removed, {"xfce4-session", "cosmic-session", "sway"})
+            self.assertNotIn("gtk3", removed)  # shared with the selected GNOME stack
 
 
 class FirstUpdate(unittest.TestCase):

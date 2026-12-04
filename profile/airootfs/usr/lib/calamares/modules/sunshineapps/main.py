@@ -7,6 +7,8 @@ was ticked, and keeps unticked apps (also the ones offered at the first update b
 import json
 import os
 import re
+import subprocess
+import tomllib
 
 try:
     import libcalamares
@@ -15,6 +17,7 @@ except ImportError:                      # unit tests
 
 PREFIX = "sunshine-app-"
 YAML = "/usr/share/sunshine/netinstall.yaml"
+CATALOGUE = "/usr/share/sunshine/catalogue.toml"
 RECORD = "var/lib/sunshine/installer-apps.json"
 # Written by the "Database password" page: only a password hash, root-only, on the live system's memory file system
 LIVE_SECRET = "/run/sunshine-installer/db-auth"
@@ -46,6 +49,29 @@ def record(root, operations):
         json.dump({"selected": chosen(operations)}, f)
         f.write("\n")
     return path
+
+
+def prune_unselected_desktops(root, ids):
+    """The ISO contains all four supported desktop stacks; remove unselected stacks from the installed target, offline too."""
+    keep_ids = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"}
+    if not os.path.isfile(CATALOGUE):
+        return
+    with open(CATALOGUE, "rb") as f:
+        apps = tomllib.load(f)["app"]
+    bundles = {a["id"]: a.get("pacman", []) for a in apps if a.get("id") in keep_ids}
+    if not bundles:
+        return
+    selected = set(ids) & keep_ids
+    keep = {p for ident in selected for p in bundles.get(ident, [])}
+    remove = sorted({p for pkgs in bundles.values() for p in pkgs} - keep)
+    if not remove:
+        return
+    cmd = ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"),
+           "--config", os.path.join(root, "etc/pacman.conf"), "-Rns", "--noconfirm", *remove]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode:
+        detail = (done.stderr or done.stdout).strip()
+        raise RuntimeError("could not remove unselected desktop packages: " + detail)
 
 
 def hand_over_secret(root, ids, live=LIVE_SECRET):
@@ -85,6 +111,11 @@ def run():
         record(root, operations)
     except (OSError, TypeError) as e:
         libcalamares.utils.warning(f"sunshineapps: the app choice was not saved: {e}")     # never stops the installation
+    if operations is not None:
+        try:
+            prune_unselected_desktops(root, chosen(operations))
+        except (OSError, RuntimeError, TypeError) as e:
+            return ("Optional desktops could not be configured", str(e))
     try:
         # Even a failed record must not leave the password hash on the live system's memory file system.
         hand_over_secret(root, chosen(operations))

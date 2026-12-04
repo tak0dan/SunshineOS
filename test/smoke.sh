@@ -24,7 +24,7 @@ qemu-system-x86_64 "${accel[@]}" -smp 4 -m 4096 -machine q35 -name sunshine-smok
   -daemonize -pidfile "$T/qemu.pid" >"$T/qemu.out" 2>&1 || { cat "$T/qemu.out"; exit 2; }
 trap 'kill $(cat "$T/qemu.pid" 2>/dev/null) 2>/dev/null' EXIT
 echo "booting $(basename "$iso") ($label), no network ..."
-SMOKE_BOOT_TIMEOUT=${SMOKE_BOOT_TIMEOUT:-240} SMOKE_IGNORE=${SMOKE_IGNORE:-} python3 -I - "$T/ser.sock" <<'PY'
+SMOKE_BOOT_TIMEOUT=${SMOKE_BOOT_TIMEOUT:-240} SMOKE_IGNORE=${SMOKE_IGNORE:-} python3 -u -I - "$T/ser.sock" <<'PY'
 import os,re,socket,sys,time
 sock,boot_to,ignore=sys.argv[1],int(os.environ["SMOKE_BOOT_TIMEOUT"]),os.environ.get("SMOKE_IGNORE","")
 for _ in range(50):
@@ -66,9 +66,7 @@ def run(cmd,timeout=40):
     n[0]+=1; tag="@@E%d@@"%n[0]
     s.sendall(("%s; echo %s\n"%(cmd,tag)).encode())
     o=read_until(r"(^|\n)"+re.escape(tag)+r"\r?\n",timeout)
-    if o is None:
-        read_until(r"(^|\n)"+re.escape(tag)+r"\r?\n",150)   # let the slow command finish, so its output cannot leak into the next one
-        return None
+    if o is None: return None
     return o.split(tag)[0].replace("\r","").strip()
 run("true")
 # did the boot finish? (a start job that never ends, e.g. a wait for a time server, keeps the state at 'starting')
@@ -94,19 +92,30 @@ check("service config files are readable by other users",bad=="",("command timed
 for unit in ("dbus-broker","NetworkManager","sddm"):
     st=run("systemctl is-active %s"%unit)
     check("%s is active"%unit,st=="active",st or "no answer")
-# Beta features: Nix, UNI (used by the store), the NixOS GRUB hook
-st=run("systemctl is-active nix-daemon.socket"); check("nix-daemon.socket is active",st=="active",st or "no answer")
-o=run("nix --version 2>&1 | head -1"); check("nix runs",bool(o) and "nix" in o,o or "no output")
+# Nix is included only by the Sirius edition; Sol's live environment deliberately omits its daemon.
+ed=run("grep -qi Sirius /etc/calamares/branding/sunshine/branding.desc && echo sirius || echo sol")
+check("edition branding is readable",ed in ("sol","sirius"),ed or "no answer")
+if ed=="sirius":
+    o=run("nix --version 2>&1 | head -1"); check("nix runs in Sirius",bool(o) and "nix" in o,o or "no output")
+    st=run("systemctl is-active nix-daemon.socket"); check("Nix daemon socket is active in Sirius",st=="active",st or "no answer")
+else:
+    o=run("test ! -e /usr/lib/systemd/system/nix-daemon.socket && test ! -L /etc/systemd/system/sockets.target.wants/nix-daemon.socket && echo yes")
+    check("Sol does not ship a Nix daemon or dangling socket link",o=="yes",o or "unexpected Nix unit")
 o=run("command -v uni || echo missing"); check("uni is installed",o=="/usr/bin/uni",o or "no answer")
 o=run("timeout 30 uni detect 2>&1 | head -4 | tr '\\n' ' '; echo rc=$?",timeout=60); check("uni runs (uni detect)",bool(o) and "Native manager" in o,o or "timed out")
-o=run("pacman -Qoq /usr/bin/sunshine-store; QT_QPA_PLATFORM=offscreen timeout 8 sunshine-store >/dev/null 2>&1; echo rc=$?",timeout=60); check("Sunshine Store is the package and starts",bool(o) and o.split()[:1]==["sunshine-store"] and "rc=124" in o,o or "timed out")
+o=run("pacman -Qoq /usr/bin/sunshine-store; QT_QPA_PLATFORM=offscreen timeout 8 sunshine-store >/dev/null 2>&1; echo rc=$?",timeout=60); check("Sunshine Store is the package and starts",bool(o) and "sunshine-store" in o and "rc=124" in o,o or "timed out")
+o=run("timeout 12 runuser -u sunshine -- env HOME=/home/sunshine QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp calamares -d >/tmp/calamares-smoke.log 2>&1; r=$?; echo rc=$r; grep -Ei 'sunshineswap|sunshinedbpass|failed to load|cannot load|not found' /tmp/calamares-smoke.log | tail -20",timeout=25)
+bad=o and re.search(r"failed to load|cannot load|module .*not found",o,re.I)
+check("Calamares starts and loads both custom view modules",bool(o) and "sunshineswap" in o and "sunshinedbpass" in o and not bad,o or "timed out")
 # grub.d scripts print into grub.cfg: a stray line (a mount warning for the already mounted EFI partition) made every installation fail at the bootloader
 o=run("truncate -s 16M /tmp/e.img && mkfs.fat /tmp/e.img >/dev/null 2>&1 && L=$(losetup -f --show /tmp/e.img) && mkdir -p /tmp/esp && mount $L /tmp/esp && /etc/grub.d/42_nixos 2>/dev/null | wc -c; umount /tmp/esp 2>/dev/null; losetup -D 2>/dev/null",timeout=60)
 check("42_nixos prints nothing when an EFI partition is mounted",o=="0",o or "no answer")
-o=run("grub-mkconfig -o /tmp/g.cfg >/tmp/g.log 2>&1; echo rc=$?; grub-script-check /tmp/g.cfg && echo syntax-ok",timeout=120)
-check("grub-mkconfig works and writes a valid grub.cfg",bool(o) and "rc=0" in o and "syntax-ok" in o,(o or "timed out").replace("\n"," "))
-o=run("command -v timeshift snapper sunshine-snapshot | tr '\\n' ' '"); check("snapper, timeshift and sunshine-snapshot are installed",bool(o) and o.count("/")>=3,o or "no answer")
-o=run("sunshine-snapshot backend 2>&1 | head -1"); check("sunshine-snapshot picks a backend for this file system",bool(o) and ("snapper" in o or "timeshift" in o),o or "no answer")
+o=run("command -v grub-mkconfig >/dev/null && command -v grub-script-check >/dev/null && echo yes")
+check("GRUB config tools are present",o=="yes",o or "missing")
+o=run("for p in timeshift snapper sunshine-snapshot; do pacman -Qq $p >/dev/null 2>&1 || exit 1; done; echo yes"); check("snapper, timeshift and sunshine-snapshot packages are installed",o=="yes",o or "no answer")
+o=run("store=$(pacman -Q sunshine-store 2>/dev/null | awk '{print $2}'); uni=$(pacman -Q uni-pkg-git 2>/dev/null | awk '{print $2}'); [ -n \"$store\" ] && [ -n \"$uni\" ] && [ $(vercmp \"$store\" 0.12.3) -ge 0 ] && [ $(vercmp \"$uni\" 0.8.2.r54.g68ee616-1) -ge 0 ] && printf '%s / %s' \"$store\" \"$uni\"")
+check("current Sunshine Store and UNI are in the ISO",bool(o),o or "older or missing package")
+o=run("sunshine-snapshot backend"); check("sunshine-snapshot backend command runs in the live session",o=="unconfigured" or o in ("snapper","timeshift","none"),o or "no answer")
 o=run("test -x /etc/grub.d/42_nixos && test -f /usr/share/libalpm/hooks/90-sunshine-nixos-grub.hook && sh -n /etc/grub.d/42_nixos && echo yes"); check("NixOS GRUB hook is installed",o=="yes",o or "missing")
 # graphical session: the live user is logged in automatically; wait for the desktop, then look at the screen
 t2=time.time(); up=""

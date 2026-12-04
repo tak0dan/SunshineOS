@@ -1,4 +1,5 @@
 ---
-type:      "view"
+type:      "viewmodule"
 name:      "sunshineswap"
-interface: "cpp"
+interface: "qtplugin"
+load:      "libcalamares_viewmodule_sunshineswap.so"

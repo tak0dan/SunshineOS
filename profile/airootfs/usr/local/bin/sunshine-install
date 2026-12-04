@@ -398,7 +398,13 @@ systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1
 case "$(systemd-detect-virt 2>/dev/null)" in
   oracle) systemctl enable vboxservice.service >/dev/null 2>&1 ;;
   vmware) systemctl enable vmtoolsd.service vmware-vmblock-fuse.service >/dev/null 2>&1 ;;
-  kvm|qemu) systemctl enable qemu-guest-agent.service spice-vdagentd.service >/dev/null 2>&1 ;;
+  kvm|qemu)
+    systemctl enable qemu-guest-agent.service >/dev/null 2>&1
+    # spice-vdagent is optional; the base image may not include its unit.
+    if [ -e /usr/lib/systemd/system/spice-vdagentd.service ]; then
+      systemctl enable spice-vdagentd.service >/dev/null 2>&1
+    fi
+    ;;
 esac
 # take over the shipped sunshine-base package, so tool updates arrive with normal updates
 /usr/local/bin/sunshine-register-base || true

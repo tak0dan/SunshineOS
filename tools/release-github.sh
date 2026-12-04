@@ -44,7 +44,8 @@ run() { if [ -n "${DRY:-}" ]; then echo "DRY: $*"; else "$@"; fi; }
 if [ -z "${JSON_ONLY:-}" ]; then
   work=out/release-$day; rm -rf "$work"; mkdir -p "$work"
   echo "splitting $name into parts of $PART_MIB MiB ..."
-  split -b "${PART_MIB}M" -d -a 1 --numeric-suffixes=1 "$iso" "$work/$pub.part"
+  # Two-digit suffixes support up to 99 parts; release.json and the Worker preserve the numeric part order.
+  split -b "${PART_MIB}M" -d -a 2 --numeric-suffixes=1 "$iso" "$work/$pub.part"
   echo "$(sha256sum < "$iso" | cut -d' ' -f1)  $pub" > "$work/$pub.sha256"
   ls -l "$work" | tail -n +2
   run gh release create "$tag" "$work"/* --repo "$REPO" $([ "$channel" = Release ] || echo --prerelease) --title "Sunshine OS $([ "$edition" = Sol ] || echo "$edition ")$rel ($channel, $day)" \

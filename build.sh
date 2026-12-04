@@ -33,7 +33,9 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     bash /tools/prefetch.sh || true
     # Editions: the declarative features (Nix and its daemon) belong to Sirius only; Sol (the stable release) has none of them
     if [ "${SUNSHINE_EDITION,,}" != sirius ]; then
-      sed -i "/^nix$/d" /profile/packages.x86_64; rm -f /profile/airootfs/etc/systemd/system/multi-user.target.wants/nix-daemon.service
+      sed -i "/^nix$/d" /profile/packages.x86_64
+      rm -f /profile/airootfs/etc/systemd/system/multi-user.target.wants/nix-daemon.service \
+        /profile/airootfs/etc/systemd/system/sockets.target.wants/nix-daemon.socket
       echo "edition: ${SUNSHINE_EDITION} (no Nix)"
     else cp -a /sirius/. /profile/airootfs/; sed -i -E "s/(ersion: *)\"[0-9.]+\"/\1\"0.3\"/I; s/Sunshine OS [0-9.]+/Sunshine OS Sirius 0.3/; s/Sunshine [0-9.]+/Sunshine Sirius 0.3/" /profile/airootfs/etc/calamares/branding/sunshine/branding.desc; echo "edition: Sirius (declarative: Nix and sunshine-declare included)"; fi
     rm -rf /work/* /work/.[!.]*
