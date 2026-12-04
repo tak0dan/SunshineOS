@@ -1,4 +1,5 @@
 ---
-type:      "view"
+type:      "viewmodule"
 name:      "sunshinedbpass"
-interface: "cpp"
+interface: "qtplugin"
+load:      "libcalamares_viewmodule_sunshinedbpass.so"
