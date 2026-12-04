@@ -160,21 +160,48 @@ run_update() {
       bad "A download failed. Refreshing mirrors and retrying once with the download timeout disabled."
       refresh_mirrors; extra=(--disable-download-timeout) ;;
     "conflicting files"*)
-      conflicts=$(printf '%s\n' "$clean" | sed -nE 's/.*: (\/[^ ]+) exists in filesystem.*/\1/p')
-      [ -n "$conflicts" ] || { rm -f "$log"; bad "Pacman reported file conflicts but no paths could be identified."; return 1; }
+      # Some older images copied sunshine-base files into the root filesystem before
+      # pacman owned them. Adopt only exact, unowned files named by pacman, then let
+      # the package transaction establish ownership and correct their modes.
       unknown=""
-      while IFS= read -r path; do
-        case "$path" in
-          /usr/lib/systemd/system/sunshine-rescue-boot.service|/usr/share/pacman/keyrings/sunshine-trusted|/usr/share/sunshine/rescue/sunshineos-rescue.iso|\
-          /usr/share/sunshine/channels.conf|/usr/share/repo-keys/sunshine.pins|/usr/share/pacman/keyrings/sunshine-2026.gpg|/usr/share/pacman/keyrings/sunshine-2026-trusted)
-            extra+=(--overwrite "$path") ;;
-          /usr/lib/python*/site-packages/*/__pycache__/*.pyc)
-            extra+=(--overwrite '/usr/lib/python*/site-packages/*/__pycache__/*.pyc') ;;
-          *) unknown+="$path\n" ;;
-        esac
-      done <<< "$conflicts"
-      if [ -n "$unknown" ]; then rm -f "$log"; bad "Unrecognized files conflict with this update; no files were overwritten automatically:"; printf '%b' "$unknown"; return 1; fi
-      bad "Only known Sunshine installer leftovers or Python bytecode conflict. Adopting those exact paths and retrying once." ;;
+      base_conflicts=$(printf '%s\n' "$clean" | sed -nE 's/^sunshine-base: (\/[^ ]+) exists in filesystem$/\1/p')
+      conflict_count=$(printf '%s\n' "$clean" | awk '/ exists in filesystem$/ { n++ } END { print n+0 }')
+      base_count=$(printf '%s\n' "$base_conflicts" | awk 'NF { n++ } END { print n+0 }')
+      if [ "$base_count" -gt 0 ] && [ "$base_count" -eq "$conflict_count" ]; then
+        while IFS= read -r path; do
+          case "$path" in
+            /*) ;;
+            *) unknown+="$path\n"; continue ;;
+          esac
+          case "$path" in *"/../"*|*/..|*"/./"*|*\**|*\?*|*\[*|*\]*) unknown+="$path\n"; continue ;; esac
+          [ -e "$path" ] || [ -L "$path" ] || { unknown+="$path (no longer exists)\n"; continue; }
+          if owner=$(pacman -Qqo "$path" 2>/dev/null); then
+            [ "$owner" = sunshine-base ] || unknown+="$path (owned by $owner)\n"
+          else
+            extra+=(--overwrite "${path#/}")
+          fi
+        done <<< "$base_conflicts"
+        if [ -n "$unknown" ]; then rm -f "$log"; bad "Sunshine base conflicts are owned by another package or are unsafe to adopt:"; printf '%b' "$unknown"; return 1; fi
+        [ ${#extra[@]} -gt 0 ] || { rm -f "$log"; bad "Pacman reported sunshine-base conflicts, but none were unowned files."; return 1; }
+        bad "Adopting the exact unowned sunshine-base files reported by pacman, then retrying the update."
+      else
+        conflicts=$(printf '%s\n' "$clean" | sed -nE 's/.*: (\/[^ ]+) exists in filesystem.*/\1/p')
+        [ -n "$conflicts" ] || { rm -f "$log"; bad "Pacman reported file conflicts but no paths could be identified."; return 1; }
+        unknown=""
+        while IFS= read -r path; do
+          case "$path" in
+            /usr/lib/systemd/system/sunshine-rescue-boot.service|/usr/share/pacman/keyrings/sunshine-trusted|/usr/share/sunshine/rescue/sunshineos-rescue.iso|\
+            /usr/share/sunshine/channels.conf|/usr/share/repo-keys/sunshine.pins|/usr/share/pacman/keyrings/sunshine-2026.gpg|/usr/share/pacman/keyrings/sunshine-2026-trusted)
+              extra+=(--overwrite "$path") ;;
+            /usr/lib/python*/site-packages/*/__pycache__/*.pyc)
+              extra+=(--overwrite '/usr/lib/python*/site-packages/*/__pycache__/*.pyc') ;;
+            *) unknown+="$path\n" ;;
+          esac
+        done <<< "$conflicts"
+        if [ -n "$unknown" ]; then rm -f "$log"; bad "Unrecognized files conflict with this update; no files were overwritten automatically:"; printf '%b' "$unknown"; return 1; fi
+        bad "Only known Sunshine installer leftovers or Python bytecode conflict. Adopting those exact paths and retrying once."
+      fi
+      ;;
     *) rm -f "$log"; return 1 ;;
   esac
   rm -f "$log"; local log2; log2=$(mktemp)
@@ -198,6 +225,13 @@ system_update() {
   if [ -n "$STATE_UPDATES" ]; then sunshine-state apply; else run_update; fi
 }
 if system_update; then ok "System packages are up to date"
+  if pacman -Qq sunshine-base >/dev/null 2>&1; then
+    base_audit=$(pacman -Qk sunshine-base 2>&1) || { bad "Could not inspect sunshine-base after the update: $base_audit"; finish 1; }
+    if grep -q ' is missing' <<< "$base_audit"; then bad "sunshine-base is incomplete after the update:"; printf '%s\n' "$base_audit"; finish 1; fi
+    if [ -e /usr/bin/sunshine-update-run ] && [ "$(pacman -Qqo /usr/bin/sunshine-update-run 2>/dev/null)" != sunshine-base ]; then
+      bad "sunshine-update-run is not owned by sunshine-base after the update."; finish 1
+    fi
+  else bad "sunshine-base is not registered with pacman after the update."; finish 1; fi
   if [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then say "Packages from their own sources"; sunshine-sources update ${REAL_USER:+--user "$REAL_USER"} || true; fi
   # a new sunshine-base may bring new repositories (Chaotic-AUR): add them now and update once more
   rm -f /run/sunshine-repo-changed; /usr/local/bin/sunshine-repo ensure --quiet; [ -e /run/sunshine-repo-changed ] && { say "New repository added: updating again"; pacman -Syu --noconfirm "${HOLD_ARGS[@]}"; }
