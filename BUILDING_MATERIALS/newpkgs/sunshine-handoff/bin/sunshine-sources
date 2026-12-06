@@ -5,7 +5,7 @@ The image ships some packages Sunshine built itself, so that installing works wi
 /usr/share/sunshine/preinstalled.toml. With the internet (during installation, otherwise at the first update) each one is installed again from
 its corresponding source, never from the [sunshine] repository: an official repository, then Chaotic-AUR, then the AUR, then its own git
 repository. A variant (name-bin, name-git, ...) counts when it is the same program: outside the official repositories it must provide the base
-name and name a known upstream URL. That does not prove what it builds, so an AUR recipe is built only after someone reviewed it. From then on it is updated from there. A package that cannot be fetched or built stays as it is and is tried again later.
+name and name a known upstream URL. Same-name AUR counterparts update automatically; differently named AUR replacements require recipe review. A package that cannot be fetched or built stays as it is and is tried again later.
 
 sunshine-sources status [--json]      every preinstalled package, where it comes from now
 sunshine-sources plan [--explain]     what would happen (changes nothing)
@@ -123,12 +123,13 @@ def load_prefs(name):
     return prefs, tuple(merged.get("url_aliases", ()))
 
 
-def resolve(entry, query=None):
+def resolve(entry, query=None, installed_name=None):
     """variants.Resolution for an installed preinstalled package."""
     name = entry["name"]
+    installed_name = installed_name or name
     query = query or new_query()
-    here = local_info("-Qi", name)
-    here = here[0] if here else {"version": installed_version(name), "url": None, "provides": []}
+    here = local_info("-Qi", installed_name)
+    here = here[0] if here else {"version": installed_version(installed_name), "url": None, "provides": []}
     prefs, aliases = load_prefs(name)
     git, version = entry.get("git"), here["version"]
     # The version a git repository builds is only known after building it. build_and_install() refuses anything older than the installed
@@ -345,7 +346,12 @@ def take_from(entry, source, version, user, current, package=None, query=None):
         base = (info or {}).get("PackageBase") or ""
         if not valid_name(base):
             return False, "the AUR cannot be reached or no longer has it"
-        ok, detail = build_and_install(package, f"{AUR}/{base}.git", "", user, current, old, reviewed_base=base)
+        # A same-name AUR package is the package's declared upstream handoff:
+        # update it automatically just like a repository package. Keep the
+        # per-commit review gate when replacing it with a differently named
+        # variant, whose recipe is a separate package choice.
+        reviewed_base = base if package != name else None
+        ok, detail = build_and_install(package, f"{AUR}/{base}.git", "", user, current, old, reviewed_base=reviewed_base)
     else:
         ok, detail = build_and_install(package, entry["git"], entry.get("subdir", ""), user, current, old)
     if ok and old and was_dep:
@@ -489,12 +495,37 @@ def update(user):
     if not online():
         log("offline: packages from other sources are updated next time")
         return 0
+    query = new_query()
     for name, s in sorted(state.items()):
         package = s.get("package", name)
         current = installed_version(package)
         if not current:
             continue                      # the user removed it
         source = s.get("source")
+        entry = entries.get(name)
+        if entry:
+            try:
+                resolution = resolve(entry, query, installed_name=package)
+            except (ValueError, TypeError, tomllib.TOMLDecodeError) as err:
+                log(f"  {package}: source comparison failed ({err}); keeping its current source")
+                resolution = None
+            candidate = resolution.chosen if resolution else None
+            if candidate and candidate.source in variants.REPO_SOURCES and candidate.version and older(current, candidate.version):
+                next_source = "aur" if candidate.source == "aur" else query.repo_of(candidate.source, candidate.name)
+                if next_source:
+                    ok, detail = take_from({"name": package}, next_source, candidate.version, user, current,
+                                           candidate.name, query)
+                    if ok:
+                        state[name] = {"source": next_source, "package": candidate.name, "url": candidate.url,
+                                       "version": installed_version(candidate.name),
+                                       "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                        save_state(state)
+                        log(f"  {package}: updated from {next_source} ({detail})")
+                        continue
+                    log(f"  {package}: newer {next_source}/{candidate.name} failed ({detail}); trying its current source")
+                    # The prior source remains the fallback if the newly preferred candidate could not be installed.
+                    if next_source == source and candidate.name == package:
+                        continue
         if source in REPOS:
             found = repo_version(package)
             if not found:

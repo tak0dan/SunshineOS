@@ -7,6 +7,7 @@ was ticked, and keeps unticked apps (also the ones offered at the first update b
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tomllib
@@ -54,39 +55,112 @@ def record(root, operations):
 
 
 def prune_unselected_desktops(root, ids):
-    """The ISO contains all four supported desktop stacks; remove unselected stacks from the installed target, offline too."""
+    """Best-effort removal of unselected ISO desktop packages, without blocking installation."""
     keep_ids = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"}
     if not os.path.isfile(CATALOGUE):
-        return
+        return []
     with open(CATALOGUE, "rb") as f:
         apps = tomllib.load(f)["app"]
     bundles = {a["id"]: a.get("pacman", []) for a in apps if a.get("id") in keep_ids}
     if not bundles:
-        return
+        return []
     selected = set(ids) & keep_ids
     keep = {p for ident in selected for p in bundles.get(ident, [])}
     remove = sorted({p for pkgs in bundles.values() for p in pkgs} - keep)
     if not remove:
-        return
-    cmd = ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"),
-           "--config", os.path.join(root, "etc/pacman.conf"), "-Rns", "--noconfirm", *remove]
-    done = subprocess.run(cmd, capture_output=True, text=True)
-    if done.returncode:
-        detail = (done.stderr or done.stdout).strip()
-        raise RuntimeError("could not remove unselected desktop packages: " + detail)
+        return []
+
+    base = ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"),
+            "--config", os.path.join(root, "etc/pacman.conf"), "-Rns", "--noconfirm"]
+    pending = set(remove)
+
+    def record_attempt(cmd, done):
+        message = (f"sunshineapps: command: {shlex.join(cmd)}\n"
+                   f"exit status: {done.returncode}\n"
+                   f"stdout:\n{done.stdout or ''}\n"
+                   f"stderr:\n{done.stderr or ''}\n")
+        try:
+            log = os.path.join(root, "var/log/sunshine-installer.log")
+            os.makedirs(os.path.dirname(log), exist_ok=True)
+            with open(log, "a", encoding="utf-8") as stream:
+                stream.write(message)
+        except OSError as error:
+            if libcalamares is not None:
+                libcalamares.utils.warning(f"sunshineapps: could not persist package-removal diagnostics: {error}")
+        if done.returncode and libcalamares is not None:
+            libcalamares.utils.warning(
+                f"sunshineapps: package-removal transaction failed (status {done.returncode}); see /var/log/sunshine-installer.log")
+
+    batch = [*base, *remove]
+    done = subprocess.run(batch, capture_output=True, text=True)
+    if done.returncode == 0:
+        return []
+    record_attempt(batch, done)
+
+    # A bulk removal can be rejected because one package is still required by a
+    # retained package. Retry one package at a time so independently removable
+    # stacks are still pruned and pacman validates every resulting transaction.
+    while pending:
+        progress = False
+        for package in sorted(pending):
+            cmd = [*base, package]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            record_attempt(cmd, result)
+            if result.returncode == 0:
+                pending.remove(package)
+                progress = True
+        if not progress:
+            break
+    blocked = sorted(pending)
+    if blocked and libcalamares is not None:
+        libcalamares.utils.warning(
+            "sunshineapps: keeping unselected desktop packages required by installed packages: " + ", ".join(blocked))
+    return blocked
 
 
 def configure_desktops(root, ids):
-    """Seed new users and SDDM from the selected desktop profiles shipped in the ISO."""
+    """Seed selected desktop profiles into the skeleton and new target users."""
     names = {"desktop-gnome": "gnome", "desktop-xfce": "xfce", "desktop-cosmic": "cosmic", "desktop-sway": "sway"}
     selected = [ident for ident in ids if ident in names]
+
+    def target_users():
+        passwd = os.path.join(root, "etc/passwd")
+        try:
+            with open(passwd, encoding="utf-8") as source:
+                lines = source.readlines()
+        except FileNotFoundError:
+            return []
+        users = []
+        for line in lines:
+            fields = line.rstrip("\n").split(":")
+            if len(fields) != 7:
+                continue
+            _, _, uid, gid, _, home, _ = fields
+            if not uid.isdigit() or int(uid) < 1000 or not (home.startswith("/home/") or home.startswith("/var/home/")):
+                continue
+            if ".." in home.split("/"):
+                continue
+            users.append((os.path.join(root, home.lstrip("/")), int(uid), int(gid)))
+        return users
+
+    def chown_tree(path, uid, gid):
+        for directory, dirs, files in os.walk(path, followlinks=False):
+            os.lchown(directory, uid, gid)
+            for name in dirs + files:
+                os.lchown(os.path.join(directory, name), uid, gid)
+
     for ident in selected:
         profile = os.path.join(VISUALS, names[ident])
         config = os.path.join(profile, "config")
         if os.path.isdir(config):
             target = os.path.join(root, "etc/skel/.config")
             os.makedirs(target, exist_ok=True)
-            shutil.copytree(config, target, dirs_exist_ok=True)
+            shutil.copytree(config, target, dirs_exist_ok=True, symlinks=True)
+            for home, uid, gid in target_users():
+                user_config = os.path.join(home, ".config")
+                os.makedirs(user_config, exist_ok=True)
+                shutil.copytree(config, user_config, dirs_exist_ok=True, symlinks=True)
+                chown_tree(user_config, uid, gid)
         if ident == "desktop-gnome":
             dconf = os.path.join(profile, "dconf.ini")
             if os.path.isfile(dconf):

@@ -2,7 +2,7 @@
 componentName: sunshine
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
-windowExpanding: normal
+windowExpanding: noexpand
 windowSize: 980px,640px
 windowPlacement: center
 sidebar: left

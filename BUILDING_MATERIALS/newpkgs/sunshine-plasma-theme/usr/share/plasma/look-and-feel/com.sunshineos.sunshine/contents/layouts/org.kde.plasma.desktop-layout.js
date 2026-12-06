@@ -48,9 +48,9 @@ bottom.height = 48;
 bottom.hiding = "none";
 bottom.lengthMode = "fill";
 bottom.addWidget("org.kde.plasma.panelspacer");
-var launcher = knownWidgetTypes.includes("com.sunshineos.startmenu")
-    ? bottom.addWidget("com.sunshineos.startmenu")
-    : bottom.addWidget("org.kde.plasma.kickoff");
+// Use Plasma's maintained launcher so mouse, keyboard, search and accessibility
+// activation stay reliable across Plasma releases. Sunshine supplies its icon.
+var launcher = bottom.addWidget("org.kde.plasma.kickoff");
 launcher.globalShortcut = "Meta";
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "sunshine-menu");

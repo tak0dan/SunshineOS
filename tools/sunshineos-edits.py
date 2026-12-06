@@ -67,7 +67,26 @@ sub(os.path.join(cfg, "hypr/hyprland/general.lua"), 'kb_layout = "us,es,ua"', 'k
 
 # 6. bar button: the Sunshine menu icon
 put(os.path.join(proj, "overlay/quickshell/sunshine-symbolic.svg"), os.path.join(QS, "assets/icons/sunshine-symbolic.svg"))
-sub(os.path.join(QS, "modules/common/Config.qml"), 'property string topLeftIcon: "spark"', 'property string topLeftIcon: "sunshine"')
+# Keep end-4's supported II shell family. Its dock app button opens the overview;
+# replace only that button's glyph with Sunshine's icon-theme entry. The dock is
+# disabled by upstream default, so enable and pin it for a visible app launcher.
+sub(os.path.join(QS, "modules/ii/dock/Dock.qml"), '''                                contentItem: MaterialSymbol {
+                                    anchors.fill: parent
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: parent.width / 2
+                                    text: "apps"
+                                    color: Appearance.colors.colOnLayer0
+                                }''', '''                                contentItem: IconImage {
+                                    source: Quickshell.iconPath("sunshine-menu", "application-x-executable")
+                                    implicitSize: parent.width / 2
+                                }''')
+config = os.path.join(QS, "modules/common/Config.qml")
+sub(config, '''            property JsonObject dock: JsonObject {
+                property bool enable: false''', '''            property JsonObject dock: JsonObject {
+                property bool enable: true''')
+sub(config, '''                property bool pinnedOnStartup: false
+                property bool hoverToReveal: true''', '''                property bool pinnedOnStartup: true
+                property bool hoverToReveal: true''')
 
 # 7. terminal look: orange prompt, orange fastfetch with the Sunshine logo (no personal dates in the default file)
 put(os.path.join(proj, "overlay/skel/.config/starship.toml"), os.path.join(cfg, "starship.toml"))

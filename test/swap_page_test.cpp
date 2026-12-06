@@ -47,6 +47,13 @@ int main( int argc, char** argv )
     CHECK( p.value().value( "mode" ) == "none" );
     shot( "swap-none" );
     CHECK( p.findChildren< QRadioButton* >().size() == 5 );
+    bool biosPlan = false;
+    for ( auto* label : p.findChildren< QLabel* >() ) biosPlan = biosPlan || label->text().contains( "BIOS install" );
+    CHECK( biosPlan );
+    SwapPage uefi( 4 * G, true );
+    bool uefiPlan = false;
+    for ( auto* label : uefi.findChildren< QLabel* >() ) uefiPlan = uefiPlan || label->text().contains( "UEFI install" );
+    CHECK( uefiPlan );
     std::printf( "swap page ok\n" );
     return 0;
 }

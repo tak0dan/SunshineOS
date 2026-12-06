@@ -11,7 +11,7 @@ bootmodes=('bios.syslinux'
            'uefi.grub')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
-airootfs_image_tool_options=('-comp' 'xz' '-Xbcj' 'x86,arm64' '-b' '1M' '-Xdict-size' '1M' '-processors' '6' '-mem' '2G')
+airootfs_image_tool_options=('-comp' 'xz' '-Xbcj' 'x86,arm64' '-b' '1M' '-Xdict-size' '1M' '-processors' '2' '-mem' '2G')
 bootstrap_tarball_compression=('zstd' '-c' '-T0' '--auto-threads=logical' '--long' '-19')
 kernel_params_aarch64="clk_ignore_unused pd_ignore_unused arm64.nopauth"
 file_permissions=(
@@ -34,7 +34,6 @@ file_permissions=(
   ["/usr/local/bin/awww-daemon"]="0:0:755"
   ["/usr/local/bin/sunshine-live-setup"]="0:0:755"
   ["/usr/local/bin/sunshine-post-install"]="0:0:755"
-  ["/usr/local/bin/sunshine-firstlogin"]="0:0:755"
   ["/usr/local/bin/sunshine-bootguard"]="0:0:755"
   ["/usr/local/bin/sunshine-update-run"]="0:0:755"
   ["/usr/local/bin/sunshine-rescue-boot"]="0:0:755"

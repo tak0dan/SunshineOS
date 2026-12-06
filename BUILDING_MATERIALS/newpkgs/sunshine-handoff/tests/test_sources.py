@@ -1,4 +1,6 @@
-import json, os, subprocess, sys, tempfile, unittest
+import importlib.machinery, importlib.util, json, os, subprocess, sys, tempfile, unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOL = os.path.join(HERE, "..", "bin", "sunshine-sources")
 
@@ -173,6 +175,39 @@ class Sources(unittest.TestCase):
         self.assertEqual(self.tool("review", "thing", "--approve", "abc").returncode, 1)
         self.assertEqual(self.tool("review", "thing", "--approve", "a" * 40).returncode, 0)
         self.assertEqual(json.loads(self.read(f"{self.root}/var/lib/sunshine/reviewed.json")), {"thing": "a" * 40})
+
+    def test_same_name_aur_handoff_does_not_wait_for_recipe_review(self):
+        spec = importlib.util.spec_from_loader("sunshine_sources_test", importlib.machinery.SourceFileLoader("sunshine_sources_test", TOOL))
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        package = {"PackageBase": "foo", "Version": "2-1"}
+        calls = []
+        with patch.object(module, "aur_info", return_value=package), \
+             patch.object(module, "build_and_install", side_effect=lambda *a, **kw: (calls.append(kw) or (True, "2-1"))):
+            ok, _ = module.take_from({"name": "foo"}, "aur", "2-1", "builder", "1-1", "foo")
+            self.assertTrue(ok)
+            self.assertIsNone(calls[-1]["reviewed_base"])
+            ok, _ = module.take_from({"name": "foo"}, "aur", "2-1", "builder", "1-1", "foo-bin")
+            self.assertTrue(ok)
+            self.assertEqual(calls[-1]["reviewed_base"], "foo")
+
+    def test_update_switches_from_repo_to_newer_same_name_aur_package(self):
+        spec = importlib.util.spec_from_loader("sunshine_sources_update_test", importlib.machinery.SourceFileLoader("sunshine_sources_update_test", TOOL))
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        query = object(); candidate = SimpleNamespace(source="aur", name="foo", version="2-1", url="https://github.com/o/p")
+        state = {"foo": {"source": "extra", "package": "foo", "url": "https://github.com/o/p", "version": "1-1"}}
+        selected = []
+        with patch.object(module, "load_list", return_value=[{"name": "foo"}]), \
+             patch.object(module, "load_state", return_value=state), \
+             patch.object(module, "save_state"), patch.object(module, "online", return_value=True), \
+             patch.object(module, "new_query", return_value=query), \
+             patch.object(module, "resolve", return_value=SimpleNamespace(chosen=candidate)) as resolver, \
+             patch.object(module, "installed_version", return_value="1-1"), \
+             patch.object(module, "take_from", side_effect=lambda *a: (selected.append(a) or (True, "2-1"))), \
+             patch.object(module, "update_hold"):
+            module.update("builder")
+        resolver.assert_called_once_with({"name": "foo"}, query, installed_name="foo")
+        self.assertEqual(selected, [({"name": "foo"}, "aur", "2-1", "builder", "1-1", "foo", query)])
+        self.assertEqual(state["foo"]["source"], "aur")
 
     def test_kept_packages_are_installed_and_leftovers_stay_listed(self):
         os.makedirs(f"{self.root}/var/lib/sunshine")

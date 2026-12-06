@@ -28,7 +28,8 @@ class Job(unittest.TestCase):
 
     def test_nothing_ticked(self):
         with tempfile.TemporaryDirectory() as t:
-            self.assertEqual(json.load(open(job.record(t, None))), {"selected": []})
+            with open(job.record(t, None), encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"selected": []})
 
 
 class Netinstall(unittest.TestCase):
@@ -49,6 +50,20 @@ class Netinstall(unittest.TestCase):
         self.assertEqual(set(re.findall(r"sunshine-app-(desktop-[a-z]+)", block)),
                          {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"})
 
+    def test_every_selectable_desktop_package_is_preinstalled_in_the_iso(self):
+        catalogue = tomllib.loads((SRC / "catalogue/apps.toml").read_text())["app"]
+        iso_packages = {
+            line.strip()
+            for line in (SRC / "profile/packages.x86_64").read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        selected = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"}
+        bundles = {app["id"]: set(app.get("pacman", [])) for app in catalogue if app["id"] in selected}
+        self.assertEqual(set(bundles), selected)
+        for desktop, packages in bundles.items():
+            with self.subTest(desktop=desktop):
+                self.assertEqual(packages - iso_packages, set())
+
 
 class DesktopPruning(unittest.TestCase):
     def test_offline_install_keeps_selected_stack_and_prunes_the_other_iso_bundles(self):
@@ -66,12 +81,47 @@ class DesktopPruning(unittest.TestCase):
             self.assertEqual(removed, {"xfce4-session", "cosmic-session", "sway"})
             self.assertNotIn("gtk3", removed)  # shared with the selected GNOME stack
 
+    def test_dependency_conflict_is_logged_and_does_not_abort_installation(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            (root / "etc").mkdir(parents=True)
+            (root / "etc/pacman.conf").write_text("[core]\n")
+            catalogue = pathlib.Path(t) / "catalogue.toml"
+            catalogue.write_text('''[[app]]\nid="desktop-gnome"\npacman=["blocked", "removable"]\n[[app]]\nid="desktop-xfce"\npacman=[]\n[[app]]\nid="desktop-cosmic"\npacman=[]\n[[app]]\nid="desktop-sway"\npacman=[]\n''')
+
+            def pacman(args, **kwargs):
+                if args[-2:] == ["blocked", "removable"]:
+                    return mock.Mock(returncode=1, stdout="batch stdout", stderr="batch stderr")
+                package = args[-1]
+                if package == "blocked":
+                    return mock.Mock(returncode=1, stdout="", stderr="blocked by retained package")
+                return mock.Mock(returncode=0, stdout="removed", stderr="")
+
+            yaml = pathlib.Path(t) / "netinstall.yaml"
+            yaml.write_text("apps: []\n")
+            calamares = mock.Mock()
+            calamares.globalstorage.value.side_effect = [str(root), [{"install": ["sunshine-app-desktop-xfce"]}]]
+            with mock.patch.object(job, "CATALOGUE", str(catalogue)), \
+                 mock.patch.object(job, "YAML", str(yaml)), \
+                 mock.patch.object(job, "libcalamares", calamares), \
+                 mock.patch.object(job.subprocess, "run", side_effect=pacman):
+                result = job.run()
+
+            self.assertIsNone(result)
+            log = (root / "var/log/sunshine-installer.log").read_text()
+            self.assertIn("batch stdout", log)
+            self.assertIn("batch stderr", log)
+            self.assertIn("blocked by retained package", log)
+
 
 class DesktopProfiles(unittest.TestCase):
     def test_selected_gnome_profile_is_seeded_and_becomes_default_session(self):
         with tempfile.TemporaryDirectory() as t:
             root = pathlib.Path(t) / "target"
             profiles = pathlib.Path(t) / "profiles"
+            (root / "etc").mkdir(parents=True)
+            (root / "home/tester").mkdir(parents=True)
+            (root / "etc/passwd").write_text(f"root:x:0:0:root:/root:/bin/bash\ntester:x:{os.getuid()}:{os.getgid()}:Test:/home/tester:/bin/bash\n")
             config = profiles / "gnome/config/gnome-shell"
             config.mkdir(parents=True)
             (config / "favorite-apps").write_text("['sunshine-store.desktop']\n")
@@ -82,9 +132,43 @@ class DesktopProfiles(unittest.TestCase):
             with mock.patch.object(job, "VISUALS", str(profiles)), mock.patch.object(job.subprocess, "run"):
                 job.configure_desktops(str(root), ["desktop-gnome"])
             self.assertEqual((root / "etc/skel/.config/gnome-shell/favorite-apps").read_text(), "['sunshine-store.desktop']\n")
+            installed = root / "home/tester/.config/gnome-shell/favorite-apps"
+            self.assertEqual(installed.read_text(), "['sunshine-store.desktop']\n")
+            self.assertEqual(installed.stat().st_uid, os.getuid())
             self.assertIn("system-db:local", (root / "etc/dconf/profile/user").read_text())
             self.assertTrue((root / "etc/dconf/db/local.d/00-sunshine-gnome").is_file())
             self.assertIn("Session=/usr/share/wayland-sessions/gnome.desktop", (root / "var/lib/sddm/state.conf").read_text())
+
+    def test_selected_xfce_cosmic_and_sway_sessions_become_the_sddm_default(self):
+        sessions = {
+            "desktop-xfce": ("/usr/share/xsessions/xfce.desktop",),
+            "desktop-cosmic": ("/usr/share/wayland-sessions/cosmic.desktop",),
+            "desktop-sway": ("/usr/share/wayland-sessions/sway.desktop",),
+        }
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            (root / "etc").mkdir(parents=True)
+            for desktop, paths in sessions.items():
+                with self.subTest(desktop=desktop):
+                    for path in paths:
+                        session = root / path.lstrip("/")
+                        session.parent.mkdir(parents=True, exist_ok=True)
+                        session.write_text("[Desktop Entry]\nName=Session\n")
+                    with mock.patch.object(job, "VISUALS", str(pathlib.Path(t) / "no-profiles")), \
+                         mock.patch.object(job.subprocess, "run"):
+                        job.configure_desktops(str(root), [desktop])
+                    state = (root / "var/lib/sddm/state.conf").read_text()
+                    self.assertIn(f"Session={paths[0]}", state)
+
+    def test_multiple_selected_desktops_do_not_choose_an_arbitrary_default(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            (root / "var/lib/sddm").mkdir(parents=True)
+            state = root / "var/lib/sddm/state.conf"
+            state.write_text("[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\n")
+            with mock.patch.object(job, "VISUALS", str(pathlib.Path(t) / "no-profiles")):
+                job.configure_desktops(str(root), ["desktop-xfce", "desktop-cosmic"])
+            self.assertIn("Session=/usr/share/sunshine/wayland-sessions/plasma.desktop", state.read_text())
 
 
 class FirstUpdate(unittest.TestCase):

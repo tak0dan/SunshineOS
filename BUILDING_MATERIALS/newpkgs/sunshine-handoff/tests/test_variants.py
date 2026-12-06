@@ -195,6 +195,18 @@ class ResolveTests(unittest.TestCase):
         r = resolve(ZEN, FakeQuery(chaotic=[chaotic], aur=[AUR_SRC]))
         self.assertEqual(names(r), ("chaotic-aur", "zen-browser-bin"))
 
+    def test_newer_same_name_aur_package_wins_over_older_repo_copy(self):
+        official = pkg("zen-browser", "1.25b-1", url=GH)
+        aur = pkg("zen-browser", "1.26b-1", url=GH, maintainer="maintainer")
+        r = resolve(ZEN, FakeQuery(official=[official], aur=[aur]))
+        self.assertEqual(names(r), ("aur", "zen-browser"))
+
+    def test_repo_wins_when_same_name_aur_package_is_not_newer(self):
+        official = pkg("zen-browser", "1.26b-1", url=GH)
+        aur = pkg("zen-browser", "1.25b-1", url=GH, maintainer="maintainer")
+        r = resolve(ZEN, FakeQuery(official=[official], aur=[aur]))
+        self.assertEqual(names(r), ("official", "zen-browser"))
+
     def test_official_variant_needs_no_provides(self):
         r = resolve(ZEN, FakeQuery(official=[pkg("zen-browser-bin", url=None)]))
         self.assertEqual(names(r), ("official", "zen-browser-bin"))

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Regenerate GRUB after kernel/GRUB package changes without replacing a working
+# menu with a partial or invalid file.
+set -euo pipefail
+
+cfg=${SUNSHINE_GRUB_CFG:-/boot/grub/grub.cfg}
+mkconfig=${SUNSHINE_GRUB_MKCONFIG:-/usr/bin/grub-mkconfig}
+checker=${SUNSHINE_GRUB_SCRIPT_CHECK:-/usr/bin/grub-script-check}
+
+# Systems using systemd-boot, or live sessions without an installed GRUB menu,
+# have nothing to update. Do not make a kernel transaction fail on those hosts.
+[ -x "$mkconfig" ] && [ -d "$(dirname "$cfg")" ] || exit 0
+tmp=$(mktemp "$(dirname "$cfg")/.grub.cfg.sunshine.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+"$mkconfig" -o "$tmp"
+grep -q '^menuentry ' "$tmp" || {
+  echo "sunshine-grub-sync: generated menu has no entries; keeping existing menu" >&2
+  exit 1
+}
+if [ -x "$checker" ]; then "$checker" "$tmp"; fi
+[ ! -e "$cfg" ] || chmod --reference="$cfg" "$tmp"
+mv -f "$tmp" "$cfg"
+trap - EXIT

@@ -7,6 +7,7 @@
 #include "JobQueue.h"
 
 #include <sys/sysinfo.h>
+#include <QDir>
 
 CALAMARES_PLUGIN_FACTORY_DEFINITION( SwapViewStepFactory, registerPlugin< SwapViewStep >(); )
 
@@ -18,7 +19,7 @@ static quint64 ramBytes()
 
 SwapViewStep::SwapViewStep( QObject* parent )
     : Calamares::ViewStep( parent )
-    , m_page( new SwapPage( ramBytes() ) )
+    , m_page( new SwapPage( ramBytes(), QDir( QStringLiteral( "/sys/firmware/efi" ) ).exists() ) )
 {
     connect( m_page, &SwapPage::completeChanged, this, [ this ] { emit nextStatusChanged( isNextEnabled() ); } );
 }

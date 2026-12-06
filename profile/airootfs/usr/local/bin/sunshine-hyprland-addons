@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -u
+ROOT=${1:?target root}
+LOG="$ROOT/var/log/sunshine/sunshine4-install.log"
+mkdir -p "$(dirname "$LOG")"
+exec >>"$LOG" 2>&1
+echo "== Sunshine4 add-on setup $(date)"
+
+if ! chroot "$ROOT" pacman -Q hyprland >/dev/null 2>&1 || ! chroot "$ROOT" test -x /usr/bin/sunshine4; then
+  echo "Hyprland or sunshine4 is not installed; leaving end-4 shell untouched."
+  exit 0
+fi
+
+while IFS=: read -r name _ uid gid _ home shell; do
+  [[ "$uid" =~ ^[0-9]+$ ]] || continue
+  (( uid >= 1000 && uid < 60000 )) || continue
+  [[ "$shell" != */nologin && "$shell" != */false ]] || continue
+  qml="$ROOT$home/.config/quickshell/ii/shell.qml"
+  [[ -f "$qml" ]] || continue
+  addon_shell="$home/.config/quickshell/ii"
+  echo "Checking shipped add-ons for $name ($addon_shell)"
+  for addon in desktop taskbar windowmode; do
+    if chroot --userspec="$uid:$gid" "$ROOT" /usr/bin/env HOME="$home" USER="$name" LOGNAME="$name" \
+      /usr/bin/sunshine4 check "$addon" --shell "$addon_shell"; then
+      chroot --userspec="$uid:$gid" "$ROOT" /usr/bin/env HOME="$home" USER="$name" LOGNAME="$name" \
+        /usr/bin/sunshine4 apply "$addon" --shell "$addon_shell" || echo "WARN: could not apply $addon for $name"
+    else
+      echo "WARN: hooks for $addon do not fit; preserved $name's shell unchanged for that add-on."
+    fi
+  done
+done < "$ROOT/etc/passwd"
+echo "== Sunshine4 add-on setup done"

@@ -5,6 +5,7 @@ hyprlock
 hyprsunset
 hyprpolkitagent
 hyprland-guiutils
+sunshine4
 xdg-desktop-portal-hyprland
 quickshell
 uwsm

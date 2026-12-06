@@ -109,6 +109,9 @@ zsh
 
 # --- Sunshine OS desktop ---
 plasma-desktop
+# Fullscreen Steam Big Picture login session (Steam from multilib, Gamescope from extra)
+gamescope
+steam
 kdeplasma-addons
 inetutils
 plasma-nm

@@ -76,9 +76,10 @@ case "$cmd" in
     if ! pacman -Qq sunshine-base >/dev/null 2>&1; then
       log "registering sunshine-base with pacman (its files are already in place)"
       # the copy shipped on this image matches the files on disk; the online one may be older and would roll them back
-      if ls "$ROOTDIR"/usr/share/sunshine/pkgs/sunshine-base-*.pkg.tar.zst >/dev/null 2>&1; then "$ROOTDIR/usr/local/bin/sunshine-register-base" >> "$LOG" 2>&1
+      if ls "$ROOTDIR"/usr/share/sunshine/pkgs/sunshine-base-*.pkg.tar.zst >/dev/null 2>&1; then
+        "$ROOTDIR/usr/local/bin/sunshine-register-base" >> "$LOG" 2>&1 || { log "could not register sunshine-base; refusing to install app packages (see $LOG)"; exit 1; }
       else pacman -S --noconfirm --needed --overwrite '*' sunshine-base >> "$LOG" 2>&1; fi
-      pacman -Qq sunshine-base >/dev/null 2>&1 || log "could not register sunshine-base (see $LOG)"
+      pacman -Qq sunshine-base >/dev/null 2>&1 || { log "sunshine-base is still not registered; refusing to install app packages (see $LOG)"; exit 1; }
     fi
     # Steam, Wine and friends need the 32-bit repository
     if ! grep -q '^\[multilib\]' "$ROOTDIR/etc/pacman.conf"; then

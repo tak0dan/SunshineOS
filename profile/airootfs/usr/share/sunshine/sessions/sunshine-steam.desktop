@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Sunshine (Steam Big Picture)
+Comment=Fullscreen Steam session running in Gamescope
+Exec=/usr/bin/gamescope -e -f -- /usr/bin/steam -tenfoot
+TryExec=/usr/bin/gamescope
+Type=Application
+DesktopNames=Steam

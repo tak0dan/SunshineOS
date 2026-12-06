@@ -10,9 +10,10 @@ static const quint64 GiB = 1024ULL * 1024 * 1024;
 
 int SwapPage::wholeGiB( quint64 bytes ) { return int( ( bytes + GiB - 1 ) / GiB ); }
 
-SwapPage::SwapPage( quint64 ramBytes, QWidget* parent )
+SwapPage::SwapPage( quint64 ramBytes, bool uefi, QWidget* parent )
     : QWidget( parent )
     , m_ram( qMax( 1, wholeGiB( ramBytes ) ) )
+    , m_uefi( uefi )
 {
     auto* v = new QVBoxLayout( this );
     auto* title = new QLabel( tr( "<b>Swap on the disk</b><br>This computer has %1 GiB of RAM. Compressed swap in memory (zram) "
@@ -42,7 +43,9 @@ SwapPage::SwapPage( quint64 ramBytes, QWidget* parent )
     m_double = radio( tr( "Twice the RAM: %1 GiB" ).arg( 2 * m_ram ), "sizeDouble", s );
     v->addWidget( m_sizes );
 
-    m_note = new QLabel( tr( "The swap is a file inside the system partition. If you encrypt the disk, the swap is encrypted with it." ) );
+    m_note = new QLabel( m_uefi
+        ? tr( "UEFI install: the plan includes a 2 GiB EFI System Partition mounted at /boot/efi and a Btrfs system partition mounted at /. /home is a Btrfs subvolume, not a separate partition. The selected swap is a file inside the system partition. If you encrypt the disk, the swap is encrypted with it." )
+        : tr( "BIOS install: no EFI System Partition is needed. The plan uses a Btrfs system partition mounted at /. /home is a Btrfs subvolume, not a separate partition. The selected swap is a file inside the system partition. If you encrypt the disk, the swap is encrypted with it." ) );
     m_note->setWordWrap( true );
     m_warning = new QLabel;
     m_warning->setObjectName( QStringLiteral( "swapWarning" ) );

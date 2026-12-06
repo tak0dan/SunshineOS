@@ -7,6 +7,8 @@ Target = usr/share/wayland-sessions/*.desktop
 Target = usr/share/xsessions/*.desktop
 Target = usr/bin/Hyprland
 Target = usr/bin/start-hyprland
+Target = usr/bin/gamescope
+Target = usr/bin/steam
 
 [Action]
 Description = Updating the desktops offered on the login screen...

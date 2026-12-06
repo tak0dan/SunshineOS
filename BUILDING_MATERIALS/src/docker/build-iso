@@ -45,7 +45,7 @@ scripts/stage-src.sh "\$1"
 id builder &>/dev/null || useradd -m builder
 command -v cargo >/dev/null || pacman -Sy --noconfirm --needed rust
 mkdir -p out/repo
-for p in sunshine-base sunshine-update; do
+for p in sunshine-base; do
   rm -rf /tmp/sb && cp -r packages/\$p /tmp/sb && chown -R builder /tmp/sb
   ( cd /tmp/sb && sudo -H -u builder makepkg -df --noconfirm )
   rm -f out/repo/\$p-[0-9]*.pkg.tar.zst && cp /tmp/sb/\$p-[0-9]*.pkg.tar.zst out/repo/

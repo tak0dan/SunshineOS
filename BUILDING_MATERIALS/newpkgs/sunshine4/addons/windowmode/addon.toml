@@ -1,0 +1,52 @@
+id = "windowmode"
+name = "Sunshine Window Mode"
+version = "1.0.0"
+description = "Global tiling switch with window controls and reversible hidden-workspace minimize"
+
+[[hook]]
+file = "modules/common/Config.qml"
+before = "property JsonObject background: JsonObject {"
+text = '''
+property JsonObject sunshineWindowMode: JsonObject {
+    property bool tiling: true
+    property string tiledBeforeJson: "[]"
+    property string minimizedJson: "[]"
+}
+'''
+
+[[hook]]
+file = "GlobalStates.qml"
+after = "property bool overviewOpen: false"
+text = "property var sunshineWindowModeController: null"
+
+[[hook]]
+file = "GlobalStates.qml"
+after = "import qs.services"
+text = '''
+import qs.modules.sunshine4.windowmode as S4Window
+'''
+
+[[hook]]
+file = "GlobalStates.qml"
+before = "GlobalShortcut {"
+text = '''
+S4Window.WindowModeController {
+    Component.onCompleted: GlobalStates.sunshineWindowModeController = this
+}
+S4Window.WindowChrome {}
+S4Window.RepairOnStart {}
+'''
+
+[[hook]]
+file = "modules/ii/overview/OverviewWidget.qml"
+after = "import Quickshell.Hyprland"
+text = "import qs.modules.sunshine4.windowmode as S4Window"
+
+[[hook]]
+file = "modules/ii/overview/OverviewWidget.qml"
+after = "Column { // Workspaces"
+text = '''
+S4Window.WindowModeRow {
+    Layout.fillWidth: true
+}
+'''

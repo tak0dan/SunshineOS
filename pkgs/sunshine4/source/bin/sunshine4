@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""Sunshine4: addons INSIDE end-4's dotfiles (illogical-impulse).
+
+An addon brings its own files (placed in modules/sunshine4/<addon>/) and a few hooks: small marked blocks added to end-4's files.
+Removing the addon takes the blocks out again and leaves every file exactly as it was. Nothing is written unless every hook of
+the addon finds its place, so an end-4 update that moved something leaves your shell untouched instead of half patched.
+
+sunshine4 list                     addons and whether they are applied
+sunshine4 check [ID]               would the hooks fit this end-4?
+sunshine4 apply ID                 add an addon (again after an end-4 update)
+sunshine4 remove ID | --all        take it out
+sunshine4 repair                   after an end-4 update: put back the addons you had
+sunshine4 install DIR|GIT-URL      add a third-party addon to the list (an addon is a program: only ones you trust)
+options: --shell DIR (default ~/.config/quickshell/ii)
+
+The running shell notices the changed files and reloads itself; sunshine4 never stops or restarts it.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or f"{HOME}/.local/state", "sunshine4")
+USER_ADDONS = os.path.join(os.environ.get("XDG_DATA_HOME") or f"{HOME}/.local/share", "sunshine4", "addons")
+ID = re.compile(r"[a-z][a-z0-9]{0,30}")
+
+
+class AddonError(Exception):
+    pass
+
+
+def app_dir():
+    return os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+
+def addons():
+    found = {}
+    for base in (os.path.join(app_dir(), "addons"), USER_ADDONS):
+        for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+            try:
+                found.setdefault(name, load(os.path.join(base, name)))
+            except (OSError, AddonError, tomllib.TOMLDecodeError):
+                continue
+    return found
+
+
+def load(folder):
+    with open(os.path.join(folder, "addon.toml"), "rb") as f:
+        a = tomllib.load(f)
+    if not ID.fullmatch(str(a.get("id", ""))) or a["id"] != os.path.basename(os.path.normpath(folder)) and not folder.startswith(tempfile.gettempdir()):
+        raise AddonError("addon.toml needs a simple id equal to the folder name")
+    for h in a.get("hook", []):
+        kinds = [k for k in ("before", "after", "replace") if k in h]
+        if len(kinds) != 1 or "file" not in h or (kinds[0] != "replace" and "text" not in h) or (kinds[0] == "replace" and "text" not in h):
+            raise AddonError("each hook needs a file, a text and one of before/after/replace")
+        if os.path.isabs(h["file"]) or ".." in h["file"].split("/") or not h["file"].endswith(".qml"):
+            raise AddonError("hooks change .qml files inside the shell only")
+    a["dir"] = os.path.abspath(folder)
+    return a
+
+
+# ---------------------------------------------------------------- marked blocks
+def markers(ident):
+    return f"// >>> sunshine4:{ident}", f"// <<< sunshine4:{ident}"
+
+
+def strip(text, ident):
+    """The file as it was before the addon: its blocks removed, replaced lines restored."""
+    begin, end = markers(ident)
+    out, inside, original = [], False, []
+    for line in text.split("\n"):
+        bare = line.strip()
+        if bare == begin:
+            inside, original = True, []
+        elif bare == end and inside:
+            inside = False
+            out.extend(original)
+        elif inside:
+            if bare.startswith("//was:"):
+                original.append(line[line.index("//was:") + 6:])
+        else:
+            out.append(line)
+    if inside:
+        raise AddonError("a sunshine4 block has no end: the file was edited by hand")
+    return "\n".join(out)
+
+
+def find(lines, anchor, file):
+    """Index of the one place where the anchor's lines appear (compared without indentation)."""
+    wanted = [l.strip() for l in anchor.strip("\n").split("\n")]
+    hits = [i for i in range(len(lines) - len(wanted) + 1) if [l.strip() for l in lines[i:i + len(wanted)]] == wanted]
+    if len(hits) != 1:
+        raise AddonError(f"{file}: expected exactly one place for {wanted[0]!r}, found {len(hits)} (did end-4 change?)")
+    return hits[0], len(wanted)
+
+
+def patch(text, ident, hook):
+    begin, end = markers(ident)
+    lines = text.split("\n")
+    kind = next(k for k in ("before", "after", "replace") if k in hook)
+    at, size = find(lines, hook[kind], hook["file"])
+    depth = 0
+    for line in lines[:at + (size if kind == "after" else 0)]:
+        bare = line.strip()
+        depth += bare.startswith("// >>> sunshine4:") - bare.startswith("// <<< sunshine4:")
+    if depth > 0:
+        raise AddonError(f"{hook['file']}: the place for {hook[kind].strip().splitlines()[0]!r} is inside another addon's block")
+    indent = re.match(r"\s*", lines[at]).group(0)
+    body = [indent + l if l else l for l in hook["text"].rstrip("\n").split("\n")]
+    block = [indent + begin, *body]
+    if kind == "replace":
+        block += [indent + "//was:" + l for l in lines[at:at + size]]
+    block.append(indent + end)
+    if kind == "before":
+        lines[at:at] = block
+    elif kind == "after":
+        lines[at + size:at + size] = block
+    else:
+        lines[at:at + size] = block
+    return "\n".join(lines)
+
+
+def read(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def write(path, text):
+    real = os.path.realpath(path)
+    with open(real + ".s4new", "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    shutil.copymode(real, real + ".s4new")
+    os.replace(real + ".s4new", real)
+
+
+def planned(addon, shell):
+    """{file: new text} for every file the addon hooks, computed from the files without this addon. Writes nothing."""
+    result = {}
+    for hook in addon.get("hook", []):
+        path = os.path.join(shell, hook["file"])
+        if hook["file"] not in result:
+            if not os.path.isfile(path):
+                raise AddonError(f"{hook['file']} is not in this shell")
+            result[hook["file"]] = strip(read(path), addon["id"])
+        result[hook["file"]] = patch(result[hook["file"]], addon["id"], hook)
+    return result
+
+
+def module_dir(shell, ident):
+    return os.path.join(shell, "modules", "sunshine4", ident)
+
+
+def hooked(shell, ident):
+    """The shell's .qml files (relative names) that carry a block of this addon, whatever the records say."""
+    begin = markers(ident)[0]
+    found = []
+    for base, dirs, names in os.walk(shell):
+        dirs[:] = [d for d in dirs if d != ".git"]
+        for name in names:
+            path = os.path.join(base, name)
+            if name.endswith(".qml") and os.path.isfile(path):
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    if any(line.strip() == begin for line in f):
+                        found.append(os.path.relpath(path, shell))
+    return sorted(found)
+
+
+def status(addon, shell):
+    """"applied", "off", or "broken": only partly there, as after an end-4 update that replaced some files."""
+    have = set(hooked(shell, addon["id"]))
+    want = {h["file"] for h in addon.get("hook", [])}
+    module = os.path.isdir(module_dir(shell, addon["id"]))
+    if module and want <= have:
+        return "applied"
+    return "broken" if module or have else "off"
+
+
+def record_path(shell):
+    return os.path.join(STATE, "applied.json")
+
+
+def records():
+    try:
+        with open(record_path("")) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_records(data):
+    os.makedirs(STATE, exist_ok=True)
+    with open(record_path("") + ".new", "w") as f:
+        json.dump(data, f, indent=2)
+    os.replace(record_path("") + ".new", record_path(""))
+
+
+def apply(addon, shell):
+    new = planned(addon, shell)                      # raises before anything is touched
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for name in new:
+        keep = os.path.join(STATE, "backup", stamp, name)
+        os.makedirs(os.path.dirname(keep), exist_ok=True)
+        shutil.copy2(os.path.join(shell, name), keep)
+    # blocks left from an older version of the addon in a file it no longer hooks
+    for name in hooked(shell, addon["id"]):
+        if name not in new:
+            new[name] = strip(read(os.path.join(shell, name)), addon["id"])
+    destination = module_dir(shell, addon["id"])
+    old = os.path.join(STATE, "backup", stamp, "module-" + addon["id"])
+    if os.path.isdir(destination):
+        shutil.copytree(destination, old, dirs_exist_ok=True)
+    done = []
+    try:
+        shutil.rmtree(destination, ignore_errors=True)
+        shutil.copytree(os.path.join(addon["dir"], "files"), destination)
+        for name, text in new.items():
+            path = os.path.join(shell, name)
+            before = read(path)
+            write(path, text)
+            done.append((path, before))
+    except OSError:
+        for path, before in reversed(done):
+            write(path, before)
+        shutil.rmtree(destination, ignore_errors=True)
+        if os.path.isdir(old):
+            shutil.copytree(old, destination)
+        raise
+    data = records()
+    data[addon["id"]] = {"shell": os.path.abspath(shell), "files": sorted(new), "version": addon.get("version", "")}
+    save_records(data)
+
+
+def remove(ident, shell):
+    """Take an addon out. Returns False when there was nothing of it in this shell."""
+    if not ID.fullmatch(ident):
+        raise AddonError(f"{ident!r} is not an addon id")
+    files = hooked(shell, ident)
+    module = module_dir(shell, ident)
+    found = bool(files) or os.path.isdir(module)
+    new = {name: strip(read(os.path.join(shell, name)), ident) for name in files}     # all or nothing
+    # the reverse of apply: what uses the settings goes before the settings, the module goes last
+    for name in sorted(new, reverse=True):
+        write(os.path.join(shell, name), new[name])
+    shutil.rmtree(module, ignore_errors=True)
+    parent = os.path.join(shell, "modules", "sunshine4")
+    if os.path.isdir(parent) and not os.listdir(parent):
+        os.rmdir(parent)
+    data = records()
+    if data.get(ident, {}).get("shell") == os.path.abspath(shell):
+        data.pop(ident)
+        save_records(data)
+    return found
+
+
+def present(shell):
+    """Every addon with anything in this shell, from the shell itself."""
+    found = set()
+    parent = os.path.join(shell, "modules", "sunshine4")
+    if os.path.isdir(parent):
+        found |= {n for n in os.listdir(parent) if ID.fullmatch(n)}
+    for base, _, names in os.walk(shell):
+        for name in names:
+            path = os.path.join(base, name)
+            if name.endswith(".qml") and os.path.isfile(path):
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    found |= {m.group(1) for line in f if (m := re.fullmatch(r"\s*// >>> sunshine4:([a-z][a-z0-9]{0,30})\s*", line))}
+    return sorted(found)
+
+
+def install(source):
+    tmp = None
+    try:
+        if re.match(r"(https://|git@)\S+$", source):
+            tmp = tempfile.mkdtemp(prefix="sunshine4-")
+            if subprocess.run(["git", "clone", "--depth", "1", "-q", "--", source, tmp]).returncode:
+                raise AddonError("could not download it")
+        a = load(tmp or os.path.abspath(source))
+        if os.path.isdir(os.path.join(app_dir(), "addons", a["id"])):
+            raise AddonError(f"{a['id']} is the name of a shipped addon")
+        for base, dirs, names in os.walk(a["dir"]):
+            if any(os.path.islink(os.path.join(base, n)) for n in dirs + names):
+                raise AddonError("an addon may not contain symbolic links")
+        if not os.path.isdir(os.path.join(a["dir"], "files")):
+            raise AddonError("an addon needs a files/ folder")
+        destination = os.path.join(USER_ADDONS, a["id"])
+        shutil.rmtree(destination, ignore_errors=True)
+        shutil.copytree(tmp or os.path.abspath(source), destination, ignore=shutil.ignore_patterns(".git"))
+        print(f"added {a.get('name', a['id'])}; apply it with: sunshine4 apply {a['id']}")
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main(argv):
+    shell = f"{HOME}/.config/quickshell/ii"
+    if "--shell" in argv:
+        i = argv.index("--shell")
+        shell = os.path.abspath(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    argv = [a for a in argv if a != "--no-reload"]      # accepted for compatibility: nothing is restarted
+    cmd, args = (argv[0] if argv else "help"), argv[1:]
+    try:
+        have = addons()
+        if cmd in ("list", "check", "apply", "remove", "repair") and not os.path.isfile(os.path.join(shell, "shell.qml")):
+            raise AddonError(f"no end-4 shell in {shell}")
+        if cmd == "list":
+            for i, a in have.items():
+                state = status(a, shell)
+                print(f"  {dict(applied='●', off='○', broken='!')[state]} {i:<12} {a.get('version', ''):<8} {a.get('description', '')}"
+                      + (f"  [partly applied: run sunshine4 apply {i}]" if state == "broken" else ""))
+        elif cmd == "check":
+            bad = 0
+            for i, a in have.items():
+                if args and i != args[0]:
+                    continue
+                try:
+                    planned(a, shell)
+                    print(f"  ✓ {i}: fits this end-4")
+                except AddonError as e:
+                    bad = 1
+                    print(f"  ✗ {i}: {e}")
+            return bad
+        elif cmd == "repair" and not args:                # after an end-4 update: put back what was there
+            failed = False
+            for ident, record in sorted(records().items()):
+                if record.get("shell") == os.path.abspath(shell) and ident in have and status(have[ident], shell) != "applied":
+                    try:
+                        apply(have[ident], shell)
+                        print(f"{ident} put back")
+                    except (AddonError, OSError) as e:
+                        failed = True
+                        print(f"{ident} could not be repaired: {e}", file=sys.stderr)
+            return 1 if failed else 0
+        elif cmd == "apply" and len(args) == 1:
+            if args[0] not in have:
+                raise AddonError(f"no addon called {args[0]}")
+            apply(have[args[0]], shell)
+            print(f"{args[0]} is part of your shell now (it reloads by itself); undo with: sunshine4 remove {args[0]}")
+        elif cmd == "remove" and len(args) == 1:
+            for ident in (present(shell) if args[0] == "--all" else [args[0]]):
+                print(f"{ident} removed; end-4's files are as before" if remove(ident, shell) else f"{ident} was not in this shell")
+        elif cmd == "install" and len(args) == 1:
+            install(args[0])
+        else:
+            print(__doc__)
+            return 0 if cmd in ("help", "--help", "-h") else 2
+        return 0
+    except (AddonError, OSError, ValueError, tomllib.TOMLDecodeError) as e:
+        print(f"sunshine4: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -32,6 +32,9 @@ def recolor(name, rgb, only_flat=False):
     flat.save(f"{out}/{name}")
 
 recolor("viewbox.png", DARK)                 # menu panel: dark charcoal
+for n in ("menu_c.png", "menu_e.png", "menu_n.png", "menu_ne.png", "menu_nw.png",
+          "menu_s.png", "menu_se.png", "menu_sw.png", "menu_w.png"):
+    recolor(n, DARK)                           # scale-safe 9-slice boot-menu frame
 for n in ("select_c.png", "select_e.png", "select_w.png"):
     recolor(n, ORANGE)                       # selected row: pastel orange
 shutil.copy(f"{src}/assets/assets/1080p/info.png", out + "/info.png")
@@ -64,32 +67,32 @@ terminal-border: "0"
 
 + image { left = 50%-75  top = 5%  width = 150  height = 150  file = "logo.png" }
 
+# The panel behind the items is the menu's own 9-slice frame (menu_*.png): GRUB draws an "image" component at its file size, so a
+# panel image (the old viewbox.png, 845x497) ran off the screen on anything but its own resolution. A 9-slice frame scales to the size below.
 + boot_menu {
-  left = 22%
-  top = 49%
-  width = 56%
-  height = 34%
-  item_font = "Unifont Regular 16"
+  left = 15%
+  top = 34%
+  width = 70%
+  height = 54%
+  menu_pixmap_style = "menu_*.png"
+  item_font = "Unifont Regular 14"
   item_color = "#e8dcc8"
   selected_item_color = "#2a1a0e"
-  icon_width = 32
-  icon_height = 32
-  item_icon_space = 20
-  item_height = 40
-  item_padding = 6
-  item_spacing = 8
+  icon_width = 28
+  icon_height = 28
+  item_icon_space = 12
+  item_height = 34
+  item_padding = 5
+  item_spacing = 4
   selected_item_pixmap_style = "select_*.png"
 }
-
-# panel behind the menu (components listed later are drawn underneath)
-+ image { left = 21%  top = 47%  width = 58%  height = 38%  file = "viewbox.png" }
 
 + image { top = 100%-50  left = 50%-240  width = 480  height = 42  file = "info.png" }
 
 + label {
-  top = 87%
-  left = 21%
-  width = 58%
+  top = 90%
+  left = 15%
+  width = 70%
   align = "center"
   id = "__timeout__"
   text = "Starting in %d seconds"

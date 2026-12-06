@@ -45,8 +45,8 @@ class Base(unittest.TestCase):
 
 
 class Manager(Base):
-    def test_ships_both_addons(self):
-        self.assertEqual(sorted(self.addons), ["desktop", "taskbar"])
+    def test_ships_all_addons(self):
+        self.assertEqual(sorted(self.addons), ["desktop", "taskbar", "windowmode"])
 
     def test_any_order_restores_bytes(self):
         for on in itertools.permutations(self.addons):
@@ -88,7 +88,7 @@ class Manager(Base):
         for a in self.addons.values():
             s4.apply(a, self.shell)
         shutil.rmtree(s4.STATE)
-        self.assertEqual(s4.present(self.shell), ["desktop", "taskbar"])
+        self.assertEqual(s4.present(self.shell), ["desktop", "taskbar", "windowmode"])
         self.assertEqual(s4.main(["remove", "--all", "--shell", self.shell]), 0)
         self.assertEqual(snapshot(self.shell), self.pristine)
 
@@ -103,6 +103,20 @@ class Manager(Base):
         self.assertEqual(s4.status(a, self.shell), "applied")
         s4.remove("desktop", self.shell)
         self.assertEqual(snapshot(self.shell), self.pristine)
+
+    def test_repair_continues_when_one_addon_anchor_moved(self):
+        s4.apply(self.addons["desktop"], self.shell)
+        s4.apply(self.addons["taskbar"], self.shell)
+        background = f"{self.shell}/modules/ii/background/Background.qml"
+        with open(background, "w", encoding="utf-8") as f:
+            f.write("upstream changed this hook file\n")
+        dock = f"{self.shell}/modules/ii/dock/Dock.qml"
+        with open(dock, "wb") as f:
+            f.write(self.pristine["modules/ii/dock/Dock.qml"])
+
+        self.assertEqual(s4.main(["repair", "--shell", self.shell]), 1)
+        self.assertEqual(s4.status(self.addons["taskbar"], self.shell), "applied")
+        self.assertNotEqual(s4.status(self.addons["desktop"], self.shell), "applied")
 
     def test_user_edits_elsewhere_survive_removal(self):
         s4.apply(self.addons["desktop"], self.shell)

@@ -2,8 +2,7 @@
 ColorScheme=SunshineDark
 
 [KDE]
-widgetStyle=kvantum
-LookAndFeelPackage=com.sunshineos.sunshine
+widgetStyle=Breeze
 contrast=4
 
 [Icons]

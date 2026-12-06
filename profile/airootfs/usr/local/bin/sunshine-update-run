@@ -140,8 +140,8 @@ if [ "${free_mb:-9999}" -lt 1500 ]; then bad "Less than 1.5 GB is free on the sy
 pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && ok "Package keyring is current"
 # pacman -Su with one smart retry (the idea is Garuda's garuda-update): read WHY it failed and fix exactly that
 run_update() {
-  local log rc reason clean conflicts path unknown clean_cmd
-  local -a extra=() cmd
+  local log rc reason clean conflicts path owner unknown clean_cmd conflict_line package conflict_count base_count
+  local -a extra=() adopted_paths=() cmd
   mkdir -p /var/log/sunshine; log=$(mktemp)
   cmd=(pacman -Su "${HOLD_ARGS[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
@@ -164,11 +164,22 @@ run_update() {
       # pacman owned them. Adopt only exact, unowned files named by pacman, then let
       # the package transaction establish ownership and correct their modes.
       unknown=""
-      base_conflicts=$(printf '%s\n' "$clean" | sed -nE 's/^sunshine-base: (\/[^ ]+) exists in filesystem$/\1/p')
-      conflict_count=$(printf '%s\n' "$clean" | awk '/ exists in filesystem$/ { n++ } END { print n+0 }')
-      base_count=$(printf '%s\n' "$base_conflicts" | awk 'NF { n++ } END { print n+0 }')
+      # Parse the complete Pacman diagnostic line. Keep package and path separate so
+      # conflicts from another package can never accidentally enter the base allowlist.
+      base_conflicts=""
+      conflict_count=0; base_count=0
+      while IFS= read -r conflict_line; do
+        [[ "$conflict_line" == *" exists in filesystem" ]] && ((conflict_count+=1))
+        [[ "$conflict_line" =~ ^([^:]+):[[:space:]]+(/.+)[[:space:]]exists[[:space:]]in[[:space:]]filesystem$ ]] || continue
+        package=${BASH_REMATCH[1]}; path=${BASH_REMATCH[2]}
+        if [ "$package" = sunshine-base ]; then
+          base_conflicts+="$path"$'\n'
+          ((base_count+=1))
+        fi
+      done <<< "$clean"
       if [ "$base_count" -gt 0 ] && [ "$base_count" -eq "$conflict_count" ]; then
         while IFS= read -r path; do
+          [ -n "$path" ] || continue
           case "$path" in
             /*) ;;
             *) unknown+="$path\n"; continue ;;
@@ -179,16 +190,25 @@ run_update() {
             [ "$owner" = sunshine-base ] || unknown+="$path (owned by $owner)\n"
           else
             extra+=(--overwrite "${path#/}")
+            adopted_paths+=("$path")
           fi
         done <<< "$base_conflicts"
         if [ -n "$unknown" ]; then rm -f "$log"; bad "Sunshine base conflicts are owned by another package or are unsafe to adopt:"; printf '%b' "$unknown"; return 1; fi
-        [ ${#extra[@]} -gt 0 ] || { rm -f "$log"; bad "Pacman reported sunshine-base conflicts, but none were unowned files."; return 1; }
-        bad "Adopting the exact unowned sunshine-base files reported by pacman, then retrying the update."
+        if [ ${#extra[@]} -gt 0 ]; then
+          bad "Adopting the exact unowned sunshine-base files reported by pacman, then retrying the update."
+        else
+          bad "All reported conflict paths already belong to sunshine-base; retrying the package transaction without overwrite rules."
+        fi
       else
         conflicts=$(printf '%s\n' "$clean" | sed -nE 's/.*: (\/[^ ]+) exists in filesystem.*/\1/p')
         [ -n "$conflicts" ] || { rm -f "$log"; bad "Pacman reported file conflicts but no paths could be identified."; return 1; }
         unknown=""
         while IFS= read -r path; do
+          [ -n "$path" ] || continue
+          if owner=$(pacman -Qqo "$path" 2>/dev/null); then
+            unknown+="$path (owned by $owner; refusing overwrite)\n"
+            continue
+          fi
           case "$path" in
             /usr/lib/systemd/system/sunshine-rescue-boot.service|/usr/share/pacman/keyrings/sunshine-trusted|/usr/share/sunshine/rescue/sunshineos-rescue.iso|\
             /usr/share/sunshine/channels.conf|/usr/share/repo-keys/sunshine.pins|/usr/share/pacman/keyrings/sunshine-2026.gpg|/usr/share/pacman/keyrings/sunshine-2026-trusted)
@@ -209,6 +229,12 @@ run_update() {
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
   cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"
+  if [ "$rc" -eq 0 ]; then
+    for path in "${adopted_paths[@]}"; do
+      owner=$(pacman -Qqo "$path" 2>/dev/null) || { bad "Pacman completed the update but did not register $path as owned by sunshine-base."; return 1; }
+      [ "$owner" = sunshine-base ] || { bad "Pacman completed the update but $path is owned by $owner instead of sunshine-base."; return 1; }
+    done
+  fi
   return "$rc"
 }
 if grep -qE 'subvol=@?/.snapshots/[0-9]+/snapshot' /proc/cmdline; then bad "You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update."; finish 1; fi

@@ -474,7 +474,18 @@ def resolve(installed: Installed, query, prefs: Preferences | None = None) -> Re
                 except _Reject:
                     pass
 
-    accepted.sort(key=lambda item: item[0])
+    # For one exact package name, keep its newest safe repository/AUR version.
+    # Then compare different names using the ordinary source/variant ranking.
+    # Doing this as a two-stage selection keeps the ordering transitive (a
+    # pairwise comparator mixing version and source rank can form cycles).
+    by_name = {}
+    for item in accepted:
+        candidate = item[1]
+        current = by_name.get(candidate.name)
+        if (current is None or vercmp(candidate.version, current[1].version) > 0
+                or (vercmp(candidate.version, current[1].version) == 0 and item[0] < current[0])):
+            by_name[candidate.name] = item
+    accepted = sorted(by_name.values(), key=lambda item: item[0])
     chosen = accepted[0][1] if accepted else None
 
     # Fail closed: if a source that outranks the choice could not be read, we do

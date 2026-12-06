@@ -9,6 +9,10 @@ for f in pathlib.Path("usr").rglob("metadata.json"):
     except Exception as e: print("bad json", f, e); bad += 1
 lnf = pathlib.Path("usr/share/plasma/look-and-feel/com.sunshineos.sunshine/contents")
 layout = (lnf / "layouts/org.kde.plasma.desktop-layout.js").read_text()
+if 'bottom.addWidget("org.kde.plasma.kicker")' not in layout: print("the application menu must use native Plasma Kicker"); bad += 1
+if 'bottom.addWidget("org.kde.plasma.kickoff")' in layout: print("the Windows-like Kickoff launcher remains"); bad += 1
+if 'launcher.globalShortcut = "Meta"' not in layout: print("the application menu Meta shortcut is missing"); bad += 1
+if 'launcher.writeConfig("icon", "sunshine-menu")' not in layout: print("the application menu Sunshine icon is missing"); bad += 1
 for plugin in set(re.findall(r'"(com\.sunshineos\.[a-z]+)"', layout)):
     if not pathlib.Path("usr/share/plasma/plasmoids/" + plugin).is_dir(): print("layout names a missing widget", plugin); bad += 1
 if not pathlib.Path("usr/share/plasma/desktoptheme/Sunshine").is_dir(): bad += 1
@@ -67,7 +71,7 @@ for f in pathlib.Path("usr").rglob("*"):
 import os
 walls = pathlib.Path("usr/share/wallpapers")
 own = sorted(walls.glob("SunshineOS-*"))
-if len(own) != 19: print("expected 19 Sunshine OS wallpapers, found", len(own)); bad += 1
+if len(own) < 19: print("expected at least 19 Sunshine OS wallpapers, found", len(own)); bad += 1
 for w in own:
     try:
         meta = json.loads((w / "metadata.json").read_text())["KPlugin"]

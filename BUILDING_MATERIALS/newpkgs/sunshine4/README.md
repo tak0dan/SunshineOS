@@ -29,6 +29,19 @@ sunshine4 apply desktop
 sunshine4 apply taskbar
 ```
 
+### SunshineOS package
+
+SunshineOS packages this source as the OS-specific `sunshine4` package and installs it with the Hyprland payload. During
+Calamares installation, after users are created, the installer runs `check` and applies the shipped `desktop`, `taskbar`, and
+`windowmode` addons to each user's end-4 shell. Each addon is checked independently; if an upstream shell update moved an anchor, that addon
+is skipped without partially editing the shell and the reason is recorded in `/var/log/sunshine/sunshine4-install.log`.
+The system package provides `/usr/bin/sunshine4`; user-installed addons and state remain in each user's home directory. The
+window-mode addon adds its tiling switch and minimized-window restore buttons to the II overview. In floating mode it overlays a
+title strip with maximize, minimize, and close controls. Minimized windows move to `special:sunshine-minimized` and return to
+their original workspace when restored. On each Quickshell start the handler also runs `sunshine4 repair`, so it can reapply
+recorded addons after a dotfiles update. If one addon's anchor moved, Sunshine4 reports that addon and continues repairing other
+addons whose hooks still fit.
+
 `./install.sh --uninstall` removes every addon from the shell, then Sunshine4 itself. Tested against end-4 versions from 2025-12
 to 2026-11 (the `ii` layout). Older layouts are refused.
 
@@ -72,3 +85,5 @@ Symbolic links inside an addon are refused.
 `tests/run.sh`: manager (fake shell: every apply/remove order is byte-exact, rollback, lost state, repair, nesting, install script)
 and the grid/reorder arithmetic (node). `END4=<clone of end-4> tests/run.sh` also applies, lints (Qt 6 `qmllint`) and removes on
 real end-4 revisions (`END4_REVS="HEAD 2026.05.11"`). `e2e/` (Dockerfile, `run.sh`) is a started attempt at running the shell in a container with a copy of end-4 from its public repository; it does not work yet (Hyprland 0.57 aborts at backend creation without a GPU), so the interface is not covered by a screenshot test. Not covered by any automatic test: dragging a dock icon with a real pointer and the settings page by hand (the arithmetic behind both is).
+
+SunshineOS also runs `test/windowmode-source.sh` for the toggle, supported float actions, maximize, minimize/restore workspace, and title-strip controls. This is a source contract check; actual pointer interaction and window placement still require a live Hyprland session.

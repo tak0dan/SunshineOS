@@ -1,19 +1,38 @@
 # Maintainer: tak0dan
 pkgname=sunshine-plasma-theme
-pkgver=4.1.4
-pkgrel=1
-pkgdesc="Sunshine Plasma 6 Global Theme, widgets, decoration, menu icon and wallpaper"
+pkgver=4.1.5
+pkgrel=6
+pkgdesc="Sunshine Plasma layout, palette, widgets, menu icon and wallpaper with native Breeze controls"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-plasma-theme"
 license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
-depends=('plasma-desktop' 'kdeplasma-addons' 'aurorae' 'breeze' 'hicolor-icon-theme')
+depends=('plasma-desktop' 'kdeplasma-addons' 'breeze' 'hicolor-icon-theme')
 makedepends=('git' 'python-pillow')
-source=("$pkgname::git+$url.git#tag=v$pkgver")
+# Upstream currently ends at v4.1.4. Keep our SunshineOS package version and
+# pin the exact upstream commit used for the locally patched menu recipe.
+source=("$pkgname::git+$url.git#commit=f6d4668ee7dd136a54f4764c88a49791c5b7dece")
 sha256sums=('SKIP')
-check() { "$srcdir/$pkgname/tests/run.sh"; }
+prepare() {
+  # Use Plasma's classic Kicker menu and left-align the launcher/pinned apps.
+  python "$startdir/overrides/patch-menu-launcher.py" \
+    "$srcdir/$pkgname/usr/share/plasma/look-and-feel/com.sunshineos.sunshine/contents/layouts/org.kde.plasma.desktop-layout.js"
+  # Retain the Sunshine palette/layout/wallpaper while leaving window and
+  # Plasma shell controls to Breeze rather than the Windows-derived assets.
+  python "$startdir/overrides/patch-plasma-defaults.py" \
+    "$srcdir/$pkgname/usr/share/plasma/look-and-feel/com.sunshineos.sunshine/contents/defaults"
+}
+check() {
+  "$srcdir/$pkgname/tests/run.sh"
+  "$startdir/overrides/tests/menu-patch.sh" \
+    "$startdir/overrides/patch-menu-launcher.py" \
+    "$srcdir/$pkgname/usr/share/plasma/look-and-feel/com.sunshineos.sunshine/contents/layouts/org.kde.plasma.desktop-layout.js"
+}
 package() {
   # Build trees may carry unmappable host ACL entries; package only normal file modes and links.
   cp -R "$srcdir/$pkgname/usr" "$srcdir/$pkgname/etc" "$pkgdir/"
+  rm -rf "$pkgdir/usr/share/plasma/desktoptheme/Sunshine" \
+         "$pkgdir/usr/share/aurorae/themes/Sunshine" \
+         "$pkgdir/usr/share/Kvantum/Sunshine"
   find "$pkgdir" -type d -exec chmod 0755 {} +
   find "$pkgdir/usr" -type f -exec chmod 0644 {} +
 }

@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = linux
+Target = linux-*
+Target = grub
+Target = grub-btrfs
+
+[Action]
+Description = Refreshing the GRUB menu after kernel or bootloader changes...
+When = PostTransaction
+Exec = /usr/bin/sunshine-grub-sync

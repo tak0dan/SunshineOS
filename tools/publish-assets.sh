@@ -9,29 +9,35 @@ cd "$(dirname "$0")/.."
 REPO=${SUNSHINE_ASSETS_REPO:-tak0dan/sunshineos-assets}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 K=overlay/skel/.config
-# The Plasma theme, widgets, window decoration, colours and the Global Theme (with its splash) live in the sunshine-plasma-theme sources;
+# The Sunshine Plasma layout, widgets, and colours live in the sunshine-plasma-theme sources;
 # the overlay no longer has them. Publishing takes them from there, so the repository cannot keep an older copy.
 THEME=${SUNSHINE_THEME_SRC:-$HOME/sunshineos-build/newpkgs/sunshine-plasma-theme}/usr/share
 [ -f "$THEME/plasma/look-and-feel/com.sunshineos.sunshine/contents/splash/Splash.qml" ] || { echo "theme sources not found (SUNSHINE_THEME_SRC): $THEME" >&2; exit 1; }
-mkdir -p "$T/stage/share/plasma" "$T/stage/share/aurorae" "$T/stage/share/color-schemes" "$T/stage/config"
+mkdir -p "$T/stage/share/plasma" "$T/stage/share/color-schemes" "$T/stage/config"
 # Do not carry host ACL/xattr metadata into the public source tree. Build files can inherit
 # unmappable ACL entries (for example uid 4294967295) that cp -a cannot set on the staging FS.
-cp -R "$THEME/plasma/desktoptheme" "$THEME/plasma/look-and-feel" "$THEME/plasma/plasmoids" "$T/stage/share/plasma/"
-cp -R "$THEME/aurorae/themes" "$T/stage/share/aurorae/"; cp -R "$THEME/color-schemes/." "$T/stage/share/color-schemes/"
-cp -R overlay/system/usr/share/Kvantum "$T/stage/share/"
-for f in kwinrc kdeglobals plasmarc ksplashrc kglobalshortcutsrc katerc darklyrc dolphinrc Kvantum gtk-3.0 gtk-4.0 kando kate kitty konsole; do [ -e "$K/$f" ] && cp -R "$K/$f" "$T/stage/config/"; done
+cp -R "$THEME/plasma/look-and-feel" "$THEME/plasma/plasmoids" "$T/stage/share/plasma/"
+cp -R "$THEME/color-schemes/." "$T/stage/share/color-schemes/"
+for f in kwinrc kdeglobals plasmarc ksplashrc kglobalshortcutsrc katerc darklyrc dolphinrc gtk-3.0 gtk-4.0 kando kate kitty konsole; do [ -e "$K/$f" ] && cp -R "$K/$f" "$T/stage/config/"; done
+# Component profiles are also fetched by restore-visuals on installed systems. Keep
+# the published copy aligned with the profiles shipped in the live/install image.
+if [ -d overlay/system/usr/share/sunshine/visuals/profiles ]; then
+  cp -R overlay/system/usr/share/sunshine/visuals/profiles "$T/stage/"
+fi
 cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/topbar.png docs/previews/sunshine-theme/splash.png "$T/stage/" 2>/dev/null || true
 cat > "$T/stage/README.md" <<'MD'
 # Sunshine OS assets
 
-The visual side of Sunshine OS: the Plasma theme, start menu, top-bar widgets, window decoration, Kvantum style, colour scheme, splash (look-and-feel) and the default visual configs (kwin, GTK, Kando, Kate, terminals).
+Sunshine OS visuals: the application-menu icon, Plasma layout and widgets, color scheme, splash, and default configs. Plasma controls and window frames use native Breeze.
 
-    share/   goes to ~/.local/share/   (plasma/desktoptheme, plasma/plasmoids, plasma/look-and-feel, aurorae/themes, Kvantum, color-schemes)
+    share/   goes to ~/.local/share/   (Sunshine Plasma layout, widgets, and color-schemes; native Breeze controls remain in use)
     config/  goes to ~/.config/        (kwinrc, kdeglobals, plasmarc, ksplashrc, kglobalshortcutsrc, gtk-3.0, gtk-4.0, kando, ...)
 
-`sunshine-restore-visuals` (the "Restore visuals" button in Sunshine Welcome) pulls this repository and applies it; offline it applies what is
-installed. This repository is generated from the Sunshine OS sources (`tools/publish-assets.sh`); change things there.
-The Global Theme includes the current nine-ray Sunshine splash. After installation, choose **Restore visuals** in Sunshine Welcome or run
+`profiles/` contains per-component profiles for GNOME, Xfce, COSMIC and Sway. `sunshine-restore-visuals` (the "Restore visuals" button in Sunshine Welcome)
+pulls these profiles and the shared theme/config files from this repository, then applies profiles only for components installed on the system. Offline it
+applies the profiles already installed in `/usr/share/sunshine/visuals/profiles`. This repository is generated from the Sunshine OS sources
+(`tools/publish-assets.sh`); change things there.
+The Sunshine Global Theme includes the current nine-ray splash and Plasma layout while retaining Breeze controls and window frames. After installation, choose **Restore visuals** in Sunshine Welcome or run
 `sunshine-restore-visuals`; offline, it reapplies the installed theme and configuration.
 
 ## Licences
@@ -47,7 +53,16 @@ MD
 # the licence texts travel with the files (the image licence asks for it)
 cp LICENSE "$T/stage/LICENSE"; cp branding/IMAGES-LICENSE "$T/stage/IMAGES-LICENSE"
 tools/check-retired-splash.sh "$T/stage" || { echo "refusing to publish retired splash files" >&2; exit 1; }
-if [ -n "${DRY:-}" ]; then find "$T/stage" -type f | sed "s#$T/stage/##" | awk 'NR <= 20 { print }'; echo "... $(find "$T/stage" -type f | wc -l) files"; exit 0; fi
+if [ -n "${DRY:-}" ]; then
+  find "$T/stage" -type f | sed "s#$T/stage/##" | awk 'NR <= 20 { print }'
+  if [ -d "$T/stage/profiles" ]; then
+    echo "component profiles: $(find "$T/stage/profiles" -type f | wc -l) files"
+    find "$T/stage/profiles" -type f | sed "s#$T/stage/##"
+  else
+    echo "component profiles: missing"
+  fi
+  echo "... $(find "$T/stage" -type f | wc -l) total files"; exit 0
+fi
 if [ -n "${SUNSHINE_ASSETS_DIR:-}" ]; then
   REPO_DIR=$(cd "$SUNSHINE_ASSETS_DIR" && pwd)
   [ "$(git -C "$REPO_DIR" rev-parse --show-toplevel)" = "$REPO_DIR" ] || { echo "SUNSHINE_ASSETS_DIR must be a Git repository root" >&2; exit 1; }

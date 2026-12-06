@@ -35,15 +35,17 @@ class Tmp(unittest.TestCase):
 
 
 class SourcesInstall(Tmp):
-    def test_installer_never_asks_for_a_build(self):
+    def test_installer_passes_the_created_user_for_source_builds(self):
         target = self.tmp / "target"
         script(target / "usr/bin/sunshine-sources", "exit 0")
+        (target / "etc").mkdir(parents=True)
+        (target / "etc/passwd").write_text("root:x:0:0:root:/root:/bin/bash\ntester:x:1000:1000::/home/tester:/usr/bin/fish\n")
         (target / "var/log").mkdir(parents=True)
         script(self.bin / "curl", "exit 0")
         script(self.bin / "arch-chroot", f'echo "$@" > {self.tmp}/args; exit 1')
         r = subprocess.run(["bash", str(ROOT / "profile/airootfs/usr/local/bin/sunshine-sources-install"), str(target)], env=self.env(), capture_output=True)
         self.assertEqual(r.returncode, 0)                 # never fails the installation
-        self.assertEqual((self.tmp / "args").read_text().split(), [str(target), "/usr/bin/sunshine-sources", "apply", "--user", "root"])
+        self.assertEqual((self.tmp / "args").read_text().split(), [str(target), "/usr/bin/sunshine-sources", "apply", "--user", "tester"])
 
     @unittest.skipUnless((HANDOFF / "bin/sunshine-sources").exists(), "no sunshine-handoff checkout")
     def test_as_root_sunshine_sources_builds_nothing_but_takes_repository_packages(self):
@@ -114,7 +116,21 @@ class BuildAur(Tmp):
         for f in built:
             (work / "repo" / f"x-{f}-any.pkg.tar.zst").touch()
         (work / "build-aur.sh").write_bytes((ROOT / "build-aur.sh").read_bytes())
+        (work / "tools").mkdir(exist_ok=True)
+        version_tool = work / "tools/current-repo-version.sh"
+        version_tool.write_bytes((ROOT / "tools/current-repo-version.sh").read_bytes())
+        version_tool.chmod(0o755)
         (work / "pkgs/x/PKGBUILD").write_text(recipe)
+        if built:
+            source_fn = subprocess.run(
+                ["sed", "-n", "/^source_fingerprint() {/,/^}/p", str(ROOT / "build-aur.sh")],
+                capture_output=True, text=True, check=True,
+            ).stdout
+            stamp = subprocess.run(
+                ["bash", "-c", source_fn + "\nsource_fingerprint x"],
+                cwd=work, capture_output=True, text=True, check=True,
+            ).stdout
+            (work / "repo/.x.source.sha256").write_text(stamp)
         script(self.bin / "docker", "exit 0")
         r = subprocess.run(["bash", str(work / "build-aur.sh"), "x"], env=self.env(SUNSHINE_CACHE=str(self.tmp / "cache")), capture_output=True, text=True, check=True)
         return "nothing to build" not in r.stdout

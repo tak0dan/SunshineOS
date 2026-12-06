@@ -71,9 +71,9 @@ Write the ISO to a USB stick and boot it. Nothing on your computer changes until
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Boot it** (UEFI or legacy BIOS). The live session starts in KDE Plasma and the **Welcome** window opens by itself.
-5. **Choose "Install Sunshine OS"** (the target disk needs at least 15 GB: the installed system is the uncompressed image, several times the ISO), pick **btrfs** to get restore points, and optionally tick full-system encryption. Keep the network connected: the Hyprland desktop is installed as a separate step.
+5. **Choose "Install Sunshine OS"** (the target disk needs at least 15 GB: the installed system is the uncompressed image, several times the ISO), pick **btrfs** to get restore points, and optionally tick full-system encryption. The ISO includes the Sunshine desktop/window-manager packages, so installation works offline. An internet connection lets the installer replace bundled packages with newer repository/AUR versions; if you install offline, the first online `sunshine-update` performs that handoff. Apps that are not bundled need a connection when selected.
 
-After installation, choose **Restore visuals** in Sunshine Welcome to apply the current theme and desktop settings, or run `sunshine-restore-visuals`. It also works offline with the visuals already installed.
+After installation, choose **Restore visuals** in Sunshine Welcome to apply the current theme and the profile for each installed desktop/window manager, or run `sunshine-restore-visuals`. It works offline with the visual profiles carried on the ISO and skips components that are not installed.
 
 ![Install section of the website](docs/screenshots/install.png)
 
@@ -253,7 +253,7 @@ Besides the steps below, the installer notes the install location (`shellprocess
 
 - **Sol** is the main edition; **Sirius** adds the declarative setup (`sunshine-declare`, Nix and its daemon). Nothing else differs. `build.sh` removes Nix for Sol (`SUNSHINE_EDITION`).
 - **Repositories.** `[sunshine]` is signed and first in `/etc/pacman.conf`; `sunshine-repo` keeps it there and adds **Chaotic-AUR** on the first update. `sunshine-update` ranks the mirrors with `rate-mirrors`.
-- **Desktop.** The Plasma session has its own look: a Windows 11 style start menu (`com.sunshineos.startmenu`), a top bar with global menu, centred clock and live NET/DISK/CPU/GPU graphs, a taskbar update widget, the Sunshine Plasma theme (package `sunshine-plasma-theme`, recipe 4.1.4, with extra wallpapers), window frame and Kvantum style. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
+- **Desktop.** The Plasma session is configured with a left-aligned Kickoff application launcher using the Sunshine menu icon, pinned apps, a top bar with global menu, centred clock and live NET/DISK/CPU/GPU graphs, and a taskbar update widget. `sunshine-icon-theme` is based on the open-source Fluent icon theme in its orange variant, with Sunshine launcher icons; `sunshine-plasma-theme` 4.1.5-4 provides the Plasma theme, wallpapers, window frame and Kvantum style. SDDM also offers a dedicated Sunshine Steam Big Picture session running in Gamescope. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
 - **Signing channels (2026).** The `[sunshine]` repository and the tools are published as the signed releases `repo-2026` and `tools-2026`, signed with key `E748DE96A5233ECCEA291583D3967EB8630509CB`. The `sunshine-keyring` package carries the key, its pin and `channels.conf`; `repo-keys` checks and rotates keys. The packages in `repo-2026` can be older than the recipes in these sources until the next publish. The older `repo` and `tools` releases stay untouched; systems that still trust the previous key need a transition package, which is not published yet.
 - **Design.** Colours, type, spacing, radii, shadows and motion of the new apps are derived from formulas (OKLCH hue rotation, a modular scale, nested radius = outer radius − padding − border), not picked by hand.
 - **Tools UI.** Every shell tool shares `usr/local/lib/sunshine/ui.sh` (friendly messages, ASCII graph while a step runs, the braille sun when it succeeded, Ukrainian word list `uk.tsv`); settings in `/etc/sunshine/tools.conf`.
@@ -277,7 +277,7 @@ Something wrong? Start with the [first-aid guide](docs/FIRST-AID.md) ([укра�
 | `sunshine-performance` | One switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal limits; `bench` prints the numbers |
 | `sunshine-gaming` | Graphics stack for the detected GPU, Steam, Proton, Lutris, Gamemode, MangoHud, Gamescope and tuning |
 | `sunshine-drivers` | Detects hardware and installs drivers: NVIDIA (open modules, DKMS for every kernel, Wayland settings, PRIME), Broadcom Wi-Fi, laptop helpers, guest tools |
-| `sunshine-desktops` | Installs GNOME, Xfce, Cinnamon, MATE, Budgie, LXQt, COSMIC, i3, Sway, Hyprland, niri, Openbox, Qtile, bspwm or Awesome next to Plasma |
+| `sunshine-desktops` | Detects and manages supported desktop/window-manager sessions; the release ISO carries GNOME, Xfce, COSMIC, Sway and Hyprland packages, while other environments can be installed from repositories |
 | `sunshine-snapshot` | Restore points with one backend per system (snapper on btrfs, timeshift on ext4 and others): list, create, delete, restore |
 | `sunshine-boot-repair` | Rebuilds the initramfs, checks the kernel image, regenerates GRUB and its menu on an installed system |
 | `sunshine-fix-pacman` | Clears stale locks, repairs a broken keyring, ranks mirrors, rebuilds damaged databases, repairs the AUR helper; every step reports what really happened |

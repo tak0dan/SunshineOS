@@ -15,7 +15,7 @@ class SwapPage : public QWidget
     Q_OBJECT
 
 public:
-    explicit SwapPage( quint64 ramBytes, QWidget* parent = nullptr );
+    explicit SwapPage( quint64 ramBytes, bool uefi = false, QWidget* parent = nullptr );
 
     static int wholeGiB( quint64 bytes );  // rounded up: the kernel reports a little less than the fitted RAM
 
@@ -34,6 +34,7 @@ private:
     void update_();
 
     int m_ram;
+    bool m_uefi;
     int m_target = 0;  // GiB of the chosen root partition, 0: unknown
     double m_required = 0;
     QRadioButton* m_none;

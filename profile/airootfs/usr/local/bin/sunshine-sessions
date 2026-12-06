@@ -10,6 +10,7 @@ R=${SUNSHINE_ROOT:-}
 W=$R/usr/share/sunshine/wayland-sessions
 X=$R/usr/share/sunshine/xsessions
 TEMPLATE=$R/usr/share/sunshine/sessions/sunshine-hyprland.desktop
+STEAM_TEMPLATE=$R/usr/share/sunshine/sessions/sunshine-steam.desktop
 # The safety-net wrapper belongs to the Hyprland payload and stays under /usr/local, also when this tool is packaged into /usr/bin
 # (the path is spelled in two parts so the packaging step, which rewrites tool paths, leaves it alone).
 LOCAL=/usr/local
@@ -42,6 +43,11 @@ sync_() {
     safe=1; install -m644 "$TEMPLATE" "$W/sunshine-hyprland.desktop"
   else
     rm -f "$W/sunshine-hyprland.desktop"
+  fi
+  if bin_exists /usr/bin/steam && bin_exists /usr/bin/gamescope && [ -f "$STEAM_TEMPLATE" ]; then
+    install -m644 "$STEAM_TEMPLATE" "$W/sunshine-steam.desktop"
+  else
+    rm -f "$W/sunshine-steam.desktop"
   fi
   for f in "$R"/usr/share/wayland-sessions/*.desktop "$R"/usr/share/xsessions/*.desktop; do
     [ -f "$f" ] || continue

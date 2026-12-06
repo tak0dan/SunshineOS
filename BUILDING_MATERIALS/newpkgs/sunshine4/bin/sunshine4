@@ -327,10 +327,16 @@ def main(argv):
                     print(f"  ✗ {i}: {e}")
             return bad
         elif cmd == "repair" and not args:                # after an end-4 update: put back what was there
+            failed = False
             for ident, record in sorted(records().items()):
                 if record.get("shell") == os.path.abspath(shell) and ident in have and status(have[ident], shell) != "applied":
-                    apply(have[ident], shell)
-                    print(f"{ident} put back")
+                    try:
+                        apply(have[ident], shell)
+                        print(f"{ident} put back")
+                    except (AddonError, OSError) as e:
+                        failed = True
+                        print(f"{ident} could not be repaired: {e}", file=sys.stderr)
+            return 1 if failed else 0
         elif cmd == "apply" and len(args) == 1:
             if args[0] not in have:
                 raise AddonError(f"no addon called {args[0]}")
