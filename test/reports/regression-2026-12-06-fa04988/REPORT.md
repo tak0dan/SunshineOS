@@ -28,6 +28,12 @@
 - After the failed Sway session, the same VM was reset through QMP and returned to the live Sunshine desktop. The VM remains visible on workspace 5. The installed D528 disk and its OVMF variables were not changed by these live-session checks.
 - Still outstanding: diagnose/fix Sway's black-screen launch, test the installed Sway session, and perform the installer package-reinstall conflict case. These checks do not change the published ISO's contents.
 
+### Sway profile diagnosis (source change is not in this ISO)
+
+- The bundled Sway 1.12 package provides `/etc/sway/config` with terminal and launcher variables, keyboard/workspace/recovery bindings, and a status bar. The Sunshine visual profile previously replaced `~/.config/sway/config` with only colors, gaps, border and wallpaper settings, thereby suppressing those usable defaults. This is a concrete usability defect consistent with the black-screen session; it does not by itself prove it was the only cause of the runtime failure.
+- Updated both visual-profile copies to include `/etc/sway/config` before applying Sunshine presentation overrides. Added a restore-visuals regression asserting that this default configuration is retained. The change is source-only and is **not** in the published ISO `fa04988`.
+- Verification: `bash test/restore-visuals.sh` passed; `sway -C` passed with the profile wallpaper path redirected to the actual bundled wallpaper for the host check; the full `test/static.sh` suite passed when provided the existing cached sunshine-keyring and sunshineos-repo source paths. Runtime retest requires a rebuilt ISO.
+
 ## Host state
 
 - QEMU PID 215428 remains running on workspace 5 with the D528 installed disk preserved; the current live ISO is attached. No builder process remains.

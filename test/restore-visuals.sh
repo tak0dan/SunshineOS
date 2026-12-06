@@ -44,6 +44,7 @@ grep -q '<property name="style" type="int" value="0"/>' "$home/.config/xfce4/xfc
 test -f "$home/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark"
 grep -qx true "$home/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark"
 test -f "$home/.config/sway/config"
+grep -qx 'include /etc/sway/config' "$home/.config/sway/config"
 grep -q 'prefer-dark' "$profiles/gnome/dconf.ini"
 
 # With only Xfce installed, restore-visuals must not seed configs for desktop
