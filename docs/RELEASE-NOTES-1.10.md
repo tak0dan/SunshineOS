@@ -19,5 +19,5 @@ Changes since 1.9.
 
 ## Validation notes
 - Candidate ISO `sunshineos-2026.12.06-x86_64.iso` SHA-256: `fa04988d41b0758db1e27683f21fa7cd0164a5d5365128a985d9826f718b217e`.
-- BIOS and UEFI boot metadata, embedded package revision, and live XFCE boot were checked. The preceding D528 regression installed and booted UEFI with Xfce and COSMIC selected; it also exercised online updates, Linux/LTS kernel installation and GRUB synchronization.
-- The new Plasma Kicker package is present, but its launcher has not yet been visually exercised in a Plasma session on this exact ISO. See `test/reports/regression-2026-12-06-fa04988/REPORT.md` for the precise scope and evidence.
+- BIOS and UEFI boot metadata and the embedded package revision were checked. The ISO booted to live Plasma; applying the included Sunshine global theme produced the Sunshine panel icon and a working native Kicker categories/search menu. The preceding D528 regression installed and booted UEFI with Xfce and COSMIC selected; it also exercised online updates, Linux/LTS kernel installation and GRUB synchronization.
+- See `test/reports/regression-2026-12-06-fa04988/REPORT.md` for the precise scope and evidence.

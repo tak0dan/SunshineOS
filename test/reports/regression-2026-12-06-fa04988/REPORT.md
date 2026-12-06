@@ -17,8 +17,8 @@
 
 ## Runtime check and limits
 
-- The ISO booted in the existing UEFI QEMU guest on workspace 5. The live desktop reached the Sunshine welcome window; after dismissing it, the displayed session was XFCE. Its blue Applications button is XFCE's launcher and does not exercise the Plasma Kicker change.
-- Plasma Kicker's live visual activation and icon appearance are therefore **not runtime verified** on this candidate. The embedded package contents and focused staging tests were verified.
+- The ISO booted in the existing UEFI QEMU guest on workspace 5 and reached the live Plasma 6.8.4 / KWin Wayland desktop. I opened System Settings → Global Theme, selected Sunshine, enabled “Desktop and window layout”, and applied it in the live session. This only changed the disposable live user's overlay; the installed disk was not touched.
+- The panel showed the Sunshine menu icon. Clicking it opened the native category-based Kicker menu on the desktop, with the application categories and search field visible. The menu did not use the Windows-like two-column Kickoff layout. Screenshot: `kicker-menu.png`.
 - The previous D528 image's installation, Calamares partition plan, Xfce/COSMIC installed-session launches, online updater, Linux/LTS kernel and GRUB synchronization checks are documented in `test/reports/regression-2026-12-06-d528e4/REPORT.md`. D528 predates package version 4.1.5-6, so those results do not count as a runtime test of the Kicker change.
 
 ## Host state
