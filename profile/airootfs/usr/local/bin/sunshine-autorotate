@@ -84,7 +84,8 @@ class Hyprland:
     name = "hyprland"
 
     def __init__(self):
-        self.lua = "unknown request" not in run("hyprctl", "keyword", "monitor", "")
+        # Hyprland with a Lua config answers "unknown request" to the old `keyword` command; older ones take it
+        self.lua = "unknown request" in run("hyprctl", "keyword", "monitor", "")
 
     def mons(self):
         return json.loads(run("hyprctl", "monitors", "-j") or "[]")

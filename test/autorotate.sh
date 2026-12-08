@@ -12,7 +12,7 @@ SH
 cat > "$T/bin/hyprctl" <<SH
 #!/bin/sh
 case "\$1" in
-  keyword) echo ok;;
+  keyword) if [ -e $T/classic ]; then echo "\$*" >> $T/kcalls; echo ok; else echo "unknown request"; fi;;
   monitors) echo '[{"name":"eDP-1","width":1920,"height":1080,"refreshRate":60.001,"scale":1,"x":0,"y":0,"transform":0}]';;
   devices) echo '{"touch":[{"name":"finger"}],"tablets":[{"name":"pen"},{"name":"pen-pad"}]}';;
   eval) echo "\$2" >> $T/calls; echo ok;;
@@ -27,6 +27,12 @@ check "touch and pen are rotated with it" [ "$(grep -c 'hl.device' "$T/calls")" 
 check "the pen pad is left alone" bash -c "! grep -q pad $T/calls"
 rm "$T/calls"; mkdir -p "$T/state/sunshine"; touch "$T/state/sunshine/autorotate-lock"; env_ run
 check "locked: nothing rotates" bash -c "[ ! -e $T/calls ]"
+# a Hyprland that still takes `hyprctl keyword` (no Lua config) is driven with keywords, not eval
+rm -f "$T/calls" "$T/state/sunshine/autorotate-lock"; touch "$T/classic"; env_ run
+check "classic hyprland: monitor keyword used" grep -q 'monitor eDP-1,1920x1080@60.001,0x0,1,transform,3' "$T/kcalls"
+check "classic hyprland: touch rotated by device keyword" grep -q 'device\[finger\]:transform 3' "$T/kcalls"
+check "classic hyprland: no Lua eval" bash -c "[ ! -e $T/calls ]"
+rm -f "$T/classic" "$T/kcalls"
 DESK=GNOME env_ run; check "GNOME: exits quietly" [ $? = 0 ]
 check "no calls under GNOME" bash -c "[ ! -e $T/calls ]"
 echo "passed $pass, failed $fail"; [ $fail = 0 ]
