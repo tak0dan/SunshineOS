@@ -25,10 +25,10 @@ seq=$(grep -o 'hl.monitor.*transform=[0-9]' "$T/calls" | grep -o '[0-9]$' | tr -
 check "screen follows the sensor (normal, left, right, flipped, normal)" [ "$seq" = 01320 ]
 check "touch and pen are rotated with it" [ "$(grep -c 'hl.device' "$T/calls")" = 10 ]
 check "the pen pad is left alone" bash -c "! grep -q pad $T/calls"
-rm "$T/calls"; mkdir -p "$T/state/sunshine"; touch "$T/state/sunshine/autorotate-lock"; env_ run
+rm "$T/calls"; mkdir -p "$T/state/sunshine"; touch "$T/state/autorotate/off"; env_ run
 check "locked: nothing rotates" bash -c "[ ! -e $T/calls ]"
 # a Hyprland that still takes `hyprctl keyword` (no Lua config) is driven with keywords, not eval
-rm -f "$T/calls" "$T/state/sunshine/autorotate-lock"; touch "$T/classic"; env_ run
+rm -f "$T/calls" "$T/state/autorotate/off"; touch "$T/classic"; env_ run
 check "classic hyprland: monitor keyword used" grep -q 'monitor eDP-1,1920x1080@60.001,0x0,1,transform,3' "$T/kcalls"
 check "classic hyprland: touch rotated by device keyword" grep -q 'device\[finger\]:transform 3' "$T/kcalls"
 check "classic hyprland: no Lua eval" bash -c "[ ! -e $T/calls ]"

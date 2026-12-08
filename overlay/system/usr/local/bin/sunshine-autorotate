@@ -19,8 +19,10 @@ import struct
 import subprocess
 import sys
 
-STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "sunshine")
-LOCK_FLAG = os.path.join(STATE, "autorotate-lock")
+# the same files as the end-4 / Hyprland dots' autorotate.py (hypr/hyprland/scripts), so the sidebar toggle there controls this daemon too and
+# whichever of the two starts first is the only one that runs
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "autorotate")
+LOCK_FLAG = os.path.join(STATE, "off")
 # iio-sensor-proxy orientation -> wl_output transform number (0 normal, 1 = 90, 2 = 180, 3 = 270)
 TRANSFORM = {"normal": 0, "left-up": 1, "bottom-up": 2, "right-up": 3}
 NAMES = {"normal": 0, "left": 1, "flip": 2, "right": 3}
@@ -162,7 +164,7 @@ def daemon():
     if be is None:
         return 0
     os.makedirs(STATE, exist_ok=True)
-    lockfile = open(os.path.join(STATE, "autorotate.pid"), "w")
+    lockfile = open(os.path.join(STATE, "pid"), "w")
     try:
         fcntl.flock(lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
