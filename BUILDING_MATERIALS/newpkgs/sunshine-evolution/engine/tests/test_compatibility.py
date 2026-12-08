@@ -87,9 +87,9 @@ class CompatibilityTests(unittest.TestCase):
         self.assertFalse(report.supported)
         self.assertTrue(any("lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
 
-    def test_garuda_with_arch_lineage_is_conditional(self):
-        """T-GARUDA-COMP-001: Garuda lineage requires observed os-release evidence."""
-        state = _arch(distribution="garuda")
+    def test_peer_with_arch_lineage_is_conditional(self):
+        """T-PEER-COMP-001: another distro lineage requires observed os-release evidence."""
+        state = _arch(distribution="another distro")
         state.observe(_obs("system.os-release", "os-release-parsed", "high", "configured"))
         state.observations["system.os-release"].evidence.append("ID_LIKE=arch")
         report = classify_source(state)
@@ -98,33 +98,33 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(report.support_level, "conditional")
         self.assertIn("os-release ID_LIKE includes arch", report.evidence)
 
-    def test_garuda_without_arch_lineage_is_blocked(self):
-        """T-GARUDA-COMP-002: distro branding alone must not qualify lineage."""
-        report = classify_source(_arch(distribution="garuda"))
+    def test_peer_without_arch_lineage_is_blocked(self):
+        """T-PEER-COMP-002: distro branding alone must not qualify lineage."""
+        report = classify_source(_arch(distribution="another distro"))
         self.assertFalse(report.supported)
-        self.assertTrue(any("garuda source lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
+        self.assertTrue(any("another distro source lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
 
-    def test_garuda_stale_arch_lineage_is_blocked(self):
-        """T-GARUDA-COMP-003: failed os-release discovery cannot authorize migration."""
-        state = _arch(distribution="garuda")
+    def test_peer_stale_arch_lineage_is_blocked(self):
+        """T-PEER-COMP-003: failed os-release discovery cannot authorize migration."""
+        state = _arch(distribution="another distro")
         state.observe(_obs("system.os-release", "os-release-parsed", "high", "absent"))
         state.observations["system.os-release"].evidence.append("ID_LIKE=arch")
         report = classify_source(state)
         self.assertFalse(report.supported)
-        self.assertTrue(any("garuda source lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
+        self.assertTrue(any("another distro source lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
 
-    def test_garuda_lineage_requires_exact_arch_token(self):
-        """T-GARUDA-COMP-004: lookalike ID_LIKE values are not accepted."""
-        state = _arch(distribution="garuda")
+    def test_peer_lineage_requires_exact_arch_token(self):
+        """T-PEER-COMP-004: lookalike ID_LIKE values are not accepted."""
+        state = _arch(distribution="another distro")
         state.observe(_obs("system.os-release", "os-release-parsed", "high", "configured"))
         state.observations["system.os-release"].evidence.append("ID_LIKE=archlinux")
         report = classify_source(state)
         self.assertFalse(report.supported)
-        self.assertTrue(any("garuda source lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
+        self.assertTrue(any("another distro source lacks corroborating ID_LIKE=arch" in b for b in report.blockers))
 
-    def test_garuda_conditional_profile_respects_strict_policy(self):
-        """T-GARUDA-COMP-005: strict preflight may reject conditional Garuda."""
-        state = _arch(distribution="garuda")
+    def test_peer_conditional_profile_respects_strict_policy(self):
+        """T-PEER-COMP-005: strict preflight may reject conditional Peer."""
+        state = _arch(distribution="another distro")
         state.observe(_obs("system.os-release", "os-release-parsed", "high", "configured"))
         state.observations["system.os-release"].evidence.append("ID_LIKE=arch")
         report = preflight_source(state, allow_conditional=False)

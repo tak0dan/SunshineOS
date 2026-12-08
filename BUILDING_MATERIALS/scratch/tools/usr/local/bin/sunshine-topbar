@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sunshine top bar (after Garuda Dr460nized, plus live graphs): weather and the user switcher on the left, the clock exactly in the middle,
+# Sunshine top bar (after another distro Dr460nized, plus live graphs): weather and the user switcher on the left, the clock exactly in the middle,
 # live graphs (network, disk, CPU, GPU) on the right; no global menu. Run inside a Plasma session; `sunshine-topbar remove` takes it away.
 Q=$(command -v qdbus6 || command -v qdbus) || exit 1
 if [ "${1:-}" = remove ]; then

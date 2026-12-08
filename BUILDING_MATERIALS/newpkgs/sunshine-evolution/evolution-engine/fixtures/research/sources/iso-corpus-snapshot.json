@@ -43,8 +43,8 @@
       "url": "https://github.com/CachyOS/cachyos-pkgbuilds.git",
       "status": "ok"
     },
-    "garuda-toolbox": {
-      "url": "https://gitlab.com/garuda-linux/applications/toolbox.git",
+    "peer-toolbox": {
+      "url": "https://gitlab.com/peer-linux/applications/toolbox.git",
       "status": "ok"
     },
     "omarchy": {

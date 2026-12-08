@@ -64,7 +64,7 @@ no script file was created in the worktree. The proposed install path is
 ```sh
 cat > /usr/local/bin/sunshine-partial-upgrade-hook <<'EOF'
 #!/usr/bin/env bash
-# pacman hook helper (the idea is Garuda's): after every transaction, record what sunshine-doctor needs to know without guessing later.
+# pacman hook helper (the idea is another distro's): after every transaction, record what sunshine-doctor needs to know without guessing later.
 #   /var/lib/sunshine/partial_upgrade   exists when pacman -Qu still lists packages (a partial upgrade)
 #   /var/lib/sunshine/last_update       touched when there is nothing left to upgrade
 mkdir -p /var/lib/sunshine

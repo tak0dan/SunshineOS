@@ -297,10 +297,10 @@ agent/tak-7a-calam
 /home/tak/sunshineos-build/research/g-pkgbuilds/beautyline/.CI
 /home/tak/sunshineos-build/research/g-pkgbuilds/bluetooth-support
 /home/tak/sunshineos-build/research/g-pkgbuilds/bluetooth-support/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/.CI
 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools
 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/.CI
 /home/tak/sunshineos-build/research/g-pkgbuilds/.ci
@@ -321,73 +321,73 @@ agent/tak-7a-calam
 /home/tak/sunshineos-build/research/g-pkgbuilds/firedragon/.CI
 /home/tak/sunshineos-build/research/g-pkgbuilds/firefly-package-manager
 /home/tak/sunshineos-build/research/g-pkgbuilds/firefly-package-manager/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-backgrounds
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-backgrounds/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-bash-config
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-bash-config/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/bin
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/lib
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/share
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-browser-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-browser-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cinnamon-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cinnamon-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-config-agent
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-config-agent/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cosmic-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cosmic-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized-git
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized-git/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dracut-support
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dracut-support/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-firefox
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-firefox/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-fish-config
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-fish-config/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-gnome-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-gnome-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-tool
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-tool/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-health
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-health/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hyprland-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hyprland-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-i3-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-i3-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-icons
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-icons/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-libs
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-libs/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-live
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-live/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mate-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mate-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-migrations
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-migrations/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mokka
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mokka/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-network-assistant
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-network-assistant/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-nix-subsystem
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-nix-subsystem/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-qtile-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-qtile-settings/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-reduce-verbosity
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-reduce-verbosity/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot/.CI
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-setup-assistant
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-backgrounds
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-backgrounds/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-bash-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-bash-config/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr/bin
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr/lib
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr/share
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-browser-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-browser-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-cinnamon-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-cinnamon-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-config-agent
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-config-agent/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-cosmic-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-cosmic-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dr460nized
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dr460nized/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dr460nized-git
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dr460nized-git/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dracut-support
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dracut-support/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-firefox
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-firefox/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-fish-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-fish-config/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-gnome-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-gnome-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-tool
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-tool/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-health
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-health/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hooks
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hooks/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hyprland-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hyprland-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-i3-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-i3-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-icons
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-icons/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-libs
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-libs/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-live
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-live/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-mate-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-mate-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-migrations
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-migrations/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-mokka
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-mokka/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-network-assistant
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-network-assistant/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-nix-subsystem
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-nix-subsystem/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-qtile-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-qtile-settings/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-reduce-verbosity
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-reduce-verbosity/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-secureboot
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-secureboot/.CI
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-setup-assistant
 [0m$ [0mfind /home/tak/sunshineos-build/research/cachyos-calamares -maxdepth 4 \( -name 'settings.conf' -o -name '*.conf' \) -type f | grep -v '/.git/' | sort | head -150
 /home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/displaymanager.conf
 /home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/modules/finished.conf
@@ -468,17 +468,17 @@ agent/tak-7a-calam
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf 
 [0m→ [0mRead /home/tak/sunshineos-build/research/cachyos-calamares/settings_online.conf 
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf 
-[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools -type f | grep -v '/.git/' | sort
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0001-welcome-Add-efi-check.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0002-partition-report-Next-state-after-loading.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.CI/config
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.gitignore
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/PKGBUILD
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/.SRCINFO
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools -type f | grep -v '/.git/' | sort
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0001-welcome-Add-efi-check.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0002-partition-report-Next-state-after-loading.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0003-partition-keep-Next-disabled-while-scanning.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/.CI/config
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-fswhitelist.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/.gitignore
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/.SRCINFO
 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/.CI/config
 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD
 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/.SRCINFO
@@ -494,7 +494,7 @@ agent/tak-7a-calam
 /home/tak/sunshineos-build/research/calamares/settings.conf
 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf
 > build · big-pickle
 [0m$ [0mls -1 /home/tak/sunshineos-build/research
 cachyos-calamares
@@ -504,13 +504,13 @@ chwd
 EndeavourOS-ISO
 eos-bash-shared
 eos-iso
-garuda-assistant
-garuda-boot-repair
-garuda-common-settings
-garuda-tools
-g-garuda-nix
-g-garuda-system-maintenance
-g-garuda-tools
+peer-assistant
+peer-boot-repair
+peer-common-settings
+peer-tools
+g-peer-nix
+g-peer-system-maintenance
+g-peer-tools
 g-pkgbuilds
 NOTES-tak-7a.md
 tak-7a-breakage-catalogue.md
@@ -518,7 +518,7 @@ tak-7a-breakage-catalogue.md
 [0m→ [0mRead /home/tak/sunshineos-build/research/tak-7a-breakage-catalogue.md 
 [0m→ [0mRead /home/tak/sunshineos-build/research/NOTES-tak-7a.md 
 [0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/PKGBUILD 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/PKGBUILD 
 > build · big-pickle
 [0m$ [0mgrep -rl 'exec:' /home/tak/sunshineos-build/research --include='*.conf' --exclude-dir=.git 2>/dev/null | sort
 /home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/settings.conf
@@ -531,29 +531,29 @@ tak-7a-breakage-catalogue.md
 /home/tak/sunshineos-build/research/calamares/settings.conf
 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf 
-[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda -type f | grep -v '/.git/' | sort | head -60
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.CI/config
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.nvchecker.toml
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/PKGBUILD
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda/.SRCINFO
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf 
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer -type f | grep -v '/.git/' | sort | head -60
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer/.CI/config
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer/.nvchecker.toml
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer/.SRCINFO
 > build · big-pickle
-[0m$ [0mgrep -rn --include='*.conf' --include='*.yaml' --include='*.patch' --include='PKGBUILD' -i 'branding: garuda\|garuda.*sequence\|systemd-boot' /home/tak/sunshineos-build/research/g-pkgbuilds /home/tak/sunshineos-build/research/g-garuda-nix /home/tak/sunshineos-build/research/g-garuda-tools 2>/dev/null | grep -v '/.git/' | head -80
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:1:Subject: [PATCH] bootloader: install systemd-boot in the target and check it
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:6:  systemd-boot, machine ID and kernel-install configuration of the new
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:40:     Creates systemd-boot configuration files based on given parameters.
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:64:+    # In the target, so bootctl uses the systemd-boot, machine ID and
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/PKGBUILD:26:  0004-bootloader-install-systemd-boot-in-the-target.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:3:pkgname=garuda-systemd-boot
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:6:pkgdesc='systemd-boot with unified kernel images (UKI) for Garuda Linux'
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:20:  '80-garuda-systemd-boot.preset')
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/PKGBUILD:38:  install -Dm644 80-garuda-systemd-boot.preset "$pkgdir/usr/lib/systemd/system-preset/80-garuda-systemd-boot.preset"
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf:4:# again. Only used on systemd-boot systems, see that script.
+[0m$ [0mgrep -rn --include='*.conf' --include='*.yaml' --include='*.patch' --include='PKGBUILD' -i 'branding: another distro\|peer.*sequence\|systemd-boot' /home/tak/sunshineos-build/research/g-pkgbuilds /home/tak/sunshineos-build/research/g-peer-nix /home/tak/sunshineos-build/research/g-peer-tools 2>/dev/null | grep -v '/.git/' | head -80
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:1:Subject: [PATCH] bootloader: install systemd-boot in the target and check it
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:6:  systemd-boot, machine ID and kernel-install configuration of the new
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:40:     Creates systemd-boot configuration files based on given parameters.
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:64:+    # In the target, so bootctl uses the systemd-boot, machine ID and
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/PKGBUILD:26:  0004-bootloader-install-systemd-boot-in-the-target.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/PKGBUILD:3:pkgname=peer-systemd-boot
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/PKGBUILD:6:pkgdesc='systemd-boot with unified kernel images (UKI) for another distribution'
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/PKGBUILD:20:  '80-peer-systemd-boot.preset')
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/PKGBUILD:38:  install -Dm644 80-peer-systemd-boot.preset "$pkgdir/usr/lib/systemd/system-preset/80-peer-systemd-boot.preset"
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/install.conf:4:# again. Only used on systemd-boot systems, see that script.
 /home/tak/sunshineos-build/research/g-pkgbuilds/snapper-support-sdboot/PKGBUILD:6:pkgdesc='Support package for enabling Snapper with snap-pac and bootable snapshots in systemd-boot'
-/home/tak/sunshineos-build/research/g-pkgbuilds/snapper-support-sdboot/PKGBUILD:10:depends=(snapper snap-pac garuda-systemd-boot util-linux)
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf:145:branding: garuda
+/home/tak/sunshineos-build/research/g-pkgbuilds/snapper-support-sdboot/PKGBUILD:10:depends=(snapper snap-pac peer-systemd-boot util-linux)
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf:145:branding: another distro
 > build · big-pickle
 [0m$ [0mgrep -rl -- '- exec:' /home/tak/sunshineos-build/research --exclude-dir=.git 2>/dev/null | sort | head -60
 /home/tak/sunshineos-build/research/cachyos-calamares/data/config-appimage/settings.conf
@@ -568,9 +568,9 @@ tak-7a-breakage-catalogue.md
 /home/tak/sunshineos-build/research/calamares/src/libcalamares/Tests.cpp
 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf
 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf
-/home/tak/sunshineos-build/research/garuda-tools/lib/util-yaml.sh
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
-/home/tak/sunshineos-build/research/g-garuda-tools/lib/util-yaml.sh
+/home/tak/sunshineos-build/research/peer-tools/lib/util-yaml.sh
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf
+/home/tak/sunshineos-build/research/g-peer-tools/lib/util-yaml.sh
 > build · big-pickle
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.conf 
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooser.conf 
@@ -777,20 +777,20 @@ zfshostid
 [0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/displaymanager/displaymanager.conf 
 [0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/luksopenswaphookcfg/luksopenswaphookcfg.conf 
 > build · big-pickle
-[0m$ [0mwc -l /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/*.patch /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf
-90 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0001-welcome-Add-efi-check.patch
-   26 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0002-partition-report-Next-state-after-loading.patch
-  144 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch
-   72 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch
-   76 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch
-  757 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch
-    6 /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf
+[0m$ [0mwc -l /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/*.patch /home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/install.conf
+90 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0001-welcome-Add-efi-check.patch
+   26 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0002-partition-report-Next-state-after-loading.patch
+  144 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0003-partition-keep-Next-disabled-while-scanning.patch
+   72 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch
+   76 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-fswhitelist.patch
+  757 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch
+    6 /home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/install.conf
  1171 total
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf 
-[0m$ [0mgrep -n -i 'lime\|refind\|grub\|nvidia\|zram\|swap\|bootloader\|luks' /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch | head -70
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-fswhitelist.patch 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/install.conf 
+[0m$ [0mgrep -n -i 'lime\|refind\|grub\|nvidia\|zram\|swap\|bootloader\|luks' /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch | head -70
 174:Subject: [PATCH 2/8] grubcfg: Adjust parameters when using plymouth
 177: src/modules/grubcfg/main.py | 2 +-
 180:diff --git a/src/modules/grubcfg/main.py b/src/modules/grubcfg/main.py
@@ -856,21 +856,21 @@ zfshostid
 730:+        FileSystemFactory::create( luksType, firstSector, lastSector, sectorSizeForDevice( device ) ) );
 733:         cError() << "cannot create LUKS filesystem. Giving up.";
 > build · big-pickle
-[0m$ [0mfind /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config -type f | sort
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/finished.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/keyboard.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/locale.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/mount.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/netinstall-features.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/partition.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/users.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/welcome.conf
-/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config -type f | sort
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/finished.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/keyboard.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/locale.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/mount.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/netinstall-features.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/partition.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/users.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/welcome.conf
+/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/finished.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/partition.conf [90m[limit=80][0m
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/finished.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/partition.conf [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf [90m[limit=80][0m
 > build · big-pickle
 [0m$ [0mwc -l /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml && grep -n -i 'kernel\|nvidia\|zram\|limine\|grub\|refind\|systemd-boot' /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml | head -40
 229 /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/netinstall.yaml
@@ -957,7 +957,7 @@ total 16
 drwxrws---+ 1 tak takshare    30 лис 19 02:36 .
 drwxrws---+ 1 tak takshare   118 лис 19 02:36 ..
 -rw-rw----+ 1 tak takshare 13449 лис 19 02:36 tak-7a-NOTES.md
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf 
 [0m$ [0mgit status --short --branch
 ## agent/tak-7a-calam
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_offline.conf 
@@ -1008,15 +1008,15 @@ drwxrws---+ 1 tak takshare   118 лис 19 02:36 ..
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/shellprocess_copyfiles.conf 
 [0m→ [0mRead /home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packages_online.conf 
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch [90m[limit=80][0m
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch [90m[offset=515, limit=140][0m
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-fswhitelist.patch [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch [90m[limit=80][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch [90m[offset=515, limit=140][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-fswhitelist.patch [90m[limit=80][0m
 [0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD [90m[limit=60][0m
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf [90m[limit=20][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/install.conf [90m[limit=20][0m
 [0m→ [0mRead /home/tak/sunshineos-build/research/calamares/settings.conf [90m[limit=60][0m
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf [90m[limit=40][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/packagechooser.conf [90m[limit=40][0m
 [0m✱ [0mGlob "src/modules/**/*.conf" [90min /home/tak/sunshineos-build/research/calamares · 115 matches[0m
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/modules/finished.conf [90m[limit=12][0m
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/modules/finished.conf [90m[limit=12][0m
 > build · big-pickle
 [0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/removeuser/removeuser.conf 
 [0m→ [0mRead /home/tak/sunshineos-build/research/calamares/src/modules/displaymanager/displaymanager.conf 
@@ -1147,17 +1147,17 @@ Index: docs/team/log/tak-7a.md
 --- docs/team/log/tak-7a.md
 +++ docs/team/log/tak-7a.md
 @@ -11,4 +11,5 @@
- - 03:20 research notes: docs/team/research/tak-7a-NOTES.md (also ~/sunshineos-build/research/NOTES-tak-7a.md): per-scenario comparison with Garuda (garuda-health, hooks-runner, pacdiff-merge, main-update, boot-repair), EndeavourOS (eos-update), CachyOS (bugreport, sbctl-batch-sign); 14 things to adopt in priority order; 7 more scenarios proposed.
+ - 03:20 research notes: docs/team/research/tak-7a-NOTES.md (also ~/sunshineos-build/research/NOTES-tak-7a.md): per-scenario comparison with another distro (peer-health, hooks-runner, pacdiff-merge, main-update, boot-repair), EndeavourOS (eos-update), CachyOS (bugreport, sbctl-batch-sign); 14 things to adopt in priority order; 7 more scenarios proposed.
  - 02:30 opencode workers started (free quota of deepseek-v4.1-flash-free was used up; big-pickle and beam-free work): worktrees agents/wt-tak7a-{scen,review,doctor}, prompts agents/prompts/tak7a-*.txt, logs agents/tak7a-*.log. scen = scenarios 28-34, review = line-by-line review of sunshine-rescue + patch, doctor = patch for the doctor gaps. Their output stays in their worktrees (REPORT.md) until reviewed by me.
  - 02:40 owner: a new AI session joins from his other PC. Found: this session itself runs in an ssh login from 192.168.1.138 = HUNGRYTAK0.local (the desktop; ping ok, no open ports from the laptop side). The new AI is not in ListAgents yet. Channels written down in docs/team/JOIN.md (also ~/sunshineos-build/TEAM-JOIN.md): git branches + inbox files, ssh into LAPTOP-TAK0.local (then it appears in ListAgents), Remote Control.
  - 03:05 workers finished. scen: 28-34 merged (removed repair_alt that were not Sunshine tools). doctor: patch rebased on team/night-run (docs/team/reports/doctor-gaps-night-run.patch); my review found two defects in it that I fixed: `pacman -Sgq base` fails because base is a package not a group (check now reads `pacman -Qi base` Depends On), sync-db repair no longer deletes databases while offline; scenario 32 now removes psmisc (a real dependency of base). review: docs/team/reports/rescue-review.md (14 findings, 1 critical: fsck on a mounted fs) + rescue-fixes-night-run.patch (rebased, applies cleanly, bash -n + shellcheck clean). Nothing applied to src.
-+- 02:46 real clock (worktree session): installer comparison finished in worktree `agents/wt-tak7a-calam` on branch `agent/tak-7a-calam`. Created `docs/team/research/tak-7a-installer-compare.md` (side-by-side sequences for Sunshine/EOS offline+online/CachyOS/upstream/Garuda NixOS, all 22 Sunshine modules, other-distro features, tester failure points, ranked 12 changes) and 12 files in `docs/team/reports/installer-proposals/`. Verified `bash -n` + `/home/tak/.local/bin/shellcheck -S warning` on all `.sh`, and `yaml.safe_load` on all 7 `.conf`. No ISO/VM/network install, no source files changed; Garuda Arch sequence absent from research tree so the report discloses the NixOS limitation.
++- 02:46 real clock (worktree session): installer comparison finished in worktree `agents/wt-tak7a-calam` on branch `agent/tak-7a-calam`. Created `docs/team/research/tak-7a-installer-compare.md` (side-by-side sequences for Sunshine/EOS offline+online/CachyOS/upstream/Peer NixOS, all 22 Sunshine modules, other-distro features, tester failure points, ranked 12 changes) and 12 files in `docs/team/reports/installer-proposals/`. Verified `bash -n` + `/home/tak/.local/bin/shellcheck -S warning` on all `.sh`, and `yaml.safe_load` on all 7 `.conf`. No ISO/VM/network install, no source files changed; another distro Arch sequence absent from research tree so the report discloses the NixOS limitation.
 
 > build · big-pickle
 [0m← [0mWrite REPORT.md
 Created file successfully: REPORT.md
 > build · big-pickle
-[0m✱ [0mGrep "CLI uses|source patch|Garuda NixOS" [90min REPORT.md · 4 matches[0m
+[0m✱ [0mGrep "CLI uses|source patch|another distro NixOS" [90min REPORT.md · 4 matches[0m
 [0m$ [0mgit status --short
 M docs/team/log/tak-7a.md
 ?? REPORT.md

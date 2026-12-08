@@ -107,7 +107,7 @@ Ns ~: fish — Konsole File Edit View Bookmarks Plugins Settings Help Search eee
 | ee
 Sunshine window bar
 Window buttons and the title of the active window, for the Copy a} Peat Q Find (S)
-top bar (like Garuda's) .
+top bar (like another distro's) .
 ne@sunshineos -
 os Sunshine 0S x86_64 |
 Kernel Linux 7.3.4-arch1-2

@@ -1,8 +1,8 @@
 # Dev log: senior developer (night run 2026-11-19)
 
-Goal from the owner: Sunshine OS good enough that professionals pick it over EndeavourOS, gamers over Garuda, ordinary users over Ubuntu.
+Goal from the owner: Sunshine OS good enough that professionals pick it over EndeavourOS, gamers over another distro, ordinary users over Ubuntu.
 Work: real-user tests (install, packages, modifications, tools), deliberate breakage and repair with sunshine-doctor, performance,
-features taken from EndeavourOS / Garuda / CachyOS, a separate tools repository that sunshine-update pulls from.
+features taken from EndeavourOS / another distro / CachyOS, a separate tools repository that sunshine-update pulls from.
 
 ## Log
 - 01:40 started. Sol-dev VM (persistent live session) up, fast build of the current tree started (log /tmp build-fast1.log).
@@ -21,7 +21,7 @@ features taken from EndeavourOS / Garuda / CachyOS, a separate tools repository 
   -support (sanitized report), -backup (restic), -state-hook (initramfs_error, last_update), game-run. Doctor extended: every kernel, core packages,
   obsolete repos, sync dbs, partial upgrade, grub.cfg content, kernel image content, hooks, services, sudoers, clock, DNS, microcode, encrypt hook.
   Update: smart retry by failure reason, snapshot guard, news manual-intervention check, nvidia/kernel sync check, faillock, keyring first, disk check.
-  Boot: safe-graphics entry, 4G overlay. Research: EndeavourOS ISO unpacked (eos-update, eos-hwtool, calamares), CachyOS-Settings, Garuda pkgbuilds (health,
+  Boot: safe-graphics entry, 4G overlay. Research: EndeavourOS ISO unpacked (eos-update, eos-hwtool, calamares), CachyOS-Settings, another distro pkgbuilds (health,
   update, hooks, migrations, hardware profiles). ChatGPT and Grok answered the same 5-part design prompt (ai-answers/); Gemini not logged in.
 - 02:24 fast ISO (before the later tools) built; install test on Sol-inst started (test/install-test.sh). Host under load 17 (agents' git snapshots).
 - Lessons: pkill -f kills own shell; sudo -E drops env; VirtualBox NAT guest cannot reach 10.0.2.2 ports (use host LAN IP); opencode free model hit usage limit

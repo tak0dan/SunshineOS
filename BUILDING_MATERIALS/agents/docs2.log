@@ -232,8 +232,8 @@ Exec = /usr/local/bin/sunshine-snapshot pre-hook
 [0m$ [0mls -la docs/team/log/ 2>/dev/null; echo "---"; cat docs/team/log/opencode-docs.md 2>/dev/null | tail -40; echo "--- git log ---"; git log --oneline -5
 ---
 --- git log ---
-90697c6 sunshine-migrate (Garuda-style migrations): runner, hook, first three migrations; toolsync runs them
-ad6a94e State hook (last update, incomplete initramfs) as in Garuda; doctor: core packages, obsolete repos, boot markers, update age, pending reboot, EFI fallback file
+90697c6 sunshine-migrate (Peer-style migrations): runner, hook, first three migrations; toolsync runs them
+ad6a94e State hook (last update, incomplete initramfs) as in another distro; doctor: core packages, obsolete repos, boot markers, update age, pending reboot, EFI fallback file
 9aa77af Performance: ideas from CachyOS-Settings (watchdogs, NTSync, THP, writeback caps, zram swappiness, limits, NTP); sunshine-game-run
 0deb13f Boot: safe-graphics (nomodeset) entry everywhere, 4G live overlay; update: manual-intervention news, nvidia/kernel sync, faillock; fix-pacman: obsolete repos; drivers: prebuilt nvidia-open
 433e8ab devlog

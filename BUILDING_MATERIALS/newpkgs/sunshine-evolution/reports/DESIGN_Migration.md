@@ -926,12 +926,12 @@ Snapshot hooks must select one backend from the detected filesystem and its vali
 
 ## **6.7 Research and rebuild the Arch-family maintenance toolbox**
 
-Use Garuda's toolbox as the primary behavioral and source reference, then inspect relevant tools and ideas from EndeavourOS, CachyOS, and Obarun. Reimplement the chosen behavior for Sunshine OS; do not ship or invoke distro-specific packages, repositories, signing keys, commands, or service assumptions from those distributions.
+Use another distro's toolbox as the primary behavioral and source reference, then inspect relevant tools and ideas from EndeavourOS, CachyOS, and Obarun. Reimplement the chosen behavior for Sunshine OS; do not ship or invoke distro-specific packages, repositories, signing keys, commands, or service assumptions from those distributions.
 
-- Fetch and archive the upstream source/revisions for the Garuda toolbox and the selected EndeavourOS, CachyOS, and Obarun tools so their behavior can be reviewed and attributed.
+- Fetch and archive the upstream source/revisions for the another distro toolbox and the selected EndeavourOS, CachyOS, and Obarun tools so their behavior can be reviewed and attributed.
 - Preserve the approachable interaction model: discoverable submenus, queueable maintenance actions, visible queue order, and sequential execution with understandable progress and results. Users should be able to queue tasks such as cache cleanup, system update, mirror refresh, and pacman key verification, then review the queue before running it.
 - Adapt the interface and visual design to Sunshine OS. Keep Sunshine-specific repository, package, trust, snapshot, and recovery behavior in the implementation.
-- Compare repair workflows and hooks: use Garuda as the main usability reference, assess EndeavourOS security practices, and evaluate CachyOS performance and maintenance ideas. Inspect Obarun's declarative service tools and how they work internally; adopt only compatible concepts after documenting service-manager assumptions.
+- Compare repair workflows and hooks: use another distro as the main usability reference, assess EndeavourOS security practices, and evaluate CachyOS performance and maintenance ideas. Inspect Obarun's declarative service tools and how they work internally; adopt only compatible concepts after documenting service-manager assumptions.
 - Build a source and feature matrix, trace security-sensitive operations (especially repository setup, key retrieval/signing, privilege boundaries, and package transactions), and document which ideas are adopted, changed, or rejected with reasons.
 - Do not copy upstream code blindly. Track licenses and attribution, review dependencies, remove distro-specific behavior, and test the Sunshine adaptation in disposable Arch-family VMs.
 

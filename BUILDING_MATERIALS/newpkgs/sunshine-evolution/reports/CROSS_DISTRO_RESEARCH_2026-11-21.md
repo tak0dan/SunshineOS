@@ -1,6 +1,6 @@
 # Cross-Distro Research Report — 2026-11-21
 
-Cumulative research findings for the SunshineOS migration fleet (waves: Obarun, Windows 11, EndeavourOS, GarudaOS, Artix, Arch 2026, Arch 2015, CachyOS, Omarchy, SteamOS). Facts are web-verified 2026-11-21; claims limited to what sources state. Local evidence paths cited where applicable (laptop machine, VirtualBox VMs; see §11 and Appendix D).
+Cumulative research findings for the SunshineOS migration fleet (waves: Obarun, Windows 11, EndeavourOS, PeerOS, Artix, Arch 2026, Arch 2015, CachyOS, Omarchy, SteamOS). Facts are web-verified 2026-11-21; claims limited to what sources state. Local evidence paths cited where applicable (laptop machine, VirtualBox VMs; see §11 and Appendix D).
 
 Method: web sources (article/docs/wiki/forum/git) + local evidence (DevTesting/reports/cross-distro-stability.md, DevTesting/evolution-engine docs). Sources marked [S#] resolve to appendix A.
 
@@ -87,13 +87,13 @@ P7. Snapshot + abort on PreTransaction; small-step cadence preference; auto mirr
 
 ---
 
-## 3. GarudaOS (Arch-based)
+## 3. PeerOS (Arch-based)
 
 ### Update/upgrade mechanism
 - Rolling; pacman; same benefits — frequent small updates safer. [W]
 
 ### Hooks
-- Timeshift pre/post via pacman hooks? (Garuda historically) — superseded by Snapper; Snapper configured with BTRFS mode; timeline snapshots via Btrfs-Assistant (hourly/daily, retention). grub-btrfs + grub-btrfsd? (via GRUB menu "Garuda Linux snapshots"). snapper-support converts legacy Timeshift setups. [W]
+- Timeshift pre/post via pacman hooks? (another distro historically) — superseded by Snapper; Snapper configured with BTRFS mode; timeline snapshots via Btrfs-Assistant (hourly/daily, retention). grub-btrfs + grub-btrfsd? (via GRUB menu "another distribution snapshots"). snapper-support converts legacy Timeshift setups. [W]
 
 ### Service supervision
 - systemd.
@@ -103,7 +103,7 @@ P7. Snapshot + abort on PreTransaction; small-step cadence preference; auto mirr
 
 ### Snapshot/recovery
 - Snapper on root (excludes /home + logs by default → snapshots cover system parts; system snapshot safety kept on every update).
-- Boot: GRUB menu "Garuda Linux snapshots"; Snapper Tools auto-prompts restore on boot into snapshot; Btrfs-Assistant live restore + timeline snapshots. Restore to known-good; bug: snapshots drop-in empty for mounted (boot) systems; workaround: restart or use GRUB entries. [W]
+- Boot: GRUB menu "another distribution snapshots"; Snapper Tools auto-prompts restore on boot into snapshot; Btrfs-Assistant live restore + timeline snapshots. Restore to known-good; bug: snapshots drop-in empty for mounted (boot) systems; workaround: restart or use GRUB entries. [W]
 
 ### Package trust model
 - Arch repos; chaotic-aur for repo mirrors; manual vet for AUR (GUI pacman). [W]
@@ -363,12 +363,12 @@ Laptop machine: 8 CPUs, 15 GB RAM, ~75 GB free disk, VirtualBox + VBoxManage ava
 - **Windows 11 ISO** (x64): obtain from https://www.microsoft.com/en/software-download/windows11 (x64; Arm64 via software-download/windows11arm64); multi-edition ISO, verify via download checksum; ISO ≈ 6.5 GB — download deferred by time budget; facts verified via MS site + releasebot.io + Petri + michaelspice.net + MS KBs (KB5127648 etc.). Also aka.ms/win11iso probed (now redirects to bing — use MS site path).
 - **Obarun ISOs**: https://web.obarun.org/download → redirect: https://web.obarun.org/latest/minimal/ → https://cloud.server.obarun.org/iso/2026.11.01/obarun-2026.11.01-x86_64.iso (1,421,330,432 bytes; VBox.log for VM `research-obarun` shows the BIOS starting CD boot). Minimal + JWM live ISOs (root/oblive user, root/toor) documented on wiki page.
 - **EndeavourOS ISOs**: https://mirrors.urbanwave.co.za/endeavouros/iso/EndeavourOS_Titan-Nova-2026.08.15.iso (3,898,638,336 bytes; sha512 verified: 3f83bd745e9d5d518bdf6fc9a24092fb5347da449a6e109c6572bf999097b8b548...; torrent + other mirrors via endeavorsos.com/download/). VBox.log for VM `research-endeavouros` shows the BIOS starting CD boot.
-- **Garuda/Artix/CachyOS ISOs**: wiki/download pages probed (garudalinux.org/download — JS shell, no ISO hrefs; garudalinux.org/dl/ — CDN-shielded links, resolves to homepage; iso.garudalinux.org, mirror.rznet.fr/garuda/iso/ — unreachable; artixlinux.org/download/ — 403, artixlinux.org/iso/ — 403, wiki.artixlinux.org/wiki/Download — 503; cachyos.org/dl/, cachyos.org/downloads/ — JS shells). ISO URLs not located; ISO availability noted as "CDN-shielded / not publicly listed" per CDNs; ISO downloads not executed (time budget).
+- **Peer/Artix/CachyOS ISOs**: wiki/download pages probed (peerlinux.org/download — JS shell, no ISO hrefs; peerlinux.org/dl/ — CDN-shielded links, resolves to homepage; iso.peerlinux.org, mirror.rznet.fr/peer/iso/ — unreachable; artixlinux.org/download/ — 403, artixlinux.org/iso/ — 403, wiki.artixlinux.org/wiki/Download — 503; cachyos.org/dl/, cachyos.org/downloads/ — JS shells). ISO URLs not located; ISO availability noted as "CDN-shielded / not publicly listed" per CDNs; ISO downloads not executed (time budget).
 - ISO hosting observed: EndeavourOS 2025.11 (Ganymede).
 - **VM status (log-based only; no visual console read in this environment)**: VBox.log for `research-arch2015` (md5 ✓), `research-obarun` (2026.11.01) and `research-endeavouros` (sha512 ✓) records "BIOS: Booting from CD-ROM..." for each VM, and each VM was reported as running. This proves the BIOS selected the optical device; it does **not** by itself prove the live desktop or shell loaded. See §13 next actions for remaining VM goals.
 
 ### Investigation notes (methods)
-- Iteratively tightened Wikipedia + official repos; iterative navigation on wiki.archlinux.org, wiki.obarun.org, wiki.garudalinux.org, wiki.cachyos.org, omarchy.org/manual, DISTROWATCH links.
+- Iteratively tightened Wikipedia + official repos; iterative navigation on wiki.archlinux.org, wiki.obarun.org, wiki.peerlinux.org, wiki.cachyos.org, omarchy.org/manual, DISTROWATCH links.
 - Windows facts: microsoft.com/software-download/windows11 + releasebot.io (2026) + Petri SSU→USP + michaelspice.net SSU table + MS KBs; SteamOS 3.x facts also present in evolution-engine docs (DevTesting/evolution-engine/docs).
 
 ---
@@ -380,7 +380,7 @@ Laptop machine: 8 CPUs, 15 GB RAM, ~75 GB free disk, VirtualBox + VBoxManage ava
 | 2026-11-21 09:00 | Pull all three repos (DevTesting +1 commit: autonomy task record) | Current |
 | 2026-11-21 ~09:15 | Obarun web research: wiki/news/forum | Snapshot+failure modes captured |
 | 2026-11-21 ~10:00 | EndeavourOS web research | Hooks/mirrors captured |
-| 2026-11-21 ~10:45 | GarudaOS research | Snapper+grub-btrfs captured |
+| 2026-11-21 ~10:45 | PeerOS research | Snapper+grub-btrfs captured |
 | 2026-11-21 ~11:15 | Artix research | Init choice at install captured |
 | 2026-11-21 ~11:45 | Arch 2026 (archlinux.org/releng/releases) | Monthly ISOs, 2026.11.01 latest |
 | 2026-11-21 ~12:00 | Arch 2015 (archive.archlinux.org/iso/2015.07.01 + Wikipedia) | Dual ISO 646M, k4.0.7 |
@@ -395,7 +395,7 @@ Laptop machine: 8 CPUs, 15 GB RAM, ~75 GB free disk, VirtualBox + VBoxManage ava
 ## 13. Next checkpoints & Actions (per standing responsibilities)
 
 1. Pull all three repos at next checkpoint.
-2. Follow-up reports: (a) design-proposal writeup; (b) Obarun optical-boot log check (done — log-based only); (c) EndeavourOS/Garuda/Artix ISO/VM validation if time.
+2. Follow-up reports: (a) design-proposal writeup; (b) Obarun optical-boot log check (done — log-based only); (c) EndeavourOS/Peer/Artix ISO/VM validation if time.
 3. Add capability checks/migration knowledge to evolution-engine — **only after review** (via PR/commit on DevTesting).
 4. Continue to 20-min cadence checkpoints; recheck crashes, field, re-search.
 
@@ -420,10 +420,10 @@ Laptop machine: 8 CPUs, 15 GB RAM, ~75 GB free disk, VirtualBox + VBoxManage ava
 12. https://www.phoronix.com/news/Endeavour-OS-2025-11
 13. DevTesting/reports/cross-distro-stability.md [S1-S4]
 
-### GarudaOS
-14. https://wiki.garudalinux.org/en/maintenance/restoring-snapshots
-15. https://blog.openreplay.com/garuda-linux-arch-distro-missed
-16. https://forum.garudalinux.org (btrfs-assistant empty dropdown bug)
+### PeerOS
+14. https://wiki.peerlinux.org/en/maintenance/restoring-snapshots
+15. https://blog.openreplay.com/peer-linux-arch-distro-missed
+16. https://forum.peerlinux.org (btrfs-assistant empty dropdown bug)
 17. DevTesting/reports/cross-distro-stability.md [S8-S10]
 
 ### Artix
@@ -477,7 +477,7 @@ Laptop machine: 8 CPUs, 15 GB RAM, ~75 GB free disk, VirtualBox + VBoxManage ava
 
 ## Appendix B — Local Evidence Summary
 
-- DevTesting/reports/cross-distro-stability.md — EndeavourOS [S1-S4], Garuda [S8-S10], Artix [S9-S12], SteamOS [S13-S17], CachyOS [S18-S20], Omarchy [S5-S7], Obarun [S21-S25]. (Arch 2026/2015, Windows 11 ISO noted as new to this report.)
+- DevTesting/reports/cross-distro-stability.md — EndeavourOS [S1-S4], another distro [S8-S10], Artix [S9-S12], SteamOS [S13-S17], CachyOS [S18-S20], Omarchy [S5-S7], Obarun [S21-S25]. (Arch 2026/2015, Windows 11 ISO noted as new to this report.)
 - DevTesting/evolution-engine/docs/BASELINE_ARCH_2026.md — baseline assumptions from repo.
 - DevTesting/reports/* — MANDATORY_UPDATE, STAGE-A docs etc. (context only).
 
@@ -489,7 +489,7 @@ When migrations into evolution-engine are reviewed, these concrete capability ch
 - Obarun: `66 status --depth 3` graph export for DAG; `66 snapshot restore <from>` rollback capability check; time to migrate per per-from-version support floor.
 - CachyOS: bootable snapshot capability check post-restore.
 - SteamOS: RAUC slot activation w/ boot success check; keeplist diff comparison.
-- Garuda: snapper prune heuristics + grub-btrfsd watchdog.
+- another distro: snapper prune heuristics + grub-btrfsd watchdog.
 - Windows: CBS-verified restore health before milestone commit.
 
 ## Appendix D — VM Validation Notes

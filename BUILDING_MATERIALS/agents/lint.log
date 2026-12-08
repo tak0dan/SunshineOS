@@ -104,8 +104,8 @@ sunshine-welcome
 [0m$ [0mpwd && git status --short && git branch --show-current && git log --oneline -3
 /home/tak/sunshineos-build/agents/wt-lint
 agent/lint
-90697c6 sunshine-migrate (Garuda-style migrations): runner, hook, first three migrations; toolsync runs them
-ad6a94e State hook (last update, incomplete initramfs) as in Garuda; doctor: core packages, obsolete repos, boot markers, update age, pending reboot, EFI fallback file
+90697c6 sunshine-migrate (Peer-style migrations): runner, hook, first three migrations; toolsync runs them
+ad6a94e State hook (last update, incomplete initramfs) as in another distro; doctor: core packages, obsolete repos, boot markers, update age, pending reboot, EFI fallback file
 9aa77af Performance: ideas from CachyOS-Settings (watchdogs, NTSync, THP, writeback caps, zram swappiness, limits, NTP); sunshine-game-run
 > build · deepseek-v4.1-flash-free
 [0m$ [0mcd profile/airootfs/usr/local/bin && shellcheck -S warning sunshine-update-run sunshine-doctor; echo "PROFILE_EXIT=$?"
@@ -1452,7 +1452,7 @@ M overlay/system/usr/local/bin/sunshine-desktops
  14 files changed, 176 insertions(+), 9 deletions(-)
  create mode 100644 REPORT.md
 476d1ee shellcheck: fix warnings in sunshine tools, keep overlay/profile in sync
-90697c6 sunshine-migrate (Garuda-style migrations): runner, hook, first three migrations; toolsync runs them
+90697c6 sunshine-migrate (Peer-style migrations): runner, hook, first three migrations; toolsync runs them
 > build · deepseek-v4.1-flash-free
 [0m$ [0mcd /home/tak/sunshineos-build/agents/wt-lint && shellcheck -S warning overlay/system/usr/local/bin/sunshine-rescue overlay/system/usr/local/bin/sunshine-kernel overlay/system/usr/local/bin/sunshine-performance overlay/system/usr/local/bin/sunshine-gaming overlay/system/usr/local/bin/sunshine-drivers overlay/system/usr/local/bin/sunshine-desktops overlay/system/usr/local/bin/sunshine-toolsync overlay/system/usr/local/bin/sunshine-migrate overlay/system/usr/local/bin/sunshine-state-hook overlay/system/usr/local/bin/sunshine-game-run profile/airootfs/usr/local/bin/sunshine-update-run profile/airootfs/usr/local/bin/sunshine-doctor && echo "shellcheck warning-clean"; git status --short
 shellcheck warning-clean

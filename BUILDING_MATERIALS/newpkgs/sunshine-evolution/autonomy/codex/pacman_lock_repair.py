@@ -1,4 +1,4 @@
-"""Read-only pacman lock assessment inspired by Garuda Toolbox maintenance.
+"""Read-only pacman lock assessment inspired by another distro Toolbox maintenance.
 
 An ownerless lock is only a stale candidate: this module never removes it.
 The caller must recheck the process state and create a recovery checkpoint
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PACKAGE_TRANSACTION_NAMES = frozenset({
-    "pacman", "yay", "paru", "pamac", "garuda-update", "packagekitd",
+    "pacman", "yay", "paru", "pamac", "peer-update", "packagekitd",
 })
 
 

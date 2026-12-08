@@ -13,7 +13,7 @@ diff --git a/overlay/system/usr/local/bin/sunshine-performance b/overlay/system/
    sec "Memory and swap"
    # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
 -  [ -f "$F_ZRAM" ] || { printf '[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\nswap-priority = 100\nfs-type = swap\n' > "$F_ZRAM"; }
-+  # CachyOS and Garuda use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
++  # CachyOS and another distro use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
 +  # keep the smaller pool on laptops, machines with less than 8 GiB and virtual machines.
 +  if [ ! -f "$F_ZRAM" ]; then
 +    mem_mb=$(awk '/MemTotal:/{print int($2/1024)}' /proc/meminfo)
@@ -32,10 +32,10 @@ diff --git a/overlay/system/usr/local/bin/sunshine-performance b/overlay/system/
  net.ipv4.tcp_fastopen = 3
  net.ipv4.tcp_congestion_control = bbr
  net.core.default_qdisc = fq
-+# CachyOS 70-cachyos-settings.conf and SteamOS via Garuda 20-sched.conf
++# CachyOS 70-cachyos-settings.conf and SteamOS via another distro 20-sched.conf
 +fs.file-max = 2097152
 +kernel.sched_cfs_bandwidth_slice_us = 3000
-+# SteamOS via Garuda 20-net-timeout.conf: games that die and restart need their TCP ports back
++# SteamOS via another distro 20-net-timeout.conf: games that die and restart need their TCP ports back
 +net.ipv4.tcp_fin_timeout = 5
  EOF
    echo tcp_bbr > /etc/modules-load.d/sunshine-bbr.conf
@@ -51,7 +51,7 @@ diff --git a/overlay/system/usr/local/bin/sunshine-performance b/overlay/system/
 +  printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutStartSec=30s\nDefaultTimeoutAbortSec=10s\nDefaultLimitNOFILE=1048576\n' > "$F_TIMEOUT"
 +  printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutAbortSec=10s\n' > "$F_USER_TIMEOUT"
    printf '[Coredump]\nStorage=external\nMaxUse=500M\nKeepFree=2G\n' > "$F_CORE"
-+  # CachyOS and Garuda drop coredumps older than three days.
++  # CachyOS and another distro drop coredumps older than three days.
 +  printf 'e /var/lib/systemd/coredump - - - 3d\n' > "$F_CLEAN"
 +  systemd-tmpfiles --create "$F_CLEAN" >/dev/null 2>&1
    # builds use every core, packages are compressed with every core

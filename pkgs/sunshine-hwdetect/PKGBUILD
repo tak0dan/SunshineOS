@@ -1,7 +1,7 @@
 # Maintainer: Sunshine OS
 pkgname=sunshine-hwdetect
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Sunshine OS hardware detection: drivers, libraries and firmware for this computer"
 arch=(any)
 url="https://github.com/tak0dan/sunshine-hwdetect"

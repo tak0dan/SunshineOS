@@ -34,7 +34,7 @@ except ImportError:  # pragma: no cover - standalone scripts
     from core import ObservedState, Status
 
 
-ARCH_DISTRIBUTIONS = frozenset({"arch", "archlinux", "endeavouros", "garuda", "sunshine", "sunshineos"})
+ARCH_DISTRIBUTIONS = frozenset({"arch", "archlinux", "endeavouros", "another distro", "sunshine", "sunshineos"})
 SUPPORTED_ARCHITECTURES = frozenset({"x86_64", "aarch64"})
 SUPPORTED_FILESYSTEMS = frozenset({"btrfs", "ext4", "xfs", "f2fs", "vfat"})
 
@@ -121,7 +121,7 @@ def classify_source(state: ObservedState) -> CompatibilityReport:
             f"unsupported distribution '{state.distribution}'; Sunshine "
             "transforms Arch-based systems only"
         )
-    elif distribution in {"endeavouros", "garuda"}:
+    elif distribution in {"endeavouros", "another distro"}:
         id_like = _os_release_value(state, "ID_LIKE").split()
         if "arch" not in id_like:
             blockers.append(

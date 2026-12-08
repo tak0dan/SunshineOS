@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repairs the package manager and the AUR helper. Steps taken from what Garuda (garuda-update, garuda-health) and EndeavourOS
+# Repairs the package manager and the AUR helper. Steps taken from what another distro (peer-update, peer-health) and EndeavourOS
 # (eos-update, reflector-simple, eos-rankmirrors) do, adapted: stale lock, keyring reset, mirror ranking with fallbacks, broken or
 # partial databases, interrupted transactions, corrupt cached packages, pacman.conf sanity, the Sunshine repository, the AUR helper.
 # Every step reports what really happened: a step that failed is shown as failed and the exit status is 1.
@@ -31,7 +31,7 @@ done
 command -v faillock >/dev/null && for u in $(awk -F: '$3>=1000 && $3<60000{print $1}' /etc/passwd); do faillock --user "$u" 2>/dev/null | grep -q '^[0-9]' && faillock --user "$u" --reset && ok "login lock of $u cleared"; done
 grep -q '^ParallelDownloads' /etc/pacman.conf || sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 5/' /etc/pacman.conf
 
-sec "$(t repair_keyring 'Keyring')"           # garuda-update: reset the keyring when it is broken
+sec "$(t repair_keyring 'Keyring')"           # peer-update: reset the keyring when it is broken
 reset_keyring() {
   local g=/etc/pacman.d/gnupg
   if mountpoint -q "$g"; then find "$g" -mindepth 1 -delete 2>/dev/null          # live session: the directory is a mount, empty it instead

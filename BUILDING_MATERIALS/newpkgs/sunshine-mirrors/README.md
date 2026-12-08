@@ -5,5 +5,5 @@ mirrors, every mirror is HTTPS and one of the first three really serves the data
 
 `sunshine-mirrors status | refresh [arch|chaotic|all] | restore [arch|chaotic]`; weekly `sunshine-mirrors.timer` (not enabled by itself).
 
-Replaces the mirror step of the updater. The "enough mirrors" rule follows Garuda Update; the idea of a mirror tool with checks follows
+Replaces the mirror step of the updater. The "enough mirrors" rule follows another distro Update; the idea of a mirror tool with checks follows
 EndeavourOS's rankmirrors. The code is new. Tests: `tests/run.sh`.

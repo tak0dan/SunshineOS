@@ -1,4 +1,4 @@
-"""Fail-closed validation for the Wave 1 Garuda pattern catalog."""
+"""Fail-closed validation for the Wave 1 another distro pattern catalog."""
 from __future__ import annotations
 
 import json
@@ -70,11 +70,11 @@ def validate_catalog(data: dict[str, Any]) -> None:
 
 
 if __name__ == "__main__":
-    catalog_path = Path(__file__).with_name("garuda-wave1-catalog.json")
+    catalog_path = Path(__file__).with_name("peer-wave1-catalog.json")
     catalog = load_catalog(catalog_path)
     checkout = Path(catalog["source"].get("checkout", ""))
     if checkout.is_dir():
         missing = sorted({path for item in catalog["findings"] for path in item["source_paths"] if not (checkout / path).is_file()})
         if missing:
             raise SystemExit(f"source paths missing from pinned checkout: {missing}")
-    print(f"validated {len(catalog['findings'])} Garuda findings")
+    print(f"validated {len(catalog['findings'])} another distro findings")

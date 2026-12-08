@@ -2,7 +2,7 @@
 # Rank 07 - fail the install when the target cannot plausibly boot.
 # Wire as shellprocess@verify with no ignoreErrors, after bootloader and before umount.
 # Evidence: profile/airootfs/usr/local/bin/sunshine-install:334-337;
-# /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69.
+# /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69.
 set -uo pipefail
 
 ROOT=${1:-}

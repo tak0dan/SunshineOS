@@ -136,9 +136,9 @@ refresh_mirrors
 say "Updating system packages"
 free_mb=$(df --output=avail -BM / | tail -1 | tr -dc 0-9)
 if [ "${free_mb:-9999}" -lt 1500 ]; then bad "Less than 1.5 GB is free on the system disk: the update could fail halfway. Free some space first (sunshine-cleanup)."; finish 1; fi
-# the keyring first: a system that was off for months cannot verify new packages with its old keyring (what garuda-update does)
+# the keyring first: a system that was off for months cannot verify new packages with its old keyring (what peer-update does)
 pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && ok "Package keyring is current"
-# pacman -Su with one smart retry (the idea is Garuda's garuda-update): read WHY it failed and fix exactly that
+# pacman -Su with one smart retry (the idea is another distro's peer-update): read WHY it failed and fix exactly that
 run_update() {
   local log rc reason clean conflicts path unknown clean_cmd
   local -a extra=() cmd

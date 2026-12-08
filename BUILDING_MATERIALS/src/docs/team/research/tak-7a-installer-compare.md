@@ -1,15 +1,15 @@
-# Sunshine OS installer vs EndeavourOS, CachyOS, upstream Calamares and Garuda (tak-7a, 2026-11-19)
+# Sunshine OS installer vs EndeavourOS, CachyOS, upstream Calamares and another distro (tak-7a, 2026-11-19)
 
 ## Scope, sources and method
 
 I read the complete Sunshine Calamares configuration in this worktree (`profile/airootfs/etc/calamares/settings.conf`, all 22 files in `profile/airootfs/etc/calamares/modules/`, `branding/sunshine/branding.desc`, `profile/airootfs/usr/share/sunshine/netinstall.yaml`, the first 80 lines of `profile/airootfs/usr/share/sunshine/catalogue.toml`, and `profile/airootfs/usr/local/bin/sunshine-install`). I also read the scripts that the `shellprocess` instances actually call (`sunshine-post-install`, `sunshine-hyprland-install`, `sunshine-crypt-setup`, `sunshine-snapshots-setup`, `sunshine-set-shell`, `sunshine-detect-location`) so that the module purposes below are not guesses.
 
-Comparison sources were read only from `/home/tak/sunshineos-build/research/`: EndeavourOS (`eos-iso/root/etc/calamares/`), CachyOS (`cachyos-calamares/`), upstream Calamares (`calamares/`), Garuda (`g-pkgbuilds/calamares-garuda/`, `g-pkgbuilds/calamares-tools/`, `g-pkgbuilds/garuda-systemd-boot/`, `g-garuda-nix/packages/calamares-nixos-extensions/`). No source file in this worktree was changed. No ISO, VM, container, pacman transaction, mount, sudo, systemctl or network install was run.
+Comparison sources were read only from `/home/tak/sunshineos-build/research/`: EndeavourOS (`eos-iso/root/etc/calamares/`), CachyOS (`cachyos-calamares/`), upstream Calamares (`calamares/`), another distro (`g-pkgbuilds/calamares-peer/`, `g-pkgbuilds/calamares-tools/`, `g-pkgbuilds/peer-systemd-boot/`, `g-peer-nix/packages/calamares-nixos-extensions/`). No source file in this worktree was changed. No ISO, VM, container, pacman transaction, mount, sudo, systemctl or network install was run.
 
 ### Limitations that must be disclosed with this report
 
-- **Garuda row is NixOS, not Arch.** The only complete Garuda-branded Calamares `settings.conf` found in the research tree is `/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131` (it uses `nixos` in exec at line 127 and `branding: garuda` at line 145). No normal Arch Garuda `settings.conf` sequence was present, so this report does not invent one. Garuda Arch evidence here is limited to patches and helper config (`g-pkgbuilds/...`).
-- **Upstream is a template, not a distro installer.** `calamares/settings.conf:121-163` is the shipped example sequence. It is useful as a baseline for module order and semantics, but it is not a Garuda/EOS/CachyOS production sequence.
+- **another distro row is NixOS, not Arch.** The only complete Peer-branded Calamares `settings.conf` found in the research tree is `/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131` (it uses `nixos` in exec at line 127 and `branding: another distro` at line 145). No normal Arch another distro `settings.conf` sequence was present, so this report does not invent one. another distro Arch evidence here is limited to patches and helper config (`g-pkgbuilds/...`).
+- **Upstream is a template, not a distro installer.** `calamares/settings.conf:121-163` is the shipped example sequence. It is useful as a baseline for module order and semantics, but it is not a Peer/EOS/CachyOS production sequence.
 - **Some upstream example `.conf` files were not found** at the expected paths: `networkcfg`, `hwclock`, `localecfg`, `summary` and `hardwaredetect`. Their module names appear in distro sequences, but this report does not cite those nonexistent config files.
 - **No runtime proof.** The proposals are static files validated with `bash -n`, `shellcheck -S warning` and `yaml.safe_load`; they were not installed into an ISO or run in Calamares.
 
@@ -26,7 +26,7 @@ The table below is the one side-by-side sequence comparison. “show” entries 
 | **EndeavourOS online** | `welcome@online → locale → keyboard → packagechooser → netinstall → packagechooserq → partition → usersq → summary` | `partition → mount → eos_pacman → pacstrap → machineid → locale → keyboard → localecfg → usersq → networkcfg → userpkglist → packages@online → luksbootkeyfile → dracutlukscfg → fstab → shellprocess@xfcewall → displaymanager → hwclock → eos_script@cleaner_script → eos_script@chrooted_cleaner_script → hardwaredetect → eos_bootloader → grubcfg → windowsbootentry → bootloader → services-systemd → eos_script@user_commands → preservefiles → shellprocess@copyfiles → umount` | `finished`; `prompt-install: true`; `disable-cancel-during-exec: false` | `/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/settings_online.conf:38-81,85,93` |
 | **CachyOS** | `welcome@online → locale → keyboard → partition → packagechooser → netinstall → users → summary` | `partition → zfs → mount → shellprocess@modify_mk_hook → shellprocess@initialize_pacman → pacstrap → machineid → locale → keyboard → localecfg → chwd → shellprocess@before-online → packages@online → luksbootkeyfile → luksopenswaphookcfg → fstab → plymouthcfg → zfshostid → initcpiocfg → initcpio → users → networkcfg → displaymanager → hwclock → bootloader → shellprocess@reset_mk_hook → services-systemd → shellprocess → shellprocess@enable_ufw → shellprocess@btrfs_snapshot → shellprocess@cleanup_calamares → umount` | `finished`; `prompt-install: true`; `disable-cancel-during-exec: false` | `/home/tak/sunshineos-build/research/cachyos-calamares/settings.conf:46-90,94,102` |
 | **Upstream Calamares example** | `welcome → locale → keyboard → partition → users → summary` | `partition → mount → unpackfs → machineid → locale → keyboard → localecfg → fstab → initcpiocfg → initcpio → users → displaymanager → networkcfg → hwclock → services-systemd → initramfs → bootloader → umount` | `finished` | `/home/tak/sunshineos-build/research/calamares/settings.conf:121-163` |
-| **Garuda NixOS extension (limitation: not Arch)** | `welcome → locale → keyboard → users → packagechooser → netinstall@features → partition → summary` | `partition → mount → nixos → users → umount` | `finished`; `branding: garuda`; `prompt-install: false` | `/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131,145,153` |
+| **another distro NixOS extension (limitation: not Arch)** | `welcome → locale → keyboard → users → packagechooser → netinstall@features → partition → summary` | `partition → mount → nixos → users → umount` | `finished`; `branding: another distro`; `prompt-install: false` | `/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131,145,153` |
 
 What the sequence comparison shows: Sunshine is the only row with no choice page at all besides `netinstall` (`settings.conf:33-40`), the only one with `prompt-install: false` plus `disable-cancel-during-exec: true` (`settings.conf:72,76`), and one of the few that puts a `shellprocess` cleanup before user creation and another after it (`settings.conf:52,58`). EOS and CachyOS both put a chooser in the show phase and a hardware/cleanup job in the exec phase; upstream supplies the `contextualprocess` mechanism that can make such choices conditional.
 
@@ -98,13 +98,13 @@ This table covers all 22 files in `profile/airootfs/etc/calamares/modules/`. Eac
 - **Bootloader discovery:** upstream documents `kernelSearchPath`, `kernelPattern`, loader entries and `refindKernelList` (`/home/tak/sunshineos-build/research/calamares/src/modules/bootloader/bootloader.conf:19-36`), which Sunshine’s hard-coded `kernel`/`img` do not use.
 - **Finish modes:** upstream defines `user-unchecked` as “show button, default unchecked, restart if checked” and `user-checked` as default checked (`/home/tak/sunshineos-build/research/calamares/src/modules/finished/finished.conf:20-37`).
 
-### Garuda
+### another distro
 
-- **Garuda-branded full sequence exists only for NixOS** in this research tree (`/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131,145`), and it uses an edition chooser (`config/modules/packagechooser.conf:1-27`) plus `user-unchecked` reboot (`config/modules/finished.conf:2-4`). This is a disclosure, not an Arch sequence claim.
-- **Bootloader failures must be loud:** Garuda’s patch states that `bootctl --path` ignored its exit code and left a system without a bootloader behind a successful install; it changes to `check_target_env_call(["bootctl", "install", "--esp-path=...", "--variables=yes"])` (`/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69`).
-- **LUKS2 with argon2id:** Garuda explicitly changes defaults to `luks2`, `luks2Hash: argon2id` and an explicit PBKDF, while noting GRUB needs PBKDF2 or a patched GRUB for argon2id (`garuda-specific-patches.patch:519-546,589-594,636-646`).
-- **UKI awareness:** the bootloader patch avoids creating an empty machine-ID directory when `layout=uki` (`0004...patch:41-53`), and Garuda’s systemd-boot config uses `layout=uki` (`/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot/install.conf:1-6`).
-- **Filesystem whitelist:** Garuda patches its partition dialogs to use a fixed allowed set including btrfs, fat32, swap, unformatted and ZFS (`garuda-fswhitelist.patch:43-70`).
+- **Peer-branded full sequence exists only for NixOS** in this research tree (`/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131,145`), and it uses an edition chooser (`config/modules/packagechooser.conf:1-27`) plus `user-unchecked` reboot (`config/modules/finished.conf:2-4`). This is a disclosure, not an Arch sequence claim.
+- **Bootloader failures must be loud:** another distro’s patch states that `bootctl --path` ignored its exit code and left a system without a bootloader behind a successful install; it changes to `check_target_env_call(["bootctl", "install", "--esp-path=...", "--variables=yes"])` (`/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69`).
+- **LUKS2 with argon2id:** another distro explicitly changes defaults to `luks2`, `luks2Hash: argon2id` and an explicit PBKDF, while noting GRUB needs PBKDF2 or a patched GRUB for argon2id (`peer-specific-patches.patch:519-546,589-594,636-646`).
+- **UKI awareness:** the bootloader patch avoids creating an empty machine-ID directory when `layout=uki` (`0004...patch:41-53`), and another distro’s systemd-boot config uses `layout=uki` (`/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot/install.conf:1-6`).
+- **Filesystem whitelist:** another distro patches its partition dialogs to use a fixed allowed set including btrfs, fat32, swap, unformatted and ZFS (`peer-fswhitelist.patch:43-70`).
 - **Packaging limitation:** `calamares-tools` only installs Calamares schemas (`/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools/PKGBUILD:20-24`); it is not a distro installer sequence.
 
 ---
@@ -277,7 +277,7 @@ evidence:
   - "/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/eos_bootloader.conf:13,19-28"
   - "/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_bootloader.conf:6-40"
   - "/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/bootloader/bootloader.conf:12-17,21-36"
-  - "/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69"
+  - "/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69"
 offline: "partial"
 risk: "medium"
 ```
@@ -436,7 +436,7 @@ exit 0
 # Rank 07 - fail the install when the target cannot plausibly boot.
 # Wire as shellprocess@verify with no ignoreErrors, after bootloader and before umount.
 # Evidence: profile/airootfs/usr/local/bin/sunshine-install:334-337;
-# /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69.
+# /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69.
 set -uo pipefail
 
 ROOT=${1:-}
@@ -563,7 +563,7 @@ evidence:
   - "profile/airootfs/usr/local/bin/sunshine-install:178-182,232-237,316-320"
   - "/home/tak/sunshineos-build/research/calamares/src/modules/luksbootkeyfile/luksbootkeyfile.conf:7-14"
   - "/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/partition/partition.conf:30-34,64-83"
-  - "/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch:519-546,589-594,636-646"
+  - "/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch:519-546,589-594,636-646"
 offline: "yes"
 risk: "high"
 ```
@@ -721,7 +721,7 @@ No snippet was applied to the installer tree; validation here is syntax/schema-l
 
 ## 7. Senior-developer decisions recorded in this research
 
-1. **Garuda sequence disclosure:** use the Garuda NixOS `settings.conf` for the Garuda row because it is the only complete Garuda-branded sequence in the research tree; never present it as Arch Garuda.
+1. **another distro sequence disclosure:** use the another distro NixOS `settings.conf` for the another distro row because it is the only complete Peer-branded sequence in the research tree; never present it as Arch Peer.
 2. **Proposal file format:** `.conf` files are valid YAML change bundles or drop-in configs; they are not claimed to be ready-to-copy Arch ISO files. Every `.conf` is `yaml.safe_load`-clean.
 3. **Safe default preserved:** GRUB and LUKS1 remain the safe default in proposals 03/09 until bootloader choice and verification (03, 07) are tested; LUKS2/argon2id is paired with systemd-boot/Limine overrides.
 4. **Upstream mechanisms over invented ones:** desktop conditional logic uses upstream `contextualprocess` and documented `packagechooser_<id>` global storage keys; no unobserved shellprocess condition syntax is assumed.

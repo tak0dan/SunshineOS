@@ -12,7 +12,7 @@
 - [~] T3 Splash animation follows the sunshineos-site animation (more rays; the five existing ones removed)
 - [~] T4 (stale trust list FIXED+pushed, reproduced in Docker; sync tool with shrimp) Fix the sunshine repo keys; tool that fetches and signs sunshine-repo keys dynamically on sunshine-update
 - [~] T5 (fix committed locally in newpkgs/sunshine-snapshot, 36/36; publish 0.1.1 + links left) Bug: ext4 systems try to use snapper, btrfs systems try to use timeshift (owner wrote "timestamp")
-- [~] T6 (research shrimp running) New migration/update mechanism (evolutionary model); review EndeavourOS and Garuda upgrade mechanisms
+- [~] T6 (research shrimp running) New migration/update mechanism (evolutionary model); review EndeavourOS and another distro upgrade mechanisms
 - [ ] T7 A proper installer following the owner's instructions
 - [~] T8 (variant resolver shrimp running) Package hierarchy at install: distro-specific / offline prebuilt replaced by upstream at first update, with a variant
       search hook (zen-browser -> zen-browser-bin, zen-browser-git, ...)
@@ -49,8 +49,8 @@ Owner 12-01 18:10: shrimps first let helpers (opencode free; Codex NOT installed
   ownership ledger (distro/managed/seed-once/user); typed idempotent steps with pre/postconditions; fsync journal and resume; one full
   transaction resolved in a private DB; preflight incl. ESP//boot space; restore point incl. ESP; three-way config merge; mirror
   last-known-good; key overlap rotation; fault-injection tests. Reject: live root scripts from the web (both distros),
-  --overwrite='*', deleting db.lck at boot, regex edits that "succeed" with no match (Garuda config agent), stamping a migration
-  done before it verified (Garuda runner-post), counting pacman exit 134 as success, unsigned sourced interventions (EndeavourOS).
+  --overwrite='*', deleting db.lck at boot, regex edits that "succeed" with no match (another distro config agent), stamping a migration
+  done before it verified (another distro runner-post), counting pacman exit 134 as success, unsigned sourced interventions (EndeavourOS).
 
 ## Release order (owner, 12-01)
 When the tasks are finished: build the ISO and the WSL, update READMEs, web sites and installation instructions, publish all changes to
@@ -119,7 +119,7 @@ build-repo.sh running (71 pkgs built last time, windfall needed gtk4; fixed). Af
 12-02 ~23:30 OWNER: when next-ISO items done -> rebuild ISO, test (install + screenshots windows/login/animation), redo WSL (shrimp/wsl d9c41b9 not yet merged into src! merge before WSL) and docker compose image, publish to main + site (repo-2026/tools-2026 first). Store elephant: exe/deb/rpm, bootstrap one-liner, README, UNI logo.
 12-03 ~02:50 FORCE PUSH (owner-approved): SunshineOS history rewritten to drop SF-Symbols font: 4 branches + 10 tags; releases intact. Backups: ~/Archives/history-2026-12-03 (SunshineOS-before.bundle, refs-before.txt). Old-history branches (shrimps, desktop clone): cherry-pick only, never merge. Left: refs/pull/1-3, fork AnesMx96/SunshineOS (support text in the same folder).
 Back from store elephant (it now focuses on the store): Windows VM tests, spkg real test, sunshine4 v2 + end4 e2e, lazarus QEMU, evolution/unison real run, AUR for OS tools: after ISO release. Cyberpunk.jpg is not AI-generated, source/licence unknown (owner keeps it).
-12-03 ~03:00 OWNER new: cleanup (done: 39 GB, VMs SOS-Inst-3/Iso-Test/Win11-Test deleted), Garuda+EndeavourOS teardown + hardware detection/drivers hooks in sunshine-update (shrimp/hwdetect), SteamOS architecture (shrimp/steamos, program/STEAMOS-ARCHITECTURE.md), GRUB nomodeset/repair/Nvidia entries (shrimp/bootmenu). Plan: release the current ISO build first; these go into the following one.
+12-03 ~03:00 OWNER new: cleanup (done: 39 GB, VMs SOS-Inst-3/Iso-Test/Win11-Test deleted), another distro+EndeavourOS teardown + hardware detection/drivers hooks in sunshine-update (shrimp/hwdetect), SteamOS architecture (shrimp/steamos, program/STEAMOS-ARCHITECTURE.md), GRUB nomodeset/repair/Nvidia entries (shrimp/bootmenu). Plan: release the current ISO build first; these go into the following one.
 12-03 ~03:20 owner chose "history + packages + remove old ISOs": 2nd force push done (9 Apple renders purged, backup ~/Archives/history-2026-12-03/SunshineOS-before-art.bundle); librepods deleted from old `repo` release. TODO at next publish: repo-2026 gets librepods -2 (redrawn); AFTER the new ISO is published: delete old ISO releases v2026.11.12 .. v13.4.7.1.7 (and Sirius tests if they carry librepods). Old-history clones: cherry-pick only.
 12-03 ~07:30 DONE, NOT in the ISO being built (next release, VM tests needed): shrimp/bootmenu (bootmenu/src bf27960 2be6057 ad69301, repo 1ec77dd; base pkgrel bump; ISO +0.36 GB), shrimp/steamos d1db764 (sunshine-bootguard opt-in, VM plan section 6 of program/STEAMOS-ARCHITECTURE.md), shrimp/hwdetect (new repo sunshine-hwdetect 27be03a + src a823bc2; create GitHub repo, publish, add to packages.x86_64 and base depends). Cherry-pick only.
 12-03 ~11:35 PUBLISHED: repo-2026 (base 0.9-11, librepods -2), tools-2026 2026.12.03.336, sunshineos-repo main. ISO 13.4.7.1.8 (sha ae98b4c5…) uploaded to tak0dan/SunshineOS-next (clean history, old releases recreated without ISOs). Full copy of the old repo: ~/Archives/SunshineOS-full-2026-12-03 (28 GB, verified). WAITING for owner: gh auth refresh -s delete_repo; delete tak0dan/SunshineOS; rename SunshineOS-next. THEN: local remote check, site workflow release-json + worker download check, README post-release lines, sunshine-restore-visuals etc.

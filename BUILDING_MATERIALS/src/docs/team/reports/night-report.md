@@ -1,8 +1,8 @@
 # Night report 2026-11-19 (senior developer, until 12:00)
 
 ## Goal (from the owner)
-Make Sunshine OS good enough that professionals pick it over EndeavourOS, gamers over Garuda, ordinary users over Ubuntu: real-user tests (install, packages, tools),
-break the system on purpose and repair it with the doctor, check performance, take the best ideas from EndeavourOS / Garuda / CachyOS, a tools repository that
+Make Sunshine OS good enough that professionals pick it over EndeavourOS, gamers over another distro, ordinary users over Ubuntu: real-user tests (install, packages, tools),
+break the system on purpose and repair it with the doctor, check performance, take the best ideas from EndeavourOS / another distro / CachyOS, a tools repository that
 `sunshine-update` pulls from, live-session repair.
 
 ## What was built (all on branch team/night-run, merged into main at the end)

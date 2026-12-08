@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-pacman-guard
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Safety checks around every pacman transaction: snapshot-boot guard, dependency and config report, safe GRUB EFI refresh"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-pacman-guard"

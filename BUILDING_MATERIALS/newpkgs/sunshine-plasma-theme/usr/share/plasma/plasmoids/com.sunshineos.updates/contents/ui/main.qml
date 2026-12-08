@@ -51,7 +51,7 @@ PlasmoidItem {
             width: 9; height: 9; radius: 5; color: "#e5484d"; border.width: 1; border.color: "#17121a"
             anchors.right: ic.right; anchors.top: ic.top; anchors.rightMargin: -3; anchors.topMargin: -2
         }
-        // download arrow badge (like Garuda's update widget)
+        // download arrow badge (like another distro's update widget)
         Rectangle {
             visible: root.st === "arrow"
             width: 14; height: 14; radius: 7; color: "#f5a442"; border.width: 1; border.color: "#17121a"

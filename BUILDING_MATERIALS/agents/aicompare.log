@@ -46,7 +46,7 @@ drwxrws---+ 1 tak takshare   396 лис 19 02:10 ..
   4569 total
 > build · deepseek-v4.1-flash-free
 [0m$ [0msed -n '1,300p' /home/tak/sunshineos-build/ai-answers/chatgpt-raw.txt
-You are a senior Linux distribution engineer. I maintain Sunshine OS, a desktop distribution based on Arch Linux (KDE Plasma 6 on Wayland, SDDM, GRUB, mkinitcpio, btrfs with snapper and grub-btrfs or ext4 with Timeshift, NetworkManager, PipeWire, Calamares installer, live ISO built with archiso). Its goal is to be more reliable and easier than EndeavourOS, Garuda Linux and CachyOS, so that professionals, gamers and ordinary users choose it over those and over Ubuntu. I already have these shell tools: a doctor (health check with --fix), a pacman repair tool, a boot repair tool, an updater that runs pacman/AUR/Flatpak, a rescue tool that works from the LIVE session (finds the installed system on any disk including LUKS and btrfs subvolumes, mounts it as fstab does, arch-chroot, reinstalls GRUB, rebuilds the initramfs, checks fstab UUIDs, resets passwords, runs fsck), a kernel manager, a performance profile (zram, sysctl, I/O schedulers, earlyoom), a gaming setup, a driver installer (NVIDIA open modules, Broadcom, laptop helpers), a desktop installer, pacman hooks that record "last update" and "incomplete initramfs", and idempotent migration scripts. Tools are updated independently of the ISO through a signed manifest.
+You are a senior Linux distribution engineer. I maintain Sunshine OS, a desktop distribution based on Arch Linux (KDE Plasma 6 on Wayland, SDDM, GRUB, mkinitcpio, btrfs with snapper and grub-btrfs or ext4 with Timeshift, NetworkManager, PipeWire, Calamares installer, live ISO built with archiso). Its goal is to be more reliable and easier than EndeavourOS, another distribution and CachyOS, so that professionals, gamers and ordinary users choose it over those and over Ubuntu. I already have these shell tools: a doctor (health check with --fix), a pacman repair tool, a boot repair tool, an updater that runs pacman/AUR/Flatpak, a rescue tool that works from the LIVE session (finds the installed system on any disk including LUKS and btrfs subvolumes, mounts it as fstab does, arch-chroot, reinstalls GRUB, rebuilds the initramfs, checks fstab UUIDs, resets passwords, runs fsck), a kernel manager, a performance profile (zram, sysctl, I/O schedulers, earlyoom), a gaming setup, a driver installer (NVIDIA open modules, Broadcom, laptop helpers), a desktop installer, pacman hooks that record "last update" and "incomplete initramfs", and idempotent migration scripts. Tools are updated independently of the ISO through a signed manifest.
 
 Please answer in these exact parts, as detailed and concrete as you can, with exact commands:
 
@@ -1737,10 +1737,10 @@ I would not copy entire distributions' maintenance systems. I would study their 
 
 Your advantage is that you control the entire stack: installer, package profiles, kernel manager, updater, rescue environment and diagnostic tools.
 3.1 System update safety
-My pick: Garuda Update + Cachy-Update
+My pick: another distro Update + Cachy-Update
 
-1. Garuda Linux \u2014 garuda-update
-Pamac updates broken without explanation - Unsupported Software (AUR & Other) - Garuda Linux Forum
+1. another distribution \u2014 peer-update
+Pamac updates broken without explanation - Unsupported Software (AUR & Other) - another distribution Forum
 
 What to adapt:
 
@@ -1760,8 +1760,8 @@ What to adapt:
 
     Run a health check after the update.
 
-Garuda's implementation combines update orchestration with health checking and recovery facilities. 
-Garuda Linux Wiki+1
+another distro's implementation combines update orchestration with health checking and recovery facilities. 
+another distribution Wiki+1
 
 2. CachyOS \u2014 cachy-update
 
@@ -1836,10 +1836,10 @@ uname -r
 
 against the installed kernel and checks for other reboot-sensitive package updates.
 3.2 Health checking
-My pick: Garuda Health
+My pick: another distro Health
 
-1. Garuda \u2014 garuda-health
-Dr460nized theme change - KDE - Garuda Linux Forum
+1. another distro \u2014 peer-health
+Dr460nized theme change - KDE - another distribution Forum
 
 Its checks include:
 
@@ -1869,7 +1869,7 @@ NVIDIA drivers.
     Memory.
 
 It also distinguishes detection from repair. 
-Garuda Linux Wiki+1
+another distribution Wiki+1
 
 2. Arch Linux \u2014 pacman-contrib
 
@@ -1976,10 +1976,10 @@ mhwd -l --pci
 Manjaro also has mhwd-kernel for kernel installation and management. 
 Manjaro+2
 
-2. Garuda \u2014 Hardware Tool
+2. another distro \u2014 Hardware Tool
 
 Study its hardware detection and NVIDIA installation workflows. Its advantage is integration with the rest of the distribution's maintenance system. 
-Garuda Linux Wiki+1
+another distribution Wiki+1
 
 3. Fedora \u2014 akmods
 
@@ -2110,7 +2110,7 @@ Rules:
     A new kernel should not become the only boot option until successfully tested.
 
 3.5 Snapshots and rollback
-My pick: openSUSE Snapper + Garuda Snapper Tools
+My pick: openSUSE Snapper + another distro Snapper Tools
 
 1. openSUSE \u2014 snapper
 How Do I roll back to previous image? - Install/Boot/Login - openSUSE Forums
@@ -2129,9 +2129,9 @@ Study:
 
     Snapshot comparisons.
 
-2. Garuda \u2014 Snapper Tools and Btrfs Assistant
+2. another distro \u2014 Snapper Tools and Btrfs Assistant
 
-Garuda provides a particularly useful user experience:
+another distro provides a particularly useful user experience:
 
     Automatically create snapshots around package changes.
 
@@ -2143,7 +2143,7 @@ Garuda provides a particularly useful user experience:
 
     Keep the failed installation as a backup.
 
-Garuda Linux Wiki+1
+another distribution Wiki+1
 
 3. Fedora Silverblue \u2014 OSTree deployments
 
@@ -2257,9 +2257,9 @@ The merge engine should classify files:
 
 Only uncomplicated cases should be candidates for automatic merging.
 3.8 Log collection for support requests
-My pick: Garuda Toolbox diagnostics + an SOS-style report
+My pick: another distro Toolbox diagnostics + an SOS-style report
 
-1. Garuda \u2014 Diagnostics
+1. another distro \u2014 Diagnostics
 
 Study its ability to collect:
 
@@ -2276,7 +2276,7 @@ Study its ability to collect:
     Health-check output.
 
 It can prepare diagnostic information for sharing. 
-Garuda Linux Wiki+1
+another distribution Wiki+1
 
 2. Fedora \u2014 sos
 
@@ -2366,17 +2366,17 @@ Design decisions:
 
 Do not enable Secure Boot automatically during installation unless the entire boot chain has already been configured and tested.
 3.10 Performance tuning
-My pick: CachyOS + Garuda Performance Tweaks
+My pick: CachyOS + another distro Performance Tweaks
 
 1. CachyOS
 
 Study its kernel configuration, CPU-specific optimization and scheduler management. 
 CachyOS
 
-2. Garuda \u2014 Performance Tweaks
+2. another distro \u2014 Performance Tweaks
 
 Study its user-facing performance configuration and gaming-oriented presets. 
-Garuda Linux Wiki
+another distribution Wiki
 
 3. Fedora \u2014 tuned
 
@@ -2419,9 +2419,9 @@ powersave:
 
 Avoid arbitrary kernel parameters marketed as performance optimizations. Every tweak should have a measurable purpose and a rollback.
 3.11 Gaming setup
-My pick: Garuda Gaming + CachyOS gaming integration
+My pick: another distro Gaming + CachyOS gaming integration
 
-1. Garuda \u2014 Gaming module
+1. another distro \u2014 Gaming module
 
 Study the one-place installation of:
 
@@ -2439,7 +2439,7 @@ Study the one-place installation of:
 
     Gaming utilities.
 
-Garuda Linux Wiki+1
+another distribution Wiki+1
 
 2. CachyOS
 
@@ -2505,7 +2505,7 @@ Third choice
 Update safety
 	
 
-Garuda Update
+another distro Update
 	
 
 Cachy-Update
@@ -2516,7 +2516,7 @@ Arch checkupdates
 Health checking
 	
 
-Garuda Health
+another distro Health
 	
 
 Custom Sunshine doctor
@@ -2530,7 +2530,7 @@ Hardware detection
 Manjaro MHWD
 	
 
-Garuda Hardware Tool
+another distro Hardware Tool
 	
 
 Custom PCI database
@@ -2552,7 +2552,7 @@ Snapshots
 openSUSE Snapper
 	
 
-Garuda Snapper Tools
+another distro Snapper Tools
 	
 
 Fedora OSTree concepts
@@ -2582,7 +2582,7 @@ Custom Sunshine frontend
 Support diagnostics
 	
 
-Garuda Toolbox
+another distro Toolbox
 	
 
 Fedora sos
@@ -2607,7 +2607,7 @@ Performance
 CachyOS
 	
 
-Garuda
+another distro
 	
 
 Fedora tuned
@@ -2615,7 +2615,7 @@ Fedora tuned
 Gaming
 	
 
-Garuda
+another distro
 	
 
 CachyOS
@@ -2623,9 +2623,9 @@ CachyOS
 
 Arch gaming ecosystem
 
-My overall recommendation: Sunshine OS should take Garuda's integration philosophy, CachyOS's performance and kernel-management ideas, Manjaro's hardware-profile approach, openSUSE's snapshot discipline and Arch's package-management transparency.
+My overall recommendation: Sunshine OS should take another distro's integration philosophy, CachyOS's performance and kernel-management ideas, Manjaro's hardware-profile approach, openSUSE's snapshot discipline and Arch's package-management transparency.
 
-Do not reproduce Garuda's complexity. Reproduce its useful integration.
+Do not reproduce another distro's complexity. Reproduce its useful integration.
 PART 4. The 15 features Sunshine OS needs to win each audience
 
 The three audiences overlap, but their priorities are different.
@@ -3093,7 +3093,7 @@ PART 5. Automated virtual-machine repair testing
 
 This is arguably the most important part of the entire project.
 
-You cannot claim Sunshine OS is more reliable than EndeavourOS, Garuda or CachyOS merely because it has more repair commands.
+You cannot claim Sunshine OS is more reliable than EndeavourOS, another distro or CachyOS merely because it has more repair commands.
 
 You need measurable evidence that its repair mechanisms actually work.
 
@@ -4235,7 +4235,7 @@ Do not advertise Sunshine OS as:
 
     More customizable than EndeavourOS.
 
-    More feature-rich than Garuda.
+    More feature-rich than Peer.
 
 Those are difficult claims to prove and even harder to maintain.
 
@@ -4308,7 +4308,7 @@ My proposed Sunshine OS development priorities
 
 My overall assessment: You already have the beginnings of something substantially more interesting than another Arch-based desktop distribution. The differentiator should be the engineering behind its recovery mechanisms.
 
-Garuda demonstrates the value of integrating maintenance, snapshots and hardware configuration. CachyOS demonstrates the value of exposing performance and kernel management. Manjaro demonstrates the value of hardware profiles. Arch provides the transparent package-management foundation.
+another distro demonstrates the value of integrating maintenance, snapshots and hardware configuration. CachyOS demonstrates the value of exposing performance and kernel management. Manjaro demonstrates the value of hardware profiles. Arch provides the transparent package-management foundation.
 
 Sunshine OS should bring these ideas together around one principle:
 
@@ -4316,7 +4316,7 @@ The user should not need to become a Linux administrator just to keep their comp
 > build · deepseek-v4.1-flash-free
 [0m$ [0msed -n '1,319p' /home/tak/sunshineos-build/ai-answers/grok-raw.txt
 Arch Linux Desktop Breakage Catalogue and Repair Tools
-You are a senior Linux distribution engineer. I maintain Sunshine OS, a desktop distribution based on Arch Linux (KDE Plasma 6 on Wayland, SDDM, GRUB, mkinitcpio, btrfs with snapper and grub-btrfs or ext4 with Timeshift, NetworkManager, PipeWire, Calamares installer, live ISO built with archiso). Its goal is to be more reliable and easier than EndeavourOS, Garuda Linux and CachyOS, so that professionals, gamers and ordinary users choose it over those and over Ubuntu. I already have these shell tools: a doctor (health check with --fix), a pacman repair tool, a boot repair tool, an updater that runs pacman/AUR/Flatpak, a rescue tool that works from the LIVE session (finds the installed system on any disk including LUKS and btrfs subvolumes, mounts it as fstab does, arch-chroot, reinstalls GRUB, rebuilds the initramfs, checks fstab UUIDs, resets passwords, runs fsck), a kernel manager, a performance profile (zram, sysctl, I/O schedulers, earlyoom), a gaming setup, a driver installer (NVIDIA open modules, Broadcom, laptop helpers), a desktop installer, pacman hooks that record "last update" and "incomplete initramfs", and idempotent migration scripts. Tools are updated independently of the ISO through a signed manifest.
+You are a senior Linux distribution engineer. I maintain Sunshine OS, a desktop distribution based on Arch Linux (KDE Plasma 6 on Wayland, SDDM, GRUB, mkinitcpio, btrfs with snapper and grub-btrfs or ext4 with Timeshift, NetworkManager, PipeWire, Calamares installer, live ISO built with archiso). Its goal is to be more reliable and easier than EndeavourOS, another distribution and CachyOS, so that professionals, gamers and ordinary users choose it over those and over Ubuntu. I already have these shell tools: a doctor (health check with --fix), a pacman repair tool, a boot repair tool, an updater that runs pacman/AUR/Flatpak, a rescue tool that works from the LIVE session (finds the installed system on any disk including LUKS and btrfs subvolumes, mounts it as fstab does, arch-chroot, reinstalls GRUB, rebuilds the initramfs, checks fstab UUIDs, resets passwords, runs fsck), a kernel manager, a performance profile (zram, sysctl, I/O schedulers, earlyoom), a gaming setup, a driver installer (NVIDIA open modules, Broadcom, laptop helpers), a desktop installer, pacman hooks that record "last update" and "incomplete initramfs", and idempotent migration scripts. Tools are updated independently of the ISO through a signed manifest.
 
 Please answer in these exact parts, as detailed and concrete as you can, with exact commands:
 
@@ -4571,16 +4571,16 @@ Stop and ask: kernel switch, NVIDIA proprietary install, fstab changes, any remo
 
 PART 3. Best tools from other distributions to adapt
 
-    System update safety: EndeavourOS eos-update / eos-rankmirrors \u2013 ranked highest; clean, uses reflector + handles AUR safely. Garuda\u2019s update script is more aggressive (avoid).
+    System update safety: EndeavourOS eos-update / eos-rankmirrors \u2013 ranked highest; clean, uses reflector + handles AUR safely. another distro\u2019s update script is more aggressive (avoid).
     Health checking: Fedora system-check / rpm -V style + Arch\u2019s own pacman -Qkk. Pick EndeavourOS doctor-like scripts + extend with your existing doctor.
-    Hardware driver detection (NVIDIA/hybrid): Ubuntu ubuntu-drivers + Pop!_OS hybrid scripts; also Garuda\u2019s garuda-hardware-detection. Best to adapt Ubuntu\u2019s detection logic + Arch nvidia-dkms path.
+    Hardware driver detection (NVIDIA/hybrid): Ubuntu ubuntu-drivers + Pop!_OS hybrid scripts; also another distro\u2019s peer-hardware-detection. Best to adapt Ubuntu\u2019s detection logic + Arch nvidia-dkms path.
     Kernel management: Manjaro mhwd-kernel / kernel-manager \u2013 cleanest UI + CLI. CachyOS kernel scripts second. Pick Manjaro style.
-    Snapshot and rollback: openSUSE Snapper (native) + grub-btrfs; Timeshift for ext4. Best combination already used by Garuda/Endeavour \u2013 keep and harden.
+    Snapshot and rollback: openSUSE Snapper (native) + grub-btrfs; Timeshift for ext4. Best combination already used by Peer/Endeavour \u2013 keep and harden.
     Mirror ranking: Arch reflector + EndeavourOS wrapper. Highest quality.
     Pacnew merging: Arch pacdiff + etc-update (Gentoo style). Use pacdiff with a safe whitelist.
-    Log collection for support: journalctl --since + inxi -Fxxxz + hwinfo. Garuda and Endeavour both ship good collectors \u2013 adapt Garuda\u2019s.
+    Log collection for support: journalctl --since + inxi -Fxxxz + hwinfo. another distro and Endeavour both ship good collectors \u2013 adapt another distro\u2019s.
     Secure Boot: Fedora sbctl / shim tooling. Best modern choice.
-    Performance tuning: CachyOS / BORE / Zen kernels + Garuda performance profiles. Pick CachyOS sysctl + your existing performance tool.
+    Performance tuning: CachyOS / BORE / Zen kernels + another distro performance profiles. Pick CachyOS sysctl + your existing performance tool.
     Gaming setup: Proton-GE helpers from GloriousEggroll, Lutris, Steam bootstrap from Pop!_OS / Nobara. Nobara\u2019s gaming meta is the most complete to adapt.
 
 PART 4. 15 features (priority order)
@@ -4975,7 +4975,7 @@ overlay/system/usr/local/bin/sunshine-performance: F_ZRAM=/etc/systemd/zram-gene
 overlay/system/usr/local/bin/sunshine-performance:     mkdir -p /etc/default; grep -q SUNSHINE /etc/default/earlyoom 2>/dev/null || printf '# SUNSHINE\nEARLYOOM_ARGS="-r 3600 -m 4 -s 4 --avoid (^|/)(init|systemd|sshd|Xorg|plasmashell|kwin_wayland|sddm)$ --prefer (^|/)(chrome|firefox|zen|electron|java)$"\n' > /etc/default/earlyoom
 overlay/system/usr/local/bin/sunshine-performance:   ok "$(loc "profile removed (zram swap and the installed packages stay)")"
 overlay/system/usr/local/bin/sunshine-performance:   rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_WDT" "$F_THP" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" /etc/udev/rules.d/30-sunshine-zram.rules /etc/modules-load.d/sunshine-bbr.conf
-overlay/system/usr/local/bin/sunshine-performance: # Sunshine OS performance profile: the tuning Garuda (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
+overlay/system/usr/local/bin/sunshine-performance: # Sunshine OS performance profile: the tuning another distro (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
 overlay/system/usr/local/bin/sunshine-performance:   sysctl --system >/dev/null 2>&1; ok "$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")"
 overlay/system/usr/local/bin/sunshine-performance:   zramctl 2>/dev/null | sed 's/^/  /'
 overlay/system/usr/local/bin/sunshine-performance:   # zram is cheaper than disk: prefer swapping anonymous pages (swappiness above 100 is allowed since kernel 5.8) and keep zswap out of its way

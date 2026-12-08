@@ -130,7 +130,7 @@ Restore points	Точки відновлення
 > build · deepseek-v4.1-flash-free
 [0m$ [0msed -n '1,60p' overlay/system/usr/local/bin/sunshine-rescue
 #!/usr/bin/env bash
-# Sunshine OS rescue: repair an installed Linux system from the live session (like Garuda's boot repair, but for the whole system).
+# Sunshine OS rescue: repair an installed Linux system from the live session (like another distro's boot repair, but for the whole system).
 # It finds installed systems on all disks (ext4, btrfs with @ subvolumes, XFS, f2fs; LUKS is opened when you give the passphrase), mounts them the
 # way they are mounted when running (fstab, /boot, the EFI partition), and works inside them with arch-chroot.
 #
@@ -569,7 +569,7 @@ done
 20:elif [ -f /etc/pacman.conf.pacnew ]; then cp /etc/pacman.conf /etc/pacman.conf.broken && cp /etc/pacman.conf.pacnew /etc/pacman.conf && ok "core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)"
 28:    ok "removed the obsolete or unstable repository [$r] (backup: pacman.conf.sunshine-backup)"
 31:command -v faillock >/dev/null && for u in $(awk -F: '$3>=1000 && $3<60000{print $1}' /etc/passwd); do faillock --user "$u" 2>/dev/null | grep -q '^[0-9]' && faillock --user "$u" --reset && ok "login lock of $u cleared"; done
-34:sec "$(t repair_keyring 'Keyring')"           # garuda-update: reset the keyring when it is broken
+34:sec "$(t repair_keyring 'Keyring')"           # peer-update: reset the keyring when it is broken
 43:  if reset_keyring; then ok "keyring recreated and populated"; else fail "the keyring could not be recreated (the directory is busy or init failed)"; fi
 44:elif pacman-key --populate >/dev/null 2>&1; then ok "keyring populated"
 47:sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
@@ -690,7 +690,7 @@ sed -n '1,40p' overlay/system/usr/local/bin/sunshine-drivers
 === t usage all listed files
 overlay/system/usr/local/bin/sunshine-rescue:139:efi_dir() { local t; for t in /boot/efi /boot /efi; do [ "$(findmnt -rno FSTYPE "$M$t" 2>/dev/null | head -1)" = vfat ] && { echo "$t"; return; }; done; }
 overlay/system/usr/local/bin/sunshine-fix-pacman:12:sec "$(t repair_lock 'Lock file')"
-overlay/system/usr/local/bin/sunshine-fix-pacman:34:sec "$(t repair_keyring 'Keyring')"           # garuda-update: reset the keyring when it is broken
+overlay/system/usr/local/bin/sunshine-fix-pacman:34:sec "$(t repair_keyring 'Keyring')"           # peer-update: reset the keyring when it is broken
 overlay/system/usr/local/bin/sunshine-fix-pacman:47:sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
 overlay/system/usr/local/bin/sunshine-fix-pacman:61:sec "$(t repair_db 'Databases')"               # damaged sync databases are removed so they download again
 overlay/system/usr/local/bin/sunshine-fix-pacman:86:if [ "$fails" -eq 0 ]; then printf '%s\n' "$(t repair_done 'Done. Try the update again.')"; exit 0
@@ -698,7 +698,7 @@ profile/airootfs/usr/local/bin/sunshine-update-run:31:    if not (t and d): cont
 profile/airootfs/usr/local/bin/sunshine-update-run:116:ok "$(t all_done "All done")"
 === drivers helpers
 #!/usr/bin/env bash
-# Sunshine OS drivers (after Garuda's hardware detection and EndeavourOS's nvidia-inst): looks at the hardware and installs what it needs.
+# Sunshine OS drivers (after another distro's hardware detection and EndeavourOS's nvidia-inst): looks at the hardware and installs what it needs.
 #   sunshine-drivers detect        what this computer has and what would be installed
 #   sunshine-drivers install       install it (asks nothing; needs internet; a restore point is made first on btrfs)
 #   sunshine-drivers auto          like install, quietly, only for real hardware; used after the first start (never in a virtual machine for GPU drivers)
@@ -1475,7 +1475,7 @@ printf '%s\n' "$PCI" | grep -E 'Network|Wireless' | grep -qi 'broadcom' && echo 
 detect() {
 ---
 #!/usr/bin/env bash
-# pacman hook helper (the idea is Garuda's): after every transaction, record what sunshine-doctor needs to know without guessing later.
+# pacman hook helper (the idea is another distro's): after every transaction, record what sunshine-doctor needs to know without guessing later.
 #   /var/lib/sunshine/last_update       touched when packages were installed or upgraded (its date = last update; newer than the boot = restart pending)
 #   /var/lib/sunshine/initramfs_error   exists when a kernel has no usable initramfs (an interrupted or failed mkinitcpio): the system may not boot
 mkdir -p /var/lib/sunshine

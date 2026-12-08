@@ -12,13 +12,13 @@ drwxrws---+ 1 tak takshare   318 лис 19 02:00 chwd
 drwxrws---+ 1 tak takshare   426 лис 19 02:00 EndeavourOS-ISO
 drwxrws---+ 1 tak takshare  1650 лис 19 02:00 eos-bash-shared
 drwxrws---+ 1 tak takshare    28 лис 19 02:00 eos-iso
-drwxrws---+ 1 tak takshare   540 лис 19 02:00 garuda-assistant
-drwxrws---+ 1 tak takshare   422 лис 19 02:00 garuda-boot-repair
-drwxrws---+ 1 tak takshare   110 лис 19 02:00 garuda-common-settings
-drwxrws---+ 1 tak takshare   208 лис 19 02:00 garuda-tools
-drwxrws---+ 1 tak takshare   392 лис 19 02:04 g-garuda-nix
-drwxrws---+ 1 tak takshare   698 лис 19 02:04 g-garuda-system-maintenance
-drwxrws---+ 1 tak takshare   136 лис 19 02:04 g-garuda-tools
+drwxrws---+ 1 tak takshare   540 лис 19 02:00 peer-assistant
+drwxrws---+ 1 tak takshare   422 лис 19 02:00 peer-boot-repair
+drwxrws---+ 1 tak takshare   110 лис 19 02:00 peer-common-settings
+drwxrws---+ 1 tak takshare   208 лис 19 02:00 peer-tools
+drwxrws---+ 1 tak takshare   392 лис 19 02:04 g-peer-nix
+drwxrws---+ 1 tak takshare   698 лис 19 02:04 g-peer-system-maintenance
+drwxrws---+ 1 tak takshare   136 лис 19 02:04 g-peer-tools
 drwxrws---+ 1 tak takshare  3796 лис 19 02:04 g-pkgbuilds
 -rw-rw----+ 1 tak takshare 13449 лис 19 02:23 NOTES-tak-7a.md
 -rw-rw----+ 1 tak takshare 12359 лис 19 02:17 tak-7a-breakage-catalogue.md
@@ -79,61 +79,61 @@ drwxrws---+ 1 tak takshare  3796 лис 19 02:04 g-pkgbuilds
 /home/tak/sunshineos-build/research/eos-iso/arch
 /home/tak/sunshineos-build/research/eos-iso/loader
 /home/tak/sunshineos-build/research/eos-iso/root
-/home/tak/sunshineos-build/research/garuda-assistant
-/home/tak/sunshineos-build/research/garuda-assistant/assets
-/home/tak/sunshineos-build/research/garuda-assistant/.git
-/home/tak/sunshineos-build/research/garuda-assistant/.gitlab
-/home/tak/sunshineos-build/research/garuda-assistant/scripts
-/home/tak/sunshineos-build/research/garuda-assistant/translations
-/home/tak/sunshineos-build/research/garuda-boot-repair
-/home/tak/sunshineos-build/research/garuda-boot-repair/.git
-/home/tak/sunshineos-build/research/garuda-boot-repair/.gitlab
-/home/tak/sunshineos-build/research/garuda-boot-repair/help
-/home/tak/sunshineos-build/research/garuda-boot-repair/icons
-/home/tak/sunshineos-build/research/garuda-boot-repair/translations
-/home/tak/sunshineos-build/research/garuda-common-settings
-/home/tak/sunshineos-build/research/garuda-common-settings/etc
-/home/tak/sunshineos-build/research/garuda-common-settings/.git
-/home/tak/sunshineos-build/research/garuda-common-settings/.gitlab
-/home/tak/sunshineos-build/research/garuda-common-settings/usr
-/home/tak/sunshineos-build/research/garuda-tools
-/home/tak/sunshineos-build/research/garuda-tools/applications
-/home/tak/sunshineos-build/research/garuda-tools/bin
-/home/tak/sunshineos-build/research/garuda-tools/data
-/home/tak/sunshineos-build/research/garuda-tools/docbook
-/home/tak/sunshineos-build/research/garuda-tools/.git
-/home/tak/sunshineos-build/research/garuda-tools/.gitlab
-/home/tak/sunshineos-build/research/garuda-tools/initcpio
-/home/tak/sunshineos-build/research/garuda-tools/lib
-/home/tak/sunshineos-build/research/g-garuda-nix
-/home/tak/sunshineos-build/research/g-garuda-nix/devshells
-/home/tak/sunshineos-build/research/g-garuda-nix/docs
-/home/tak/sunshineos-build/research/g-garuda-nix/.git
-/home/tak/sunshineos-build/research/g-garuda-nix/.github
-/home/tak/sunshineos-build/research/g-garuda-nix/internal
-/home/tak/sunshineos-build/research/g-garuda-nix/lib
-/home/tak/sunshineos-build/research/g-garuda-nix/packages
-/home/tak/sunshineos-build/research/g-garuda-nix/patches
-/home/tak/sunshineos-build/research/g-garuda-system-maintenance
-/home/tak/sunshineos-build/research/g-garuda-system-maintenance/.git
-/home/tak/sunshineos-build/research/g-garuda-system-maintenance/.gitlab
-/home/tak/sunshineos-build/research/g-garuda-system-maintenance/i18n
-/home/tak/sunshineos-build/research/g-garuda-system-maintenance/src
-/home/tak/sunshineos-build/research/g-garuda-tools
-/home/tak/sunshineos-build/research/g-garuda-tools/applications
-/home/tak/sunshineos-build/research/g-garuda-tools/bin
-/home/tak/sunshineos-build/research/g-garuda-tools/data
-/home/tak/sunshineos-build/research/g-garuda-tools/docbook
-/home/tak/sunshineos-build/research/g-garuda-tools/.git
-/home/tak/sunshineos-build/research/g-garuda-tools/initcpio
-/home/tak/sunshineos-build/research/g-garuda-tools/lib
+/home/tak/sunshineos-build/research/peer-assistant
+/home/tak/sunshineos-build/research/peer-assistant/assets
+/home/tak/sunshineos-build/research/peer-assistant/.git
+/home/tak/sunshineos-build/research/peer-assistant/.gitlab
+/home/tak/sunshineos-build/research/peer-assistant/scripts
+/home/tak/sunshineos-build/research/peer-assistant/translations
+/home/tak/sunshineos-build/research/peer-boot-repair
+/home/tak/sunshineos-build/research/peer-boot-repair/.git
+/home/tak/sunshineos-build/research/peer-boot-repair/.gitlab
+/home/tak/sunshineos-build/research/peer-boot-repair/help
+/home/tak/sunshineos-build/research/peer-boot-repair/icons
+/home/tak/sunshineos-build/research/peer-boot-repair/translations
+/home/tak/sunshineos-build/research/peer-common-settings
+/home/tak/sunshineos-build/research/peer-common-settings/etc
+/home/tak/sunshineos-build/research/peer-common-settings/.git
+/home/tak/sunshineos-build/research/peer-common-settings/.gitlab
+/home/tak/sunshineos-build/research/peer-common-settings/usr
+/home/tak/sunshineos-build/research/peer-tools
+/home/tak/sunshineos-build/research/peer-tools/applications
+/home/tak/sunshineos-build/research/peer-tools/bin
+/home/tak/sunshineos-build/research/peer-tools/data
+/home/tak/sunshineos-build/research/peer-tools/docbook
+/home/tak/sunshineos-build/research/peer-tools/.git
+/home/tak/sunshineos-build/research/peer-tools/.gitlab
+/home/tak/sunshineos-build/research/peer-tools/initcpio
+/home/tak/sunshineos-build/research/peer-tools/lib
+/home/tak/sunshineos-build/research/g-peer-nix
+/home/tak/sunshineos-build/research/g-peer-nix/devshells
+/home/tak/sunshineos-build/research/g-peer-nix/docs
+/home/tak/sunshineos-build/research/g-peer-nix/.git
+/home/tak/sunshineos-build/research/g-peer-nix/.github
+/home/tak/sunshineos-build/research/g-peer-nix/internal
+/home/tak/sunshineos-build/research/g-peer-nix/lib
+/home/tak/sunshineos-build/research/g-peer-nix/packages
+/home/tak/sunshineos-build/research/g-peer-nix/patches
+/home/tak/sunshineos-build/research/g-peer-system-maintenance
+/home/tak/sunshineos-build/research/g-peer-system-maintenance/.git
+/home/tak/sunshineos-build/research/g-peer-system-maintenance/.gitlab
+/home/tak/sunshineos-build/research/g-peer-system-maintenance/i18n
+/home/tak/sunshineos-build/research/g-peer-system-maintenance/src
+/home/tak/sunshineos-build/research/g-peer-tools
+/home/tak/sunshineos-build/research/g-peer-tools/applications
+/home/tak/sunshineos-build/research/g-peer-tools/bin
+/home/tak/sunshineos-build/research/g-peer-tools/data
+/home/tak/sunshineos-build/research/g-peer-tools/docbook
+/home/tak/sunshineos-build/research/g-peer-tools/.git
+/home/tak/sunshineos-build/research/g-peer-tools/initcpio
+/home/tak/sunshineos-build/research/g-peer-tools/lib
 /home/tak/sunshineos-build/research/g-pkgbuilds
 /home/tak/sunshineos-build/research/g-pkgbuilds/alsa-support
 /home/tak/sunshineos-build/research/g-pkgbuilds/asian-fonts
 /home/tak/sunshineos-build/research/g-pkgbuilds/beautyline
 /home/tak/sunshineos-build/research/g-pkgbuilds/bluetooth-support
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-garuda
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-branding-peer
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer
 /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-tools
 /home/tak/sunshineos-build/research/g-pkgbuilds/.ci
 /home/tak/sunshineos-build/research/g-pkgbuilds/connman-support
@@ -143,66 +143,66 @@ drwxrws---+ 1 tak takshare  3796 лис 19 02:04 g-pkgbuilds
 /home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-catppuccin
 /home/tak/sunshineos-build/research/g-pkgbuilds/firedragon-catppuccin-bin
 /home/tak/sunshineos-build/research/g-pkgbuilds/firefly-package-manager
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-backgrounds
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-bash-config
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-browser-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cinnamon-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-config-agent
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-cosmic-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dr460nized-git
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-dracut-support
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-firefox
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-fish-config
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-gnome-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-tool
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-health
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hooks
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hyprland-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-i3-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-icons
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-libs
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-live
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mate-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-migrations
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-mokka
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-network-assistant
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-nix-subsystem
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-qtile-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-reduce-verbosity
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-secureboot
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-setup-assistant
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-starship-prompt
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-sway-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-systemd-boot
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-system-maintenance
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-toolbox
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-toolbox-git
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-tools-git
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-update
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-wallpapers
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-wallpapers-2021
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-wallpapers-2022
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-wallpapers-extra
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-wallpapers-honeycombs
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-wayfire-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-welcome
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-xfce-settings
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-zsh-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-backgrounds
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-bash-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-browser-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-cinnamon-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-config-agent
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-cosmic-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dr460nized
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dr460nized-git
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-dracut-support
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-firefox
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-fish-config
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-gnome-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-tool
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-health
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hooks
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hyprland-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-i3-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-icons
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-libs
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-live
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-mate-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-migrations
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-mokka
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-network-assistant
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-nix-subsystem
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-qtile-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-reduce-verbosity
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-secureboot
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-setup-assistant
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-starship-prompt
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-sway-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-systemd-boot
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-system-maintenance
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-toolbox
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-toolbox-git
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-tools-git
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-update
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-wallpapers
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-wallpapers-2021
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-wallpapers-2022
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-wallpapers-extra
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-wallpapers-honeycombs
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-wayfire-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-welcome
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-xfce-settings
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-zsh-config
 /home/tak/sunshineos-build/research/g-pkgbuilds/.git
 /home/tak/sunshineos-build/research/g-pkgbuilds/.github
 /home/tak/sunshineos-build/research/g-pkgbuilds/.gitlab
-/home/tak/sunshineos-build/research/g-pkgbuilds/grub-garuda
-/home/tak/sunshineos-build/research/g-pkgbuilds/grub-theme-garuda
-/home/tak/sunshineos-build/research/g-pkgbuilds/grub-theme-garuda-dr460nized
+/home/tak/sunshineos-build/research/g-pkgbuilds/grub-peer
+/home/tak/sunshineos-build/research/g-pkgbuilds/grub-theme-peer
+/home/tak/sunshineos-build/research/g-pkgbuilds/grub-theme-peer-dr460nized
 /home/tak/sunshineos-build/research/g-pkgbuilds/gstreamer-meta
 /home/tak/sunshineos-build/research/g-pkgbuilds/input-devices-support
 /home/tak/sunshineos-build/research/g-pkgbuilds/jack-support
 /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta
-/home/tak/sunshineos-build/research/g-pkgbuilds/linux-garuda
+/home/tak/sunshineos-build/research/g-pkgbuilds/linux-peer
 /home/tak/sunshineos-build/research/g-pkgbuilds/networkmanager-support
 /home/tak/sunshineos-build/research/g-pkgbuilds/nvidia-open-zen
 /home/tak/sunshineos-build/research/g-pkgbuilds/pahole
@@ -210,9 +210,9 @@ drwxrws---+ 1 tak takshare  3796 лис 19 02:04 g-pkgbuilds
 /home/tak/sunshineos-build/research/g-pkgbuilds/pipewire-support
 /home/tak/sunshineos-build/research/g-pkgbuilds/plasma-applet-window-buttons
 /home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-dr460nized
-/home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-garuda
-/home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-garuda-bgrt
-/home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-garuda-purple
+/home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-peer
+/home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-peer-bgrt
+/home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-peer-purple
 /home/tak/sunshineos-build/research/g-pkgbuilds/plymouth-theme-mokka
 /home/tak/sunshineos-build/research/g-pkgbuilds/powersave-tweaks
 /home/tak/sunshineos-build/research/g-pkgbuilds/printer-support
@@ -314,8 +314,8 @@ Let me read the two Sunshine scripts completely first, plus map out the research
 /home/tak/sunshineos-build/research/CachyOS-Settings/usr/share/glib-2.0/schemas/zz_cachyos.org.gnome.login-screen.gschema.override
 /home/tak/sunshineos-build/research/CachyOS-Settings/usr/share/icons/cachyos.svg
 /home/tak/sunshineos-build/research/CachyOS-Settings/usr/share/X11/xorg.conf.d/20-touchpad.conf
-[0m$ [0mls /home/tak/sunshineos-build/research/g-pkgbuilds | grep -Ei 'garuda-common-settings|garuda-gamer|performance|ananicy|zram|sysctl|udev|preload|irqbalance|thp|gamemode|mangohud|sched|tweak'
-garuda-common-settings
+[0m$ [0mls /home/tak/sunshineos-build/research/g-pkgbuilds | grep -Ei 'peer-common-settings|peer-gamer|performance|ananicy|zram|sysctl|udev|preload|irqbalance|thp|gamemode|mangohud|sched|tweak'
+peer-common-settings
 performance-tweaks
 powersave-tweaks
 > build · big-pickle
@@ -323,119 +323,119 @@ powersave-tweaks
 [0m→ [0mRead overlay/system/usr/local/bin/sunshine-performance 
 > build · big-pickle
 I've read both Sunshine scripts fully. Now let me read all the CachyOS research files completely.
-[0m$ [0mfind /home/tak/sunshineos-build/research/garuda-common-settings /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings /home/tak/sunshineos-build/research/g-pkgbuilds/powersave-tweaks -type f | sort
-/home/tak/sunshineos-build/research/garuda-common-settings/.cz.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/default/grub.d/00_garuda-kernel-params.cfg
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/btrfsmaintenance.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/faillock.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/grub.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/locale-gen.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/mirrorlist.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/nsswitch.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/pacman.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/paru.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/snapper.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/systemd-boot.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/garuda/garuda-config-agent/updatedb.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/grub.d/61_custom_leave_options
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/autostart/initial-user-setup.desktop
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/environment.d/firefox.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/libreoffice/4/user/registrymodifications.xcu
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/aspell/aspell.lua
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/aspell/help/aspell.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/aspell/LICENSE
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/aspell/README.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/aspell/repo.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/fzf/main.lua
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/fzf/README.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/fzf/repo.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/misspell/misspell.lua
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/misspell/README.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/misspell/repo.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/CHANGELOG.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/help/wc.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/info.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/LICENSE
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/README.md
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/repo.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/plug/wc/wc.lua
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/settings.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/micro/syntax/conf.yaml
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/mpv/input.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/mpv/mpv.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/mpv/script-opts/uosc.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/pacseek/config.json
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/vlc/vlcrc
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/sudoers.d/editor
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/sudoers.d/insults
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/sudoers.d/pwfeedback
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/config
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/description
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/HEAD
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/applypatch-msg.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/commit-msg.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/fsmonitor-watchman.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/post-update.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/pre-applypatch.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/pre-commit.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/pre-merge-commit.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/prepare-commit-msg.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/pre-push.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/pre-rebase.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/pre-receive.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/push-to-checkout.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/sendemail-validate.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/hooks/update.sample
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/index
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/info/exclude
-/home/tak/sunshineos-build/research/garuda-common-settings/.gitlab-ci.yml
-/home/tak/sunshineos-build/research/garuda-common-settings/.gitlab/CODEOWNERS
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/logs/HEAD
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/logs/refs/heads/master
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/logs/refs/remotes/origin/HEAD
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/objects/pack/pack-72ac167a2f02075c03f702b647080eff721b0b9f.idx
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/objects/pack/pack-72ac167a2f02075c03f702b647080eff721b0b9f.pack
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/objects/pack/pack-72ac167a2f02075c03f702b647080eff721b0b9f.rev
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/packed-refs
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/refs/heads/master
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/refs/remotes/origin/HEAD
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/refs/tags/2.14.1
-/home/tak/sunshineos-build/research/garuda-common-settings/.git/shallow
-/home/tak/sunshineos-build/research/garuda-common-settings/LICENSE
-/home/tak/sunshineos-build/research/garuda-common-settings/README.md
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/bin/dkms-rebuild
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/bin/garuda-diag
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/bin/garuda-inxi
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/bin/garuda-privatebin
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/modprobe.d/nobeep.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/modprobe.d/noime.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/sysctl.d/20-net-timeout.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/sysctl.d/20-sched.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/sysctl.d/99-sysctl-garuda.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/journald.conf.d/00-journal-size.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system/bluetooth-autoconnect.service.d/adapter.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system.conf.d/limits.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system.conf.d/timeout.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system/garuda-pacman-lock.service
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system/garuda-pacman-snapshot-reject.service
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/user.conf.d/limits.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/user.conf.d/timeout.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/zram-generator.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/coredump.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/disable-zswap.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/garuda-logs.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/hpet-max-user-freq.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/rtc-max-user-freq.conf
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/udev/rules.d/40-hpet-permissions.rules
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/share/applications/reboot-to-uefi.desktop
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/share/applications/suspend-then-hibernate.desktop
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/share/garuda/garuda-common-settings/garuda-privatebin.json
-/home/tak/sunshineos-build/research/garuda-common-settings/usr/share/polkit-1/rules.d/99-garuda.rules
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/.CI/config
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/garuda-common-settings.install
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/.nvchecker.toml
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/PKGBUILD
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/.SRCINFO
+[0m$ [0mfind /home/tak/sunshineos-build/research/peer-common-settings /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks /home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings /home/tak/sunshineos-build/research/g-pkgbuilds/powersave-tweaks -type f | sort
+/home/tak/sunshineos-build/research/peer-common-settings/.cz.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/default/grub.d/00_peer-kernel-params.cfg
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/btrfsmaintenance.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/faillock.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/grub.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/locale-gen.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/mirrorlist.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/nsswitch.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/pacman.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/paru.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/snapper.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/systemd-boot.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/peer/peer-config-agent/updatedb.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/grub.d/61_custom_leave_options
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/autostart/initial-user-setup.desktop
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/environment.d/firefox.conf
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/libreoffice/4/user/registrymodifications.xcu
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/aspell/aspell.lua
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/aspell/help/aspell.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/aspell/LICENSE
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/aspell/README.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/aspell/repo.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/fzf/main.lua
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/fzf/README.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/fzf/repo.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/misspell/misspell.lua
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/misspell/README.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/misspell/repo.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/CHANGELOG.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/help/wc.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/info.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/LICENSE
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/README.md
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/repo.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/plug/wc/wc.lua
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/settings.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/micro/syntax/conf.yaml
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/mpv/input.conf
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/mpv/mpv.conf
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/mpv/script-opts/uosc.conf
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/pacseek/config.json
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/vlc/vlcrc
+/home/tak/sunshineos-build/research/peer-common-settings/etc/sudoers.d/editor
+/home/tak/sunshineos-build/research/peer-common-settings/etc/sudoers.d/insults
+/home/tak/sunshineos-build/research/peer-common-settings/etc/sudoers.d/pwfeedback
+/home/tak/sunshineos-build/research/peer-common-settings/.git/config
+/home/tak/sunshineos-build/research/peer-common-settings/.git/description
+/home/tak/sunshineos-build/research/peer-common-settings/.git/HEAD
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/applypatch-msg.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/commit-msg.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/fsmonitor-watchman.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/post-update.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/pre-applypatch.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/pre-commit.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/pre-merge-commit.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/prepare-commit-msg.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/pre-push.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/pre-rebase.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/pre-receive.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/push-to-checkout.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/sendemail-validate.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/hooks/update.sample
+/home/tak/sunshineos-build/research/peer-common-settings/.git/index
+/home/tak/sunshineos-build/research/peer-common-settings/.git/info/exclude
+/home/tak/sunshineos-build/research/peer-common-settings/.gitlab-ci.yml
+/home/tak/sunshineos-build/research/peer-common-settings/.gitlab/CODEOWNERS
+/home/tak/sunshineos-build/research/peer-common-settings/.git/logs/HEAD
+/home/tak/sunshineos-build/research/peer-common-settings/.git/logs/refs/heads/master
+/home/tak/sunshineos-build/research/peer-common-settings/.git/logs/refs/remotes/origin/HEAD
+/home/tak/sunshineos-build/research/peer-common-settings/.git/objects/pack/pack-72ac167a2f02075c03f702b647080eff721b0b9f.idx
+/home/tak/sunshineos-build/research/peer-common-settings/.git/objects/pack/pack-72ac167a2f02075c03f702b647080eff721b0b9f.pack
+/home/tak/sunshineos-build/research/peer-common-settings/.git/objects/pack/pack-72ac167a2f02075c03f702b647080eff721b0b9f.rev
+/home/tak/sunshineos-build/research/peer-common-settings/.git/packed-refs
+/home/tak/sunshineos-build/research/peer-common-settings/.git/refs/heads/master
+/home/tak/sunshineos-build/research/peer-common-settings/.git/refs/remotes/origin/HEAD
+/home/tak/sunshineos-build/research/peer-common-settings/.git/refs/tags/2.14.1
+/home/tak/sunshineos-build/research/peer-common-settings/.git/shallow
+/home/tak/sunshineos-build/research/peer-common-settings/LICENSE
+/home/tak/sunshineos-build/research/peer-common-settings/README.md
+/home/tak/sunshineos-build/research/peer-common-settings/usr/bin/dkms-rebuild
+/home/tak/sunshineos-build/research/peer-common-settings/usr/bin/peer-diag
+/home/tak/sunshineos-build/research/peer-common-settings/usr/bin/peer-inxi
+/home/tak/sunshineos-build/research/peer-common-settings/usr/bin/peer-privatebin
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/modprobe.d/nobeep.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/modprobe.d/noime.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/sysctl.d/20-net-timeout.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/sysctl.d/20-sched.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/sysctl.d/99-sysctl-peer.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/journald.conf.d/00-journal-size.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system/bluetooth-autoconnect.service.d/adapter.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system.conf.d/limits.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system.conf.d/timeout.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system/peer-pacman-lock.service
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system/peer-pacman-snapshot-reject.service
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/user.conf.d/limits.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/user.conf.d/timeout.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/zram-generator.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/coredump.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/disable-zswap.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/peer-logs.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/hpet-max-user-freq.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/rtc-max-user-freq.conf
+/home/tak/sunshineos-build/research/peer-common-settings/usr/lib/udev/rules.d/40-hpet-permissions.rules
+/home/tak/sunshineos-build/research/peer-common-settings/usr/share/applications/reboot-to-uefi.desktop
+/home/tak/sunshineos-build/research/peer-common-settings/usr/share/applications/suspend-then-hibernate.desktop
+/home/tak/sunshineos-build/research/peer-common-settings/usr/share/peer/peer-common-settings/peer-privatebin.json
+/home/tak/sunshineos-build/research/peer-common-settings/usr/share/polkit-1/rules.d/99-peer.rules
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/.CI/config
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/peer-common-settings.install
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/.nvchecker.toml
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/.SRCINFO
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/.CI/config
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/.nvchecker.toml
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install
@@ -556,30 +556,30 @@ I've read both Sunshine scripts fully. Now let me read all the CachyOS research 
 > build · big-pickle
 [0m→ [0mRead /home/tak/sunshineos-build/research/CachyOS-Settings/usr/bin/eac-setup 
 > build · big-pickle
-Now the Garuda research files. Let me find all relevant references first, then read them fully.
+Now the another distro research files. Let me find all relevant references first, then read them fully.
 [0m$ [0mgrep -rIl -E 'zram|zswap|sysctl|udev|preload|irqbalance|thp|transparent_hugepage|ananicy|scheduler|swappiness' /home/tak/sunshineos-build/research/g-pkgbuilds --include='PKGBUILD' --include='*.install' --include='*.conf' --include='*.service' --include='*.sh' --include='*.patch' --include='*.hook' | sort
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/PKGBUILD
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/PKGBUILD
 /home/tak/sunshineos-build/research/g-pkgbuilds/input-devices-support/PKGBUILD
 /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/libretro.install
 /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/PKGBUILD
-/home/tak/sunshineos-build/research/g-pkgbuilds/linux-garuda/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/linux-peer/PKGBUILD
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/PKGBUILD
-[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds -maxdepth 1 -iname '*gamer*' -o -maxdepth 1 -iname '*ananicy*' -o -maxdepth 1 -iname '*preload*' -o -maxdepth 1 -iname '*irq*' -o -maxdepth 1 -iname '*thp*'; wc -l /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/* /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/* 2>/dev/null | tail -20
+[0m$ [0mfind /home/tak/sunshineos-build/research/g-pkgbuilds -maxdepth 1 -iname '*gamer*' -o -maxdepth 1 -iname '*ananicy*' -o -maxdepth 1 -iname '*preload*' -o -maxdepth 1 -iname '*irq*' -o -maxdepth 1 -iname '*thp*'; wc -l /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/* /home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/* 2>/dev/null | tail -20
 9 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install
   26 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/PKGBUILD
-  13 /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/garuda-common-settings.install
-  46 /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/PKGBUILD
+  13 /home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/peer-common-settings.install
+  46 /home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/PKGBUILD
   94 total
 > build · big-pickle
-[0m$ [0mgrep -rIn -E 'ananicy|garuda-gamer|preload|irqbalance' /home/tak/sunshineos-build/research/g-pkgbuilds /home/tak/sunshineos-build/research/garuda-common-settings /home/tak/sunshineos-build/research/garuda-tools --exclude-dir=.git | head -100
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-toolbox/.SRCINFO:38:	replaces = garuda-gamer
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-toolbox/PKGBUILD:24:  'garuda-boot-options' 'garuda-boot-repair' 'garuda-assistant' 'garuda-welcome' 'garuda-gamer')
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-update/auto-pacman:23:    ananicy-rules cachyos-ananicy-rules-git
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-welcome/.SRCINFO:18:	optdepends = garuda-gamer
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-welcome/PKGBUILD:13:optdepends=('xorg-xrandr' 'xorg-xinput' 'garuda-assistant' 'garuda-network-assistant' 'qwikaccess' 'garuda-gamer' 'garuda-boot-options')
+[0m$ [0mgrep -rIn -E 'ananicy|peer-gamer|preload|irqbalance' /home/tak/sunshineos-build/research/g-pkgbuilds /home/tak/sunshineos-build/research/peer-common-settings /home/tak/sunshineos-build/research/peer-tools --exclude-dir=.git | head -100
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-toolbox/.SRCINFO:38:	replaces = peer-gamer
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-toolbox/PKGBUILD:24:  'peer-boot-options' 'peer-boot-repair' 'peer-assistant' 'peer-welcome' 'peer-gamer')
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-update/auto-pacman:23:    ananicy-rules cachyos-ananicy-rules-git
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-welcome/.SRCINFO:18:	optdepends = peer-gamer
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-welcome/PKGBUILD:13:optdepends=('xorg-xrandr' 'xorg-xinput' 'peer-assistant' 'peer-network-assistant' 'qwikaccess' 'peer-gamer' 'peer-boot-options')
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/.SRCINFO:10:	depends = ananicy-cpp
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/.SRCINFO:11:	depends = cachyos-ananicy-rules-git
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/.SRCINFO:13:	depends = irqbalance
@@ -591,76 +591,76 @@ Now the Garuda research files. Let me find all relevant references first, then r
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install:6:	systemctl enable ananicy-cpp
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install:7:	systemctl enable irqbalance
 /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install:8:	systemctl enable preload
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/vlc/vlcrc:1764:#mkv-preload-local-dir=1
-/home/tak/sunshineos-build/research/garuda-common-settings/etc/skel/.config/vlc/vlcrc:1773:#mkv-preload-clusters=0
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/vlc/vlcrc:1764:#mkv-preload-local-dir=1
+/home/tak/sunshineos-build/research/peer-common-settings/etc/skel/.config/vlc/vlcrc:1773:#mkv-preload-clusters=0
 > build · big-pickle
 [0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/PKGBUILD 
 [0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/performance-tweaks.install 
 [0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/performance-tweaks/.SRCINFO 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/PKGBUILD 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/PKGBUILD 
 [0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/powersave-tweaks/PKGBUILD 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-common-settings/garuda-common-settings.install 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-common-settings/peer-common-settings.install 
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/sysctl.d/99-sysctl-garuda.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/sysctl.d/20-sched.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/journald.conf.d/00-journal-size.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/sysctl.d/20-net-timeout.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/zram-generator.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system.conf.d/limits.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/system.conf.d/timeout.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/user.conf.d/limits.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/systemd/user.conf.d/timeout.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/sysctl.d/99-sysctl-peer.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/sysctl.d/20-sched.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/journald.conf.d/00-journal-size.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/sysctl.d/20-net-timeout.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/zram-generator.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system.conf.d/limits.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/system.conf.d/timeout.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/user.conf.d/limits.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/systemd/user.conf.d/timeout.conf 
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/coredump.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/etc/default/grub.d/00_garuda-kernel-params.cfg 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/modprobe.d/noime.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-update/auto-pacman 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/modprobe.d/nobeep.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/udev/rules.d/40-hpet-permissions.rules 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/hpet-max-user-freq.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/garuda-logs.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/rtc-max-user-freq.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/garuda-common-settings/usr/lib/tmpfiles.d/disable-zswap.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/coredump.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/etc/default/grub.d/00_peer-kernel-params.cfg 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/modprobe.d/noime.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-update/auto-pacman 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/modprobe.d/nobeep.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/udev/rules.d/40-hpet-permissions.rules 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/hpet-max-user-freq.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/peer-logs.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/rtc-max-user-freq.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/peer-common-settings/usr/lib/tmpfiles.d/disable-zswap.conf 
 > build · big-pickle
-[0m$ [0mgrep -n -E 'zram|zswap|sysctl|udev|preload|irqbalance|thp|transparent_hugepage|scheduler|swappiness' /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/PKGBUILD /home/tak/sunshineos-build/research/g-pkgbuilds/input-devices-support/PKGBUILD /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/libretro.install /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/PKGBUILD /home/tak/sunshineos-build/research/g-pkgbuilds/linux-garuda/PKGBUILD
-/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/garuda-specific-patches.patch:189:+        use_splash = "quiet splash rd.udev.log_priority=3 vt.global_cursor_default=0"
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/PKGBUILD:70:  install -Dm644 90-nvidia-prime-powermanagement.rules $pkgdir/usr/lib/udev/rules.d/90-nvidia-prime-powermanagement.rules
+[0m$ [0mgrep -n -E 'zram|zswap|sysctl|udev|preload|irqbalance|thp|transparent_hugepage|scheduler|swappiness' /home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/PKGBUILD /home/tak/sunshineos-build/research/g-pkgbuilds/input-devices-support/PKGBUILD /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/libretro.install /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/PKGBUILD /home/tak/sunshineos-build/research/g-pkgbuilds/linux-peer/PKGBUILD
+/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/peer-specific-patches.patch:189:+        use_splash = "quiet splash rd.udev.log_priority=3 vt.global_cursor_default=0"
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/PKGBUILD:70:  install -Dm644 90-nvidia-prime-powermanagement.rules $pkgdir/usr/lib/udev/rules.d/90-nvidia-prime-powermanagement.rules
 /home/tak/sunshineos-build/research/g-pkgbuilds/input-devices-support/PKGBUILD:13:depends=("android-udev"
 /home/tak/sunshineos-build/research/g-pkgbuilds/input-devices-support/PKGBUILD:17:  "game-devices-udev"
 /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/libretro.install:8:			-e 's,.*joypad_autoconfig_dir =.*,joypad_autoconfig_dir = /usr/share/libretro/autoconfig/udev,'
 /home/tak/sunshineos-build/research/g-pkgbuilds/libretro-meta/PKGBUILD:51:    "retroarch-autoconfig-udev-git")
-/home/tak/sunshineos-build/research/g-pkgbuilds/linux-garuda/PKGBUILD:52:    'scx-scheds: to use sched-ext schedulers')
+/home/tak/sunshineos-build/research/g-pkgbuilds/linux-peer/PKGBUILD:52:    'scx-scheds: to use sched-ext schedulers')
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/PKGBUILD 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/PKGBUILD 
 > build · big-pickle
-[0m$ [0mls -la /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles; find /home/tak/sunshineos-build/research/g-pkgbuilds -name '*.rules' -o -name '*nvidia*conf' -o -name '*sysctl*' -o -name '*zram*' | sort
+[0m$ [0mls -la /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles; find /home/tak/sunshineos-build/research/g-pkgbuilds -name '*.rules' -o -name '*nvidia*conf' -o -name '*sysctl*' -o -name '*zram*' | sort
 total 44
 drwxrws---+ 1 tak takshare  534 лис 19 02:04 .
 drwxrws---+ 1 tak takshare 3796 лис 19 02:04 ..
 -rw-rw----+ 1 tak takshare  958 лис 19 02:04 90-nvidia-prime-powermanagement.rules
 drwxrws---+ 1 tak takshare   12 лис 19 02:04 .CI
--rw-rw----+ 1 tak takshare  236 лис 19 02:04 garuda-hardware-profile-vm.install
--rw-rw----+ 1 tak takshare  180 лис 19 02:04 garuda-nvidia-live.service
--rw-rw----+ 1 tak takshare   51 лис 19 02:04 garuda-nvidia-prime-powersaving.conf
--rw-rw----+ 1 tak takshare  255 лис 19 02:04 garuda-virtualbox-live.service
--rw-rw----+ 1 tak takshare  271 лис 19 02:04 garuda-virtualmachine-guest-config.target
+-rw-rw----+ 1 tak takshare  236 лис 19 02:04 peer-hardware-profile-vm.install
+-rw-rw----+ 1 tak takshare  180 лис 19 02:04 peer-nvidia-live.service
+-rw-rw----+ 1 tak takshare   51 лис 19 02:04 peer-nvidia-prime-powersaving.conf
+-rw-rw----+ 1 tak takshare  255 лис 19 02:04 peer-virtualbox-live.service
+-rw-rw----+ 1 tak takshare  271 лис 19 02:04 peer-virtualmachine-guest-config.target
 -rw-rw----+ 1 tak takshare   55 лис 19 02:04 nvidia-modprobe.conf
 -rw-rw----+ 1 tak takshare   11 лис 19 02:04 nvidia-modules-load.conf
 -rw-rw----+ 1 tak takshare 5056 лис 19 02:04 PKGBUILD
 -rw-rw----+ 1 tak takshare 3544 лис 19 02:04 .SRCINFO
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/lib/sysctl.d
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/lib/sysctl.d/99-sysctl.conf
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/90-nvidia-prime-powermanagement.rules
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/garuda-nvidia-prime-powersaving.conf
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/nvidia-modprobe.conf
-/home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/nvidia-modules-load.conf
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr/lib/sysctl.d
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr/lib/sysctl.d/99-sysctl.conf
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/90-nvidia-prime-powermanagement.rules
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/peer-nvidia-prime-powersaving.conf
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/nvidia-modprobe.conf
+/home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/nvidia-modules-load.conf
 > build · big-pickle
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/nvidia-modprobe.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/nvidia-modules-load.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/garuda-nvidia-prime-powersaving.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/90-nvidia-prime-powermanagement.rules 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-blackarch/usr/lib/sysctl.d/99-sysctl.conf 
-[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/garuda-hardware-profiles/garuda-virtualbox-live.service 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/nvidia-modprobe.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/nvidia-modules-load.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/peer-nvidia-prime-powersaving.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/90-nvidia-prime-powermanagement.rules 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-blackarch/usr/lib/sysctl.d/99-sysctl.conf 
+[0m→ [0mRead /home/tak/sunshineos-build/research/g-pkgbuilds/peer-hardware-profiles/peer-virtualbox-live.service 
 > build · big-pickle
 [0m$ [0mfind docs -type f | sort | head -100 && ls -la docs/team 2>/dev/null && ls -la docs/team/research docs/team/reports 2>/dev/null
 docs/img/btn-download.svg
@@ -732,7 +732,7 @@ total 16
 drwxrws---+ 1 tak takshare    30 лис 19 02:36 .
 drwxrws---+ 1 tak takshare   118 лис 19 02:36 ..
 -rw-rw----+ 1 tak takshare 13449 лис 19 02:36 tak-7a-NOTES.md
-[0m$ [0mgrep -RIn 'game-performance\|game_performance\|sunshine-game-run\|performance-tweaks\|garuda-gamer' --exclude-dir=.git . | head -80
+[0m$ [0mgrep -RIn 'game-performance\|game_performance\|sunshine-game-run\|performance-tweaks\|peer-gamer' --exclude-dir=.git . | head -80
 grep: ./overlay/sirius/etc/systemd/system/multi-user.target.wants/sunshine-declare.path: No such file or directory
 grep: ./overlay/sirius/etc/systemd/system/multi-user.target.wants/sunshine-declare.service: No such file or directory
 grep: ./overlay/system/etc/systemd/user/graphical-session.target.wants/sunshine-diagnose.timer: No such file or directory
@@ -751,11 +751,11 @@ grep: ./profile/airootfs/etc/systemd/user/timers.target.wants/sunshine-update-no
 ./overlay/system/usr/local/bin/sunshine-game-run:2:# Starts a game with the "performance" power profile for as long as it runs (after CachyOS's game-performance), plus Gamemode and an optional
 ./overlay/system/usr/local/bin/sunshine-game-run:3:# overlay. Steam: Properties > Launch options > `sunshine-game-run %command%`; MangoHud too: `sunshine-game-run --hud %command%`.
 ./overlay/system/usr/local/bin/sunshine-gaming:67:    ok "$(loc "Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%")"
-./overlay/system/usr/local/bin/sunshine-performance:2:# Sunshine OS performance profile: the tuning Garuda (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
+./overlay/system/usr/local/bin/sunshine-performance:2:# Sunshine OS performance profile: the tuning another distro (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
 ./profile/airootfs/usr/local/bin/sunshine-game-run:2:# Starts a game with the "performance" power profile for as long as it runs (after CachyOS's game-performance), plus Gamemode and an optional
 ./profile/airootfs/usr/local/bin/sunshine-game-run:3:# overlay. Steam: Properties > Launch options > `sunshine-game-run %command%`; MangoHud too: `sunshine-game-run --hud %command%`.
 ./profile/airootfs/usr/local/bin/sunshine-gaming:67:    ok "$(loc "Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%")"
-./profile/airootfs/usr/local/bin/sunshine-performance:2:# Sunshine OS performance profile: the tuning Garuda (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
+./profile/airootfs/usr/local/bin/sunshine-performance:2:# Sunshine OS performance profile: the tuning another distro (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
 > build · big-pickle
 [0m→ [0mRead overlay/system/usr/local/bin/sunshine-game-run 
 > build · big-pickle
@@ -801,7 +801,7 @@ Index: /tmp/perf-edit.sh
    sec "Memory and swap"
    # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
 -  [ -f "$F_ZRAM" ] || { printf '[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\nswap-priority = 100\nfs-type = swap\n' > "$F_ZRAM"; }
-+  # CachyOS and Garuda use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
++  # CachyOS and another distro use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
 +  # keep the smaller pool on laptops, machines with less than 8 GiB and virtual machines.
 +  if [ ! -f "$F_ZRAM" ]; then
 +    mem_mb=$(awk '/MemTotal:/{print int($2/1024)}' /proc/meminfo)
@@ -829,10 +829,10 @@ Index: /tmp/perf-edit.sh
  net.ipv4.tcp_fastopen = 3
  net.ipv4.tcp_congestion_control = bbr
  net.core.default_qdisc = fq
-+# CachyOS 70-cachyos-settings.conf and SteamOS via Garuda 20-sched.conf
++# CachyOS 70-cachyos-settings.conf and SteamOS via another distro 20-sched.conf
 +fs.file-max = 2097152
 +kernel.sched_cfs_bandwidth_slice_us = 3000
-+# SteamOS via Garuda 20-net-timeout.conf: games that die and restart need their TCP ports back
++# SteamOS via another distro 20-net-timeout.conf: games that die and restart need their TCP ports back
 +net.ipv4.tcp_fin_timeout = 5
  EOF
    echo tcp_bbr > /etc/modules-load.d/sunshine-bbr.conf
@@ -859,7 +859,7 @@ Index: /tmp/perf-edit.sh
 +  printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutStartSec=30s\nDefaultTimeoutAbortSec=10s\nDefaultLimitNOFILE=1048576\n' > "$F_TIMEOUT"
 +  printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutAbortSec=10s\n' > "$F_USER_TIMEOUT"
    printf '[Coredump]\nStorage=external\nMaxUse=500M\nKeepFree=2G\n' > "$F_CORE"
-+  # CachyOS and Garuda drop coredumps older than three days.
++  # CachyOS and another distro drop coredumps older than three days.
 +  printf 'e /var/lib/systemd/coredump - - - 3d\n' > "$F_CLEAN"
 +  systemd-tmpfiles --create "$F_CLEAN" >/dev/null 2>&1
    # builds use every core, packages are compressed with every core
@@ -1004,7 +1004,7 @@ diff --git a/overlay/system/usr/local/bin/sunshine-performance b/overlay/system/
    sec "Memory and swap"
    # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
 -  [ -f "$F_ZRAM" ] || { printf '[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\nswap-priority = 100\nfs-type = swap\n' > "$F_ZRAM"; }
-+  # CachyOS and Garuda use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
++  # CachyOS and another distro use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
 +  # keep the smaller pool on laptops, machines with less than 8 GiB and virtual machines.
 +  if [ ! -f "$F_ZRAM" ]; then
 +    mem_mb=$(awk '/MemTotal:/{print int($2/1024)}' /proc/meminfo)
@@ -1086,7 +1086,7 @@ Index: REPORT.md
 +++ REPORT.md
 @@ -11,9 +11,9 @@
  2. Read every CachyOS performance/gaming file named in the task, all udev rules found with `find` (including `usr/lib/udev/rules.d/*`), all `usr/lib/tmpfiles.d/*`, `usr/lib/modprobe.d/*`, `usr/lib/modules-load.d/*`, the systemd conf/generators/services, all `usr/bin` scripts, and the udev helpers `usr/lib/udev/audio-pm-ctl` and `usr/lib/iw-set-regdomain`. Every citation in the research doc carries `file:line`.
- 3. Read Garuda `garuda-common-settings` sysctl/systemd/tmpfiles/udev/modprobe files, `g-pkgbuilds/performance-tweaks`, `g-pkgbuilds/garuda-common-settings`, `powersave-tweaks`, `garuda-hardware-profiles` (NVIDIA modprobe/udev files), `garuda-update/auto-pacman:23`, and the sysctl file in `garuda-blackarch`. Used `ls` on `/home/tak/sunshineos-build/research/g-pkgbuilds`: no `garuda-gamer`, no ananicy package directory.
+ 3. Read another distro `peer-common-settings` sysctl/systemd/tmpfiles/udev/modprobe files, `g-pkgbuilds/performance-tweaks`, `g-pkgbuilds/peer-common-settings`, `powersave-tweaks`, `peer-hardware-profiles` (NVIDIA modprobe/udev files), `peer-update/auto-pacman:23`, and the sysctl file in `peer-blackarch`. Used `ls` on `/home/tak/sunshineos-build/research/g-pkgbuilds`: no `peer-gamer`, no ananicy package directory.
  4. Wrote the comparison with a full setting table, ranked top 15, hurt/guard matrix and step-by-step helper analysis: `docs/team/research/tak-7a-perf-compare.md`.
  5. Wrote **one** unified diff proposal, `docs/team/reports/perf-gaming.patch`, with rewritten headers `a/overlay/system/usr/local/bin/sunshine-performance` and `b/overlay/system/usr/local/bin/sunshine-performance`. I edited only the copy `/tmp/perf-edit.sh` and generated the diff against the untouched source. No existing source file was changed.
 -6. The patch adds only settings I rated safe and valuable: guarded larger zram pool (`docs/team/reports/perf-gaming.patch:19-26`), `fs.file-max`, CFS slice and TCP fin timeout (`:36-39`), system/user timeout abort (`:51-52`), coredump age, THP shrinker behind a sysfs-existence check (`:64-66`), HDD/USB writeback caps (`:76-79`), and new-file cleanup in `off()` (`:88-89`). It also disables `fstrim.timer` in `off()` (`:92`) so the service state is symmetric.
@@ -1098,33 +1098,33 @@ Index: REPORT.md
 
 > build · big-pickle
 [0m$ [0mgrep -n '|' docs/team/research/tak-7a-perf-compare.md | grep -E '`[^`]*\|[^`]*`' | head -30; echo '---'; git status --short
-22:| `vm.swappiness` | `100` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:4`; zram udev raises to `150` `C/usr/lib/udev/rules.d/30-zram.rules:13` | `133` `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:3` | `100` `S/sunshine-performance:30`; zram udev `150` `S/sunshine-performance:81` | same as CachyOS, differs from Garuda | With disk swap, 100/133/150 causes early swapping and latency; with zram it is the intended behaviour. | Keep 100 plus the zram-only 150 (`S/sunshine-performance:81`); it already matches CachyOS and is safer than a global 133. |
+22:| `vm.swappiness` | `100` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:4`; zram udev raises to `150` `C/usr/lib/udev/rules.d/30-zram.rules:13` | `133` `G/usr/lib/sysctl.d/99-sysctl-peer.conf:3` | `100` `S/sunshine-performance:30`; zram udev `150` `S/sunshine-performance:81` | same as CachyOS, differs from another distro | With disk swap, 100/133/150 causes early swapping and latency; with zram it is the intended behaviour. | Keep 100 plus the zram-only 150 (`S/sunshine-performance:81`); it already matches CachyOS and is safer than a global 133. |
 23:| `vm.vfs_cache_pressure` | `50` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:8` | NOT SET | `50` `S/sunshine-performance:32` | same | Too low can retain caches too long under memory pressure; 50 is the common desktop value. | Keep it: it matches CachyOS and protects directory/inode cache. |
 24:| `vm.dirty_ratio` | `10` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:14` | NOT SET | NOT SET (bytes limits instead: `vm.dirty_bytes = 268435456` `S/sunshine-performance:33`) | differs | A percentage limit scales with RAM; Sunshine's fixed 256 MiB is predictable on both 4 GiB and 64 GiB machines. | Keep the bytes limit and do not add the percentage: setting both is redundant while bytes take precedence. |
 25:| `vm.page-cluster` | `0` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:20` | NOT SET | `0` `S/sunshine-performance:31` | same | Bad only with physical swap (readahead disabled); Sunshine uses zram. | Keep it: identical to CachyOS and correct for compressed swap. |
 26:| `vm.dirty_background_ratio` | `3` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:24` | NOT SET | NOT SET (bytes limit: `67108864` `S/sunshine-performance:34`) | differs | Same as `vm.dirty_ratio`: fixed bytes avoid RAM-scaled surprises. | Keep bytes; no change needed. |
-27:| `kernel.nmi_watchdog` | `0` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:28` | `0` `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:6` | `0` `S/sunshine-performance:36` | same | Removes one kernel watchdog; negligible risk on ordinary hardware, slightly less crash diagnostics. | Keep it: all three projects agree. |
-28:| `kernel.unprivileged_userns_clone` | `1` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:31` | `1` `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:9` | NOT SET | missing in Sunshine | Enabling unprivileged user namespaces enlarges the local attack surface on multi-user machines. | Do not add automatically; let the senior decide whether container/Flatpak compatibility justifies the security trade-off. |
-29:| `kernel.printk` | `3 3 3 3` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:34` | `3 3 3 3` `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:12` | NOT SET | missing in Sunshine | Hides kernel messages from the console; makes field debugging harder but is not a throughput win. | Skip: it is console noise control, not a meaningful performance setting. |
-30:| `kernel.kptr_restrict` | `2` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:37` | `2` `P/garuda-blackarch/usr/lib/sysctl.d/99-sysctl.conf:8` | NOT SET | missing in Sunshine | Hardening may break some profiling/perf tooling for ordinary users. | Skip: a security setting, not gaming/performance tuning. |
-31:| `net.core.netdev_max_backlog` | `4096` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:41` | `16384` `P/garuda-blackarch/usr/lib/sysctl.d/99-sysctl.conf:48` | `16384` `S/sunshine-performance:38` | differs from CachyOS, same as blackarch | A larger queue hides bursts but can add latency when a slow NIC is saturated. | Keep 16384: it matches the Garuda network profile and is harmless on normal desktops. |
+27:| `kernel.nmi_watchdog` | `0` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:28` | `0` `G/usr/lib/sysctl.d/99-sysctl-peer.conf:6` | `0` `S/sunshine-performance:36` | same | Removes one kernel watchdog; negligible risk on ordinary hardware, slightly less crash diagnostics. | Keep it: all three projects agree. |
+28:| `kernel.unprivileged_userns_clone` | `1` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:31` | `1` `G/usr/lib/sysctl.d/99-sysctl-peer.conf:9` | NOT SET | missing in Sunshine | Enabling unprivileged user namespaces enlarges the local attack surface on multi-user machines. | Do not add automatically; let the senior decide whether container/Flatpak compatibility justifies the security trade-off. |
+29:| `kernel.printk` | `3 3 3 3` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:34` | `3 3 3 3` `G/usr/lib/sysctl.d/99-sysctl-peer.conf:12` | NOT SET | missing in Sunshine | Hides kernel messages from the console; makes field debugging harder but is not a throughput win. | Skip: it is console noise control, not a meaningful performance setting. |
+30:| `kernel.kptr_restrict` | `2` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:37` | `2` `P/peer-blackarch/usr/lib/sysctl.d/99-sysctl.conf:8` | NOT SET | missing in Sunshine | Hardening may break some profiling/perf tooling for ordinary users. | Skip: a security setting, not gaming/performance tuning. |
+31:| `net.core.netdev_max_backlog` | `4096` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:41` | `16384` `P/peer-blackarch/usr/lib/sysctl.d/99-sysctl.conf:48` | `16384` `S/sunshine-performance:38` | differs from CachyOS, same as blackarch | A larger queue hides bursts but can add latency when a slow NIC is saturated. | Keep 16384: it matches the another distro network profile and is harmless on normal desktops. |
 32:| `fs.file-max` | `2097152` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:44` | NOT SET | `2097152` only in `S/sunshine-gaming:34` | differs (gaming tool only) | Kernel allocates the table on demand; very low memory systems waste a little bookkeeping only. | Add to `sunshine-performance` too (done in the patch) so a profile-on desktop gets it without running `sunshine-gaming tune`. |
-33:| `kernel.sysrq` | `1` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:47` | `1` `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:15`; `0` in `P/garuda-blackarch/usr/lib/sysctl.d/99-sysctl.conf:10` | NOT SET | missing in Sunshine | Magic SysRq helps recovery but can be misused on a shared machine. | Skip: recovery/security policy, no performance benefit. |
-34:| `kernel.sched_cfs_bandwidth_slice_us` | NOT SET | `3000` `G/usr/lib/sysctl.d/20-sched.conf:12` (SteamOS) | NOT SET | missing in Sunshine | Changes CFS bandwidth accounting granularity; low risk on ordinary kernels. | Add it (done in the patch): it is the SteamOS value Garuda ships for game responsiveness. |
+33:| `kernel.sysrq` | `1` `C/usr/lib/sysctl.d/70-cachyos-settings.conf:47` | `1` `G/usr/lib/sysctl.d/99-sysctl-peer.conf:15`; `0` in `P/peer-blackarch/usr/lib/sysctl.d/99-sysctl.conf:10` | NOT SET | missing in Sunshine | Magic SysRq helps recovery but can be misused on a shared machine. | Skip: recovery/security policy, no performance benefit. |
+34:| `kernel.sched_cfs_bandwidth_slice_us` | NOT SET | `3000` `G/usr/lib/sysctl.d/20-sched.conf:12` (SteamOS) | NOT SET | missing in Sunshine | Changes CFS bandwidth accounting granularity; low risk on ordinary kernels. | Add it (done in the patch): it is the SteamOS value another distro ships for game responsiveness. |
 35:| `net.ipv4.tcp_fin_timeout` | NOT SET | `5` `G/usr/lib/sysctl.d/20-net-timeout.conf:15` (SteamOS) | NOT SET | missing in Sunshine | Very short TIME_WAIT can reuse a port too early on flaky networks; the file itself says games need fast restart. | Add it (done in the patch): it is the documented SteamOS fix for games that cannot restart quickly. |
-36:| `net.ipv4.tcp_fastopen` | NOT SET | `3` `P/garuda-blackarch/usr/lib/sysctl.d/99-sysctl.conf:104` | `3` `S/sunshine-performance:39` | same as Garuda blackarch | Some networks/proxies dislike TCP Fast Open. | Keep it: already in Sunshine and used by the Garuda network profile. |
+36:| `net.ipv4.tcp_fastopen` | NOT SET | `3` `P/peer-blackarch/usr/lib/sysctl.d/99-sysctl.conf:104` | `3` `S/sunshine-performance:39` | same as another distro blackarch | Some networks/proxies dislike TCP Fast Open. | Keep it: already in Sunshine and used by the another distro network profile. |
 37:| `net.ipv4.tcp_congestion_control`, `net.core.default_qdisc` | NOT SET | NOT SET | `bbr`, `fq` `S/sunshine-performance:40-41` | Sunshine-only | BBR can be worse on lossy/limited links. | Keep them: this is an existing Sunshine choice, not a gap versus the researched projects. |
 38:| zram `[zram0]` section | `[zram0]` `C/usr/lib/systemd/zram-generator.conf:1` | `[zram0]` `G/usr/lib/systemd/zram-generator.conf:1` | `[zram0]` `S/sunshine-performance:27` | same | No risk by itself. | Keep. |
 39:| zram `compression-algorithm` | `zstd` `C/usr/lib/systemd/zram-generator.conf:2` | `zstd` `G/usr/lib/systemd/zram-generator.conf:3` | `zstd` `S/sunshine-performance:27` | same | zstd costs CPU but compresses better than lz4; fine on modern CPUs. | Keep: all three agree. |
 40:| zram `zram-size` | `ram` `C/usr/lib/systemd/zram-generator.conf:3` | `ram` `G/usr/lib/systemd/zram-generator.conf:2` | `min(ram / 2, 8192)` `S/sunshine-performance:27` | differs | `ram` can over-provision a compressed pool on low-RAM machines, laptops and VMs, where metadata and CPU cost matter. | Raise to `min(ram, 8192)` only on non-virtualised desktops with at least 8 GiB RAM and a battery-free system (done in the patch); otherwise keep the current cap. |
 41:| zram `swap-priority` | `100` `C/usr/lib/systemd/zram-generator.conf:4` | NOT SET | `100` `S/sunshine-performance:27` | same as CachyOS | Higher priority than disk swap is correct. | Keep. |
 42:| zram `fs-type` | `swap` `C/usr/lib/systemd/zram-generator.conf:5` | NOT SET | `swap` `S/sunshine-performance:27` | same as CachyOS | No risk. | Keep. |
-43:| zram udev `vm.swappiness=150` | set on `zram0` init `C/usr/lib/udev/rules.d/30-zram.rules:13` | NOT SET (global `133` instead, `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:3`) | `150` `S/sunshine-performance:81` | same as CachyOS | Scoped to zram init, so disk-only systems are unaffected. | Keep: better than Garuda's global 133. |
+43:| zram udev `vm.swappiness=150` | set on `zram0` init `C/usr/lib/udev/rules.d/30-zram.rules:13` | NOT SET (global `133` instead, `G/usr/lib/sysctl.d/99-sysctl-peer.conf:3`) | `150` `S/sunshine-performance:81` | same as CachyOS | Scoped to zram init, so disk-only systems are unaffected. | Keep: better than another distro's global 133. |
 44:| zswap disable | `echo N > /sys/module/zswap/parameters/enabled` `C/usr/lib/udev/rules.d/30-zram.rules:14` | `0` in `G/usr/lib/tmpfiles.d/disable-zswap.conf:1` | `N` `S/sunshine-performance:81` | same as CachyOS | Disabling zswap avoids double compression with zram; harmless if the module is absent. | Keep: both approaches disable zswap and Sunshine already does. |
 46:| coredump age | `e /var/lib/systemd/coredump - - - 3d` `C/usr/lib/tmpfiles.d/coredump.conf:2` | `e /var/lib/systemd/coredump - - - 3d` `G/usr/lib/tmpfiles.d/coredump.conf:1` | NOT SET (size limits only, `S/sunshine-performance:62`) | missing in Sunshine | Deletes old crash dumps after three days; users doing crash forensics may want them longer. | Add the tmpfiles age line (done in the patch); Sunshine's size limits do not expire old files. |
 47:| THP defrag | `w! /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise` `C/usr/lib/tmpfiles.d/thp.conf:3` | NOT SET | same line `S/sunshine-performance:68` | same as CachyOS | defer+madvise avoids direct reclaim stalls; low risk. | Keep. |
 48:| THP `khugepaged/max_ptes_none` | `409` `C/usr/lib/tmpfiles.d/thp-shrinker.conf:6` | NOT SET | NOT SET | missing in Sunshine | Meaningful only on 6.12+ kernels with THP=always; writing to a missing sysfs file is harmless but noisy. | Add, guarded by `[ -e .../max_ptes_none ]` (done in the patch); it reduces THP memory waste when THP=always is used. |
-51:| `/var/log/garuda` directory | NOT SET | `d /var/log/garuda 1755 root root` `G/usr/lib/tmpfiles.d/garuda-logs.conf:1` | NOT SET | missing in Sunshine | Not a performance setting; creating a Garuda-named directory would be wrong. | Skip: distribution-specific logging path. |
+51:| `/var/log/peer` directory | NOT SET | `d /var/log/peer 1755 root root` `G/usr/lib/tmpfiles.d/peer-logs.conf:1` | NOT SET | missing in Sunshine | Not a performance setting; creating a Peer-named directory would be wrong. | Skip: distribution-specific logging path. |
 52:| modprobe `amdgpu si_support` | `1` `C/usr/lib/modprobe.d/amdgpu.conf:3` | NOT SET | NOT SET | missing in Sunshine | Forces the newer driver on GCN1/2 cards; wrong/breaking on other GPUs. | Skip: only for old AMD GPUs; `sunshine-gaming gpu` already chooses drivers. |
 53:| modprobe `radeon si_support` | `0` `C/usr/lib/modprobe.d/amdgpu.conf:4` | NOT SET | NOT SET | missing in Sunshine | Pairs with the row above; would break users who need `radeon`. | Skip for the same reason. |
 54:| modprobe blacklist `iTCO_wdt` | blacklist `C/usr/lib/modprobe.d/blacklist.conf:2` | NOT SET | blacklist `S/sunshine-performance:67` | same as CachyOS | Slightly less watchdog coverage. | Keep. |
@@ -1154,7 +1154,7 @@ PY
 182 4 | NVIDIA runtime PM (`C/usr/lib/udev/rules.d/71-nvidia.rules:2-9`) | desktops with resume/black-screen bugs | generate only if an NVIDIA PCI device exists and a
 183 4 | `defer+madvise` THP defrag (`S/sunshine-performance:68`) | low-RAM machines still allocate THPs | existing value is mild; if THP=always is ever enabled, add t
 184 4 | earlyoom `-m 4 -s 4` (`S/sunshine-performance:46`) | 4 GiB machines under load | already tuned to protect desktop shells; consider skipping installation when 
-185 4 | global high `vm.swappiness` (Garuda `133`, `G/usr/lib/sysctl.d/99-sysctl-garuda.conf:3`) | machines without zram (USB/disk swap) | scope the 150 to `zram0` in
+185 4 | global high `vm.swappiness` (another distro `133`, `G/usr/lib/sysctl.d/99-sysctl-peer.conf:3`) | machines without zram (USB/disk swap) | scope the 150 to `zram0` in
 186 4 | `DefaultLimitNPROC=1048576` (`G/usr/lib/systemd/system.conf.d/limits.conf:3`) | any multi-user machine (fork bombs) | do not add; if added, set a real per-use
 187 4 | `amdgpu si_support=1`/`radeon si_support=0` (`C/usr/lib/modprobe.d/amdgpu.conf:3-4`) | users with GCN1/2 cards that need `radeon`, and everyone with newer GPU
 > build · big-pickle

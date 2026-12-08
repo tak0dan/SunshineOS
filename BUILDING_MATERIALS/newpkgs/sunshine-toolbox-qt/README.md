@@ -1,6 +1,6 @@
 # Sunshine Toolbox
 
-Maintenance, repair and setup for Sunshine OS in one window, written from scratch in Python (PyQt6). It offers the areas of the Garuda
+Maintenance, repair and setup for Sunshine OS in one window, written from scratch in Python (PyQt6). It offers the areas of the another distro
 Toolbox (maintenance, system components, settings, gaming, kernels, boot, diagnostics, configuration reset, services, apps) with Sunshine's
 own tools underneath. No code, packages, repositories or keys of other distributions are used.
 

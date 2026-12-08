@@ -83,7 +83,7 @@ class SourceProfile:
 SOURCE_PROFILES: tuple[SourceProfile, ...] = (
     SourceProfile("arch", ("arch", "archlinux"), ("core", "extra", "multilib")),
     SourceProfile("endeavouros", ("endeavouros",), ("endeavouros", "artix-archlinux-support")),
-    SourceProfile("garuda", ("garuda",), ("garuda", "chaotic-aur")),
+    SourceProfile("another distro", ("another distro",), ("another distro", "chaotic-aur")),
     SourceProfile("cachyos", ("cachyos",), ("cachyos", "cachyos-v3")),
     SourceProfile("manjaro", ("manjaro",), ("manjaro-stable", "manjaro-testing")),
     SourceProfile("artix", ("artix", "artixlinux"), ("system", "world", "galaxy")),

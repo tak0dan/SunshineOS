@@ -28,11 +28,11 @@ recipe is shorter but orders badly: it creates the safety snapshot *after* fsck 
 `pacman -Syu` before checking disk space or active transactions.
 
 **PART 3 — ChatGPT.** Both name plausible upstreams, but ChatGPT is more accurate and ranks twice: per
-category and in a final table (Garuda update/health, CachyOS kernel/performance, Manjaro mhwd, openSUSE
-snapper, pacdiff, sbctl, Garuda diagnostics). Grok's "Fedora system-check", "EndeavourOS doctor-like
+category and in a final table (another distro update/health, CachyOS kernel/performance, Manjaro mhwd, openSUSE
+snapper, pacdiff, sbctl, another distro diagnostics). Grok's "Fedora system-check", "EndeavourOS doctor-like
 scripts" and "Proton-GE helpers from GloriousEggroll" are vague or not distribution tools, and its
-"EndeavourOS eos-update is ranked highest, Garuda's update is more aggressive (avoid)" contradicts what
-Garuda's script actually does (pre-update health check, keyring, conflict handling).
+"EndeavourOS eos-update is ranked highest, another distro's update is more aggressive (avoid)" contradicts what
+another distro's script actually does (pre-update health check, keyring, conflict handling).
 
 **PART 4 — ChatGPT.** It gives 15 features for each of the three audiences (45 total), ordered, each mapped
 to a named testable tool (`sunshine-storage`, `sunshine-vulkan`, `sunshine-config`). Grok gives only 5 per

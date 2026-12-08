@@ -9,5 +9,5 @@ sunshine-preflight check --json       # for the toolbox and the updater, with th
 sunshine-preflight run -- CMD ...     # check, then run CMD with sleep and shutdown held back (systemd-inhibit)
 ```
 
-The free-space and NVIDIA checks follow the idea of the EndeavourOS updater; the sleep inhibitor follows Garuda Update. The code is new.
+The free-space and NVIDIA checks follow the idea of the EndeavourOS updater; the sleep inhibitor follows another distro Update. The code is new.
 Tests: `tests/run.sh`.

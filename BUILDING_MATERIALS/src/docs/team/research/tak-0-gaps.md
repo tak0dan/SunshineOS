@@ -3,7 +3,7 @@
 Research note, not a replacement for docs/team/breakage-catalogue.md (45 items, A-E). Checked `sunshine-gaming` and
 `sunshine-performance`: both are install/apply-time only (`install`, `tune`, `on`/`off`, `status`, `bench`) — neither has
 a doctor-style detect/repair for drift after the fact. The 45-item catalogue has no gaming, audio, Flatpak, power or
-TPM/LUKS2/systemd-boot section. Given the stated goal ("gamers over Garuda"), gaming/audio breakage is probably the
+TPM/LUKS2/systemd-boot section. Given the stated goal ("gamers over another distro"), gaming/audio breakage is probably the
 highest-value gap. Numbering continues from the existing catalogue (items 1-45) so this can be appended there directly
 if the senior wants to merge it; I have not touched breakage-catalogue.md myself.
 

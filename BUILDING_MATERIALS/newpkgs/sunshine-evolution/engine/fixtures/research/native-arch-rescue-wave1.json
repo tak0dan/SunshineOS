@@ -78,7 +78,7 @@
     },
     {
       "source_id": "ARCH-RESCUE-009",
-      "relative_path": "autonomy/codex/garuda_catalog.py",
+      "relative_path": "autonomy/codex/peer_catalog.py",
       "sha256": "064f62a91bdf2cca7d3c94eecdb41c15ff9319de5f6e1dfa11445a02a91aadf4",
       "finding": "Adopted patterns are traceable and must declare plan-before-mutation, journal-operation and verify-postcondition controls.",
       "adoption": "Pin this research pull in a hash-verifiable catalog and require fail-closed evidence before any repair action.",

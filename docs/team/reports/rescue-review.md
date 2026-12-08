@@ -340,7 +340,7 @@ Minimal fix:
 * **LOW, line 59** — `umount "$tmp" 2>/dev/null` ignores failure; a leaked read-only mount remains and line 61 `rmdir` fails silently.
 * **LOW, line 22** — `SUNSHINE_RESCUE_MNT` is used verbatim; setting it to `/` would make `mount` and `umount -R` operate on the live root. Environment-controlled, not user input.
 * **LOW, line 109** — `rm -f "$M/var/lib/pacman/db.lck"` is unconditional; if a pacman process is active in that tree from another chroot, its lock is removed (EOS's `--keyrings-reset` also keeps a backup, which this script does not do at line 112).
-* **LOW, line 122** — only the *presence* of `vmlinuz-$base` is checked; a present-but-corrupt image is not compared with `/usr/lib/modules/$k/vmlinuz` (cf. research note, Garuda's `filecmp` check).
+* **LOW, line 122** — only the *presence* of `vmlinuz-$base` is checked; a present-but-corrupt image is not compared with `/usr/lib/modules/$k/vmlinuz` (cf. research note, another distro's `filecmp` check).
 * **LOW, line 157** — `>"$LOG.grub"` truncates the output of the two `grub-install` runs, so the error shown for a `grub-mkconfig` failure can be misleading.
 * **LOW, line 170** — `e2fsck -fy` performs repairs without asking for consent (`-y`); `rc=2` ("errors corrected, reboot required") is reported as a failure even though it is an expected outcome after repairs.
 * **LOW, line 191** — `chroot` discards the exit status of `inchroot /bin/bash`; the branch status is that of `do_umount`.

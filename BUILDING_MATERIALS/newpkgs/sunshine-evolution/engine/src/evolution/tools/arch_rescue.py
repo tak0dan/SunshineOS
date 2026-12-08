@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 PACKAGE_TRANSACTION_NAMES = frozenset({
-    "pacman", "yay", "paru", "pamac", "garuda-update", "packagekitd",
+    "pacman", "yay", "paru", "pamac", "peer-update", "packagekitd",
 })
 
 REQUIRED_PROBES: dict[str, tuple[str, ...]] = {

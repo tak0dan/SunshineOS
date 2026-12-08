@@ -2,7 +2,7 @@
 
 ## What I did
 
-I completed the local research and proposal task on branch `agent/tak-7a-calam` in worktree `agents/wt-tak7a-calam`. I re-read the full Sunshine Calamares configuration (`profile/airootfs/etc/calamares/settings.conf`, all 22 files in `profile/airootfs/etc/calamares/modules/`, `branding/sunshine/branding.desc`, `profile/airootfs/usr/share/sunshine/netinstall.yaml`, the first 80 lines of `profile/airootfs/usr/share/sunshine/catalogue.toml`, and `profile/airootfs/usr/local/bin/sunshine-install`) and the scripts those modules call. I read the read-only comparison trees under `/home/tak/sunshineos-build/research/` (EndeavourOS, CachyOS, upstream Calamares, Garuda) and produced:
+I completed the local research and proposal task on branch `agent/tak-7a-calam` in worktree `agents/wt-tak7a-calam`. I re-read the full Sunshine Calamares configuration (`profile/airootfs/etc/calamares/settings.conf`, all 22 files in `profile/airootfs/etc/calamares/modules/`, `branding/sunshine/branding.desc`, `profile/airootfs/usr/share/sunshine/netinstall.yaml`, the first 80 lines of `profile/airootfs/usr/share/sunshine/catalogue.toml`, and `profile/airootfs/usr/local/bin/sunshine-install`) and the scripts those modules call. I read the read-only comparison trees under `/home/tak/sunshineos-build/research/` (EndeavourOS, CachyOS, upstream Calamares, another distro) and produced:
 
 - one research report with the requested side-by-side module sequence table, a purpose+problem row for every Sunshine module, other-installer features with path/line evidence, tester failure points, and 12 ranked changes;
 - 12 standalone proposal snippets (seven `.conf`, five `.sh`), one per proposal;
@@ -28,8 +28,8 @@ No existing source file was changed. No push, Docker, VirtualBox/VBoxManage, `pa
 | EOS has desktop/bootloader/swap choices and log copy | `/home/tak/sunshineos-build/research/eos-iso/root/etc/calamares/modules/packagechooser.conf:6-8`, `modules/bootloader.conf:7-8`, `modules/partition.conf:15-19`, `modules/shellprocess_copyfiles.conf:13-15` |
 | CachyOS has bootloader/desktop/kernel/mirror/hardware features | `/home/tak/sunshineos-build/research/cachyos-calamares/src/modules/packagechooser/packagechooser_bootloader.conf:6-40`, `packagechooser_desktop.conf:23-53`, `partition/partition.conf:30-34,64-83`, `shellprocess/shellprocess_initialize_pacman.conf:10-22`, `settings.conf:67` |
 | Upstream documents chooser/contextualprocess/netinstall semantics | `/home/tak/sunshineos-build/research/calamares/src/modules/packagechooser/packagechooser.conf:16-34`, `contextualprocess/contextualprocess.conf:4-16,47-60`, `netinstall/netinstall.conf:11-16` |
-| Garuda fails loudly on systemd-boot install and defaults to LUKS2/argon2id | `/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-garuda/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69`, `garuda-specific-patches.patch:519-546,636-646` |
-| Only Garuda NixOS full sequence exists in research tree | `/home/tak/sunshineos-build/research/g-garuda-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131,127,145` |
+| another distro fails loudly on systemd-boot install and defaults to LUKS2/argon2id | `/home/tak/sunshineos-build/research/g-pkgbuilds/calamares-peer/0004-bootloader-install-systemd-boot-in-the-target.patch:3-8,64-69`, `peer-specific-patches.patch:519-546,636-646` |
+| Only another distro NixOS full sequence exists in research tree | `/home/tak/sunshineos-build/research/g-peer-nix/packages/calamares-nixos-extensions/config/settings.conf:114-131,127,145` |
 
 All other claims in the research report are tied to paths and lines in the same way; the report does not infer a missing distro sequence or config file.
 
@@ -83,7 +83,7 @@ The research report reproduces every proposal verbatim in section 5, so the repo
 
 - **No runtime proof.** No ISO was built, no VM was started, and no Calamares or CLI installer was executed. The proposals are static, syntax-validated artifacts only.
 - **No network-dependent verification.** Web downloads, package installs and mirror/keyring ranking were not run; proposal 08 deliberately copies the live keyring/mirrorlist offline instead of claiming a network-tested path.
-- **Garuda Arch sequence unavailable.** The research tree contains a complete Garuda-branded sequence only for the NixOS extension (`g-garuda-nix/.../config/settings.conf:114-131,145`). It is used in the side-by-side table with an explicit limitation, never presented as Arch Garuda. The only Arch Garuda evidence available is patch/config evidence under `g-pkgbuilds/calamares-garuda/`.
+- **another distro Arch sequence unavailable.** The research tree contains a complete Peer-branded sequence only for the NixOS extension (`g-peer-nix/.../config/settings.conf:114-131,145`). It is used in the side-by-side table with an explicit limitation, never presented as Arch Peer. The only Arch another distro evidence available is patch/config evidence under `g-pkgbuilds/calamares-peer/`.
 - **Some upstream example configs absent.** `.conf` examples for `networkcfg`, `hwclock`, `localecfg`, `summary` and `hardwaredetect` were not found at the expected upstream paths, so the report cites only module names in distro sequences and does not quote nonexistent files.
 - **Proposal 10 limitation.** It reads default-selected entries from `usr/share/sunshine/netinstall.yaml`; it does not read the live checkbox state from Calamares global storage. The file and report say this explicitly.
 - **CLI remains unchanged where noted.** Proposals primarily target Calamares. The CLI still hard-codes LUKS1 (`sunshine-install:179`), creates no swap partition (`:166-170`), keeps the shallow size check (`:152-155`) and uses `|| true` for Hyprland/snapshots (`:265`, `:291`).
@@ -91,7 +91,7 @@ The research report reproduces every proposal verbatim in section 5, so the repo
 
 ## Senior-developer decisions recorded
 
-1. Use the Garuda NixOS `settings.conf` for the Garuda sequence row and disclose the limitation; do not invent an Arch Garuda sequence.
+1. Use the another distro NixOS `settings.conf` for the another distro sequence row and disclose the limitation; do not invent an Arch another distro sequence.
 2. Treat `.conf` proposal files as valid YAML change bundles/drop-in configs and validate all of them with `yaml.safe_load`.
 3. Keep GRUB/LUKS1 as the safe default until bootloader choice (rank 03) and verification (rank 07) are tested; pair LUKS2/argon2id with systemd-boot/Limine overrides (rank 09).
 4. Use upstream `contextualprocess` plus documented `packagechooser_<id>` global storage keys for conditional desktop installation; do not assume unobserved shellprocess condition syntax.

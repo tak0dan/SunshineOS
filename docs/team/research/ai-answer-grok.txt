@@ -1,5 +1,5 @@
 Arch Linux Desktop Breakage Catalogue and Repair Tools
-You are a senior Linux distribution engineer. I maintain Sunshine OS, a desktop distribution based on Arch Linux (KDE Plasma 6 on Wayland, SDDM, GRUB, mkinitcpio, btrfs with snapper and grub-btrfs or ext4 with Timeshift, NetworkManager, PipeWire, Calamares installer, live ISO built with archiso). Its goal is to be more reliable and easier than EndeavourOS, Garuda Linux and CachyOS, so that professionals, gamers and ordinary users choose it over those and over Ubuntu. I already have these shell tools: a doctor (health check with --fix), a pacman repair tool, a boot repair tool, an updater that runs pacman/AUR/Flatpak, a rescue tool that works from the LIVE session (finds the installed system on any disk including LUKS and btrfs subvolumes, mounts it as fstab does, arch-chroot, reinstalls GRUB, rebuilds the initramfs, checks fstab UUIDs, resets passwords, runs fsck), a kernel manager, a performance profile (zram, sysctl, I/O schedulers, earlyoom), a gaming setup, a driver installer (NVIDIA open modules, Broadcom, laptop helpers), a desktop installer, pacman hooks that record "last update" and "incomplete initramfs", and idempotent migration scripts. Tools are updated independently of the ISO through a signed manifest.
+You are a senior Linux distribution engineer. I maintain Sunshine OS, a desktop distribution based on Arch Linux (KDE Plasma 6 on Wayland, SDDM, GRUB, mkinitcpio, btrfs with snapper and grub-btrfs or ext4 with Timeshift, NetworkManager, PipeWire, Calamares installer, live ISO built with archiso). Its goal is to be more reliable and easier than EndeavourOS, another distribution and CachyOS, so that professionals, gamers and ordinary users choose it over those and over Ubuntu. I already have these shell tools: a doctor (health check with --fix), a pacman repair tool, a boot repair tool, an updater that runs pacman/AUR/Flatpak, a rescue tool that works from the LIVE session (finds the installed system on any disk including LUKS and btrfs subvolumes, mounts it as fstab does, arch-chroot, reinstalls GRUB, rebuilds the initramfs, checks fstab UUIDs, resets passwords, runs fsck), a kernel manager, a performance profile (zram, sysctl, I/O schedulers, earlyoom), a gaming setup, a driver installer (NVIDIA open modules, Broadcom, laptop helpers), a desktop installer, pacman hooks that record "last update" and "incomplete initramfs", and idempotent migration scripts. Tools are updated independently of the ISO through a signed manifest.
 
 Please answer in these exact parts, as detailed and concrete as you can, with exact commands:
 
@@ -254,16 +254,16 @@ Stop and ask: kernel switch, NVIDIA proprietary install, fstab changes, any remo
 
 PART 3. Best tools from other distributions to adapt
 
-    System update safety: EndeavourOS eos-update / eos-rankmirrors \u2013 ranked highest; clean, uses reflector + handles AUR safely. Garuda\u2019s update script is more aggressive (avoid).
+    System update safety: EndeavourOS eos-update / eos-rankmirrors \u2013 ranked highest; clean, uses reflector + handles AUR safely. another distro\u2019s update script is more aggressive (avoid).
     Health checking: Fedora system-check / rpm -V style + Arch\u2019s own pacman -Qkk. Pick EndeavourOS doctor-like scripts + extend with your existing doctor.
-    Hardware driver detection (NVIDIA/hybrid): Ubuntu ubuntu-drivers + Pop!_OS hybrid scripts; also Garuda\u2019s garuda-hardware-detection. Best to adapt Ubuntu\u2019s detection logic + Arch nvidia-dkms path.
+    Hardware driver detection (NVIDIA/hybrid): Ubuntu ubuntu-drivers + Pop!_OS hybrid scripts; also another distro\u2019s peer-hardware-detection. Best to adapt Ubuntu\u2019s detection logic + Arch nvidia-dkms path.
     Kernel management: Manjaro mhwd-kernel / kernel-manager \u2013 cleanest UI + CLI. CachyOS kernel scripts second. Pick Manjaro style.
-    Snapshot and rollback: openSUSE Snapper (native) + grub-btrfs; Timeshift for ext4. Best combination already used by Garuda/Endeavour \u2013 keep and harden.
+    Snapshot and rollback: openSUSE Snapper (native) + grub-btrfs; Timeshift for ext4. Best combination already used by Peer/Endeavour \u2013 keep and harden.
     Mirror ranking: Arch reflector + EndeavourOS wrapper. Highest quality.
     Pacnew merging: Arch pacdiff + etc-update (Gentoo style). Use pacdiff with a safe whitelist.
-    Log collection for support: journalctl --since + inxi -Fxxxz + hwinfo. Garuda and Endeavour both ship good collectors \u2013 adapt Garuda\u2019s.
+    Log collection for support: journalctl --since + inxi -Fxxxz + hwinfo. another distro and Endeavour both ship good collectors \u2013 adapt another distro\u2019s.
     Secure Boot: Fedora sbctl / shim tooling. Best modern choice.
-    Performance tuning: CachyOS / BORE / Zen kernels + Garuda performance profiles. Pick CachyOS sysctl + your existing performance tool.
+    Performance tuning: CachyOS / BORE / Zen kernels + another distro performance profiles. Pick CachyOS sysctl + your existing performance tool.
     Gaming setup: Proton-GE helpers from GloriousEggroll, Lutris, Steam bootstrap from Pop!_OS / Nobara. Nobara\u2019s gaming meta is the most complete to adapt.
 
 PART 4. 15 features (priority order)

@@ -12,7 +12,7 @@ Read this first. The owner runs a night session (until 12:00) with several AIs o
 - Host: `LAPTOP-TAK0.local`, LAN IP `192.168.1.146`, user `tak`, sshd on port 22 (log in with the owner's key/credentials; never store or print passwords, never write them to the repo).
 - Repository: `~/sunshineos-build/src` (GitHub `tak0dan/SunshineOS`). `main` = integration target, `team/night-run` = the senior's working branch, `agent/<name>` = every other agent.
 - Do NOT work in `~/sunshineos-build/src` (it is the senior's checkout). Make your own worktree: `cd ~/sunshineos-build/src && git worktree add ~/sunshineos-build/agents/wt-<name> -b agent/<name> team/night-run`.
-- Research material (read-only): `~/sunshineos-build/research/` (EndeavourOS, Garuda, CachyOS sources).
+- Research material (read-only): `~/sunshineos-build/research/` (EndeavourOS, another distro, CachyOS sources).
 
 ## Rules
 1. Branch + worktree of your own; commit often; push only your own `agent/<name>` branch; never push `main`.
