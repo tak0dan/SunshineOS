@@ -377,3 +377,6 @@ sunshine-hwdetect
 sunshine-upgrade
 sunshine-unison
 sunshine-starmap
+iio-sensor-proxy
+xorg-xrandr
+xorg-xinput

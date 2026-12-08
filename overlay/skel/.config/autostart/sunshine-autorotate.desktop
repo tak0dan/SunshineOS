@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine auto-rotate
+Comment=Rotate the screen, touch and pen with the device (convertibles and tablets)
+Exec=/usr/local/bin/sunshine-autorotate
+NotShowIn=KDE;GNOME;COSMIC;
+X-GNOME-Autostart-enabled=false

@@ -96,6 +96,7 @@ workspace "7"
 // ---- startup -----------------------------------------------------------------------------------------------
 // The shell (bar, sidebars, overview, search, lock screen, wallpaper) is the same Quickshell "ii" as on Hyprland.
 spawn-at-startup "sh" "-c" "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
+spawn-at-startup "/usr/local/bin/sunshine-autorotate"
 spawn-at-startup "sh" "-c" "qs -c ii || waybar"
 spawn-at-startup "sh" "-c" "~/.config/hypr/hyprland/scripts/start_geoclue_agent.sh 2>/dev/null"
 spawn-at-startup "sh" "-c" "gnome-keyring-daemon --start --components=secrets"

@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Sunshine OS auto-rotate for convertibles and tablets (Lenovo Yoga, Surface, ...).
+
+Reads the accelerometer through iio-sensor-proxy (monitor-sensor) and rotates the screen, the touchscreen and the pen together
+in Hyprland, niri, sway and X11 sessions (Xfce, i3, ...). GNOME, Plasma and COSMIC rotate by themselves: there this exits at once.
+On a laptop with a tablet-mode switch (Yoga: "Tablet Mode Control") it rotates only in tablet / tent mode, so tilting the lid of an
+ordinary laptop never turns the desktop.
+
+  sunshine-autorotate             run (started at login; a second copy exits at once)
+  sunshine-autorotate lock        keep the current orientation       unlock / toggle / status work the same way
+  sunshine-autorotate set normal|left|right|flip   rotate once by hand (also locks it; "unlock" returns to automatic)
+"""
+import fcntl
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "sunshine")
+LOCK_FLAG = os.path.join(STATE, "autorotate-lock")
+# iio-sensor-proxy orientation -> wl_output transform number (0 normal, 1 = 90, 2 = 180, 3 = 270)
+TRANSFORM = {"normal": 0, "left-up": 1, "bottom-up": 2, "right-up": 3}
+NAMES = {"normal": 0, "left": 1, "flip": 2, "right": 3}
+NIRI = {0: "normal", 1: "90", 2: "180", 3: "270"}
+XRANDR = {0: "normal", 1: "left", 2: "inverted", 3: "right"}
+MATRIX = {0: "1 0 0 0 1 0 0 0 1", 1: "0 -1 1 1 0 0 0 0 1", 2: "-1 0 1 0 -1 1 0 0 1", 3: "0 1 0 -1 0 1 0 0 1"}
+TOUCH_WORDS = re.compile(r"touch|finger|pen|stylus|wacom|elan|goodix|ilitek", re.I)
+
+
+def run(*cmd, check=False):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        return r.stdout if (r.returncode == 0 or not check) else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def locked():
+    return os.path.exists(LOCK_FLAG)
+
+
+def set_lock(on):
+    os.makedirs(STATE, exist_ok=True)
+    if on:
+        open(LOCK_FLAG, "w").close()
+    elif locked():
+        os.remove(LOCK_FLAG)
+
+
+def tablet_mode():
+    """True/False from the tablet-mode switch, None when this machine has none (then rotation is always allowed)."""
+    if os.environ.get("SUNSHINE_AUTOROTATE_ALWAYS"):          # for laptops whose switch is missing or wrong
+        return None
+    try:
+        text = open("/proc/bus/input/devices").read()
+    except OSError:
+        return None
+    for block in text.split("\n\n"):
+        if re.search(r'Name=".*Tablet Mode', block):
+            m = re.search(r"event(\d+)", block)
+            if not m:
+                continue
+            try:
+                fd = os.open(f"/dev/input/event{m.group(1)}", os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                return None
+            try:
+                buf = bytearray(8)
+                EVIOCGSW = (2 << 30) | (len(buf) << 16) | (ord("E") << 8) | 0x1B
+                fcntl.ioctl(fd, EVIOCGSW, buf)
+                return bool(struct.unpack("<Q", bytes(buf))[0] >> 1 & 1)       # SW_TABLET_MODE = 1
+            except OSError:
+                return None
+            finally:
+                os.close(fd)
+    return None
+
+
+# ---- backends -------------------------------------------------------------------------------------------------------------------
+class Hyprland:
+    name = "hyprland"
+
+    def __init__(self):
+        self.lua = "unknown request" not in run("hyprctl", "keyword", "monitor", "")
+
+    def mons(self):
+        return json.loads(run("hyprctl", "monitors", "-j") or "[]")
+
+    def inputs(self):
+        d = json.loads(run("hyprctl", "devices", "-j") or "{}")
+        return [x["name"] for x in d.get("touch", []) + d.get("tablets", []) if x.get("name") and "pad" not in x["name"].lower()]
+
+    def apply(self, t):
+        for m in self.mons():
+            w, h = (m["height"], m["width"]) if m["transform"] % 2 else (m["width"], m["height"])   # size before the current rotation
+            mode, pos = f"{w}x{h}@{m['refreshRate']:.3f}", f"{m['x']}x{m['y']}"
+            if self.lua:
+                run("hyprctl", "eval", f'hl.monitor({{output="{m["name"]}", mode="{mode}", position="{pos}", scale={m["scale"]}, transform={t}}})')
+            else:
+                run("hyprctl", "keyword", "monitor", f"{m['name']},{mode},{pos},{m['scale']},transform,{t}")
+        for dev in self.inputs():
+            if self.lua:
+                run("hyprctl", "eval", f'hl.device({{name="{dev}", transform={t}}})')
+            else:
+                run("hyprctl", "keyword", f"device[{dev}]:transform", str(t))
+
+
+class Niri:
+    name = "niri"
+
+    def apply(self, t):                      # touch and pen follow the output they are mapped to
+        for out in json.loads(run("niri", "msg", "-j", "outputs") or "{}"):
+            run("niri", "msg", "output", out, "transform", NIRI[t])
+
+
+class Sway:
+    name = "sway"
+
+    def apply(self, t):
+        for o in json.loads(run("swaymsg", "-t", "get_outputs", "-r") or "[]"):
+            if o.get("active"):
+                run("swaymsg", "output", o["name"], "transform", str(t * 90))
+                run("swaymsg", "input", "type:touch", "map_to_output", o["name"])
+                run("swaymsg", "input", "type:tablet_tool", "map_to_output", o["name"])
+
+
+class X11:
+    name = "x11"
+
+    def apply(self, t):
+        out = next((l.split()[0] for l in run("xrandr", "--query").splitlines() if " connected" in l and ("eDP" in l or "LVDS" in l or "DSI" in l)), None) \
+            or next((l.split()[0] for l in run("xrandr", "--query").splitlines() if " connected" in l), None)
+        if out:
+            run("xrandr", "--output", out, "--rotate", XRANDR[t])
+        for line in run("xinput", "list", "--name-only").splitlines():
+            if TOUCH_WORDS.search(line) and "keyboard" not in line.lower():
+                run("xinput", "set-prop", line.strip(), "Coordinate Transformation Matrix", *MATRIX[t].split())
+
+
+def backend():
+    desk = (os.environ.get("XDG_CURRENT_DESKTOP") or "").upper()
+    if any(x in desk for x in ("GNOME", "KDE", "COSMIC")):
+        return None                                           # they rotate natively
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
+        return Hyprland()
+    if os.environ.get("NIRI_SOCKET") and shutil.which("niri"):
+        return Niri()
+    if os.environ.get("SWAYSOCK") and shutil.which("swaymsg"):
+        return Sway()
+    if os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY") and shutil.which("xrandr"):
+        return X11()
+    return None
+
+
+# ---- main -----------------------------------------------------------------------------------------------------------------------
+def daemon():
+    be = backend()
+    if be is None:
+        return 0
+    os.makedirs(STATE, exist_ok=True)
+    lockfile = open(os.path.join(STATE, "autorotate.pid"), "w")
+    try:
+        fcntl.flock(lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0                                              # already running
+    lockfile.write(str(os.getpid())); lockfile.flush()
+    if not shutil.which("monitor-sensor"):
+        print("sunshine-autorotate: iio-sensor-proxy is not installed", file=sys.stderr)
+        return 1
+    proc = subprocess.Popen(["stdbuf", "-oL", "monitor-sensor", "--accel"], stdout=subprocess.PIPE, text=True)
+    last = None
+    for line in proc.stdout:
+        if "No accelerometer" in line:
+            return 0                                          # a desktop PC: nothing to rotate for
+        m = re.search(r"orientation(?: changed)?: ([a-z-]+)", line)
+        if not m or m.group(1) not in TRANSFORM:
+            continue
+        t = TRANSFORM[m.group(1)]
+        if locked() or tablet_mode() is False:
+            t = 0 if (not locked() and last not in (None, 0)) else None   # leaving tablet mode puts the screen upright again
+        if t is None or t == last:
+            continue
+        last = t
+        be.apply(t)
+    return 0
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "run"
+    if cmd == "run":
+        return daemon()
+    if cmd == "lock":
+        set_lock(True)
+    elif cmd == "unlock":
+        set_lock(False)
+    elif cmd == "toggle":
+        set_lock(not locked())
+    elif cmd == "status":
+        be = backend()
+        print(f"auto-rotate: {'locked' if locked() else 'automatic'}; session: {be.name if be else 'handled by the desktop (or none)'}; "
+              f"tablet mode: {tablet_mode()}")
+        return 0
+    elif cmd == "set" and len(argv) > 2 and argv[2] in NAMES:
+        be = backend()
+        if be is None:
+            print("no supported session", file=sys.stderr)
+            return 1
+        set_lock(True)
+        be.apply(NAMES[argv[2]])
+        return 0
+    else:
+        print(__doc__)
+        return 0 if cmd in ("-h", "--help", "help") else 2
+    print("locked" if locked() else "automatic")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
