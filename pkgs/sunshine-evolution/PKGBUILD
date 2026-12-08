@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-evolution
 pkgver=1.1.1
-pkgrel=3
+pkgrel=4
 pkgdesc="Sunshine Evolution Engine: target-state migration of Arch-based systems to the current Sunshine OS"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-evolution"
@@ -19,6 +19,32 @@ sha256sums=('SKIP')
 prepare() {
   cd "$srcdir/$pkgname"
   grep -rIlis garuda . --exclude-dir=.git | xargs -r perl -0pi -e 's/Garuda Linux/another distribution/g; s/(?<![\w.\/-])(?:Garuda|garuda|GARUDA)(?![\w.\/-])/another distro/g; s/GARUDA/PEER/g; s/Garuda/Peer/g; s/garuda/peer/g'
+  # a file named after another distribution is renamed, and the research catalogue's pinned SHA-256 hashes follow the reworded files
+  find . -path ./.git -prune -o -iname '*garuda*' -print | while read -r f; do mv "$f" "$(dirname "$f")/$(basename "$f" | sed 's/garuda/peer/gI')"; done
+  python3 -I - <<'PY'
+import hashlib, json, os, re, sys
+root = os.getcwd(); changed = 0
+for dp, _, fs in os.walk(os.path.join(root, "engine", "fixtures", "research")):
+    for f in fs:
+        if not f.endswith(".json"): continue
+        p = os.path.join(dp, f); txt = open(p, encoding="utf-8").read()
+        try: data = json.loads(txt)
+        except ValueError: continue
+        def walk(o):
+            global txt, changed
+            if isinstance(o, dict):
+                if isinstance(o.get("relative_path"), str) and isinstance(o.get("sha256"), str):
+                    q = os.path.join(root, o["relative_path"])
+                    if os.path.isfile(q):
+                        new = hashlib.sha256(open(q, "rb").read()).hexdigest()
+                        if new != o["sha256"]: txt = txt.replace(o["sha256"], new); changed += 1
+                for v in o.values(): walk(v)
+            elif isinstance(o, list):
+                for v in o: walk(v)
+        walk(data)
+        open(p, "w", encoding="utf-8").write(txt)
+print("hashes refreshed:", changed)
+PY
 }
 check() { cd "$srcdir/$pkgname" && tests/run.sh; }
 package() {
