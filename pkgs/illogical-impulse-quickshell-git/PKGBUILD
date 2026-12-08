@@ -1,4 +1,7 @@
 _commit='4f508be500dea6e5732cc3d50382a0048b17e7b1'
+# Sunshine OS: the source is fetched from the GitHub mirror of quickshell (the same pinned commit), because git.outfoxxed.me, the upstream
+# server, was down (HTTP 502) for days. url= below stays the upstream project page. Remove this override when it is back, to follow the AUR again.
+_mirror='https://github.com/quickshell-mirror/quickshell'
 # Useful links:
 # https://git.outfoxxed.me/quickshell/quickshell/commits/branch/master
 # https://aur.archlinux.org/packages/quickshell-git
@@ -58,7 +61,7 @@ provides=("$_pkgname" "$_pkgname-git")
 conflicts=("$_pkgname" "$_pkgname-git")
 
 _pkgsrc="$_pkgname"
-source=("$_pkgsrc::git+$url.git#commit=$_commit"
+source=("$_pkgsrc::git+$_mirror.git#commit=$_commit"
   quickshell-check.hook)
 sha256sums=('SKIP'
   '8543e21aeaaa5441b73a679160e7601a957f16c433e8d6bd9257e80bd0e94083')
