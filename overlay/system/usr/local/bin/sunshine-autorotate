@@ -10,14 +10,18 @@ ordinary laptop never turns the desktop.
   sunshine-autorotate lock        keep the current orientation       unlock / toggle / status work the same way
   sunshine-autorotate set normal|left|right|flip   rotate once by hand (also locks it; "unlock" returns to automatic)
 """
+import atexit
 import fcntl
 import json
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
+import threading
+import time
 
 # the same files as the end-4 / Hyprland dots' autorotate.py (hypr/hyprland/scripts), so the sidebar toggle there controls this daemon too and
 # whichever of the two starts first is the only one that runs
@@ -173,21 +177,34 @@ def daemon():
     if not shutil.which("monitor-sensor"):
         print("sunshine-autorotate: iio-sensor-proxy is not installed", file=sys.stderr)
         return 1
-    proc = subprocess.Popen(["stdbuf", "-oL", "monitor-sensor", "--accel"], stdout=subprocess.PIPE, text=True)
-    last = None
-    for line in proc.stdout:
-        if "No accelerometer" in line:
-            return 0                                          # a desktop PC: nothing to rotate for
-        m = re.search(r"orientation(?: changed)?: ([a-z-]+)", line)
-        if not m or m.group(1) not in TRANSFORM:
-            continue
-        t = TRANSFORM[m.group(1)]
-        if locked() or tablet_mode() is False:
-            t = 0 if (not locked() and last not in (None, 0)) else None   # leaving tablet mode puts the screen upright again
-        if t is None or t == last:
-            continue
-        last = t
-        be.apply(t)
+    sensor = subprocess.Popen(["stdbuf", "-oL", "monitor-sensor", "--accel"], stdout=subprocess.PIPE, text=True)
+    atexit.register(sensor.terminate)                        # no orphaned monitor-sensor when the daemon is stopped
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    seen = {"orientation": None, "no_sensor": False}
+
+    def read_sensor():                                       # only remembers the latest orientation; decisions are taken below
+        for line in sensor.stdout:
+            if "No accelerometer" in line:
+                seen["no_sensor"] = True
+                return
+            m = re.search(r"orientation(?: changed)?: ([a-z-]+)", line)
+            if m and m.group(1) in TRANSFORM:
+                seen["orientation"] = TRANSFORM[m.group(1)]
+        seen["no_sensor"] = True                             # monitor-sensor ended
+
+    threading.Thread(target=read_sensor, daemon=True).start()
+    applied = None
+    while not seen["no_sensor"]:
+        # State-driven, so folding into tablet mode or switching rotation back on rotates at once, not at the next sensor event:
+        # off = the screen stays as it is; laptop mode = upright; tablet / tent mode = follow the sensor.
+        if not locked() and seen["orientation"] is not None:
+            want = 0 if tablet_mode() is False else seen["orientation"]
+            if want != applied and not (applied is None and want == 0):
+                be.apply(want)
+                applied = want
+            elif applied is None:
+                applied = want
+        time.sleep(0.25)
     return 0
 
 

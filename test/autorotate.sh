@@ -7,7 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/bin" "$T/state"
 cat > "$T/bin/monitor-sensor" <<'SH'
 #!/bin/sh
 echo "=== Has accelerometer (orientation: normal, tilt: tilted-down)"
-for o in left-up right-up bottom-up normal; do echo "    Accelerometer orientation changed: $o"; sleep 0.2; done
+for o in left-up right-up bottom-up normal; do echo "    Accelerometer orientation changed: $o"; sleep 1; done
 SH
 cat > "$T/bin/hyprctl" <<SH
 #!/bin/sh
@@ -19,14 +19,25 @@ case "\$1" in
 esac
 SH
 chmod +x "$T/bin/"*
-env_() { XDG_STATE_HOME=$T/state XDG_CURRENT_DESKTOP=${DESK:-Hyprland} HYPRLAND_INSTANCE_SIGNATURE=x SUNSHINE_AUTOROTATE_ALWAYS=1 PATH=$T/bin:$PATH python3 "$A" "$@"; }
+env_() { XDG_STATE_HOME=$T/state XDG_CURRENT_DESKTOP=${DESK:-Hyprland} HYPRLAND_INSTANCE_SIGNATURE=x SUNSHINE_AUTOROTATE_ALWAYS=1 PATH=$T/bin:$PATH timeout ${TMO:-8} python3 "$A" "$@"; }
 env_ run
 seq=$(grep -o 'hl.monitor.*transform=[0-9]' "$T/calls" | grep -o '[0-9]$' | tr -d '\n')
-check "screen follows the sensor (normal, left, right, flipped, normal)" [ "$seq" = 01320 ]
-check "touch and pen are rotated with it" [ "$(grep -c 'hl.device' "$T/calls")" = 10 ]
+check "screen follows the sensor (left, right, flipped, normal)" [ "$seq" = 1320 ]
+check "touch and pen are rotated with it" [ "$(grep -c "hl.device" "$T/calls")" = 8 ]
 check "the pen pad is left alone" bash -c "! grep -q pad $T/calls"
 rm "$T/calls"; mkdir -p "$T/state/sunshine"; touch "$T/state/autorotate/off"; env_ run
 check "locked: nothing rotates" bash -c "[ ! -e $T/calls ]"
+# rotation switched off, the device turned meanwhile, switched back on: it must catch up at once (not wait for the next sensor event)
+cat > "$T/bin/monitor-sensor" <<'SH'
+#!/bin/sh
+echo "    Accelerometer orientation changed: left-up"; sleep 2.5
+echo "    Accelerometer orientation changed: right-up"; sleep 4
+SH
+rm -f "$T/calls" "$T/state/autorotate/off"
+( sleep 1.2; touch "$T/state/autorotate/off"; sleep 2.5; rm -f "$T/state/autorotate/off" ) &
+env_ run; wait
+last=$(grep -o 'hl.monitor.*transform=[0-9]' "$T/calls" | grep -o '[0-9]$' | tail -1)
+check "off while turned, back on: catches up to the current orientation" [ "$last" = 3 ]
 # a Hyprland that still takes `hyprctl keyword` (no Lua config) is driven with keywords, not eval
 rm -f "$T/calls" "$T/state/autorotate/off"; touch "$T/classic"; env_ run
 check "classic hyprland: monitor keyword used" grep -q 'monitor eDP-1,1920x1080@60.001,0x0,1,transform,3' "$T/kcalls"
