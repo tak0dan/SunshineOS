@@ -43,6 +43,12 @@ sync_() {
   else
     rm -f "$W/sunshine-hyprland.desktop"
   fi
+  # Steam Console (SteamOS-like): only with Steam and Gamescope installed
+  if bin_exists steam && bin_exists gamescope && bin_exists /usr/local/bin/sunshine-steam-session && [ -f "$R/usr/share/sunshine/sessions/sunshine-steam-console.desktop" ]; then
+    install -m644 "$R/usr/share/sunshine/sessions/sunshine-steam-console.desktop" "$W/sunshine-steam-console.desktop"
+  else
+    rm -f "$W/sunshine-steam-console.desktop"
+  fi
   for f in "$R"/usr/share/wayland-sessions/*.desktop "$R"/usr/share/xsessions/*.desktop; do
     [ -f "$f" ] || continue
     name=$(basename "$f"); case "$f" in */wayland-sessions/*) dir=$W;; *) dir=$X;; esac

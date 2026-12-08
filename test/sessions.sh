@@ -21,4 +21,9 @@ printf '[Desktop Entry]\nName=ghost\nTryExec=ghostwm\nExec=ghostwm\n' > $R/usr/s
 check "new desktop listed" [ -L $L/niri.desktop ]; check "session without its program hidden" bash -c "[ ! -L $R/usr/share/sunshine/xsessions/ghost.desktop ]"
 rm $R/usr/share/wayland-sessions/niri.desktop $R/usr/bin/start-hyprland $R/usr/share/wayland-sessions/hyprland.desktop; run
 check "removed desktop disappears" bash -c "[ ! -L $L/niri.desktop ] && [ ! -e $L/sunshine-hyprland.desktop ] && [ ! -L $L/hyprland.desktop ]"
+# Steam Console: listed only while both steam and gamescope are installed
+cp overlay/system/usr/share/sunshine/sessions/sunshine-steam-console.desktop $R/usr/share/sunshine/sessions/; mk /usr/local/bin/sunshine-steam-session; mk /usr/bin/steam; run
+check "no gamescope: no steam console" bash -c "[ ! -e $L/sunshine-steam-console.desktop ]"
+mk /usr/bin/gamescope; run; check "steam + gamescope: steam console listed" [ -f $L/sunshine-steam-console.desktop ]
+rm $R/usr/bin/steam; run; check "steam removed: steam console gone" bash -c "[ ! -e $L/sunshine-steam-console.desktop ]"
 echo "passed $pass, failed $fail"; [ $fail = 0 ]

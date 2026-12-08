@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# The "Steam Console" login session: Steam's Big Picture interface full screen inside Gamescope, as on SteamOS.
+# Offered on the login screen only when both Steam and Gamescope are installed (sunshine-sessions sync).
+# Leaving Steam (Power -> Switch to Desktop, or exit) returns to the login screen; sunshine-session-select picks the next session.
+export XDG_CURRENT_DESKTOP=SunshineSteamConsole STEAM_RUNTIME=1 SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/sunshine"
+exec gamescope -e --adaptive-sync --force-grab-cursor -- steam -steamdeck -steamos3 -gamepadui \
+  >> "${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/steam-session.log" 2>&1

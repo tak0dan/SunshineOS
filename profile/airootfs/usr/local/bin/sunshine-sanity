@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Security and sanity check of the whole system (read-only, changes nothing). Where SteamOS checks image, storage and boot integrity,
+# this checks what a rolling Arch system can get wrong. Exit status: 0 all good, 1 warnings, 2 problems.
+#   sunshine-sanity            run every check
+#   sunshine-sanity --fix      then offer the repair tool (sunshine-fix) for what was found
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+bad_n=0; warn_n=0
+pass() { ok "$*"; }
+fail() { bad "$*"; bad_n=$((bad_n+1)); }
+warn() { echo "  ! $*"; warn_n=$((warn_n+1)); }
+sec "$(loc "Packages")"
+if pacman -Dk >/dev/null 2>&1; then pass "$(loc "package database is consistent")"; else fail "$(loc "package database has broken dependencies (pacman -Dk)")"; fi
+mod=$(pacman -Qkq 2>/dev/null | grep -vE 'backup file|\.pacnew|/etc/' | grep -c 'missing\|mismatch'); [ "$mod" -eq 0 ] && pass "$(loc "installed package files are intact")" || warn "$mod $(loc "package file(s) missing or changed (pacman -Qk)")"
+[ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null && fail "$(loc "stale pacman lock (db.lck)")"
+pacman -Qk pacman-mirrorlist >/dev/null 2>&1; [ -s /etc/pacman.d/mirrorlist ] && grep -q '^Server' /etc/pacman.d/mirrorlist && pass "$(loc "mirrorlist has servers")" || fail "$(loc "no mirrors enabled")"
+grep -q '^SigLevel *= *.*Never' /etc/pacman.conf && fail "$(loc "package signature checking is switched off")" || pass "$(loc "package signatures are checked")"
+sec "$(loc "Storage")"
+use=$(df --output=pcent / | tail -1 | tr -dc 0-9); [ "$use" -ge 95 ] && fail "/ $use% $(loc "full")" || { [ "$use" -ge 85 ] && warn "/ $use% $(loc "full")" || pass "/ $use% $(loc "used")"; }
+if [ -d /sys/firmware/efi ] && ! mountpoint -q /boot/efi && ! mountpoint -q /efi && ! mountpoint -q /boot; then warn "$(loc "EFI system partition is not mounted")"; fi
+findmnt --verify --tab-file /etc/fstab >/dev/null 2>&1 && pass "$(loc "/etc/fstab is valid")" || warn "$(loc "/etc/fstab has problems (findmnt --verify)")"
+if command -v smartctl >/dev/null; then for d in /dev/nvme?n1 /dev/sd?; do [ -b "$d" ] || continue; smartctl -H "$d" 2>/dev/null | grep -qE 'FAILED' && fail "$d $(loc "reports a failing disk (SMART)")"; done; fi
+sec "$(loc "Boot")"
+ls /boot/vmlinuz-* >/dev/null 2>&1 && pass "$(loc "a kernel is installed in /boot")" || fail "$(loc "no kernel in /boot")"
+for k in /boot/vmlinuz-*; do n=${k##*vmlinuz-}; [ -e /boot/initramfs-$n.img ] || fail "$(loc "missing initramfs for") $n"; done
+[ -f /boot/grub/grub.cfg ] && pass "$(loc "GRUB menu present")" || warn "$(loc "no /boot/grub/grub.cfg (another boot loader?)")"
+sec "$(loc "Services")"
+f=$(systemctl --failed --no-legend 2>/dev/null | wc -l); [ "$f" -eq 0 ] && pass "$(loc "no failed services")" || warn "$f $(loc "failed service(s): systemctl --failed")"
+timedatectl show -p NTPSynchronized --value 2>/dev/null | grep -q yes && pass "$(loc "clock is synchronised")" || warn "$(loc "clock is not synchronised (breaks package signatures when far off)")"
+sec "$(loc "Security")"
+if command -v ufw >/dev/null; then ufw status 2>/dev/null | grep -q 'Status: active' && pass "$(loc "firewall is on")" || warn "$(loc "firewall is off (sudo ufw enable)")"; else warn "$(loc "no firewall installed")"; fi
+[ -r /etc/ssh/sshd_config ] && sshd -T 2>/dev/null | grep -qE '^permitrootlogin yes' && fail "$(loc "SSH allows root login")"
+sshd -T 2>/dev/null | grep -qE '^passwordauthentication yes' && systemctl is-active --quiet sshd && warn "$(loc "SSH accepts passwords (keys are safer)")"
+[ "$(awk -F: '$3==0 && $1!="root"' /etc/passwd | wc -l)" -eq 0 ] && pass "$(loc "root is the only uid 0 account")" || fail "$(loc "another account has uid 0")"
+[ -z "$(awk -F: '$2==""{print $1}' /etc/shadow 2>/dev/null)" ] && pass "$(loc "no account without a password hash entry")" || fail "$(loc "an account has an empty password")"
+[ "$(stat -c %a /etc/shadow)" = 600 ] || [ "$(stat -c %a /etc/shadow)" = 640 ] || [ "$(stat -c %a /etc/shadow)" = 0 ] || fail "$(loc "/etc/shadow has unsafe permissions")"
+[ "$(sysctl -n kernel.kptr_restrict 2>/dev/null)" -ge 1 ] 2>/dev/null && pass "$(loc "kernel pointers hidden")" || warn "$(loc "kernel.kptr_restrict is 0")"
+sun=$(/usr/local/bin/sunshine-readonly status 2>/dev/null); echo "  $sun"
+echo
+if [ $bad_n -gt 0 ]; then echo "$bad_n $(loc "problem(s)"), $warn_n $(loc "warning(s)"). $(loc "Repair with: sunshine-fix")"; [ "${1:-}" = --fix ] && [ -x /usr/local/bin/sunshine-fix ] && exec /usr/local/bin/sunshine-fix; exit 2
+elif [ $warn_n -gt 0 ]; then echo "$warn_n $(loc "warning(s)"), $(loc "no problems")."; exit 1
+else echo "$(loc "Everything is in order.")"; fi

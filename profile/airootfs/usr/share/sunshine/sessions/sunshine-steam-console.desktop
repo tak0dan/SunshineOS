@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Steam Console
+Comment=Steam's full-screen console interface (like SteamOS), run by Gamescope
+Exec=/usr/local/bin/sunshine-steam-session
+TryExec=/usr/local/bin/sunshine-steam-session
+Type=Application
+DesktopNames=SunshineSteamConsole

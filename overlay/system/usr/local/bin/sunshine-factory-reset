@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Put the system back to a known-good state, like SteamOS's "reset" options. Three levels, from gentlest:
+#   sunshine-factory-reset settings   your desktop settings go back to the Sunshine look (old ones are saved in ~/.config-before-reset-DATE)
+#   sunshine-factory-reset system     reinstall the base system and Sunshine packages and restore system settings (your files and apps stay)
+#   sunshine-factory-reset all        'system', then also reset every user's settings. Files in /home are NEVER deleted.
+# Each level asks you to type its name before it changes anything. Add --yes only in scripts.
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+level=${1:-}; yes=0; [ "${2:-}" = --yes ] && yes=1
+case "$level" in settings|system|all) ;; *) sed -n 2,6p "$0"; exit 2;; esac
+confirm() { [ $yes = 1 ] && return 0; printf '%s\n' "$*"; printf 'Type "%s" to continue: ' "$level"; read -r a; [ "$a" = "$level" ]; }
+user_settings() {   # $1 user
+  local u=$1 h; h=$(getent passwd "$u" | cut -d: -f6); [ -d "$h" ] || return 0
+  local b=$h/.config-before-reset-$(date +%Y%m%d-%H%M%S); mkdir -p "$b"
+  for d in .config/kdeglobals .config/plasma-org.kde.plasma.desktop-appletsrc .config/plasmashellrc .config/kwinrc .config/hypr .config/niri .config/xfce4 .config/gtk-3.0 .config/gtk-4.0 .config/cosmic; do
+    [ -e "$h/$d" ] && { mkdir -p "$b/$(dirname $d)"; mv "$h/$d" "$b/$d"; }
+  done
+  sudo -u "$u" env HOME="$h" /usr/local/bin/sunshine-restore-visuals --offline >/dev/null 2>&1 && ok "$u: $(loc "settings restored, old ones in") $b" || bad "$u: $(loc "could not restore settings; old ones are in") $b"
+}
+if [ "$level" = settings ]; then
+  u=${SUDO_USER:-$(logname 2>/dev/null)}; [ -n "$u" ] || { echo "run this as your normal user with sudo"; exit 1; }
+  confirm "Reset the desktop settings of $u to the Sunshine defaults (the old ones are kept)." || exit 1
+  user_settings "$u"; exit 0
+fi
+confirm "Reinstall the base system and Sunshine packages, restore system settings. Your files in /home and your installed apps are kept." || exit 1
+sec "$(loc "Refreshing the package database and keyring")"
+[ -x /usr/local/bin/sunshine-fix-pacman ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1
+pacman -Sy --noconfirm archlinux-keyring >/dev/null 2>&1
+sec "$(loc "Reinstalling the base system")"
+base=$(pacman -Qqe | grep -E '^(base|linux.*|sunshine-.*|systemd|pacman|grub|sudo)$' | grep -vE -- '-headers$')
+# shellcheck disable=SC2086
+pacman -S --noconfirm $base && ok "$(loc "base system reinstalled")" || bad "$(loc "reinstall had errors; see above")"
+sec "$(loc "Restoring system settings")"
+for f in $(find /etc -name '*.pacnew' 2>/dev/null); do cp -a "${f%.pacnew}" "${f%.pacnew}.before-reset" 2>/dev/null; mv -f "$f" "${f%.pacnew}"; ok "${f%.pacnew}"; done
+command -v mkinitcpio >/dev/null && mkinitcpio -P >/dev/null 2>&1 && ok "initramfs"
+[ -d /boot/grub ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && ok "GRUB"
+[ -x /usr/local/bin/sunshine-sessions ] && /usr/local/bin/sunshine-sessions sync
+if [ "$level" = all ]; then
+  for u in $(awk -F: '$3>=1000 && $3<60000 {print $1}' /etc/passwd); do user_settings "$u"; done
+fi
+echo; echo "$(loc "Done. Run sunshine-sanity to check the result. Reboot to finish.")"
