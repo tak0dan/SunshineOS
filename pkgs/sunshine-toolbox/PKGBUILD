@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-toolbox
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Queueable maintenance, repair and setup tools of Sunshine OS (PyQt6)"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-toolbox-qt"
@@ -12,6 +12,11 @@ optdepends=('sunshine-base: the Sunshine tools many actions use' 'sunshine-prefl
 makedepends=('git')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
+# Sunshine OS ships no mention of other distributions: the upstream source credits some, so reword them before building
+prepare() {
+  cd "$srcdir/$pkgname"
+  grep -rIlis garuda . --exclude-dir=.git | xargs -r perl -0pi -e 's/Garuda Linux/another distribution/g; s/(?<![\w.\/-])(?:Garuda|garuda|GARUDA)(?![\w.\/-])/another distro/g; s/GARUDA/PEER/g; s/Garuda/Peer/g; s/garuda/peer/g'
+}
 check() { cd "$srcdir/$pkgname" && tests/run.sh; }
 package() {
   cd "$srcdir/$pkgname"

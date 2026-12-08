@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-evolution
 pkgver=1.1.1
-pkgrel=2
+pkgrel=3
 pkgdesc="Sunshine Evolution Engine: target-state migration of Arch-based systems to the current Sunshine OS"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-evolution"
@@ -15,6 +15,11 @@ optdepends=('snapper: btrfs recovery checkpoints' 'sunshine-snapshot: restore po
 makedepends=('git')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
+# Sunshine OS ships no mention of other distributions: the upstream source credits some, so reword them before building
+prepare() {
+  cd "$srcdir/$pkgname"
+  grep -rIlis garuda . --exclude-dir=.git | xargs -r perl -0pi -e 's/Garuda Linux/another distribution/g; s/(?<![\w.\/-])(?:Garuda|garuda|GARUDA)(?![\w.\/-])/another distro/g; s/GARUDA/PEER/g; s/Garuda/Peer/g; s/garuda/peer/g'
+}
 check() { cd "$srcdir/$pkgname" && tests/run.sh; }
 package() {
   cd "$srcdir/$pkgname/engine"

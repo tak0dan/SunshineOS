@@ -1,7 +1,7 @@
 # Maintainer: Sunshine OS
 pkgname=sunshine-hwdetect
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Sunshine OS hardware detection: drivers, libraries and firmware for this computer"
 arch=(any)
 url="https://github.com/tak0dan/sunshine-hwdetect"
@@ -11,6 +11,11 @@ optdepends=('snapper: restore point before installing')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
 
+# Sunshine OS ships no mention of other distributions: the upstream source credits some, so reword them before building
+prepare() {
+  cd "$srcdir/$pkgname"
+  grep -rIlis garuda . --exclude-dir=.git | xargs -r perl -0pi -e 's/Garuda Linux/another distribution/g; s/(?<![\w.\/-])(?:Garuda|garuda|GARUDA)(?![\w.\/-])/another distro/g; s/GARUDA/PEER/g; s/Garuda/Peer/g; s/garuda/peer/g'
+}
 package() {
   cd "$srcdir/$pkgname"
   umask 022

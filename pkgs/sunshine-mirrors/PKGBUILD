@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-mirrors
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Safe pacman mirror ranking: validated before use, with backups and restore"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-mirrors"
@@ -11,6 +11,11 @@ optdepends=('rate-mirrors: preferred ranking tool' 'reflector: fallback ranking 
 makedepends=('git')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
+# Sunshine OS ships no mention of other distributions: the upstream source credits some, so reword them before building
+prepare() {
+  cd "$srcdir/$pkgname"
+  grep -rIlis garuda . --exclude-dir=.git | xargs -r perl -0pi -e 's/Garuda Linux/another distribution/g; s/(?<![\w.\/-])(?:Garuda|garuda|GARUDA)(?![\w.\/-])/another distro/g; s/GARUDA/PEER/g; s/Garuda/Peer/g; s/garuda/peer/g'
+}
 check() { "$srcdir/$pkgname/tests/run.sh"; }
 package() {
   cd "$srcdir/$pkgname"

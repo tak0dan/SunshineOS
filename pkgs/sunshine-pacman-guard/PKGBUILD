@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-pacman-guard
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Safety checks around every pacman transaction: snapshot-boot guard, dependency and config report, safe GRUB EFI refresh"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-pacman-guard"
@@ -11,6 +11,11 @@ optdepends=('grub: EFI image refresh' 'mokutil: detects Secure Boot')
 makedepends=('git')
 source=("$pkgname::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
+# Sunshine OS ships no mention of other distributions: the upstream source credits some, so reword them before building
+prepare() {
+  cd "$srcdir/$pkgname"
+  grep -rIlis garuda . --exclude-dir=.git | xargs -r perl -0pi -e 's/Garuda Linux/another distribution/g; s/(?<![\w.\/-])(?:Garuda|garuda|GARUDA)(?![\w.\/-])/another distro/g; s/GARUDA/PEER/g; s/Garuda/Peer/g; s/garuda/peer/g'
+}
 check() { "$srcdir/$pkgname/tests/run.sh"; }
 package() {
   cd "$srcdir/$pkgname"
