@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunshine OS drivers (after Garuda's hardware detection and EndeavourOS's nvidia-inst): looks at the hardware and installs what it needs.
+# Sunshine OS drivers (after EndeavourOS's nvidia-inst): looks at the hardware and installs what it needs.
 #   sunshine-drivers detect        what this computer has and what would be installed
 #   sunshine-drivers install       install it (asks nothing; needs internet; a restore point is made first on btrfs)
 #   sunshine-drivers auto          like install, quietly, only for real hardware; used after the first start (never in a virtual machine for GPU drivers)

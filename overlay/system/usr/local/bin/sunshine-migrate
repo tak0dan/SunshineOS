@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunshine OS migrations (the idea is Garuda's garuda-migrations): small, idempotent scripts that change an ALREADY INSTALLED system after an
+# Sunshine OS migrations: small, idempotent scripts that change an ALREADY INSTALLED system after an
 # update (a setting that moved, a removed widget, a new default) without touching what you changed yourself. Each script runs once.
 #   sunshine-migrate            run every migration that has not run yet
 #   sunshine-migrate list       all migrations and their state

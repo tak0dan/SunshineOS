@@ -8,11 +8,6 @@ mainstream = ["sunshine-store", "sunshine-store-git"]          # AUR (maintained
 bundled = ["/usr/local/bin/sunshine-store", "/usr/local/bin/sunshine-store-*", "/usr/local/share/applications/sunshine-store*.desktop"]
 
 [[component]]
-id = "windfall"
-mainstream = ["windfall", "windfall-git"]                      # AUR (tak0dan)
-bundled = ["/usr/local/bin/windfall*"]
-
-[[component]]
 id = "snapshot-tools"
 mainstream = ["timeshift", "snapper", "snap-pac", "btrfs-assistant"]   # Arch extra: never Sunshine-owned
 bundled = []

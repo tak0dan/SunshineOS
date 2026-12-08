@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Wallpaper/Images",
+  "KPlugin": {
+    "Id": "SunshineOS-Voyage-Ringed",
+    "Name": "Sunshine OS Voyage - Ringed planet",
+    "Authors": [
+      {
+        "Name": "Sunshine OS"
+      }
+    ],
+    "License": "All rights reserved"
+  }
+}

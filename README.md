@@ -197,7 +197,7 @@ dbus-run-session -- plasmashell --no-respawn
 | Shell | fish with the starship prompt, `foot` terminal, zsh available; `btop`, `eza`, `ripgrep` |
 | Packages | `pacman`, `paru`, Flatpak, and the Sunshine Store as one front end |
 | Theming | `matugen` derives a colour scheme from the wallpaper and applies it to shell, terminal and applications |
-| Extras | KDE Connect, Sunshine pet and toolbox. Not on the ISO: AirPods support (the AirPods tile in Welcome offers to install `librepods`) and the Windfall weather overlay |
+| Extras | KDE Connect, Sunshine pet and toolbox. Not on the ISO: AirPods support (the AirPods tile in Welcome offers to install `librepods`) |
 
 ### Numbers
 

@@ -334,13 +334,15 @@ id = "desktop-gnome"
 name = "GNOME desktop"
 group = "Desktops"
 desc = "A focused, modern desktop; choose it at the login screen"
-pacman = ["gnome-shell", "gnome-session", "gnome-control-center", "nautilus", "gnome-console", "gnome-text-editor", "gnome-system-monitor"]
+pacman = ["gnome-shell", "gnome-session", "gnome-control-center", "nautilus", "gnome-console", "gnome-text-editor", "gnome-system-monitor", "gnome-tweaks", "gnome-shell-extension-dash-to-panel", "gnome-shell-extension-arc-menu", "gnome-shell-extension-appindicator", "xdg-desktop-portal-gnome", "breeze", "breeze-gtk", "breeze-icons", "breeze-cursors", "plasma-integration", "noto-fonts"]
+sunshine = ["flat-remix-gtk"]
 [[app]]
 id = "desktop-xfce"
 name = "Xfce desktop"
 group = "Desktops"
 desc = "Minimal Sunshine styling; light and traditional"
-pacman = ["xfce4-session", "xfce4-panel", "xfdesktop", "xfwm4", "xfce4-settings", "thunar", "xfce4-terminal", "xfce4-whiskermenu-plugin"]
+pacman = ["xfce4-session", "xfce4-panel", "xfdesktop", "xfwm4", "xfce4-settings", "thunar", "xfce4-terminal", "xfce4-whiskermenu-plugin", "xfce4-docklike-plugin", "xfce4-pulseaudio-plugin", "xfce4-notifyd", "xfce4-power-manager", "xfce4-screensaver", "breeze", "breeze-gtk", "breeze-icons", "breeze-cursors", "plasma-integration", "noto-fonts"]
+sunshine = ["flat-remix-gtk"]
 [[app]]
 id = "desktop-cinnamon"
 name = "Cinnamon desktop"
@@ -371,6 +373,12 @@ name = "Sway (tiling)"
 group = "Desktops"
 desc = "i3-style tiling on Wayland"
 pacman = ["sway", "swaybg", "swayidle", "swaylock", "waybar", "foot", "wofi", "grim", "slurp"]
+[[app]]
+id = "desktop-niri"
+name = "Niri (scrolling tiling)"
+group = "Desktops"
+desc = "Scrollable tiling on Wayland, with the Sunshine Hyprland dotfiles and shell"
+pacman = ["niri", "xwayland-satellite", "xdg-desktop-portal-gnome", "xdg-desktop-portal-gtk", "fuzzel", "foot", "waybar", "grim", "slurp", "wl-clipboard", "cliphist", "playerctl", "brightnessctl"]
 [[app]]
 id = "desktop-cosmic"
 name = "COSMIC desktop"

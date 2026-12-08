@@ -1,0 +1,9 @@
+[user]
+showPreviews=true
+indicatorStyle=0
+indicatorOrientation=0
+forceIconSize=true
+iconSize=32
+noWindowsListIfSingle=false
+showWindowCount=true
+pinned=/usr/share/applications/sunshine-store.desktop;/usr/share/applications/thunar.desktop;/usr/share/applications/firefox.desktop;/usr/share/applications/xfce4-terminal.desktop;/usr/share/applications/sunshine-welcome.desktop;

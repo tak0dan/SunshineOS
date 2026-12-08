@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine Xfce setup
+Comment=Sets the Sunshine wallpaper on the first login
+Exec=/usr/local/bin/sunshine-xfce-setup
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

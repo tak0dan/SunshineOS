@@ -21,6 +21,11 @@
       selected: false
       packages:
         - sunshine-app-desktop-sway
+    - name: "Niri (scrolling tiling)"
+      description: "Scrollable tiling on Wayland, with the Sunshine Hyprland dotfiles and shell (official repos)"
+      selected: false
+      packages:
+        - sunshine-app-desktop-niri
     - name: "COSMIC desktop"
       description: "System76's Rust desktop (official repos)"
       selected: false

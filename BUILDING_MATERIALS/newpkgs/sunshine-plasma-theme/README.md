@@ -17,7 +17,9 @@ those versions expect, with the current art, so an older `Splash.qml` copy still
 Extra wallpapers (`usr/share/wallpapers/SunshineOS-*`: watermarked, ASCII, black and red, logo) are selectable in Plasma; the Hyprland
 picker finds them under `Pictures/Wallpapers/SunshineOS` (a link in `/etc/skel`, so for accounts created after installing) and in
 `/usr/share/backgrounds/sunshineos`. Their licence (SunshineOS Image License: no profit use, except in FOSS forks) is in `usr/share/licenses/sunshine-plasma-theme/WALLPAPERS-LICENSE`.
-The default wallpaper is unchanged.
+The "Voyage" set (`SunshineOS-Voyage-Dunes`, `-Ringed`, `-Ascent`, `-Orbit`, `-Nebula`) is original artwork drawn by `tools/make-wallpapers.py` in the
+SunshineOS repository (deep navy night, gold and ember light, the flame emblem). Its ideas (flowing curves, a ringed planet, a launch, an eclipse,
+a nebula) are common space-art themes; no image from another distribution is used or traced. The default wallpaper is unchanged.
 
 The version in the `[sunshine]` repository can be older than the newest tag until its next publish. The start-up splash has not
 yet been confirmed on screen in a test boot.

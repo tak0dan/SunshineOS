@@ -113,7 +113,7 @@ Sunshine OS поєднує свободу й свіжість Arch Linux із з
 | Оболонка | fish із запрошенням starship, термінал `foot`, доступний zsh; `btop`, `eza`, `ripgrep` |
 | Пакети | `pacman`, `paru`, Flatpak, а Sunshine Store — єдиний інтерфейс |
 | Теми | `matugen` виводить колірну схему зі шпалер і застосовує її в оболонці, терміналі та програмах |
-| Додатково | KDE Connect, Sunshine pet і toolbox. Немає на ISO: підтримка AirPods (плитка AirPods у Welcome пропонує встановити `librepods`) і погодний оверлей Windfall |
+| Додатково | KDE Connect, Sunshine pet і toolbox. Немає на ISO: підтримка AirPods (плитка AirPods у Welcome пропонує встановити `librepods`) |
 
 ### Цифри
 

@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.."
 VM=$1; OUT=$2; MODE=${3:-live}; mkdir -p "$OUT"
 r() { echo "\$ $1"; test/dev-vm.sh ssh "$VM" "$1; echo \"[exit \$?]\"" 2>&1 | grep -v "Permanently added\|Warning: Permanently"; echo; }
-{ r 'cat /proc/cmdline'; r 'pacman -Q sunshine-snapshot sunshine-pacman-guard sunshine-preflight sunshine-mirrors sunshine-handoff sunshine-toolbox sunshine-evolution sunshine-plasma-theme calamares windfall sunshine-base 2>&1';
+{ r 'cat /proc/cmdline'; r 'pacman -Q sunshine-snapshot sunshine-pacman-guard sunshine-preflight sunshine-mirrors sunshine-handoff sunshine-toolbox sunshine-evolution sunshine-plasma-theme calamares sunshine-base 2>&1';
   r 'systemctl --failed --no-legend --plain'; r 'journalctl -b -p err --no-pager | tail -25'; r 'ls /usr/local/bin/sunshine-snapshot /usr/local/bin/sunshine-toolbox /usr/share/libalpm/hooks/01-sunshine-timeshift-pre.hook 2>&1';
   r 'ls /usr/share/libalpm/hooks | grep -i sunshine'; r 'cat /var/lib/sunshine/tools-version; cat /etc/sunshine/snapshots.conf 2>&1'; r 'grep -n "ProgressBar\|ILoveCandy" /etc/pacman.conf'; } > "$OUT/01-system.txt"
 { r 'sunshine-snapshot status'; r 'sunshine-snapshot check'; r 'sunshine-preflight'; r 'sunshine-handoff status'; r 'sunshine-mirrors status'; r 'sudo sunshine-pacman-guard report'; r 'sudo sunshine-pacman-guard snapshot-reject'; } > "$OUT/02-new-tools.txt"

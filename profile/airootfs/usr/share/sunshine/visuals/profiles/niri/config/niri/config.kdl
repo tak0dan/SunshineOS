@@ -1,0 +1,308 @@
+// Sunshine OS: niri configuration.
+// Mirrors the Sunshine Hyprland setup (same keys, same shell, same look); only the window model differs: niri
+// keeps windows in columns on an endless horizontal strip, so "focus left/right" walks columns and "up/down"
+// walks windows inside one. Keep personal changes in ~/.config/niri/custom.kdl (included last, wins over this file).
+
+// ---- input -------------------------------------------------------------------------------------------------
+input {
+    keyboard {
+        xkb {
+            layout "us,ua"
+            // Alt+Shift switches the layout, as in the Hyprland session
+            options "grp:alt_shift_toggle"
+        }
+        repeat-delay 250
+        repeat-rate 35
+        numlock
+    }
+    touchpad {
+        tap
+        natural-scroll
+        dwt
+        // use the touchpad's button areas: the bottom-right corner is a right click
+        // (clickfinger would need a two-finger tap instead)
+        click-method "button-areas"
+        scroll-factor 0.7
+    }
+    mouse {
+        accel-profile "flat"
+    }
+    // focus follows the mouse, like Hyprland's follow_mouse = 1
+    focus-follows-mouse max-scroll-amount="0%"
+    warp-mouse-to-focus
+}
+
+// ---- look --------------------------------------------------------------------------------------------------
+layout {
+    gaps 5
+    center-focused-column "never"
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+    focus-ring {
+        off
+    }
+    border {
+        width 1
+        active-color "#aec6ff"
+        inactive-color "#1a1b2033"
+        urgent-color "#f08086"
+    }
+    shadow {
+        on
+        softness 30
+        spread 4
+        offset x=0 y=4
+        color "#00000055"
+    }
+    background-color "#121318"
+}
+
+// rounded corners like Hyprland's rounding = 18
+window-rule {
+    geometry-corner-radius 18
+    clip-to-geometry true
+}
+
+prefer-no-csd
+screenshot-path "~/Pictures/Screenshots/Screenshot_%Y-%m-%d_%H.%M.%S.png"
+hotkey-overlay {
+    skip-at-startup
+}
+
+// ---- environment -------------------------------------------------------------------------------------------
+environment {
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    QT_QPA_PLATFORM "wayland;xcb"
+    QT_QPA_PLATFORMTHEME "kde"
+    XDG_MENU_PREFIX "plasma-"
+    XDG_CURRENT_DESKTOP "niri"
+    qsConfig "ii"
+}
+
+cursor {
+    xcursor-theme "Bibata-Modern-Classic"
+    xcursor-size 24
+}
+
+// ---- named workspaces (the startup apps below land on them) -------------------------------------------------
+workspace "1"
+workspace "2"
+workspace "7"
+
+// ---- startup -----------------------------------------------------------------------------------------------
+// The shell (bar, sidebars, overview, search, lock screen, wallpaper) is the same Quickshell "ii" as on Hyprland.
+spawn-at-startup "sh" "-c" "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
+spawn-at-startup "sh" "-c" "qs -c ii || waybar"
+spawn-at-startup "sh" "-c" "~/.config/hypr/hyprland/scripts/start_geoclue_agent.sh 2>/dev/null"
+spawn-at-startup "sh" "-c" "gnome-keyring-daemon --start --components=secrets"
+spawn-at-startup "sh" "-c" "command -v hypridle >/dev/null && hypridle"
+spawn-at-startup "sh" "-c" "easyeffects --hide-window --service-mode"
+spawn-at-startup "sh" "-c" "wl-paste --type text --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'"
+spawn-at-startup "sh" "-c" "wl-paste --type image --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'"
+// startup apps, only the installed ones:  1: Spotify + btop   2: Zen Browser   7: Telegram + Discord
+spawn-at-startup "sh" "-c" "command -v spotify >/dev/null && spotify"
+spawn-at-startup "sh" "-c" "command -v btop >/dev/null && kitty --hold btop"
+spawn-at-startup "sh" "-c" "command -v zen-browser >/dev/null && zen-browser"
+spawn-at-startup "sh" "-c" "command -v Telegram >/dev/null && Telegram"
+spawn-at-startup "sh" "-c" "command -v discord >/dev/null && discord"
+
+window-rule {
+    match at-startup=true app-id=r#"^[Ss]potify$"#
+    open-on-workspace "1"
+}
+window-rule {
+    match at-startup=true app-id=r#"^kitty$"#
+    open-on-workspace "1"
+}
+window-rule {
+    match at-startup=true app-id=r#"^zen"#
+    open-on-workspace "2"
+}
+window-rule {
+    match at-startup=true app-id=r#"(?i)^(org\.telegram\.desktop|telegram-desktop)$"#
+    open-on-workspace "7"
+}
+window-rule {
+    match at-startup=true app-id=r#"(?i)^discord$"#
+    open-on-workspace "7"
+}
+
+// dialogs and small utilities float
+window-rule {
+    match app-id=r#"(?i)^(pavucontrol|org\.pulseaudio\.pavucontrol|blueman-manager|nm-connection-editor|org\.kde\.polkit-kde-authentication-agent-1)$"#
+    open-floating true
+}
+window-rule {
+    match title=r#"^(Picture-in-Picture|Open File|Save File)$"#
+    open-floating true
+}
+
+// the shell's layers: wallpaper stays behind the overview
+layer-rule {
+    match namespace="^quickshell:wallpaper"
+    place-within-backdrop true
+}
+
+// ---- keys --------------------------------------------------------------------------------------------------
+// Super is "Mod". Shell actions go through Quickshell's IPC (niri has no global-shortcuts protocol).
+binds {
+    // -- shell
+    Mod+Space                  hotkey-overlay-title="Shell: Search" { spawn "sh" "-c" "qs -c ii ipc call search toggle || pkill fuzzel || fuzzel"; }
+    Mod+Tab                    hotkey-overlay-title="Shell: Overview" { spawn "sh" "-c" "qs -c ii ipc call search workspacesToggle"; }
+    Mod+V                      { spawn "sh" "-c" "qs -c ii ipc call search clipboardToggle || cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"; }
+    Mod+A                      { spawn "sh" "-c" "qs -c ii ipc call sidebarLeft toggle"; }
+    Mod+O                      { spawn "sh" "-c" "qs -c ii ipc call sidebarLeft toggle"; }
+    Mod+N                      { spawn "sh" "-c" "qs -c ii ipc call sidebarRight toggle"; }
+    Mod+Slash                  { spawn "sh" "-c" "qs -c ii ipc call cheatsheet toggle"; }
+    Mod+K                      { spawn "sh" "-c" "qs -c ii ipc call osk toggle"; }
+    Mod+M                      { spawn "sh" "-c" "qs -c ii ipc call mediaControls toggle"; }
+    Mod+G                      { spawn "sh" "-c" "qs -c ii ipc call overlay toggle"; }
+    Mod+J                      { spawn "sh" "-c" "qs -c ii ipc call bar toggle"; }
+    Ctrl+Alt+Delete            { spawn "sh" "-c" "qs -c ii ipc call session toggle || wlogout -p layer-shell"; }
+    Ctrl+Mod+T                 { spawn "sh" "-c" "qs -c ii ipc call wallpaperSelector toggle"; }
+    Ctrl+Mod+Alt+T             { spawn "sh" "-c" "qs -c ii ipc call wallpaperSelector random"; }
+    Ctrl+Mod+Shift+D           { spawn "sh" "-c" "qs -c ii ipc call theme toggleLightDark"; }
+    Ctrl+Mod+R                 { spawn "sh" "-c" "killall ydotool qs quickshell; qs -c ii"; }
+    Ctrl+Mod+P                 { spawn "sh" "-c" "qs -c ii ipc call panelFamily cycle"; }
+
+    // -- screenshots, OCR, recording
+    Mod+Shift+S                { spawn "sh" "-c" "qs -c ii ipc call region screenshot"; }
+    Mod+Shift+A                { spawn "sh" "-c" "qs -c ii ipc call region search"; }
+    Mod+Shift+X                { spawn "sh" "-c" "qs -c ii ipc call region ocr"; }
+    Mod+Shift+T                { spawn "sh" "-c" "qs -c ii ipc call screenTranslator translate"; }
+    Mod+Shift+R                allow-when-locked=true { spawn "sh" "-c" "qs -c ii ipc call region record"; }
+    Mod+Alt+R                  allow-when-locked=true { spawn "sh" "-c" "qs -c ii ipc call region record"; }
+    Ctrl+Alt+R                 allow-when-locked=true { spawn "sh" "-c" "~/.config/quickshell/ii/scripts/videos/record.sh --fullscreen"; }
+    Mod+Shift+Alt+R            allow-when-locked=true { spawn "sh" "-c" "~/.config/quickshell/ii/scripts/videos/record.sh --fullscreen --sound"; }
+    Print                      { screenshot-screen; }
+    Ctrl+Print                 { screenshot; }
+    Alt+Print                  { screenshot-window; }
+
+    // -- media and hardware keys
+    XF86MonBrightnessUp        allow-when-locked=true { spawn "sh" "-c" "qs -c ii ipc call brightness increment || brightnessctl s 5%+"; }
+    XF86MonBrightnessDown      allow-when-locked=true { spawn "sh" "-c" "qs -c ii ipc call brightness decrement || brightnessctl s 5%-"; }
+    XF86AudioRaiseVolume       allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "2%+" "-l" "1.5"; }
+    XF86AudioLowerVolume       allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "2%-"; }
+    XF86AudioMute              allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    Mod+Shift+M                allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute           allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    Mod+Alt+M                  allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86AudioPlay              allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioPause             allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    Mod+Shift+P                allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioNext              allow-when-locked=true { spawn "playerctl" "next"; }
+    Mod+Shift+N                allow-when-locked=true { spawn "playerctl" "next"; }
+    XF86AudioPrev              allow-when-locked=true { spawn "playerctl" "previous"; }
+    Mod+Shift+B                allow-when-locked=true { spawn "playerctl" "previous"; }
+
+    // -- apps (the first installed one of each list, like launch_first_available on Hyprland)
+    Mod+Return                 hotkey-overlay-title="App: Terminal" { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'foot' 'kitty -1' 'alacritty' 'wezterm' 'konsole' 'kgx' 'uxterm' 'xterm'"; }
+    Mod+Q                      { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'foot' 'kitty -1' 'alacritty' 'wezterm' 'konsole' 'kgx' 'uxterm' 'xterm'"; }
+    Mod+T                      { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'foot' 'kitty -1' 'alacritty' 'wezterm' 'konsole' 'kgx' 'uxterm' 'xterm'"; }
+    Ctrl+Alt+T                 { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'foot' 'kitty -1' 'alacritty' 'wezterm' 'konsole' 'kgx' 'uxterm' 'xterm'"; }
+    Mod+E                      hotkey-overlay-title="App: File manager" { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'dolphin' 'nautilus' 'nemo' 'thunar'"; }
+    Mod+W                      hotkey-overlay-title="App: Browser" { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'zen-browser' 'firefox' 'brave' 'chromium' 'google-chrome-stable' 'librewolf'"; }
+    Mod+B                      { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'zen-browser' 'firefox' 'brave' 'chromium' 'google-chrome-stable' 'librewolf'"; }
+    Mod+X                      { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'kate' 'gnome-text-editor' 'emacs'"; }
+    Ctrl+Mod+V                 { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'pavucontrol-qt' 'pavucontrol'"; }
+    Mod+I                      { spawn "sh" "-c" "XDG_CURRENT_DESKTOP=gnome ~/.config/hypr/hyprland/scripts/launch_first_available.sh 'qs -p ~/.config/quickshell/ii/settings.qml' 'systemsettings' 'gnome-control-center'"; }
+    Ctrl+Shift+Escape          { spawn "sh" "-c" "~/.config/hypr/hyprland/scripts/launch_first_available.sh 'gnome-system-monitor' 'plasma-systemmonitor --page-name Processes' 'command -v btop && kitty -1 fish -c btop'"; }
+
+    // -- session
+    Mod+L                      { spawn "loginctl" "lock-session"; }
+    Mod+Shift+L                allow-when-locked=true { spawn "sh" "-c" "systemctl suspend || loginctl suspend"; }
+    Ctrl+Shift+Alt+Mod+Delete  { spawn "sh" "-c" "systemctl poweroff || loginctl poweroff"; }
+    Mod+Shift+E                { quit; }
+    Mod+Alt+Slash              { show-hotkey-overlay; }
+
+    // -- windows
+    Mod+C                      { close-window; }
+    Mod+Shift+C                { close-window; }
+    Mod+Shift+Alt+Q            { close-window; }
+    Mod+Alt+Space              { toggle-window-floating; }
+    Mod+D                      { maximize-column; }
+    Mod+F                      { fullscreen-window; }
+    Mod+Alt+F                  { toggle-windowed-fullscreen; }
+    Mod+Semicolon              { set-column-width "-10%"; }
+    Mod+Apostrophe             { set-column-width "+10%"; }
+    Mod+R                      { switch-preset-column-width; }
+    Mod+Minus                  { set-window-height "-10%"; }
+    Mod+Equal                  { set-window-height "+10%"; }
+    Mod+Ctrl+Backslash         { center-column; }
+    Alt+Tab                    { focus-window-down-or-column-right; }
+    Alt+Shift+Tab              { focus-window-up-or-column-left; }
+
+    // focus (arrows and brackets, as on Hyprland)
+    Mod+Left                   { focus-column-left; }
+    Mod+Right                  { focus-column-right; }
+    Mod+Up                     { focus-window-up; }
+    Mod+Down                   { focus-window-down; }
+    Mod+BracketLeft            { focus-column-left; }
+    Mod+BracketRight           { focus-column-right; }
+    // move
+    Mod+Alt+Left               { move-column-left; }
+    Mod+Alt+Right              { move-column-right; }
+    Mod+Alt+Up                 { move-window-up; }
+    Mod+Alt+Down               { move-window-down; }
+    // resize
+    Mod+Shift+Left             { set-column-width "-60"; }
+    Mod+Shift+Right            { set-column-width "+60"; }
+    Mod+Shift+Up               { set-window-height "-60"; }
+    Mod+Shift+Down             { set-window-height "+60"; }
+    // niri extras: stack windows into a column and take them out again
+    Mod+Comma                  { consume-window-into-column; }
+    Mod+Period                 { expel-window-from-column; }
+
+    // -- workspaces: Mod+1..9,0 focus, Mod+Shift+.. move and follow, Ctrl+Mod+.. move without following
+    Mod+1 { focus-workspace "1"; }
+    Mod+2 { focus-workspace "2"; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace "7"; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+0 { focus-workspace 10; }
+    Mod+Shift+1 { move-column-to-workspace "1"; }
+    Mod+Shift+2 { move-column-to-workspace "2"; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+    Mod+Shift+6 { move-column-to-workspace 6; }
+    Mod+Shift+7 { move-column-to-workspace "7"; }
+    Mod+Shift+8 { move-column-to-workspace 8; }
+    Mod+Shift+9 { move-column-to-workspace 9; }
+    Mod+Shift+0 { move-column-to-workspace 10; }
+    Ctrl+Mod+1 { move-column-to-workspace "1" focus=false; }
+    Ctrl+Mod+2 { move-column-to-workspace "2" focus=false; }
+    Ctrl+Mod+3 { move-column-to-workspace 3 focus=false; }
+    Ctrl+Mod+4 { move-column-to-workspace 4 focus=false; }
+    Ctrl+Mod+5 { move-column-to-workspace 5 focus=false; }
+    Ctrl+Mod+6 { move-column-to-workspace 6 focus=false; }
+    Ctrl+Mod+7 { move-column-to-workspace "7" focus=false; }
+    Ctrl+Mod+8 { move-column-to-workspace 8 focus=false; }
+    Ctrl+Mod+9 { move-column-to-workspace 9 focus=false; }
+    Ctrl+Mod+0 { move-column-to-workspace 10 focus=false; }
+    Ctrl+Mod+Left             { focus-workspace-up; }
+    Ctrl+Mod+Right            { focus-workspace-down; }
+    Mod+Page_Up               { focus-workspace-up; }
+    Mod+Page_Down             { focus-workspace-down; }
+    Ctrl+Mod+BracketLeft      { focus-workspace-up; }
+    Ctrl+Mod+BracketRight     { focus-workspace-down; }
+    Mod+Shift+Page_Up         { move-column-to-workspace-up; }
+    Mod+Shift+Page_Down       { move-column-to-workspace-down; }
+    Mod+Alt+Page_Up           { move-column-to-workspace-up; }
+    Mod+Alt+Page_Down         { move-column-to-workspace-down; }
+    Mod+WheelScrollDown       cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp         cooldown-ms=150 { focus-workspace-up; }
+    Ctrl+Mod+WheelScrollDown  cooldown-ms=150 { focus-column-right; }
+    Ctrl+Mod+WheelScrollUp    cooldown-ms=150 { focus-column-left; }
+}
+
+// personal overrides, optional
+include optional=true "custom.kdl"

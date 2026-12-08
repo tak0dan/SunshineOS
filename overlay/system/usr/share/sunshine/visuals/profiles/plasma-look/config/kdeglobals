@@ -1,0 +1,9 @@
+# Same defaults as the Sunshine Plasma Global Theme (com.sunshineos.sunshine): SunshineDark colours, Breeze widget style.
+[General]
+ColorScheme=SunshineDark
+
+[KDE]
+widgetStyle=Breeze
+
+[Icons]
+Theme=breeze-dark

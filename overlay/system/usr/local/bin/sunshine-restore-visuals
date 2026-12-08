@@ -41,6 +41,7 @@ pacman -Qq gnome-shell >/dev/null 2>&1 && components+=(gnome)
 pacman -Qq xfce4-session >/dev/null 2>&1 && components+=(xfce)
 pacman -Qq cosmic-session >/dev/null 2>&1 && components+=(cosmic)
 pacman -Qq sway >/dev/null 2>&1 && components+=(sway)
+pacman -Qq niri >/dev/null 2>&1 && components+=(niri)
 apply_profile_tree() {
   local component=$1 kind=$2 source="$PROFILE_SRC/profiles/$1/$2" target backup entry name
   [ -d "$source" ] || source="$PROFILE_SRC/profiles/desktop-$component/$kind"
@@ -57,6 +58,9 @@ apply_profile_tree() {
 }
 if [ -n "${PROFILE_SRC:-}" ] && [ -d "$PROFILE_SRC/profiles" ]; then
   for component in "${components[@]}"; do
+    case "$component" in gnome|xfce|cosmic)    # the shared Plasma-like base look goes first, the desktop's own profile on top
+      apply_profile_tree plasma-look config; apply_profile_tree plasma-look share ;;
+    esac
     apply_profile_tree "$component" config
     [ "$component" = plasma ] || apply_profile_tree "$component" share
     if [ "$component" = gnome ] && [ -f "$PROFILE_SRC/profiles/gnome/dconf.ini" ] && command -v dconf >/dev/null; then

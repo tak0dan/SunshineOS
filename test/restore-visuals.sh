@@ -5,15 +5,19 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 home=$tmp/home; bin=$tmp/bin; skel=$tmp/skel; profiles=$home/.local/share/sunshine/visuals/20261204/src/profiles
 mkdir -p "$profiles/xfce/config/xfce4" "$profiles/gnome" "$profiles/cosmic/config/cosmic/theme" \
-  "$profiles/sway/config/sway" "$bin" "$skel/.config/gtk-3.0"
+  "$profiles/sway/config/sway" "$profiles/niri/config/niri" "$profiles/plasma-look/config" "$profiles/plasma-look/share/color-schemes" \
+  "$bin" "$skel/.config/gtk-3.0"
 printf '<channel name="xfce4-panel"/>' > "$profiles/xfce/config/xfce4/xfconf.xml"
 printf "[org/gnome/desktop/interface]\ncolor-scheme='prefer-dark'\n" > "$profiles/gnome/dconf.ini"
 printf 'true\n' > "$profiles/cosmic/config/cosmic/theme/is_dark"
 printf 'font pango:Noto Sans 10\n' > "$profiles/sway/config/sway/config"
+printf '// niri\n' > "$profiles/niri/config/niri/config.kdl"
+printf '[KDE]\nwidgetStyle=Breeze\n' > "$profiles/plasma-look/config/kdeglobals"
+printf '[General]\n' > "$profiles/plasma-look/share/color-schemes/SunshineDark.colors"
 printf '[Settings]\ngtk-theme-name=Breeze-Dark\n' > "$skel/.config/gtk-3.0/settings.ini"
 cat > "$bin/pacman" <<'SH'
 #!/usr/bin/env bash
-case "${2:-}" in gnome-shell|xfce4-session|cosmic-session|sway) exit 0 ;; esac
+case "${2:-}" in gnome-shell|xfce4-session|cosmic-session|sway|niri) exit 0 ;; esac
 exit 1
 SH
 chmod +x "$bin/pacman"
@@ -36,5 +40,9 @@ test -f "$home/.config/xfce4/xfconf.xml"
 grep -q 'xfce4-panel' "$home/.config/xfce4/xfconf.xml"
 test -f "$home/.config/cosmic/theme/is_dark"
 test -f "$home/.config/sway/config"
+test -f "$home/.config/niri/config.kdl"
+# the shared Plasma look reaches GNOME, Xfce and COSMIC (not Niri alone, which uses the Hyprland dotfiles)
+grep -q Breeze "$home/.config/kdeglobals"
+test -f "$home/.local/share/color-schemes/SunshineDark.colors"
 grep -q 'prefer-dark' "$profiles/gnome/dconf.ini"
-echo "GNOME, Xfce, COSMIC and Sway profiles restored without Plasma"
+echo "GNOME, Xfce, COSMIC, Sway and Niri profiles restored without Plasma"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunshine OS rescue: repair an installed Linux system from the live session (like Garuda's boot repair, but for the whole system).
+# Sunshine OS rescue: repair an installed Linux system from the live session (a boot repair that covers the whole system).
 # It finds installed systems on all disks (ext4, btrfs with @ subvolumes, XFS, f2fs; LUKS is opened when you give the passphrase), mounts them the
 # way they are mounted when running (fstab, /boot, the EFI partition), and works inside them with arch-chroot.
 #

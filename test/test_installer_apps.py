@@ -43,11 +43,11 @@ class Netinstall(unittest.TestCase):
                 block = text.split(f"- sunshine-app-{app['id']}\n")[0].rsplit("- name:", 1)[1]
                 self.assertIn("selected: true", block, app["id"])
 
-    def test_desktop_choices_are_the_four_iso_bundles(self):
+    def test_desktop_choices_are_the_five_iso_bundles(self):
         text = (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text()
         block = text.split('- name: "Desktops"', 1)[1].split('\n- name:', 1)[0]
         self.assertEqual(set(re.findall(r"sunshine-app-(desktop-[a-z]+)", block)),
-                         {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"})
+                         {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"})
 
 
 class DesktopPruning(unittest.TestCase):
@@ -85,6 +85,39 @@ class DesktopProfiles(unittest.TestCase):
             self.assertIn("system-db:local", (root / "etc/dconf/profile/user").read_text())
             self.assertTrue((root / "etc/dconf/db/local.d/00-sunshine-gnome").is_file())
             self.assertIn("Session=/usr/share/wayland-sessions/gnome.desktop", (root / "var/lib/sddm/state.conf").read_text())
+
+    def test_xfce_gets_the_shared_plasma_look_underneath_its_own_profile(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            profiles = pathlib.Path(t) / "profiles"
+            (profiles / "plasma-look/config/gtk-3.0").mkdir(parents=True)
+            (profiles / "plasma-look/config/gtk-3.0/settings.ini").write_text("[Settings]\ngtk-theme-name=Breeze-Dark\n")
+            (profiles / "plasma-look/share/color-schemes").mkdir(parents=True)
+            (profiles / "plasma-look/share/color-schemes/SunshineDark.colors").write_text("[General]\n")
+            (profiles / "xfce/config/xfce4").mkdir(parents=True)
+            (profiles / "xfce/config/xfce4/own").write_text("x")
+            with mock.patch.object(job, "VISUALS", str(profiles)), mock.patch.object(job.subprocess, "run"):
+                job.configure_desktops(str(root), ["desktop-xfce"])
+            self.assertIn("Breeze-Dark", (root / "etc/skel/.config/gtk-3.0/settings.ini").read_text())
+            self.assertTrue((root / "etc/skel/.local/share/color-schemes/SunshineDark.colors").is_file())
+            self.assertTrue((root / "etc/skel/.config/xfce4/own").is_file())
+
+    def test_niri_is_seeded_and_becomes_default_session_without_the_plasma_look(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            profiles = pathlib.Path(t) / "profiles"
+            (profiles / "plasma-look/config").mkdir(parents=True)
+            (profiles / "plasma-look/config/kdeglobals").write_text("x")
+            (profiles / "niri/config/niri").mkdir(parents=True)
+            (profiles / "niri/config/niri/config.kdl").write_text("// niri\n")
+            session = root / "usr/share/wayland-sessions/niri.desktop"
+            session.parent.mkdir(parents=True)
+            session.write_text("[Desktop Entry]\nName=Niri\n")
+            with mock.patch.object(job, "VISUALS", str(profiles)), mock.patch.object(job.subprocess, "run"):
+                job.configure_desktops(str(root), ["desktop-niri"])
+            self.assertTrue((root / "etc/skel/.config/niri/config.kdl").is_file())
+            self.assertFalse((root / "etc/skel/.config/kdeglobals").exists())    # Niri uses the Hyprland dotfiles' look
+            self.assertIn("Session=/usr/share/wayland-sessions/niri.desktop", (root / "var/lib/sddm/state.conf").read_text())
 
 
 class FirstUpdate(unittest.TestCase):

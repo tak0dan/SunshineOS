@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunshine OS kernel manager (after Garuda's kernel manager and CachyOS's): several kernels side by side, each in the boot menu.
+# Sunshine OS kernel manager (after CachyOS's kernel manager): several kernels side by side, each in the boot menu.
 #   sunshine-kernel list               installed kernels (the running one is marked) and the default boot entry
 #   sunshine-kernel available          kernels you can install from the enabled repositories
 #   sunshine-kernel install NAME       install a kernel with its headers (linux, linux-lts, linux-zen, linux-hardened, linux-rt-lts, linux-cachyos ...)

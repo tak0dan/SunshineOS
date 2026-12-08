@@ -39,7 +39,7 @@ class Handoff(unittest.TestCase):
         self.assertTrue(os.path.exists(self.copy)); self.assertEqual(self.state(), {}); self.assertEqual(self.tool("skip-paths").stdout.strip(), "")
 
     def test_pacman_owned_files_are_never_moved(self):
-        self.write(f"{self.w}/installed", "windfall\n"); other = f"{self.root}/usr/local/bin/windfalld"; self.write(other, "x"); self.write(f"{self.w}/owned", "/usr/local/bin/windfalld\n")
+        self.write(f"{self.w}/installed", "sunshine-store\n"); other = f"{self.root}/usr/local/bin/sunshine-store-extra"; self.write(other, "x"); self.write(f"{self.w}/owned", "/usr/local/bin/sunshine-store-extra\n")
         self.tool("apply"); self.assertTrue(os.path.exists(other))
 
     def test_unreadable_database_changes_nothing(self):

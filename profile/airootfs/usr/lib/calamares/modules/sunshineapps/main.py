@@ -20,6 +20,8 @@ PREFIX = "sunshine-app-"
 YAML = "/usr/share/sunshine/netinstall.yaml"
 CATALOGUE = "/usr/share/sunshine/catalogue.toml"
 VISUALS = "/usr/share/sunshine/visuals/profiles"
+PLASMA_LOOK = "plasma-look"
+PLASMA_LOOK_FOR = {"gnome", "xfce", "cosmic"}
 RECORD = "var/lib/sunshine/installer-apps.json"
 # Written by the "Database password" page: only a password hash, root-only, on the live system's memory file system
 LIVE_SECRET = "/run/sunshine-installer/db-auth"
@@ -55,7 +57,7 @@ def record(root, operations):
 
 def prune_unselected_desktops(root, ids):
     """The ISO contains all four supported desktop stacks; remove unselected stacks from the installed target, offline too."""
-    keep_ids = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway"}
+    keep_ids = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"}
     if not os.path.isfile(CATALOGUE):
         return
     with open(CATALOGUE, "rb") as f:
@@ -78,15 +80,19 @@ def prune_unselected_desktops(root, ids):
 
 def configure_desktops(root, ids):
     """Seed new users and SDDM from the selected desktop profiles shipped in the ISO."""
-    names = {"desktop-gnome": "gnome", "desktop-xfce": "xfce", "desktop-cosmic": "cosmic", "desktop-sway": "sway"}
+    names = {"desktop-gnome": "gnome", "desktop-xfce": "xfce", "desktop-cosmic": "cosmic", "desktop-sway": "sway", "desktop-niri": "niri"}
     selected = [ident for ident in ids if ident in names]
     for ident in selected:
         profile = os.path.join(VISUALS, names[ident])
-        config = os.path.join(profile, "config")
-        if os.path.isdir(config):
-            target = os.path.join(root, "etc/skel/.config")
-            os.makedirs(target, exist_ok=True)
-            shutil.copytree(config, target, dirs_exist_ok=True)
+        # GNOME, Xfce and COSMIC share one Plasma-like base look (colours, GTK/Qt theme, icons); their own profile goes on top of it
+        layers = [os.path.join(VISUALS, PLASMA_LOOK)] if names[ident] in PLASMA_LOOK_FOR else []
+        for layer in layers + [profile]:
+            for kind, dest in (("config", "etc/skel/.config"), ("share", "etc/skel/.local/share")):
+                source = os.path.join(layer, kind)
+                if os.path.isdir(source):
+                    target = os.path.join(root, dest)
+                    os.makedirs(target, exist_ok=True)
+                    shutil.copytree(source, target, dirs_exist_ok=True)
         if ident == "desktop-gnome":
             dconf = os.path.join(profile, "dconf.ini")
             if os.path.isfile(dconf):
@@ -106,6 +112,7 @@ def configure_desktops(root, ids):
         "desktop-xfce": ("/usr/share/xsessions/xfce.desktop",),
         "desktop-cosmic": ("/usr/share/wayland-sessions/cosmic.desktop",),
         "desktop-sway": ("/usr/share/wayland-sessions/sway.desktop",),
+        "desktop-niri": ("/usr/share/wayland-sessions/niri.desktop",),
     }
     session = next((p for p in sessions[selected[0]] if os.path.isfile(os.path.join(root, p.lstrip("/")))), None)
     if session:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunshine OS performance profile: the tuning Garuda (performance-tweaks, ananicy), CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
+# Sunshine OS performance profile: the tuning CachyOS (sysctl, udev, zram) and SteamOS ship, as one switch.
 # Every change is a small file under /etc, so `off` removes exactly what `on` wrote; nothing in your own configuration is edited.
 #   sunshine-performance status     what is on and what the numbers are
 #   sunshine-performance on         apply the profile (the installer does this by default)
@@ -27,7 +27,7 @@ F_USER_TIMEOUT=/etc/systemd/user.conf.d/50-sunshine-timeouts.conf
 on() {
   sec "Memory and swap"
   # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
-  # CachyOS and Garuda use zram-size = ram. That is only safe to raise on a desktop with enough RAM:
+  # CachyOS uses zram-size = ram. That is only safe to raise on a desktop with enough RAM:
   # keep the smaller pool on laptops, machines with less than 8 GiB and virtual machines.
   if [ ! -f "$F_ZRAM" ]; then
     mem_mb=$(awk '/MemTotal:/{print int($2/1024)}' /proc/meminfo)
@@ -53,9 +53,9 @@ net.core.netdev_max_backlog = 16384
 net.ipv4.tcp_fastopen = 3
 net.ipv4.tcp_congestion_control = bbr
 net.core.default_qdisc = fq
-# CachyOS 70-cachyos-settings.conf and SteamOS via Garuda 20-sched.conf
+# CachyOS 70-cachyos-settings.conf and SteamOS 20-sched.conf
 fs.file-max = 2097152
-# SteamOS via Garuda 20-net-timeout.conf: games that die and restart need their TCP ports back
+# SteamOS 20-net-timeout.conf: games that die and restart need their TCP ports back
 net.ipv4.tcp_fin_timeout = 5
 EOF
   echo tcp_bbr > /etc/modules-load.d/sunshine-bbr.conf
@@ -79,7 +79,7 @@ EOF
   printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutStartSec=30s\nDefaultTimeoutAbortSec=10s\nDefaultLimitNOFILE=1048576\n' > "$F_TIMEOUT"
   printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutAbortSec=10s\n' > "$F_USER_TIMEOUT"
   printf '[Coredump]\nStorage=external\nMaxUse=500M\nKeepFree=2G\n' > "$F_CORE"
-  # CachyOS and Garuda drop coredumps older than three days.
+  # CachyOS drops coredumps older than three days.
   printf 'e /var/lib/systemd/coredump - - - 3d\n' > "$F_CLEAN"
   systemd-tmpfiles --create "$F_CLEAN" >/dev/null 2>&1
   # builds use every core, packages are compressed with every core

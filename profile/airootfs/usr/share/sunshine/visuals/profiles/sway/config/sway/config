@@ -1,0 +1,9 @@
+set $mod Mod4
+font pango:Noto Sans 10
+gaps inner 8
+default_border pixel 2
+client.focused          #ff9a4f #211b2c #fff4e8 #ff9a4f #ff9a4f
+client.focused_inactive #51465d #211b2c #ded5e6 #51465d #51465d
+client.unfocused        #393044 #171320 #c2b9cb #393044 #393044
+client.urgent           #f05a62 #321b2d #fff4e8 #f05a62 #f05a62
+output * bg /usr/share/sunshine/wallpaper.png fill

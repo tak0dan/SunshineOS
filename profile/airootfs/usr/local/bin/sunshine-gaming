@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunshine OS gaming setup (after Garuda Gamer and SteamOS): the right graphics stack for your card, Steam, Proton, Lutris, Gamemode, MangoHud,
+# Sunshine OS gaming setup (after SteamOS): the right graphics stack for your card, Steam, Proton, Lutris, Gamemode, MangoHud,
 # Gamescope and the system tuning games like, in one command. Packages that are not in the enabled repositories are skipped and listed.
 #   sunshine-gaming status          what is installed, what the graphics card needs
 #   sunshine-gaming install [LEVEL] LEVEL: base (default: drivers, Steam, Gamemode, MangoHud), full (+ Lutris, Wine, Gamescope, Heroic, ProtonUp)

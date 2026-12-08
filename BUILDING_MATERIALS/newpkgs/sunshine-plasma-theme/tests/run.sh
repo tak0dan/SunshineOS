@@ -67,7 +67,7 @@ for f in pathlib.Path("usr").rglob("*"):
 import os
 walls = pathlib.Path("usr/share/wallpapers")
 own = sorted(walls.glob("SunshineOS-*"))
-if len(own) != 19: print("expected 19 Sunshine OS wallpapers, found", len(own)); bad += 1
+if len(own) != 24: print("expected 24 Sunshine OS wallpapers, found", len(own)); bad += 1
 for w in own:
     try:
         meta = json.loads((w / "metadata.json").read_text())["KPlugin"]
