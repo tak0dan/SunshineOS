@@ -256,6 +256,11 @@
       selected: false
       packages:
         - sunshine-app-blackarch
+    - name: "Screen auto-rotation"
+      description: "Rotates the screen, touch and pen with convertibles and tablets (ticked automatically on a Lenovo Yoga) (official repos)"
+      selected: false
+      packages:
+        - sunshine-app-autorotate
     - name: "Printer support"
       description: "CUPS drivers and tools for most printers and scanners (official repos)"
       selected: false

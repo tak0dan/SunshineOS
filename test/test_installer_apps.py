@@ -120,6 +120,34 @@ class DesktopProfiles(unittest.TestCase):
             self.assertIn("Session=/usr/share/wayland-sessions/niri.desktop", (root / "var/lib/sddm/state.conf").read_text())
 
 
+class AutoRotation(unittest.TestCase):
+    def marker(self, root):
+        return root / "etc/skel/.config/autorotate/enabled"
+
+    def test_a_yoga_gets_it_without_being_asked(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            self.assertTrue(job.enable_autorotate(str(root), [], yoga=True))
+            self.assertTrue(self.marker(root).is_file())
+
+    def test_any_other_computer_defaults_to_no(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            self.assertFalse(job.enable_autorotate(str(root), ["firefox"], yoga=False))
+            self.assertFalse(self.marker(root).exists())
+
+    def test_any_other_computer_can_say_yes(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            self.assertTrue(job.enable_autorotate(str(root), ["firefox", "autorotate"], yoga=False))
+            self.assertTrue(self.marker(root).is_file())
+
+    def test_the_installer_item_is_not_ticked_by_default(self):
+        text = (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text()
+        block = text.split("- sunshine-app-autorotate\n")[0].rsplit("- name:", 1)[1]
+        self.assertIn("selected: false", block)
+
+
 class FirstUpdate(unittest.TestCase):
     def setUp(self):
         self.r = pathlib.Path(tempfile.mkdtemp())

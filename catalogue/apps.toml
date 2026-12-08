@@ -258,6 +258,13 @@ group = "System"
 desc = "Adds the BlackArch security-tools repository (downloads and verifies the official strap script)"
 setup = "blackarch"
 [[app]]
+id = "autorotate"
+name = "Screen auto-rotation"
+group = "System"
+desc = "Rotates the screen, touch and pen with convertibles and tablets (ticked automatically on a Lenovo Yoga)"
+pacman = ["iio-sensor-proxy"]
+setup = "autorotate"
+[[app]]
 id = "printing"
 name = "Printer support"
 group = "System"

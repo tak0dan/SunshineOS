@@ -19,3 +19,14 @@ if systemd-detect-virt -q 2>/dev/null; then
   printf '\n[KDE]\nAnimationDurationFactor=0\n' >> "$C/kdeglobals"
 fi
 chown -R $U:$U "$C"
+# A Lenovo Yoga: tick "Screen auto-rotation" in the installer's app list (anything else keeps it unticked: the answer there is No by default)
+if /usr/local/bin/sunshine-autorotate is-yoga 2>/dev/null; then
+  YML=/usr/share/sunshine/netinstall.yaml
+  [ -w "$YML" ] && python3 - "$YML" <<'PY'
+import re, sys
+p = sys.argv[1]
+t = open(p).read()
+t = re.sub(r"(selected: )false(\n\s+packages:\n\s+- sunshine-app-autorotate\n)", r"\1true\2", t)
+open(p, "w").write(t)
+PY
+fi

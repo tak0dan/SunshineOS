@@ -122,6 +122,26 @@ def configure_desktops(root, ids):
             f.write("[Last]\nSession=" + session + "\n")
 
 
+def is_yoga():
+    """A Lenovo Yoga (the convertible line) as the firmware describes it: auto-rotate is switched on there without asking."""
+    def field(name):
+        try:
+            return open(f"/sys/class/dmi/id/{name}").read().strip()
+        except OSError:
+            return ""
+    return "lenovo" in field("sys_vendor").lower() and any(re.search(r"\byoga\b", field(f), re.I) for f in ("product_family", "product_version", "product_name"))
+
+
+def enable_autorotate(root, ids, yoga=None):
+    """Auto-rotation is opt-in (the daemon needs ~/.config/autorotate/enabled): on for a Yoga, or when the user ticked it; otherwise off."""
+    if not (is_yoga() if yoga is None else yoga) and "autorotate" not in ids:
+        return False
+    marker = os.path.join(root, "etc/skel/.config/autorotate/enabled")
+    os.makedirs(os.path.dirname(marker), exist_ok=True)
+    open(marker, "w").close()
+    return True
+
+
 def hand_over_secret(root, ids, live=LIVE_SECRET):
     """Moves the database password hash into the new system (only when a database app is ticked). The live copy always goes."""
     try:
@@ -165,6 +185,10 @@ def run():
             configure_desktops(root, chosen(operations))
         except (OSError, RuntimeError, TypeError) as e:
             return ("Selected desktops could not be configured", str(e))
+    try:
+        enable_autorotate(root, chosen(operations))           # also when the list could not be read: a Yoga still gets it
+    except (OSError, TypeError) as e:
+        libcalamares.utils.warning(f"sunshineapps: auto-rotation was not set up: {e}")     # never stops the installation
     try:
         # Even a failed record must not leave the password hash on the live system's memory file system.
         hand_over_secret(root, chosen(operations))

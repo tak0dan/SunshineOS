@@ -5,7 +5,8 @@
 #   [SUNSHINE_HOSTNAME=.. SUNSHINE_TZ=Europe/Madrid SUNSHINE_LOCALE=en_US.UTF-8
 #    SUNSHINE_KEYMAP=us SUNSHINE_FS=ext4|btrfs SUNSHINE_ENCRYPT=yes
 #    SUNSHINE_LUKS_PASS_FILE=/path/to/secret
-#    SUNSHINE_SWAP=swap|hibernate|none (default swap; none: zram only) SUNSHINE_SWAP_SIZE=ram|2xram (default ram)]
+#    SUNSHINE_SWAP=swap|hibernate|none (default swap; none: zram only) SUNSHINE_SWAP_SIZE=ram|2xram (default ram)
+#    SUNSHINE_AUTOROTATE=yes|no (screen auto-rotation; default: yes on a Lenovo Yoga, no anywhere else)]
 # Secrets are read from files, never from command-line arguments or environment values.
 set -uo pipefail
 
@@ -120,6 +121,8 @@ ENCRYPT=${SUNSHINE_ENCRYPT:-no}        # yes: LUKS-encrypt the system (passphras
 LUKSPASS=
 # disk swap, a file inside the root filesystem: swap | hibernate | none. An upgrade (prepared target) adds none unless asked.
 if [ "$PREPARED" = 1 ]; then SWAP=${SUNSHINE_SWAP:-none}; else SWAP=${SUNSHINE_SWAP:-swap}; fi
+# Screen auto-rotation is opt-in: on for a Lenovo Yoga (the convertible line), off anywhere else unless asked for
+if /usr/local/bin/sunshine-autorotate is-yoga 2>/dev/null; then AUTOROTATE=${SUNSHINE_AUTOROTATE:-yes}; else AUTOROTATE=${SUNSHINE_AUTOROTATE:-no}; fi
 SWAP_SIZE=${SUNSHINE_SWAP_SIZE:-ram}   # ram | 2xram
 SWAP_GIB=0
 SWAPCTL=/usr/local/bin/sunshine-swap
@@ -176,6 +179,8 @@ if [ "$AUTO" != 1 ]; then
       sol "Sol: the Sunshine system (default)" sirius "Sirius: Sol plus Nix, declared packages and services") || { cleanup; exit 130; }
   fi
   FS=$(dialog --stdout --title "$TITLE" --menu "Filesystem:" 10 60 2 btrfs "btrfs (restore points, recommended)" ext4 "ext4 (simple, no restore points)") || { cleanup; exit 130; }
+  if [ "$AUTOROTATE" = yes ]; then _def=; else _def=--defaultno; fi
+  if dialog --title "$TITLE" $_def --yesno "Rotate the screen with the device?\n\nFor convertibles and tablets (screen, touch and pen turn together).\n$([ "$AUTOROTATE" = yes ] && echo 'This looks like a Lenovo Yoga: recommended.' || echo 'Not needed on an ordinary laptop or desktop.')" 11 62; then AUTOROTATE=yes; else AUTOROTATE=no; fi
   if dialog --title "$TITLE" --defaultno --yesno "Encrypt the whole system?\n\nA passphrase will be asked every time the computer starts.\nIf it is forgotten, the data cannot be recovered." 11 62; then
     ENCRYPT=yes
     while :; do
@@ -440,6 +445,10 @@ fi
 echo 'grub-mkconfig -o /boot/grub/grub.cfg' >> "$MNT/root/.sunshine-chroot.sh"
 SUN_SUCCESS_MSG="Installation configured"
 sun_run "Configuring the installed system" chroot "$MNT" /bin/bash /root/.sunshine-chroot.sh || die "Configuration in chroot failed (see $LOG)"
+if [ "$AUTOROTATE" = yes ]; then   # the daemon runs only where this file exists
+  install -d -m755 "$MNT/home/$USERNAME/.config/autorotate" && : > "$MNT/home/$USERNAME/.config/autorotate/enabled"
+  chroot "$MNT" chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.config" 2>/dev/null || true
+fi
 SUN_SUCCESS_MSG=
 rm -f "$MNT/root/.sunshine-chroot.sh"
 # with the internet, the preinstalled packages come straight from their own sources (offline: at the first update)
