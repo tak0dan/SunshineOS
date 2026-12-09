@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=10
+pkgrel=11
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -27,10 +27,9 @@ makedepends=(
   'qt6-translations'
 )
 
-_pkgext="tar.xz"
-# Codeberg's release asset endpoint currently returns HTTP 504. Debian's orig archive is the
-# same tagged upstream source, with its published checksum verified through the Debian source index.
-source=("$_pkgname-$pkgver.$_pkgext"::"https://archive.kali.org/kali/pool/main/c/calamares/calamares_$pkgver.orig.$_pkgext")
+_pkgext="tar.gz"
+# Upstream release tarball (Calamares on Codeberg).
+source=("$_pkgname-$pkgver.$_pkgext"::"https://codeberg.org/Calamares/calamares/releases/download/v$pkgver/calamares-$pkgver.$_pkgext")
 source+=("0002-partition-labels-use-theme-text-colour.patch")
 # Sunshine: the swap page needs the size of the chosen root partition before anything is written
 source+=("0003-partition-publish-root-size.patch")
@@ -38,7 +37,7 @@ source+=("0003-partition-publish-root-size.patch")
 source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.0")
 # Sunshine: the star map ("Choose your Sun") lives in the sunshine-starmap repository
 source+=("sunshine-starmap::git+https://github.com/tak0dan/sunshine-starmap.git#tag=v1.0.0")
-sha256sums=('0057f88196c70afc2f01e82293787c355d1ead224d8adbda7ff65bee63a2e7d7' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 # Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours
 prepare() {

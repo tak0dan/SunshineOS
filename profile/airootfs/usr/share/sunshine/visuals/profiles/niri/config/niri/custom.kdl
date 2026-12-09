@@ -1,2 +1,0 @@
-// Your own niri settings: this file is read after config.kdl and is never replaced by Sunshine updates.
-// Example:  binds { Mod+Shift+F { spawn "firefox"; } }

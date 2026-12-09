@@ -79,7 +79,7 @@ tools/fix-pkg-modes.sh >"$LOG/pkgmodes.log" 2>&1 || warn "package mode check fai
 
 log "3a/4 Overlays"
 # the overlay trees are the source of truth: they go into the profile on every build (a finished payload step must not leave a stale /etc/skel or old tools behind)
-cp -a overlay/system/. profile/airootfs/
+tools/sync-overlay.sh
 rm -rf profile/airootfs/etc/skel; mkdir -p profile/airootfs/etc/skel; cp -a overlay/skel/. profile/airootfs/etc/skel/
 [ -d "$PAY/root/etc/skel" ] && cp -a overlay/skel/. "$PAY/root/etc/skel/"
 echo "overlay/system and overlay/skel synced into the profile"
