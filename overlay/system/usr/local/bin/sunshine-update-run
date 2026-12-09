@@ -79,13 +79,15 @@ if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
 
-say "Latest Arch Linux news (read if something looks important)"
-curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null \
-  | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' \
-  | python3 -c 'import html,sys; sys.stdout.write(html.unescape(sys.stdin.read()))' || true
-
-# Arch announces breaking changes in the news ("manual intervention required"): if a recent item says so, stop and make the user read it
-news=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null | python3 -c '
+# --- pre-update checks (functions: each does one thing; the feed and the update list are fetched once) ---
+arch_news() {   # prints the latest headlines; stops the update (finish) if a recent item says manual intervention is needed
+  local feed news a
+  say "Latest Arch Linux news (read if something looks important)"
+  feed=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null) || return 0
+  printf '%s' "$feed" | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' \
+    | python3 -c 'import html,sys; sys.stdout.write(html.unescape(sys.stdin.read()))' || true
+  # Arch announces breaking changes in the news ("manual intervention required"): if a recent item says so, make the user read it
+  news=$(printf '%s' "$feed" | python3 -c '
 import sys,re,datetime,email.utils
 x=sys.stdin.read()
 for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
@@ -93,24 +95,26 @@ for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
     if not (t and d): continue
     age=(datetime.datetime.now(datetime.timezone.utc)-email.utils.parsedate_to_datetime(d.group(1))).days
     if age<=21 and re.search(r"intervention|manual|requires? (manual|action)|before (you )?upgrad",t.group(1)+(b.group(1) if b else ""),re.I): print(t.group(1))' 2>/dev/null)
-if [ -n "$news" ]; then
-  printf '\n%sArch Linux announced a change that may need your action before updating:%s\n  %s\n  https://archlinux.org/news/\n' "$Y$B" "$N" "$news"
-  read -rp "Have you read it and want to continue anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
-fi
+  if [ -n "$news" ]; then
+    printf '\n%sArch Linux announced a change that may need your action before updating:%s\n  %s\n  https://archlinux.org/news/\n' "$Y$B" "$N" "$news"
+    read -rp "Have you read it and want to continue anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
+  fi
+}
+nvidia_pair_check() {   # $1: names of the packages with an update. A kernel update without the matching NVIDIA module (prebuilt packages move together) boots to a black screen
+  local pair k n
+  pacman -Qq 2>/dev/null | grep -qE '^nvidia-open(-lts)?$' || return 0
+  for pair in linux:nvidia-open linux-lts:nvidia-open-lts; do k=${pair%%:*}; n=${pair##*:}
+    if grep -qx "$k" <<<"$1" && pacman -Qq "$n" >/dev/null 2>&1 && ! grep -qx "$n" <<<"$1"; then
+      bad "The update has a new $k but not yet a matching $n: the NVIDIA driver would not load. Try again in a few hours (the mirrors are still syncing)."; finish 1; fi
+  done
+}
+arch_news
 say "Checking for updates"
 if command -v checkupdates >/dev/null; then
   list=$(sudo -u "${REAL_USER:-nobody}" checkupdates 2>/dev/null || true)
   n=$(printf '%s' "$list" | grep -c . || true)
   [ "$n" -gt 0 ] && { echo "$n package update(s) available."; } || echo "$(loc "No system package updates right now.")"
-fi
-
-# a kernel update without the matching NVIDIA module (prebuilt packages move together) would boot to a black screen
-if command -v checkupdates >/dev/null && pacman -Qq 2>/dev/null | grep -qE '^nvidia-open(-lts)?$'; then
-  ups=$(sudo -u "${REAL_USER:-nobody}" checkupdates 2>/dev/null | awk '{print $1}')
-  for pair in linux:nvidia-open linux-lts:nvidia-open-lts; do k=${pair%%:*}; n=${pair##*:}
-    if grep -qx "$k" <<<"$ups" && pacman -Qq "$n" >/dev/null 2>&1 && ! grep -qx "$n" <<<"$ups"; then
-      bad "The update has a new $k but not yet a matching $n: the NVIDIA driver would not load. Try again in a few hours (the mirrors are still syncing)."; finish 1; fi
-  done
+  nvidia_pair_check "$(printf '%s\n' "$list" | awk '{print $1}')"
 fi
 if command -v faillock >/dev/null && [ -n "${REAL_USER:-}" ] && faillock --user "$REAL_USER" 2>/dev/null | grep -q '^[0-9]'; then faillock --user "$REAL_USER" --reset && ok "Login lock of $REAL_USER cleared (too many wrong passwords earlier)"; fi
 if [ "$(findmnt -no FSTYPE /)" = btrfs ] && [ -e /etc/snapper/configs/root ]; then
@@ -277,7 +281,6 @@ if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ]; then
   say "Updating AUR (community) packages"; sudo -u "$REAL_USER" "$aurh" -Sua --noconfirm --needed || true
 fi
 
-if [ -x /usr/local/bin/sunshine-doctor ]; then say "Final health check"; /usr/local/bin/sunshine-doctor --quiet --fix || true; fi
 say "Tidying up"
 command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
 orph=$(pacman -Qdtq 2>/dev/null || true)

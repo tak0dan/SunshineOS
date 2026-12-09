@@ -1,0 +1,95 @@
+"""sunshine-update-run: the pre-update checks (news and NVIDIA pair) behave as before, with stubbed curl and pacman."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPT = os.path.join(ROOT, "overlay/system/usr/local/bin/sunshine-update-run")
+
+
+def functions():
+    text = open(SCRIPT).read()
+    start = text.index("arch_news() {")
+    end = text.index("arch_news\nsay \"Checking for updates\"")
+    return text[start:end]
+
+
+FEED = """<rss><channel><title>Arch Linux: Recent news updates</title>
+<item><title>%s</title><pubDate>%s</pubDate><description>%s</description></item></channel></rss>"""
+
+
+class Checks(unittest.TestCase):
+    def run_bash(self, body, feed="", installed="", stdin=""):
+        with tempfile.TemporaryDirectory() as d:
+            bindir = os.path.join(d, "bin"); os.mkdir(bindir)
+            open(os.path.join(d, "feed"), "w").write(feed)
+            open(os.path.join(d, "installed"), "w").write(installed)
+            stubs = {
+                "curl": f'#!/bin/sh\n[ -s {d}/feed ] && cat {d}/feed || exit 22\n',
+                "pacman": f'#!/bin/sh\ncase "$1" in -Qq) if [ -n "$2" ]; then grep -qx "$2" {d}/installed; else cat {d}/installed; fi;; *) exit 1;; esac\n',
+            }
+            for name, code in stubs.items():
+                path = os.path.join(bindir, name); open(path, "w").write(code); os.chmod(path, 0o755)
+            script = ('say() { echo "SAY $*"; }; bad() { echo "BAD $*"; }; finish() { echo "FINISH $1"; exit "$1"; }\n'
+                      'Y=; B=; N=\n' + functions() + body)
+            r = subprocess.run(["bash", "-c", script], input=stdin, capture_output=True, text=True,
+                               env={"PATH": bindir + ":/usr/bin:/bin"})
+            return r
+
+    def test_headlines_listed(self):
+        feed = FEED % ("Qt update", "Mon, 01 Jan 2024 00:00:00 +0000", "nothing special")
+        r = self.run_bash("arch_news\n", feed=feed)
+        self.assertIn("Latest Arch Linux news", r.stdout)
+        self.assertIn("Qt update", r.stdout)
+        self.assertEqual(r.returncode, 0)
+
+    def test_offline_feed_is_not_fatal(self):
+        r = self.run_bash("arch_news; echo DONE\n", feed="")
+        self.assertIn("DONE", r.stdout)
+
+    def test_recent_manual_intervention_asks_and_stops_on_no(self):
+        import email.utils, datetime
+        now = email.utils.format_datetime(datetime.datetime.now(datetime.timezone.utc))
+        feed = FEED % ("glibc: manual intervention required", now, "do it before upgrading")
+        r = self.run_bash("arch_news; echo CONTINUED\n", feed=feed, stdin="n\n")
+        self.assertIn("may need your action", r.stdout)
+        self.assertIn("FINISH 0", r.stdout)
+        self.assertNotIn("CONTINUED", r.stdout)
+
+    def test_recent_manual_intervention_continues_on_yes(self):
+        import email.utils, datetime
+        now = email.utils.format_datetime(datetime.datetime.now(datetime.timezone.utc))
+        feed = FEED % ("glibc: manual intervention required", now, "x")
+        r = self.run_bash("arch_news; echo CONTINUED\n", feed=feed, stdin="y\n")
+        self.assertIn("CONTINUED", r.stdout)
+
+    def test_old_intervention_news_is_ignored(self):
+        feed = FEED % ("old: manual intervention required", "Mon, 01 Jan 2024 00:00:00 +0000", "x")
+        r = self.run_bash("arch_news; echo CONTINUED\n", feed=feed)
+        self.assertIn("CONTINUED", r.stdout)
+        self.assertNotIn("may need your action", r.stdout)
+
+    def test_nvidia_kernel_without_driver_blocks(self):
+        r = self.run_bash('nvidia_pair_check "linux\nfoo"; echo PASSED\n', installed="linux\nnvidia-open\n")
+        self.assertIn("BAD The update has a new linux but not yet a matching nvidia-open", r.stdout)
+        self.assertIn("FINISH 1", r.stdout)
+        self.assertNotIn("PASSED", r.stdout)
+
+    def test_nvidia_pair_together_passes(self):
+        r = self.run_bash('nvidia_pair_check "linux\nnvidia-open"; echo PASSED\n', installed="linux\nnvidia-open\n")
+        self.assertIn("PASSED", r.stdout)
+
+    def test_no_nvidia_installed_skips(self):
+        r = self.run_bash('nvidia_pair_check "linux"; echo PASSED\n', installed="linux\n")
+        self.assertIn("PASSED", r.stdout)
+
+    def test_script_runs_one_doctor_pass_and_fetches_news_once(self):
+        text = open(SCRIPT).read()
+        self.assertEqual(len(re.findall(r"archlinux\.org/feeds/news/", text)), 1)
+        self.assertEqual(text.count("sunshine-doctor --"), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
