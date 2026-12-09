@@ -20,7 +20,7 @@ chk "the start-up splash did not time out"        bash -c '! journalctl -b -t sy
 chk "pacman-init / keyring usable"               pacman-key --list-keys
 chk "Sunshine repository key is trusted"         bash -c 'repo-keys status --name sunshine --populate-trusted /usr/share/pacman/keyrings/$(sed -n "s/^SUNSHINE_KEYRING=//p" /usr/share/sunshine/channels.conf)-trusted'
 echo "== repositories"
-first=$(awk '/^\[/ && $0!="[options]"{print $0; exit}' /etc/pacman.conf); [ "$first" = "[sunshine]" ] && ok "[sunshine] is the first repository" || bad "first repository is $first"
+last=$(awk '/^\[/ && $0!="[options]"{l=$0} END{print l}' /etc/pacman.conf); [ "$last" = "[sunshine]" ] && ok "[sunshine] is the last repository" || bad "last repository is $last"
 chk "pacman -Sy works (signed [sunshine] database)" pacman -Sy --noconfirm
 chk "sunshine-repo check"                        /usr/local/bin/sunshine-repo check --quiet
 chk "[sunshine] has sunshine-base"               bash -c 'pacman -Sl sunshine | grep -q sunshine-base'

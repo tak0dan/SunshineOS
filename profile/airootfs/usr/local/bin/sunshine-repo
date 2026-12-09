@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The [sunshine] package repository (the Sunshine OS tools, store, payload and AUR-built packages, hosted on GitHub) must always be in
-# pacman.conf. This tool checks it and puts it back if it was removed, changed or left pointing at a build-time path.
+# pacman.conf, after every other repository (it is part of the AUR side: a package of the same name in core, extra, multilib or Chaotic-AUR wins). This tool checks it and puts it back if it was removed, changed or left pointing at a build-time path.
 #   sunshine-repo check      exit 0 if [sunshine] is there with the right server, 1 if not
 #   sunshine-repo ensure     add or repair the section (root; keeps a copy of the old file as pacman.conf.pre-sunshine)
 #   sunshine-repo url        print the server address
@@ -16,22 +16,20 @@ mode=${1:-check}; quiet=0; [ "${2:-}" = --quiet ] && quiet=1
 say() { [ "$quiet" = 1 ] || echo "$*"; }
 # without the address nothing may be written: an empty Server line would break pacman
 [ -n "$URL" ] || { echo "sunshine-repo: no repository address in $CHANNELS (install the sunshine-keyring package)" >&2; exit 1; }
-first() { awk '/^\[/ && $0!="[options]"{print $0; exit}' "$CONF"; }       # the first repository section
+last() { awk '/^\[/ && $0!="[options]"{l=$0} END{print l}' "$CONF"; }       # the last repository section
 cur() { awk '/^\[sunshine\]/{f=1;next} /^\[/{f=0} f&&/^Server[[:space:]]*=/{print $3;exit}' "$CONF"; }
-# Chaotic-AUR (prebuilt AUR packages) is part of every Sunshine system: added here, so it appears on the first update (or the first pacman
-# upgrade of sunshine-base). Keyring and mirror list come from the [sunshine] repository, with the Chaotic CDN as a fallback.
-# SUNSHINE_CHAOTIC=off in /etc/sunshine/repos.conf keeps it out.
-# [sunshine] must be the first repository: packages are taken from the first repository that has them
-top_sunshine() {
-  [ "$(first)" = "[sunshine]" ] && return 0
+# Chaotic-AUR (prebuilt AUR packages) and multilib are part of every Sunshine system, always: added here, so Chaotic appears on the first update (or
+# the first pacman upgrade of sunshine-base). Keyring and mirror list come from the [sunshine] repository, with the Chaotic CDN as a fallback.
+# [sunshine] must be the LAST repository: pacman takes a package from the first repository that has it, so the Sunshine copy of an upstream-named
+# package never shadows a newer one from core, extra, multilib, Chaotic-AUR or an optional repository (see sunshine-repos).
+bottom_sunshine() {
+  [ "$(last)" = "[sunshine]" ] && return 0
   python3 - "$CONF" <<'PY'
 import re, sys
 p = sys.argv[1]; s = open(p).read()
 m = re.search(r"\n\[sunshine\]\n(?:[^\[\n][^\n]*\n)*", s)
 if not m: sys.exit(0)
-blk = m.group(0).strip("\n") + "\n\n"; s = s.replace(m.group(0), "\n", 1)
-first = re.search(r"^\[(?!options\])[^\]]+\]\s*$", s, re.M)
-s = s[:first.start()] + "# The Sunshine repository is first: its packages win over the same names elsewhere\n" + blk + s[first.start():] if first else s + "\n" + blk
+blk = m.group(0).strip("\n") + "\n"; s = s.replace(m.group(0), "\n", 1).rstrip("\n") + "\n\n# The Sunshine repository is last: the same package name in any other repository wins\n" + blk
 open(p, "w").write(s)
 PY
 }
@@ -41,8 +39,20 @@ refresh_repo_key() {
   [ -x "$KEYHOOK" ] || { say "The key check ($KEYHOOK) is missing: install the sunshine-keyring package."; return 1; }
   "$KEYHOOK"
 }
+ensure_multilib() {   # 32-bit libraries (Steam, Wine): on by default, always
+  grep -q '^\[multilib\]' "$CONF" && return 0
+  cp -a "$CONF" "$CONF.pre-multilib"
+  if grep -q '^#\[multilib\]' "$CONF"; then sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' "$CONF"
+  else python3 - "$CONF" 'Include = /etc/pacman.d/mirrorlist' multilib <<'PY'
+import re, sys
+p, body, name = sys.argv[1:4]; s = open(p).read(); blk = f"[{name}]\n{body}\n\n"
+m = re.search(r"^\[sunshine\]", s, re.M)
+open(p, "w").write(s[:m.start()] + blk + s[m.start():] if m else s.rstrip("\n") + "\n\n" + blk)
+PY
+  fi
+  say "[multilib] repository enabled"; touch /run/sunshine-repo-changed 2>/dev/null; return 0
+}
 ensure_chaotic() {
-  [ "$(sed -n 's/^chaotic=//p' /etc/sunshine/repos.conf 2>/dev/null | tail -1)" = off ] && return 0
   [ -e /var/lib/pacman/db.lck ] && return 0      # called from inside a pacman transaction (the hook): the update tool finishes the job
   if grep -q '^\[chaotic-aur\]' "$CONF" && [ -f /etc/pacman.d/chaotic-mirrorlist ]; then return 0; fi
   if [ ! -f /etc/pacman.d/chaotic-mirrorlist ] || [ ! -f /usr/share/pacman/keyrings/chaotic.gpg ]; then
@@ -54,7 +64,12 @@ ensure_chaotic() {
   pacman-key --populate chaotic >/dev/null 2>&1
   if ! grep -q '^\[chaotic-aur\]' "$CONF"; then
     cp -a "$CONF" "$CONF.pre-chaotic"
-    printf '\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n' >> "$CONF"
+    python3 - "$CONF" 'Include = /etc/pacman.d/chaotic-mirrorlist' chaotic-aur <<'PY'
+import re, sys
+p, body, name = sys.argv[1:4]; s = open(p).read(); blk = f"[{name}]\n{body}\n\n"
+m = re.search(r"^\[sunshine\]", s, re.M)
+open(p, "w").write(s[:m.start()] + blk + s[m.start():] if m else s.rstrip("\n") + "\n\n" + blk)
+PY
   fi
   say "[chaotic-aur] repository added"; touch /run/sunshine-repo-changed 2>/dev/null; return 0
 }
@@ -63,7 +78,7 @@ case "$mode" in
   check)
     if ! grep -q '^\[sunshine\]' "$CONF"; then say "the [sunshine] repository is missing from $CONF"; exit 1; fi
     sl=$(awk '/^\[sunshine\]/{f=1;next} /^\[/{f=0} f&&/^SigLevel/{sub(/^SigLevel[ \t]*=[ \t]*/,"");print;exit}' "$CONF")
-    c=$(cur); [ "$c" = "$URL" ] && [ "$sl" = "$SIGLEVEL" ] && [ "$(first)" = "[sunshine]" ] && { say "[sunshine] repository OK ($URL, signed)"; exit 0; }
+    c=$(cur); [ "$c" = "$URL" ] && [ "$sl" = "$SIGLEVEL" ] && [ "$(last)" = "[sunshine]" ] && { say "[sunshine] repository OK ($URL, signed)"; exit 0; }
     say "[sunshine] points at '${c:-nothing}', expected $URL"; exit 1;;
   chaotic) [ "$(id -u)" -eq 0 ] || { echo "run as root: sudo sunshine-repo chaotic" >&2; exit 1; }; ensure_chaotic;;
   ensure)
@@ -72,7 +87,7 @@ case "$mode" in
     if [ ! -e /var/lib/pacman/db.lck ] && [ -z "${SUNSHINE_KEYS_CHECKED:-}" ]; then
       refresh_repo_key || { say "The Sunshine signing keys could not be confirmed; keeping the existing repository configuration."; exit 1; }
     fi
-    if "$0" check --quiet; then say "[sunshine] repository and signing key OK"; ensure_chaotic; exit 0; fi
+    if "$0" check --quiet; then say "[sunshine] repository and signing key OK"; ensure_multilib; ensure_chaotic; exit 0; fi
     cp -a "$CONF" "$CONF.pre-sunshine"
     if grep -q '^\[sunshine\]' "$CONF"; then
       if grep -A4 '^\[sunshine\]' "$CONF" | grep -q '^SigLevel'; then sed -i "/^\[sunshine\]/,/^\[/{s|^SigLevel[[:space:]]*=.*|SigLevel = $SIGLEVEL|}" "$CONF"; else sed -i "/^\[sunshine\]/a SigLevel = $SIGLEVEL" "$CONF"; fi
@@ -84,7 +99,7 @@ case "$mode" in
     else
       printf '\n[sunshine]\nSigLevel = %s\nServer = %s\n' "$SIGLEVEL" "$URL" >> "$CONF"
     fi
-    top_sunshine
-    say "[sunshine] repository restored in $CONF"; ensure_chaotic;;
+    bottom_sunshine
+    say "[sunshine] repository restored in $CONF"; ensure_multilib; ensure_chaotic;;
   *) echo "usage: sunshine-repo check|ensure|url [--quiet]" >&2; exit 2;;
 esac
