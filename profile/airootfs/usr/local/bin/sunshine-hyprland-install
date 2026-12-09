@@ -29,18 +29,17 @@ HOOKS=$ROOT/tmp/sunshine-hypr-hooks; mkdir -p "$HOOKS"
 for h in 01-sunshine-snapshot-pre 05-snap-pac-pre 90-packagekit-refresh 98-sunshine-state 99-sunshine-snapshot-post zz-snap-pac-post zz-sunshine-report; do
   ln -sfn /dev/null "$HOOKS/$h.hook"
 done
-# The offline repository goes FIRST: pacman takes a package from the first repository that lists it, and the copy on the
-# image needs no download.
+# The offline repository goes LAST, like [sunshine] on an installed system: pacman takes a package from the first repository that
+# lists it, so packages that exist upstream come from core/extra/Chaotic and only what no mirror has comes from the image.
 awk -v server="file://$PAY/repo" '
   function offline() { if (!done) print "[sunshine-hypr]\nSigLevel = Optional TrustAll\nServer = " server "\n"; done = 1 }
-  /^\[/ && !/^\[options\]/ { offline() }
   { print }
   /^\[options\]/ { print "HookDir = /etc/pacman.d/hooks/\nHookDir = /tmp/sunshine-hypr-hooks/" }
   END { offline() }' "$ROOT/etc/pacman.conf" > "$ROOT/tmp/pm-hypr.conf"
 CH() { chroot "$ROOT" "$@"; }
 CH pacman-key --init >/dev/null 2>&1; CH pacman-key --populate >/dev/null 2>&1
 fails=()
-# what the image already has is left alone: with the offline repository first, an older copy there would downgrade it
+# what the system already has is left alone
 mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$' | grep -vxF -f <(CH pacman -Qq 2>/dev/null))
 # Fully automatic: no prompts and NO package is ever removed or overwritten to make room. Install the list as one
 # transaction first: this lets pacman resolve dependencies once and avoids 100+ separate database/network operations.
@@ -80,8 +79,6 @@ CH groupadd -f i2c; CH groupadd -f input
 # dconf defaults (dark mode, GTK theme) are compiled into the system database
 CH dconf update >/dev/null 2>&1 || true
 
-# fastfetch with the native Sunshine / Sunshine_OS logos (patch on top of the installed version; never fails the install)
-CH /usr/local/bin/sunshine-fastfetch-patch || true
 
 # 3. essential pieces missing? keep Plasma as the default session
 essential=(hyprland quickshell matugen foot)

@@ -73,6 +73,7 @@ for t in $(seq $TRIES); do
   unset FORCE   # on retries only build what is still missing
 done
 unset FORCE
+tools/fetch-chaotic.sh >"$LOG/chaotic.log" 2>&1 || die "Chaotic-AUR keyring and mirror list could not be fetched (see $LOG/chaotic.log)"   # the image's pacman.conf has [chaotic-aur]
 # packages must be readable by normal users (a build on a host with restrictive default ACLs makes them root-only: the Darkly style, GTK theme,
 # `uni`, the browser ... then exist but do not work); repairs only what is broken and rewrites the repo database
 tools/fix-pkg-modes.sh >"$LOG/pkgmodes.log" 2>&1 || warn "package mode check failed (see $LOG/pkgmodes.log)"; tail -1 "$LOG/pkgmodes.log"; fix_owner
@@ -117,15 +118,24 @@ OUTDIR=out; [ -n "${FAST:-}" ] && OUTDIR=out/fast   # FAST builds land in out/fa
 mkdir -p profile/airootfs/usr/share/sunshine/pkgs
 # optional: a command that (re)builds sunshine-base now that the payload exists (the Docker Compose builder uses this)
 if [ -n "${SUNSHINE_BASE_HOOK:-}" ]; then $SUNSHINE_BASE_HOOK "$PWD" >"$LOG/sunshine-base.log" 2>&1 || { tail -20 "$LOG/sunshine-base.log"; die "building sunshine-base failed"; }; fi
-SBPKG=$(ls "$PWD"/../scratch/repo/out/repo/sunshine-base-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)   # by version: copies get new times
-if [ -n "$SBPKG" ]; then
-  rm -f profile/airootfs/usr/share/sunshine/pkgs/sunshine-{base,update}-*
+# sunshine-base and sunshine-update are built outside this checkout (the sunshine-base repository). Where they come from is explicit:
+#   1. SUNSHINE_BASE_DIR=/path (default ../scratch/repo/out/repo) holding sunshine-base-*.pkg.tar.zst and sunshine-update-*.pkg.tar.zst: the newest of each
+#   2. otherwise the pair already committed in profile/airootfs/usr/share/sunshine/pkgs (named in the log, so a stale pair is visible)
+# The build stops when neither has both: an image without them has no Sunshine tools and cannot register the [sunshine] repository.
+PKGS_DIR=profile/airootfs/usr/share/sunshine/pkgs
+BASE_DIR=${SUNSHINE_BASE_DIR:-$PWD/../scratch/repo/out/repo}
+SBPKG=$(ls "$BASE_DIR"/sunshine-base-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)   # by version: copies get new times
+SUPKG=$(ls "$BASE_DIR"/sunshine-update-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
+if [ -n "$SBPKG" ] && [ -n "$SUPKG" ]; then
+  rm -f $PKGS_DIR/sunshine-{base,update}-*
   # sunshine-base depends on sunshine-update: both are shipped, so the installer can register them offline
-  SUPKG=$(ls "$(dirname "$SBPKG")"/sunshine-update-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
-  [ -n "$SUPKG" ] || die "no sunshine-update package next to $(basename "$SBPKG")"
   for f in "$SBPKG" "$SUPKG"; do
-    cp "$f" profile/airootfs/usr/share/sunshine/pkgs/ && { [ ! -f "$f.sig" ] || cp "$f.sig" profile/airootfs/usr/share/sunshine/pkgs/; } && log "for the installer: $(basename "$f")"
+    cp "$f" $PKGS_DIR/ && { [ ! -f "$f.sig" ] || cp "$f.sig" $PKGS_DIR/; } && log "for the installer: $(basename "$f") (from $BASE_DIR)"
   done
+else
+  ls $PKGS_DIR/sunshine-base-*.pkg.tar.zst >/dev/null 2>&1 && ls $PKGS_DIR/sunshine-update-*.pkg.tar.zst >/dev/null 2>&1 \
+    || die "sunshine-base and sunshine-update not found in $BASE_DIR nor in $PKGS_DIR (set SUNSHINE_BASE_DIR)"
+  warn "no new sunshine-base/sunshine-update in $BASE_DIR; shipping the committed pair: $(cd $PKGS_DIR && ls sunshine-base-*.pkg.tar.zst sunshine-update-*.pkg.tar.zst | tr '\n' ' ')"
 fi
 rm -f $OUTDIR/*.iso
 for t in $(seq $((TRIES + 2))); do

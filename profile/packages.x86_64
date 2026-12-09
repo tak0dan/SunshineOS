@@ -276,7 +276,6 @@ python-pyquery
 qalculate-gtk
 yt-dlp
 mousepad
-gnome-system-monitor
 ddcutil
 fish
 starship
@@ -361,6 +360,8 @@ gutenprint
 ipp-usb
 hplip
 flatpak-kcm
+chaotic-keyring
+chaotic-mirrorlist
 repo-keys
 sunshine-keyring
 sunshine-snapshot

@@ -36,6 +36,9 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     for i in 1 2 3; do pacman -Sy --noconfirm --needed grub >/tmp/grub-install.log 2>&1 && break; echo "grub install failed (try $i/3)"; sleep 5; done
     command -v grub-install >/dev/null || { cat /tmp/grub-install.log; echo "ERROR: grub could not be installed in the builder"; exit 1; }
     rm -rf /profile && cp -r /profile-src /profile && chown -R root:root /profile && chmod -R go=u /profile && chmod -R go-w /profile
+    # Chaotic-AUR is a repository of the image (profile/pacman.conf): its keyring and mirror list come from ./repo (tools/fetch-chaotic.sh)
+    pacman -U --noconfirm --needed /repo/chaotic-keyring-*.pkg.tar.zst /repo/chaotic-mirrorlist-*.pkg.tar.zst >/tmp/chaotic-install.log 2>&1 \
+      && pacman-key --populate chaotic >>/tmp/chaotic-install.log 2>&1 || { cat /tmp/chaotic-install.log; echo "ERROR: Chaotic-AUR keyring could not be installed in the builder"; exit 1; }
     bash /tools/prefetch.sh || true
     # Editions: the declarative features (Nix and its daemon) belong to Sirius only; Sol (the stable release) has none of them
     if [ "${SUNSHINE_EDITION,,}" != sirius ]; then
