@@ -4,6 +4,7 @@
 /etc/nanorc
 /etc/sddm.conf.d/10-sunshine.conf
 /etc/sddm.conf.d/20-sunshine-sessions.conf
+/etc/sunshine/edition-logo.txt
 /etc/sunshine/repos.conf
 /etc/sunshine/tools.conf
 /etc/systemd/system-preset/10-sunshine.preset

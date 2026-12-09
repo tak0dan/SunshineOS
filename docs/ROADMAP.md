@@ -65,3 +65,14 @@ All of them go in a catalogue file the installer and `sunshine-store` read; AUR-
 - [ ] Install Betelgeuse, Capella, Polaris and Canopus (with moons) in a VM and fix what turns up; test Polaris bridges with real transports
 - [x] Declarative features (Nix and its daemon) are Sirius-only: `build.sh` removes them for Sol; `sunshine-base` and the convert-any-Arch payload no longer depend on Nix
 - [x] Start menu in the Windows 11 layout, update widget (red dot / download arrow), window bar, wobbly windows, matte blur, Okular default for PDF and Markdown, Meta+Shift+S and Meta+Q
+
+## Still to do (December 2026)
+- [x] Per-sun logos, fastfetch logos and wallpapers; wallpapers repository; article about the suns on the site
+- [x] Canopus build workspace: components, VM from the unpacked filesystem, store, WSL and image commands (tested with stubs only)
+- [x] BIOS boot menu (syslinux): opaque colours and room for every entry; the old one drew highlight rows on top of each other in VMs
+- [ ] Run the Canopus VM tooling against real QEMU, virtiofsd and mkinitcpio (command lines are untested)
+- [ ] Install Sirius, Betelgeuse (with moons), Capella, Polaris and Canopus in a VM and fix what turns up; Polaris bridges and the XFCE look are untested
+- [ ] Publish signed packages to `[sunshine]` (needs the repository signing key); the unsigned packages are built in `repo/`
+- [ ] `edition-logo.txt` points to a file of `sunshine-art-<sun>`: on an offline install it dangles until the first update
+- [ ] Look at the new wallpapers and fastfetch logos on a real desktop and terminal; test the Plasma wallpaper metadata
+- [ ] Update the old `tak0dan/sunshine-starmap` repository (outdated)
