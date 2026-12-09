@@ -59,6 +59,15 @@ if [ $CLEAN = 1 ] || ! docker image inspect sunshineos-builder >/dev/null 2>&1; 
 else echo "present"; fi
 fix_owner
 
+# The edition and moon packages depend on sunshine-base: it (and sunshine-update) must be in ./repo, the build's [sunshine] repository, before they are built.
+BASE_DIR=${SUNSHINE_BASE_DIR:-$PWD/../scratch/repo/out/repo}
+for n in sunshine-base sunshine-update; do
+  f=$(ls "$BASE_DIR"/$n-*.pkg.tar.zst profile/airootfs/usr/share/sunshine/pkgs/$n-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)   # BASE_DIR first, then the committed pair
+  [ -n "$f" ] && { cmp -s "$f" "repo/$(basename "$f")" || { cp "$f" repo/; [ ! -f "$f.sig" ] || cp "$f.sig" repo/; }; }
+done
+docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD/repo:/repo" sunshineos-builder bash -c \
+  'cd /repo && chmod a+rX . *.pkg.tar.zst; rm -f sunshine.db* sunshine.files* && repo-add -q sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-") && chown "$HOST_UID:$HOST_GID" . sunshine.db* sunshine.files* *.pkg.tar.zst' \
+  || die "could not refresh the build repository database"
 log "2/4 AUR packages"
 python3 tools/catalogue.py packages pkgs || die "app catalogue: the Sunshine app packages could not be generated"   # web-app launchers etc., built below with the rest
 [ $CLEAN = 1 ] && export FORCE=1
