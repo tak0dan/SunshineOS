@@ -68,3 +68,7 @@ Arch's `/etc/tor/torrc` has its `%include` line commented out. The package there
 * XFCE: dark Adwaita with the Sunshine palette (accent #ff9654, background #1d1526), Sunshine orange icons; panel, terminal
   colours and wallpaper come through `/etc/skel` (new users). For an existing user run `sunshine-polaris desktop`.
 * Applications menu category "Polaris" with launchers; the panel shows the Tor/firewall state (genmon plugin).
+
+## Tested
+
+Run in a systemd container with a real Tor (see tests/integration.sh): private mode routes plain TCP through Tor (IsTor true), DNS goes through Tor, IPv6 and other UDP are dropped, stopping tor leaves no route out (kill switch), lab mode reaches the local network while the Internet stays on Tor, `off` restores direct traffic, and a failed start rolls back. Not tested: bridges with real pluggable transports, boot-time start, the XFCE defaults on a real session.
