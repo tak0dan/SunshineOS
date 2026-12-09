@@ -1,0 +1,12 @@
+{
+  "name": "@NAME@",
+  "image": "mcr.microsoft.com/devcontainers/cpp:1-bookworm",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "vadimcn.vscode-lldb"
+      ]
+    }
+  }
+}

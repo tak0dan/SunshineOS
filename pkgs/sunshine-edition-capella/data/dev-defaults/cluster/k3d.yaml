@@ -1,0 +1,14 @@
+# Local cluster for `sunshine-dev cluster up --tool k3d` (k3d config, schema v1alpha5).
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: sunshine
+servers: 1
+agents: 2
+ports:
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+  - port: 8443:443
+    nodeFilters:
+      - loadbalancer

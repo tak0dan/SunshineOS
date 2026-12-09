@@ -1,0 +1,17 @@
+default:
+    @just --list
+
+setup:
+    npm install
+
+run:
+    node src/index.js
+
+test:
+    node --test
+
+lint:
+    npx --yes prettier --check .
+
+fmt:
+    npx --yes prettier --write .

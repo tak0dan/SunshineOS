@@ -1,0 +1,7 @@
+Release checklist (from docs/RELEASING.md of the SunshineOS checkout; the file there is the authority)
+ 1. Bump the counter: VERSION for Sol (VERSION.sirius for Sirius, ...). The ISO name follows from it.
+ 2. Build: ZSTD_LEVEL=15 ./make-iso.sh   (first a quick trial: FAST=1 ./build.sh, then test/smoke.sh)
+ 3. Check the ISO in a VM (boot, installer, tools) and write the build report in docs/team/reports/.
+ 4. Publish: ISO=out/<file>.iso tools/release-github.sh   (SUNSHINE_EDITION=Sirius SUNSHINE_CHANNEL=Testing for other editions; DRY=1 only prints)
+ 5. Done. The site workflow shows the release within minutes (or at most 15 minutes). Nobody edits release.json.
+Then check: curl -s https://tak0dan.github.io/sunshineos-site/release.json | python3 -m json.tool | head -30

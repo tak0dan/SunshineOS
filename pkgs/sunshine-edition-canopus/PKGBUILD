@@ -1,0 +1,24 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-edition-canopus
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS Canopus edition: sunshine-hack command, repository list, shared build cache and makepkg ccache for SunshineOS developers"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'sunshine-edition-capella')
+backup=('etc/makepkg.conf.d/50-sunshine-canopus-ccache.conf' 'etc/profile.d/sunshine-canopus.sh')
+# docker, qemu, edk2-ovmf, git, ccache ... come from the edition's package list, not from this package
+
+package() {
+  cd "$startdir"
+  install -Dm755 bin/sunshine-hack "$pkgdir/usr/bin/sunshine-hack"
+  install -Dm644 data/canopus/repos.toml "$pkgdir/usr/share/sunshine/canopus/repos.toml"
+  install -Dm644 data/canopus/envrc.sample "$pkgdir/usr/share/sunshine/canopus/envrc.sample"
+  install -Dm644 data/canopus/sudoers.example "$pkgdir/usr/share/sunshine/canopus/sudoers.example"
+  install -Dm644 data/canopus/release-checklist.txt "$pkgdir/usr/share/sunshine/canopus/release-checklist.txt"
+  install -Dm644 data/makepkg.conf.d/50-sunshine-canopus-ccache.conf "$pkgdir/etc/makepkg.conf.d/50-sunshine-canopus-ccache.conf"
+  install -Dm644 data/tmpfiles.d/sunshine-canopus.conf "$pkgdir/usr/lib/tmpfiles.d/sunshine-canopus.conf"
+  install -Dm644 data/profile.d/sunshine-canopus.sh "$pkgdir/etc/profile.d/sunshine-canopus.sh"
+  install -Dm644 doc/README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

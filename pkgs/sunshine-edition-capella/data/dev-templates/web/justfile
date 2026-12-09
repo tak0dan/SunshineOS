@@ -1,0 +1,14 @@
+default:
+    @just --list
+
+setup:
+    @echo "nothing to install: plain HTML, CSS and JavaScript"
+
+run:
+    python3 -m http.server 8000 --directory public
+
+lint:
+    npx --yes prettier --check public
+
+fmt:
+    npx --yes prettier --write public

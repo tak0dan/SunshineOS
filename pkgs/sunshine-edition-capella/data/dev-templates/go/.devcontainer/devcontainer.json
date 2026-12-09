@@ -1,0 +1,11 @@
+{
+  "name": "@NAME@",
+  "image": "mcr.microsoft.com/devcontainers/go:1-bookworm",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go"
+      ]
+    }
+  }
+}

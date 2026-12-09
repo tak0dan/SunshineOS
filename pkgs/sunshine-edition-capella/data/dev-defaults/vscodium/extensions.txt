@@ -1,0 +1,15 @@
+# Extension ids (Open VSX) installed by `sunshine-dev editors`. One per line; # starts a comment.
+EditorConfig.EditorConfig
+mkhl.direnv
+tamasfe.even-better-toml
+redhat.vscode-yaml
+timonwong.shellcheck
+nefrob.vscode-just-syntax
+eamodio.gitlens
+esbenp.prettier-vscode
+dbaeumer.vscode-eslint
+charliermarsh.ruff
+rust-lang.rust-analyzer
+golang.go
+llvm-vs-code-extensions.vscode-clangd
+vadimcn.vscode-lldb

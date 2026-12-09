@@ -1,0 +1,17 @@
+default:
+    @just --list
+
+setup:
+    uv sync
+
+run:
+    uv run python -m @PKG@
+
+test:
+    uv run python -m unittest discover -s tests
+
+lint:
+    uvx ruff check .
+
+fmt:
+    uvx ruff format .

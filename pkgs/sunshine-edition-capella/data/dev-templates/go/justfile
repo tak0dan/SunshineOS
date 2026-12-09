@@ -1,0 +1,17 @@
+default:
+    @just --list
+
+setup:
+    go mod download
+
+run:
+    go run .
+
+test:
+    go test ./...
+
+lint:
+    go vet ./...
+
+fmt:
+    gofmt -w .

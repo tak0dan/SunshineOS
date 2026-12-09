@@ -1,0 +1,130 @@
+# Repositories of the SunshineOS project, read by `sunshine-hack setup` (cloned into ~/Projects, existing ones are kept).
+# Sources: README.md, PROJECT_MAP.md and the url= lines of the PKGBUILDs under pkgs/.
+# Fields: name (directory name), url, role. `hub = true` is the checkout the other commands work in.
+
+[[repo]]
+name = "SunshineOS"
+url = "https://github.com/tak0dan/SunshineOS"
+role = "the hub: ISO build, overlay, profile, tools, tests, pkgs/"
+hub = true
+
+[[repo]]
+name = "sunshine-keyring"
+url = "https://github.com/tak0dan/sunshine-keyring"
+role = "signing keys (test/static.sh reads it through SUNSHINE_KEYRING_SRC)"
+
+[[repo]]
+name = "sunshineos-repo"
+url = "https://github.com/tak0dan/sunshineos-repo"
+role = "the signed [sunshine] package repository (test/static.sh reads it through SUNSHINE_REPO_SRC)"
+
+[[repo]]
+name = "sunshine-tools"
+url = "https://github.com/tak0dan/sunshine-tools"
+role = "tools published for sunshine-toolsync"
+
+[[repo]]
+name = "sunshine-store"
+url = "https://github.com/tak0dan/sunshine-store"
+role = "the Store (pacman, AUR, Flatpak)"
+
+[[repo]]
+name = "UNI-pkg-manager"
+url = "https://github.com/tak0dan/UNI-pkg-manager"
+role = "UNI package engine (pkgs/uni-pkg-git)"
+
+[[repo]]
+name = "sunshineos-site"
+url = "https://github.com/tak0dan/sunshineos-site"
+role = "website and release.json generator"
+
+[[repo]]
+name = "sunshineos-assets"
+url = "https://github.com/tak0dan/sunshineos-assets"
+role = "themes and shared graphics"
+
+[[repo]]
+name = "SunshineOS_Development-Testing"
+url = "https://github.com/tak0dan/SunshineOS_Development-Testing"
+role = "cross-repository tests and reports"
+
+[[repo]]
+name = "Sunshine_end4_Dots"
+url = "https://github.com/tak0dan/Sunshine_end4_Dots"
+role = "Hyprland configuration"
+
+# Package repositories referenced by pkgs/*/PKGBUILD
+[[repo]]
+name = "spkg"
+url = "https://github.com/tak0dan/spkg"
+role = "pkgs/spkg"
+
+[[repo]]
+name = "repo-keys"
+url = "https://github.com/tak0dan/repo-keys"
+role = "pkgs/repo-keys"
+
+[[repo]]
+name = "sunshine-evolution"
+url = "https://github.com/tak0dan/sunshine-evolution"
+role = "pkgs/sunshine-evolution"
+
+[[repo]]
+name = "sunshine-pacman-guard"
+url = "https://github.com/tak0dan/sunshine-pacman-guard"
+role = "pkgs/sunshine-pacman-guard"
+
+[[repo]]
+name = "sunshine-preflight"
+url = "https://github.com/tak0dan/sunshine-preflight"
+role = "pkgs/sunshine-preflight"
+
+[[repo]]
+name = "sunshine-plasma-theme"
+url = "https://github.com/tak0dan/sunshine-plasma-theme"
+role = "pkgs/sunshine-plasma-theme"
+
+[[repo]]
+name = "sunshine-hwdetect"
+url = "https://github.com/tak0dan/sunshine-hwdetect"
+role = "pkgs/sunshine-hwdetect"
+
+[[repo]]
+name = "sunshine-sddm-sunrise"
+url = "https://github.com/tak0dan/sunshine-sddm-sunrise"
+role = "pkgs/sunshine-sddm-sunrise"
+
+[[repo]]
+name = "sunshine-snapshot"
+url = "https://github.com/tak0dan/sunshine-snapshot"
+role = "pkgs/sunshine-snapshot"
+
+[[repo]]
+name = "sunshine-unison"
+url = "https://github.com/tak0dan/sunshine-unison"
+role = "pkgs/sunshine-unison"
+
+[[repo]]
+name = "sunshine-mirrors"
+url = "https://github.com/tak0dan/sunshine-mirrors"
+role = "pkgs/sunshine-mirrors"
+
+[[repo]]
+name = "sunshine-handoff"
+url = "https://github.com/tak0dan/sunshine-handoff"
+role = "pkgs/sunshine-handoff"
+
+[[repo]]
+name = "sunshine-upgrade"
+url = "https://github.com/tak0dan/sunshine-upgrade"
+role = "pkgs/sunshine-upgrade"
+
+[[repo]]
+name = "sunshine-starmap"
+url = "https://github.com/tak0dan/sunshine-starmap"
+role = "pkgs/sunshine-starmap (editions and moons)"
+
+[[repo]]
+name = "sunshine-toolbox-qt"
+url = "https://github.com/tak0dan/sunshine-toolbox-qt"
+role = "pkgs/sunshine-toolbox"

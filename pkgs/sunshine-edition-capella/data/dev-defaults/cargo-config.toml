@@ -1,0 +1,6 @@
+# Cargo defaults of Sunshine OS Capella, installed to ~/.cargo/config.toml by `sunshine-dev optimise` (never over an existing file).
+# @LINKER@ becomes mold or lld, whichever is installed (mold is faster); the clang driver does the linking.
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=@LINKER@"]
+@WRAPPER@

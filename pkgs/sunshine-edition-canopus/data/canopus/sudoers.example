@@ -1,0 +1,11 @@
+# EXAMPLE ONLY. Nothing installs or edits this. Docker already gives root-equivalent access to members of the docker group,
+# so most developers need only:  sudo usermod -aG docker "$USER"   (log out and in again). That is the preferred way.
+#
+# If you want passwordless sudo for the few commands the SunshineOS build may need on a non-Docker (Arch host) path,
+# create the file yourself with visudo, which checks the syntax:
+#     sudo visudo -f /etc/sudoers.d/90-sunshine-hack
+# and put lines like these in it (replace "yourname"):
+#
+# yourname ALL=(root) NOPASSWD: /usr/bin/pacman -Syu, /usr/bin/systemctl restart docker.service
+#
+# Think before you grant more: NOPASSWD for a shell, an editor or pacman -U is a root shell.

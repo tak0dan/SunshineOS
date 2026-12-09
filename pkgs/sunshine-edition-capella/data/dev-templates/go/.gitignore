@@ -1,0 +1,11 @@
+.direnv/
+.env
+.env.local
+*.swp
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+bin/
+*.test
+*.out

@@ -1,0 +1,3 @@
+# sccache defaults of Sunshine OS Capella. Installed to ~/.config/sccache/config by `sunshine-dev optimise` (never over an existing file).
+[cache.disk]
+size = 10737418240

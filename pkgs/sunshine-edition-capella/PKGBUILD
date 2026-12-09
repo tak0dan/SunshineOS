@@ -1,0 +1,23 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-edition-capella
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS Capella edition: sunshine-dev command, project templates, system and editor tuning for developers"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base')
+backup=('etc/profile.d/sunshine-dev.sh')
+# the upstream tools (direnv, mise, just, ccache, editors, k3d ...) are installed by the edition's package list, not by this package
+
+package() {
+  cd "$startdir"
+  install -Dm755 bin/sunshine-dev "$pkgdir/usr/bin/sunshine-dev"
+  install -Dm644 data/sysctl.d/60-sunshine-dev.conf "$pkgdir/usr/lib/sysctl.d/60-sunshine-dev.conf"
+  install -Dm644 data/profile.d/sunshine-dev.sh "$pkgdir/etc/profile.d/sunshine-dev.sh"
+  install -dm755 "$pkgdir/usr/share/sunshine"
+  cp -a data/dev-templates data/dev-defaults "$pkgdir/usr/share/sunshine/"
+  find "$pkgdir/usr/share/sunshine/dev-templates" "$pkgdir/usr/share/sunshine/dev-defaults" -type d -exec chmod 755 {} +
+  find "$pkgdir/usr/share/sunshine/dev-templates" "$pkgdir/usr/share/sunshine/dev-defaults" -type f -exec chmod 644 {} +
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

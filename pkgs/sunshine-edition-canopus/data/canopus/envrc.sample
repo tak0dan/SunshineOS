@@ -1,0 +1,15 @@
+# Sample .envrc for a SunshineOS checkout (direnv). Install it with:  sunshine-hack envrc --install   then:  direnv allow
+# When something under overlay/ is newer than profile/airootfs, the generated copy is stale: run tools/sync-overlay.sh.
+# sync-overlay.sh rewrites profile/airootfs/.gitignore on every run, so that file is the "last synced" stamp.
+PATH_add tools
+export SUNSHINE_CACHE="${SUNSHINE_CACHE:-/var/cache/sunshine-canopus}"
+[ -w "$SUNSHINE_CACHE" ] || unset SUNSHINE_CACHE    # without the shared cache the checkout's own cache/ is used
+
+if [ -f tools/sync-overlay.sh ] && [ -d overlay ] && [ -d profile/airootfs ]; then
+  stamp=profile/airootfs/.gitignore
+  if [ ! -e "$stamp" ] || [ -n "$(find overlay -type f -newer "$stamp" -print -quit 2>/dev/null)" ]; then
+    log_status "overlay/ is newer than profile/airootfs: running tools/sync-overlay.sh"
+    tools/sync-overlay.sh
+  fi
+fi
+watch_dir overlay
