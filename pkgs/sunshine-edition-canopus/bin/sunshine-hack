@@ -12,7 +12,7 @@
 
 The checkout is found from --project, $SUNSHINE_PROJECT, the current directory (when it has make-iso.sh), or ~/Projects/SunshineOS.
 Every command takes -h/--help and most take --dry-run. This tool never uses sudo and never edits system files.
-Environment of the builds (documented in README.md): SUNSHINE_EDITION (Sol|Sirius|...), FAST=1, ZSTD_LEVEL, SUNSHINE_CACHE, SUNSHINE_BASE_DIR,
+Environment of the builds (documented in README.md): SUNSHINE_EDITION (Sol|Sirius|...), FAST=1, ZSTD_LEVEL, SUNSHINE_CACHE, SUNSHINE_REPO_SRC,
 SUNSHINE_LOGS, SUNSHINE_BASE_HOOK, SUNSHINE_CHANNEL (release name). SUNSHINE_HACK_DATA overrides /usr/share/sunshine/canopus.
 """
 import argparse
@@ -180,15 +180,15 @@ def cmd_iso(a):
         env["ZSTD_LEVEL"] = str(a.zstd)
     if a.cache:
         env["SUNSHINE_CACHE"] = str(Path(a.cache).resolve())
-    if a.base_dir:
-        env["SUNSHINE_BASE_DIR"] = str(Path(a.base_dir).resolve())
+    if a.repo_src:
+        env["SUNSHINE_REPO_SRC"] = str(Path(a.repo_src).resolve())
     script = "build.sh" if a.build_only else "make-iso.sh"
     cmd = ["./" + script] + (["--clean"] if a.clean and not a.build_only else [])
     if not which("docker") and not a.dry_run:
         err("docker is not installed or not in PATH (the build runs in a container; see: sunshine-hack access)")
         return 1
-    if "SUNSHINE_BASE_DIR" not in env and "SUNSHINE_BASE_DIR" not in os.environ:
-        say(f"note: SUNSHINE_BASE_DIR is not set; the build looks in {p.parent}/scratch/repo/out/repo, then uses the pair of sunshine-base/sunshine-update committed in the profile")
+    if "SUNSHINE_REPO_SRC" not in env and "SUNSHINE_REPO_SRC" not in os.environ:
+        say(f"note: SUNSHINE_REPO_SRC is not set; the build uses {p.parent}/../sunshineos-repo, or clones it from GitHub into cache/")
     rc = run(cmd, cwd=p, env=env, dry=a.dry_run)
     if rc == 0 and not a.dry_run:
         iso = newest_iso(p)
@@ -333,7 +333,7 @@ def build_parser():
     s.add_argument("--edition", help="SUNSHINE_EDITION, for example Sol or Sirius")
     s.add_argument("--zstd", type=int, metavar="LEVEL", help="ZSTD_LEVEL (15 is close to xz in size and much faster)")
     s.add_argument("--cache", metavar="DIR", help="SUNSHINE_CACHE: packages and downloads kept between builds")
-    s.add_argument("--base-dir", metavar="DIR", help="SUNSHINE_BASE_DIR: where sunshine-base-*.pkg.tar.zst and sunshine-update-*.pkg.tar.zst are")
+    s.add_argument("--repo-src", metavar="DIR", help="SUNSHINE_REPO_SRC: checkout of the sunshineos-repo repository (the converter scripts packaged in sunshine-base); default: next to this checkout, else cloned")
     s.add_argument("--build-only", action="store_true", help="run only build.sh (the last step; needs the earlier steps done)")
     s.add_argument("--clean", action="store_true", help="make-iso.sh --clean")
     s.add_argument("--dry-run", action="store_true")

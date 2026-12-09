@@ -109,9 +109,9 @@ class Tests(unittest.TestCase):
 
     def test_iso_env(self):
         e = Env()
-        r = e.run("iso", "--fast", "--edition", "Sirius", "--zstd", "15", "--cache", "/x/c", "--base-dir", "/x/b", "--dry-run", cwd=e.proj)
+        r = e.run("iso", "--fast", "--edition", "Sirius", "--zstd", "15", "--cache", "/x/c", "--repo-src", "/x/b", "--dry-run", cwd=e.proj)
         self.assertEqual(r.returncode, 0)
-        for s in ("FAST=1", "SUNSHINE_EDITION=Sirius", "ZSTD_LEVEL=15", "SUNSHINE_CACHE=/x/c", "SUNSHINE_BASE_DIR=/x/b", "./make-iso.sh"):
+        for s in ("FAST=1", "SUNSHINE_EDITION=Sirius", "ZSTD_LEVEL=15", "SUNSHINE_CACHE=/x/c", "SUNSHINE_REPO_SRC=/x/b", "./make-iso.sh"):
             self.assertIn(s, r.stdout)
         self.assertIn("./build.sh", e.run("iso", "--build-only", "--dry-run", cwd=e.proj).stdout)
         self.assertEqual(e.calls(), "")

@@ -59,16 +59,10 @@ if [ $CLEAN = 1 ] || ! docker image inspect sunshineos-builder >/dev/null 2>&1; 
 else echo "present"; fi
 fix_owner
 
-# The edition and moon packages depend on sunshine-base: it (and sunshine-update) must be in ./repo, the build's [sunshine] repository, before they are built.
-BASE_DIR=${SUNSHINE_BASE_DIR:-$PWD/../scratch/repo/out/repo}
-for n in sunshine-base sunshine-update; do
-  f=$(ls "$BASE_DIR"/$n-*.pkg.tar.zst profile/airootfs/usr/share/sunshine/pkgs/$n-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)   # BASE_DIR first, then the committed pair
-  [ -n "$f" ] && { cmp -s "$f" "repo/$(basename "$f")" || { cp "$f" repo/; [ ! -f "$f.sig" ] || cp "$f.sig" repo/; }; }
-done
-docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD/repo:/repo" sunshineos-builder bash -c \
-  'cd /repo && chmod a+rX . *.pkg.tar.zst; rm -f sunshine.db* sunshine.files* && repo-add -q sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-") && chown "$HOST_UID:$HOST_GID" . sunshine.db* sunshine.files* *.pkg.tar.zst' \
-  || die "could not refresh the build repository database"
 log "2/4 AUR packages"
+# sunshine-base and sunshine-update are packages of this repository (pkgs/): their sources are staged from this checkout and they are built
+# with all the others into ./repo, which is the [sunshine] repository. The converter scripts come from SUNSHINE_REPO_SRC (see tools/stage-base.sh).
+tools/sync-overlay.sh && tools/stage-base.sh >"$LOG/stage-base.log" 2>&1 || { tail -5 "$LOG/stage-base.log"; die "staging sunshine-base failed"; }
 python3 tools/catalogue.py packages pkgs || die "app catalogue: the Sunshine app packages could not be generated"   # web-app launchers etc., built below with the rest
 [ $CLEAN = 1 ] && export FORCE=1
 for t in $(seq $TRIES); do
@@ -127,25 +121,15 @@ OUTDIR=out; [ -n "${FAST:-}" ] && OUTDIR=out/fast   # FAST builds land in out/fa
 mkdir -p profile/airootfs/usr/share/sunshine/pkgs
 # optional: a command that (re)builds sunshine-base now that the payload exists (the Docker Compose builder uses this)
 if [ -n "${SUNSHINE_BASE_HOOK:-}" ]; then $SUNSHINE_BASE_HOOK "$PWD" >"$LOG/sunshine-base.log" 2>&1 || { tail -20 "$LOG/sunshine-base.log"; die "building sunshine-base failed"; }; fi
-# sunshine-base and sunshine-update are built outside this checkout (the sunshine-base repository). Where they come from is explicit:
-#   1. SUNSHINE_BASE_DIR=/path (default ../scratch/repo/out/repo) holding sunshine-base-*.pkg.tar.zst and sunshine-update-*.pkg.tar.zst: the newest of each
-#   2. otherwise the pair already committed in profile/airootfs/usr/share/sunshine/pkgs (named in the log, so a stale pair is visible)
-# The build stops when neither has both: an image without them has no Sunshine tools and cannot register the [sunshine] repository.
+# The tools of the image are the packages sunshine-base and sunshine-update, built in step 2 into ./repo: both are shipped on the image so the
+# installer can register them with pacman offline (sunshine-base depends on sunshine-update).
 PKGS_DIR=profile/airootfs/usr/share/sunshine/pkgs
-BASE_DIR=${SUNSHINE_BASE_DIR:-$PWD/../scratch/repo/out/repo}
-SBPKG=$(ls "$BASE_DIR"/sunshine-base-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)   # by version: copies get new times
-SUPKG=$(ls "$BASE_DIR"/sunshine-update-*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
-if [ -n "$SBPKG" ] && [ -n "$SUPKG" ]; then
-  rm -f $PKGS_DIR/sunshine-{base,update}-*
-  # sunshine-base depends on sunshine-update: both are shipped, so the installer can register them offline
-  for f in "$SBPKG" "$SUPKG"; do
-    cp "$f" $PKGS_DIR/ && { [ ! -f "$f.sig" ] || cp "$f.sig" $PKGS_DIR/; } && log "for the installer: $(basename "$f") (from $BASE_DIR)"
-  done
-else
-  ls $PKGS_DIR/sunshine-base-*.pkg.tar.zst >/dev/null 2>&1 && ls $PKGS_DIR/sunshine-update-*.pkg.tar.zst >/dev/null 2>&1 \
-    || die "sunshine-base and sunshine-update not found in $BASE_DIR nor in $PKGS_DIR (set SUNSHINE_BASE_DIR)"
-  warn "no new sunshine-base/sunshine-update in $BASE_DIR; shipping the committed pair: $(cd $PKGS_DIR && ls sunshine-base-*.pkg.tar.zst sunshine-update-*.pkg.tar.zst | tr '\n' ' ')"
-fi
+rm -f $PKGS_DIR/sunshine-{base,update}-*
+for n in sunshine-base sunshine-update; do
+  f=$(ls repo/$n-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
+  [ -n "$f" ] || die "$n was not built (see $LOG/aur.log)"
+  cp "$f" $PKGS_DIR/ && { [ ! -f "$f.sig" ] || cp "$f.sig" $PKGS_DIR/; } && log "for the installer: $(basename "$f")"
+done
 rm -f $OUTDIR/*.iso
 for t in $(seq $((TRIES + 2))); do
   ./build.sh >"$LOG/iso.log" 2>&1; fix_owner

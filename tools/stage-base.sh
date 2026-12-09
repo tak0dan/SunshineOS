@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Stages the source tarballs of sunshine-base and sunshine-update (one tree per package, laid out like the installed files) from this
+# checkout: pkgs/sunshine-base/sunshine-base-src.tar.zst and pkgs/sunshine-update/sunshine-update-src.tar.zst (generated, not tracked).
+# Scripts that the ISO keeps in /usr/local/bin are installed to /usr/bin, and their references are rewritten. make-iso.sh runs this
+# before the packages are built, so sunshine-base and sunshine-update are built with all the other packages and published in [sunshine].
+# The converter (sunshine-converge, sunshine-payload-apply, sunshine-sddm-theme) lives in the sunshineos-repo repository:
+#   SUNSHINE_REPO_SRC=/path/to/sunshineos-repo   (default ../sunshineos-repo; cloned from GitHub into cache/ when missing)
+# usage: tools/sync-overlay.sh && tools/stage-base.sh
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SRC=$ROOT
+A=$ROOT/profile/airootfs
+REPO_SRC=${SUNSHINE_REPO_SRC:-$ROOT/../sunshineos-repo}
+if [ ! -f "$REPO_SRC/overlay/usr/bin/sunshine-converge" ]; then
+  REPO_SRC=$ROOT/cache/sunshineos-repo
+  rm -rf "$REPO_SRC"; git clone -q --depth 1 https://github.com/tak0dan/sunshineos-repo.git "$REPO_SRC"
+fi
+[ -f "$A/usr/share/sunshine/repos.toml" ] || { echo "stage-base: run tools/sync-overlay.sh first" >&2; exit 1; }
+# File modes are normalised (dirs 755, files 644, or 755 when the owner can execute), owner root: a checkout made with a restrictive
+# umask or ACL (770/660) must never reach another machine, where rsync/pacman would apply it to system directories.
+normalise() { find "$1" -type d -exec chmod u=rwx,go=rx,g-s {} +; find "$1" -type f -perm -u+x -exec chmod 755 {} +; find "$1" -type f ! -perm -u+x -exec chmod 644 {} +; }
+pack() { tar --zstd --owner=0 --group=0 --numeric-owner -C "$1" -cf "$2" .; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+# the package lists a converted system installs (from the ISO's own lists; what is not listed on purpose: kernel, firmware, bootloader, base system)
+LISTS=$T/lists; mkdir -p "$LISTS"
+strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
+{ echo "# Generated from profile/packages.x86_64 by tools/stage-base.sh."
+  strip "$ROOT/profile/packages.x86_64" | sed -n '/^plasma-desktop$/,$p' | grep -Ev '^(calamares|archinstall)$' | awk '!s[$0]++'; } > "$LISTS/desktop.txt"
+{ echo "# Generated from hyprland/packages.txt by tools/stage-base.sh."
+  strip "$ROOT/hyprland/packages.txt" | awk '!s[$0]++'; } > "$LISTS/hyprland.txt"
+
+# ---- sunshine-base
+B=$T/base; mkdir -p "$B/usr/bin" "$B/usr/share" "$B/usr/lib/systemd/user" "$B/etc/grub.d"
+for s in doctor identity info update-notifier update-run welcome pet pods term prompt session session-notice set-shell \
+         cleanup boot-repair fix-pacman hyprland-install plasma-setup nixos-grub crypt-setup repo repos apps webapp topbar update-check rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup; do
+  [ -f "$A/usr/local/bin/sunshine-$s" ] && install -m755 "$A/usr/local/bin/sunshine-$s" "$B/usr/bin/sunshine-$s" || echo "note: sunshine-$s not in the checkout"
+done
+mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
+cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
+cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$B/usr/lib/sunshine/"
+install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.toml"   # the optional repositories of sunshine-repos   # the Plasma theme and widgets are the sunshine-plasma-theme package
+cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
+# keys, pins, channel addresses and the key check are the sunshine-keyring package, never part of sunshine-base
+install -m755 "$A/etc/grub.d/42_nixos" "$B/etc/grub.d/42_nixos"
+for d in libalpm aurorae color-schemes icons pixmaps plasma sddm wallpapers; do [ -d "$A/usr/share/$d" ] && cp -a "$A/usr/share/$d" "$B/usr/share/"; done
+install -m755 "$A/etc/grub.d/11_sunshine_modes" "$B/etc/grub.d/11_sunshine_modes"
+# repair mode: the first console login of the "repair mode" boot entry opens the menu
+install -Dm644 "$A/etc/profile.d/sunshine-repair.sh" "$B/etc/profile.d/sunshine-repair.sh"
+install -Dm644 "$A/etc/fish/conf.d/sunshine-repair.fish" "$B/etc/fish/conf.d/sunshine-repair.fish"
+mkdir -p "$B/usr/share/applications" "$B/usr/share/grub"
+cp -a "$A"/usr/share/applications/sunshine-*.desktop "$B/usr/share/applications/"; rm -f "$B/usr/share/applications/sunshine-install.desktop" "$B/usr/share/applications/sunshine-update.desktop"
+cp -a "$A/usr/share/grub/themes" "$B/usr/share/grub/"
+rsync -a --exclude=/hyprland --exclude=/rescue --exclude=/pkgs --exclude=/preinstalled.toml "$A/usr/share/sunshine/" "$B/usr/share/sunshine/"   # includes apps-setup/, catalogue.toml
+mkdir -p "$B/usr/share/sunshine/package-lists"; cp "$LISTS"/*.txt "$B/usr/share/sunshine/package-lists/"
+install -m755 "$REPO_SRC"/overlay/usr/bin/sunshine-converge "$REPO_SRC"/overlay/usr/bin/sunshine-payload-apply "$B/usr/bin/"
+# the live-only pieces of the hook directory: none today; the rest refers to /usr/local/bin/sunshine-*
+grep -rlI '/usr/local/lib/sunshine/' "$B" 2>/dev/null | xargs -r sed -i 's#/usr/local/lib/sunshine/#/usr/lib/sunshine/#g'
+grep -rlI '/usr/local/bin/sunshine-' "$B" 2>/dev/null | grep -v '/usr/share/sunshine/sessions/' | xargs -r sed -i 's#/usr/local/bin/sunshine-#/usr/bin/sunshine-#g'
+# the Hyprland session wrapper comes with the payload under /usr/local: a rewritten path would drop Hyprland from the login screen
+if grep -rqI '/usr/bin/sunshine-hyprland-session' "$B"; then echo "sunshine-base: a reference to the Hyprland session wrapper was rewritten" >&2; grep -rlI '/usr/bin/sunshine-hyprland-session' "$B" >&2; exit 1; fi
+# every pacman hook, systemd unit and menu entry in the package must run a Sunshine program that is in the package too: a tool that is
+# missing from the list above leaves a hook that fails on every update ("call to execv failed") and is only noticed on installed systems
+missing=$(grep -rhoE '^(Exec|ExecStart|ExecStartPre|ExecStartPost|ExecStop)[[:space:]]*=[[:space:]]*[-@!+:]*/usr/(bin|lib)/sunshine[^[:space:]]*' \
+            "$B/usr/share/libalpm/hooks" "$B/usr/lib/systemd" "$B/usr/share/applications" 2>/dev/null \
+          | sed -E 's/^[^=]*=[[:space:]]*[-@!+:]*//; s/[;"]+$//' | sort -u | while read -r p; do [ -e "$B$p" ] || echo "$p"; done)
+[ -z "$missing" ] || { echo "sunshine-base: referenced but not packaged (add them to the tool list):" $missing >&2; exit 1; }
+# the wallpapers and logos in this package are not under the GPL: their notice travels with them
+install -Dm644 "$ROOT/branding/IMAGES-LICENSE" "$B/usr/share/licenses/sunshine-base/IMAGES-LICENSE"
+normalise "$B"; pack "$B" "$ROOT/pkgs/sunshine-base/sunshine-base-src.tar.zst"
+echo "sunshine-base source: $(du -h "$ROOT/pkgs/sunshine-base/sunshine-base-src.tar.zst" | cut -f1)"
+
+# ---- sunshine-update: the dedicated update command and the Evolution Engine
+# The wrapper and the engine sources live in pkgs/sunshine-update; sunshine-base keeps the update-run helper and notifier.
+U=$T/update; mkdir -p "$U/usr/bin" "$U/usr/lib/sunshine/evolution-engine" "$U/usr/share/applications"
+install -m755 "$ROOT/pkgs/sunshine-update/sunshine-update" "$U/usr/bin/sunshine-update"
+cp -a "$ROOT/pkgs/sunshine-update/engine/." "$U/usr/lib/sunshine/evolution-engine/"
+cp -a "$ROOT/pkgs/sunshine-update/sunshine-update.desktop" "$U/usr/share/applications/"
+normalise "$U"; pack "$U" "$ROOT/pkgs/sunshine-update/sunshine-update-src.tar.zst"
+echo "sunshine-update source: $(du -h "$ROOT/pkgs/sunshine-update/sunshine-update-src.tar.zst" | cut -f1)"
+
