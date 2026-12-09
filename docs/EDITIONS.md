@@ -13,9 +13,9 @@ Packaging rule (see the upstream-first policy): a sun or moon never copies a pac
 |---|---|---|
 | **Sol** | The main edition | released |
 | **Sirius** | Sol plus the declarative setup (Nix, `sunshine-declare`) | built with `SUNSHINE_EDITION=Sirius` |
-| **Betelgeuse** | SteamOS-style base in the Sunshine look (read-only `/usr`, snapshot rollback, factory reset, Steam Console session), tailored with moons | proposed |
-| **Capella** | A strong developer setup for users: editors with plugins, automation, app clusters, build optimisation | proposed |
-| **Polaris** | AthenaOS-style XFCE with the ASCII wallpapers and preloaded tools; default-deny firewall, Tor-routed traffic with bridges, kill switch | proposed |
+| **Betelgeuse** | SteamOS-style base in the Sunshine look (read-only `/usr`, snapshot rollback, factory reset, Steam Console session), tailored with moons | built: `sunshine-edition-betelgeuse`, seven moons; unit-tested, not yet installed in a VM |
+| **Capella** | A strong developer setup for users: editors with plugins, automation, app clusters, build optimisation | built: `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
+| **Polaris** | AthenaOS-style XFCE with the ASCII wallpapers and preloaded tools; default-deny firewall, Tor-routed traffic with bridges, kill switch | built: `sunshine-edition-polaris`; firewall, Tor routing, kill switch, lab mode and rollback tested against a real Tor in a container; bridges with real transports and the XFCE defaults not yet tested |
 | **Canopus** | The image for SunshineOS developers: Docker test rigs, ISO building scripts, the tool suite, a strong development setup | proposed |
 
 Notes: Polaris must say "privacy-hardened", not "anonymous", and needs a lab mode that opens the firewall to the local network on purpose
@@ -34,4 +34,11 @@ Vega, Deneb and Arcturus from the first proposal are moons too: the names above 
 - The repository checkout tooling: `git`, `gh`, `pre-commit`, a pacman cache shared with the builder, `ccache`.
 - Development setup shared with Capella (editors, `direnv`, `mise`, `just`, container clusters), plus a `sunshine-dev` command that
   clones the repositories, runs `tools/sync-overlay.sh`, and starts a FAST build or a test VM.
-- Nothing here is new infrastructure: it is `sunshine-edition-canopus`, a meta-package, plus the existing scripts.
+- Nothing here is new infrastructure: it is `sunshine-edition-canopus` plus the existing scripts.
+
+## How it works
+
+- The star map page (`pkgs/calamares/sunshinestars`, compiled into the Sunshine build of Calamares) reads the flavors from `/usr/share/sunshine/flavors/*.json` and writes the choice to `/run/sunshine-flavor`: line 1 the sun, line 2 the ticked moons.
+- `sunshine-flavor-install` passes it to `sunshine-flavor apply SUN --root TARGET --moons a,b` (package `sunshine-starmap`, `pkgs/sunshine-starmap/`). One pacman call installs the sun's and the moons' upstream packages together with their `sunshine-edition-*`/`sunshine-moon-*` packages; offline, the names wait in `/var/lib/sunshine/wanted-packages` for the first update. Catalogue apps are queued for `sunshine-apps`.
+- Flavor JSON: `id`, `name`, `tagline`, `description`, `available`, `order`, `color`, `x`, `y`, `magnitude`, `features`, `packages` (upstream names), `sunshine` (the Sunshine meta packages), `apps` (catalogue ids), `moons` (each with `id`, `name`, `description`, `packages`, `apps`, `sunshine`).
+- Packaging rule: a `sunshine-*` package ships only Sunshine-specific files and depends only on other `sunshine-*` packages; upstream applications are listed in the JSON.

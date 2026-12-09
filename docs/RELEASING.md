@@ -15,6 +15,7 @@ build ISO ─► tools/release-github.sh ─► GitHub Release (parts + .sha256)
 1. Bump the counter: `VERSION` for Sol (`VERSION.sirius` for Sirius, and so on). The file name follows from it:
    `SunshineOS_<D>.<M>.<months>.<big>.<small>_<Release|Beta|Testing>_<date>.iso` for Sol (`<D>.<M>` and `<months>` come from the local, git-ignored `ANCHOR` file), `SunshineOS-<Edition>_<version>_<channel>_<date>.iso` for other editions.
 2. Build: `ZSTD_LEVEL=15 ./make-iso.sh` (add `FAST=1 ./build.sh` + `test/smoke.sh` for a quick trial first).
+   `sunshine-base` and `sunshine-update` come from `SUNSHINE_BASE_DIR` (default `../scratch/repo/out/repo`), otherwise from the pair committed in `profile/airootfs/usr/share/sunshine/pkgs/`; the log names the versions used. The suns Betelgeuse, Capella, Polaris and Canopus are not separate ISOs: they are chosen on the installer's star map (see `docs/EDITIONS.md`), so one ISO carries all of them.
 3. Check the ISO in a VM (boot, installer, tools) and write the build report in `docs/team/reports/`.
 4. Publish: `ISO=out/<file>.iso tools/release-github.sh` (`SUNSHINE_EDITION=Sirius SUNSHINE_CHANNEL=Testing` for other editions; `DRY=1` only prints what would happen).
 5. Done. The script starts the site workflow; the page and the download button show the new release a minute or two later. Without that trigger the scheduled run finds it within 15 minutes.
