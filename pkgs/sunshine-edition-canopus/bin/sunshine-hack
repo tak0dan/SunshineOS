@@ -602,7 +602,7 @@ def cmd_fs(a):
         if root.name != "rootfs":
             err("--rootfs must end in 'rootfs' for export")
             return 1
-        rc = builder_run(script, [(iso, "/iso.iso:ro"), (out, "/out")], a.dry_run)
+        rc = builder_run(script, [(str(Path(iso).resolve()), "/iso.iso:ro"), (out, "/out")], a.dry_run)
         if rc == 0:
             say(f"unpacked {iso} to {root}" + ("" if a.keep_owner else " (owned by you: the VM's virtiofsd runs without root)"))
         return rc
@@ -622,7 +622,7 @@ def cmd_fs(a):
             boot.mkdir(parents=True, exist_ok=True)
             shutil.copy(kfile, boot / "vmlinuz")
         u, g = host_ids()
-        script = (f"set -e; mkinitcpio -r /rootfs -k {shlex.quote(kver)} -c /devroot/mkinitcpio-devroot.conf -D /devroot/initcpio "
+        script = (f"set -e; command -v mkinitcpio >/dev/null || pacman -Sy --noconfirm --needed mkinitcpio >/dev/null; cp -r /devroot/initcpio/. /usr/lib/initcpio/; mkinitcpio -r /rootfs -k {shlex.quote(kver)} -c /devroot/mkinitcpio-devroot.conf "
                   f"-g /out/initramfs.img; chown {u}:{g} /out/initramfs.img")
         rc = builder_run(script, [(root, "/rootfs:ro"), (boot, "/out"), (DATA, "/devroot:ro")], a.dry_run)
         if rc == 0:
