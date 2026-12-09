@@ -1,0 +1,31 @@
+#!/bin/bash
+# sunshine-devsync: copy the host's overlay into this running virtual machine (Canopus development loop).
+# The host exports the effective overlay/system tree read-only as a 9p share with the tag sunshine_overlay (sunshine-hack vm --live).
+#   sunshine-devsync            mount the share (if needed) and rsync it over /
+#   sunshine-devsync --watch    repeat whenever a file on the host changes (inotifywait when installed, otherwise every 2 seconds)
+#   sunshine-devsync --force    run outside a virtual machine too (it would overwrite files of the real system: you are asked to be sure)
+#   sunshine-devsync --dry-run  show what would change
+set -euo pipefail
+TAG=sunshine_overlay; MNT=/run/sunshine-devsync
+watch=0; force=0; dry=()
+for a in "$@"; do case $a in
+  --watch) watch=1 ;; --force) force=1 ;; --dry-run|-n) dry=(-n -i) ;;
+  -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "sunshine-devsync: unknown option $a" >&2; exit 2 ;; esac; done
+virt=$(systemd-detect-virt 2>/dev/null || true)
+if { [ -z "$virt" ] || [ "$virt" = none ]; } && [ $force = 0 ]; then
+  echo "sunshine-devsync: this is not a virtual machine; it would overwrite the files of this system. Use --force if you really want that." >&2; exit 1
+fi
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+command -v rsync >/dev/null || { echo "sunshine-devsync: rsync is not installed" >&2; exit 1; }
+mountpoint -q "$MNT" || { mkdir -p "$MNT"; mount -t 9p -o trans=virtio,version=9p2000.L,ro "$TAG" "$MNT" \
+  || { echo "sunshine-devsync: cannot mount the share '$TAG' (start the VM with: sunshine-hack vm --live)" >&2; exit 1; }; }
+sync_once() { local o; o=$(rsync -a -i "${dry[@]}" "$MNT"/ / | grep -v '^\.' || true); [ -z "$o" ] || { printf '%s\n' "$o"; echo "sunshine-devsync: updated at $(date +%T)"; }; }
+sync_once; echo "sunshine-devsync: in sync"
+[ $watch = 1 ] || exit 0
+if command -v inotifywait >/dev/null; then
+  # a 9p share does not report changes made on the host, so inotify only wakes us up with a timeout: never wait longer than 2 s
+  while :; do inotifywait -q -r -t 2 -e modify,create,delete,move "$MNT" >/dev/null 2>&1 || true; sync_once; done
+else
+  while :; do sleep 2; sync_once; done
+fi

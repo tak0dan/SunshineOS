@@ -1,0 +1,27 @@
+#!/usr/bin/ash
+# Runtime hook of the development boot: root=TAG rootfstype=virtiofs|9p [rootflags=OPTIONS] [sunshine_overlay=1|0]
+sunshine_devroot_arg() {   # last value of key=VALUE on the kernel command line
+    for _w in $(cat /proc/cmdline); do case "$_w" in "$1"=*) _v=${_w#*=} ;; esac; done
+    echo "$_v"
+}
+sunshine_devroot_mount() {
+    _new=$1
+    _tag=$(sunshine_devroot_arg root); _tag=${_tag:-sunshine_root}
+    _fs=$(sunshine_devroot_arg rootfstype); _fs=${_fs:-virtiofs}
+    _fl=$(sunshine_devroot_arg rootflags)
+    _ov=$(sunshine_devroot_arg sunshine_overlay); _ov=${_ov:-1}
+    modprobe -qa virtiofs 9p 9pnet_virtio overlay 2>/dev/null
+    msg ":: sunshine-devroot: mounting '$_tag' ($_fs), overlay=$_ov"
+    if [ "$_ov" = 1 ]; then
+        mkdir -p /run/sunshine/lower /run/sunshine/tmp
+        mount -t "$_fs" -o "ro${_fl:+,$_fl}" "$_tag" /run/sunshine/lower || { echo "sunshine-devroot: cannot mount '$_tag'"; return 1; }
+        mount -t tmpfs -o mode=755 tmpfs /run/sunshine/tmp
+        mkdir -p /run/sunshine/tmp/upper /run/sunshine/tmp/work
+        mount -t overlay overlay -o lowerdir=/run/sunshine/lower,upperdir=/run/sunshine/tmp/upper,workdir=/run/sunshine/tmp/work "$_new"
+    else
+        mount -t "$_fs" ${_fl:+-o "$_fl"} "$_tag" "$_new"
+    fi
+}
+run_hook() {
+    mount_handler=sunshine_devroot_mount
+}

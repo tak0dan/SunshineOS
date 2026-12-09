@@ -16,7 +16,7 @@ for name in ("sunshine-starmap", "illogical-impulse-quickshell-git", "illogical-
 # debug and docs are not installed; the installer is removed from installed systems. The trust packages are never handed to
 # another source: they come only from the signed [sunshine] repository (a same-named AUR package must not replace them).
 # The icon theme exists nowhere else prebuilt: handing it over means building it from git for 15+ minutes inside the installer.
-SKIP = re.compile(r"(-debug|-docs)$|^calamares|^(repo-keys|sunshine-keyring|sunshine-icon-theme|sunshine-polaris-wallpapers)$|^sunshine-(edition|moon)-")   # editions and moons are chosen in the installer, not preinstalled
+SKIP = re.compile(r"(-debug|-docs)$|^calamares|^(repo-keys|sunshine-keyring|sunshine-icon-theme|sunshine-polaris-wallpapers)$|^sunshine-(edition|moon|art)-")   # editions and moons are chosen in the installer, not preinstalled
 
 FORGES = ("github.com", "gitlab.com", "codeberg.org", "bitbucket.org", "gitlab.archlinux.org", "gitlab.gnome.org", "gitlab.freedesktop.org", "invent.kde.org")
 SUFFIX = re.compile(r"(-(bin|git|stable|appimage|nightly|beta|svn|hg|dev|devel))+$")   # variants.VARIANT_SUFFIXES of sunshine-handoff

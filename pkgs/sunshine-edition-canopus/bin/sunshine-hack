@@ -2,13 +2,22 @@
 """sunshine-hack: helper for developers of Sunshine OS itself (Canopus edition).
 
   sunshine-hack setup [--update] [--only NAME] [--list] [--dir DIR]   clone the project repositories (repos.toml) into ~/Projects
-  sunshine-hack builder [--pull] [--clean]      build or update the docker image `sunshineos-builder` from the checkout's Dockerfile
+  sunshine-hack builder | image [info] [--pull] [--clean]    build / inspect the docker image `sunshineos-builder` from the checkout's Dockerfile
   sunshine-hack test [name]                     run the unprivileged test suites: test/test_*.py (unittest) and test/{static,wsl-static,release-parts}.sh
   sunshine-hack iso [--fast] [...]              run make-iso.sh (or build.sh with --build-only) with the documented environment
-  sunshine-hack vm [iso]                        boot the newest ISO in QEMU with OVMF (UEFI) and a scratch disk
+  sunshine-hack component list|swap ID SOURCE [--exclusive]|reset ID|all|apply|status   swap one element (components.toml, tools/apply-components.sh)
+  sunshine-hack fs build [--fast]|sync|export|initramfs|own     the root filesystem directory out/rootfs and its boot files out/rootfs-boot
+  sunshine-hack vm [--live] [--write] [--9p] [--headless] [--ssh-port N] [--disk] [--snapshot] [--memory M] [--smp N]
+                                                boot out/rootfs in QEMU (direct kernel boot, root over virtiofs); --iso [PATH] boots an ISO instead
+  sunshine-hack wsl [--output DIR]              build the WSL image and print the `wsl --import` command
+  sunshine-hack store build [--source DIR]|run|test   build the sunshine-store package, or run/test the store from its source checkout
+  sunshine-hack workspace                       what builds what, and where the outputs are
+  sunshine-hack wine prefix | run PROGRAM       a dedicated Wine prefix (~/.local/share/sunshine/wine) for Windows tools
   sunshine-hack release-check                   print the release checklist (docs/RELEASING.md)
-  sunshine-hack access                          show docker group / sudo status and what to run yourself (changes nothing)
+  sunshine-hack access                          show docker/kvm/libvirt group and sudo status and what to run yourself (changes nothing)
   sunshine-hack envrc [--install]               the sample .envrc for the checkout (runs tools/sync-overlay.sh when overlay/ is newer)
+
+Inside the virtual machine: sunshine-devsync [--watch]   copy the host's overlay into the running VM (vm --live).
 
 The checkout is found from --project, $SUNSHINE_PROJECT, the current directory (when it has make-iso.sh), or ~/Projects/SunshineOS.
 Every command takes -h/--help and most take --dry-run. This tool never uses sudo and never edits system files.
@@ -23,11 +32,14 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 import tomllib
 from pathlib import Path
 
 DATA = Path(os.environ.get("SUNSHINE_HACK_DATA", "/usr/share/sunshine/canopus"))
 HUB = "SunshineOS"
+VIRTIOFSD_PATHS = ("/usr/lib/virtiofsd", "/usr/libexec/virtiofsd", "/usr/lib/qemu/virtiofsd")
 SAFE_SH = ("static.sh", "wsl-static.sh", "release-parts.sh")   # no root, no VM, no ISO needed
 OVMF_CODE = ("/usr/share/edk2/x64/OVMF_CODE.4m.fd", "/usr/share/edk2-ovmf/x64/OVMF_CODE.4m.fd", "/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/x64/OVMF_CODE.4m.fd")
 OVMF_VARS = ("/usr/share/edk2/x64/OVMF_VARS.4m.fd", "/usr/share/edk2-ovmf/x64/OVMF_VARS.4m.fd", "/usr/share/OVMF/OVMF_VARS_4M.fd", "/usr/share/OVMF/x64/OVMF_VARS.4m.fd")
@@ -201,45 +213,621 @@ def first_existing(paths):
     return next((Path(x) for x in paths if Path(x).is_file()), None)
 
 
+def find_virtiofsd():
+    env = os.environ.get("SUNSHINE_VIRTIOFSD")
+    if env:
+        return None if env == "none" else env
+    return which("virtiofsd") or next((x for x in VIRTIOFSD_PATHS if Path(x).is_file()), None)
+
+
+def vm_scratch(a, p):
+    return Path(a.scratch) if a.scratch else (p / "test/tmp" if p else home() / ".local/share/sunshine-hack/vm")
+
+
+def vm_net(a):
+    return ["-netdev", "user,id=n0" + (f",hostfwd=tcp::{a.ssh_port}-:22" if a.ssh_port else ""), "-device", "virtio-net,netdev=n0"]
+
+
+def vm_display(a):
+    if a.headless:
+        return ["-nographic"]
+    return ["-device", "virtio-vga", "-display", "gtk", "-device", "qemu-xhci", "-device", "usb-tablet"]
+
+
+def vm_cpu(a):
+    kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
+    if not kvm:
+        say("note: /dev/kvm is not usable, QEMU will be slow (sunshine-hack access explains the kvm group)")
+    return ["-machine", "q35"] + (["-enable-kvm", "-cpu", "host"] if kvm else ["-cpu", "max"]) + ["-smp", str(a.smp), "-m", f"{a.memory}M"]
+
+
+def vm_scratch_disk(a, p, dry):
+    """persistent qcow2 scratch disk (created when missing); returns its path"""
+    scratch = vm_scratch(a, p)
+    disk = scratch / "hack-disk.qcow2"
+    if not dry:
+        scratch.mkdir(parents=True, exist_ok=True)
+        if a.fresh:
+            disk.unlink(missing_ok=True)
+    if not disk.exists() or dry:
+        if not which("qemu-img") and not dry:
+            err("qemu-img not found")
+            return None
+        if not disk.exists():
+            run(["qemu-img", "create", "-f", "qcow2", disk, f"{a.disk_size}G"], dry=dry)
+    return disk
+
+
+def refresh_live(p, dry=False):
+    stage = p / "build/live-overlay"
+    stage_overlay(p, "overlay-system", stage, dry)
+    stage_overlay(p, "overlay-skel", stage / "etc/skel", dry)
+    return stage
+
+
+def live_share(a, p):
+    """stage the effective overlay (overlay/system and overlay/skel after the components are applied) and return the qemu -virtfs arguments"""
+    stage = refresh_live(p, a.dry_run)
+    say("hot changes into the RUNNING VM: edit on the host, then in the guest terminal run   sunshine-devsync   (or sunshine-devsync --watch).")
+    say("  without the helper:  sudo mount -t 9p -o trans=virtio,version=9p2000.L sunshine_overlay /mnt && sudo rsync -a /mnt/ /")
+    return ["-virtfs", f"local,path={stage},mount_tag=sunshine_overlay,security_model=none,readonly=on,id=ovl"]
+
+
 def cmd_vm(a):
-    p = find_project(a) if not a.iso else None
+    p = find_project(a) if not (a.iso and a.iso != "") else None
+    if a.iso is not None:
+        return vm_iso(a, p)
+    return vm_rootfs(a, p)
+
+
+def vm_iso(a, p):
     iso = Path(a.iso) if a.iso else (newest_iso(p) if p else None)
     if not iso or not iso.is_file():
-        err("no ISO: give one (sunshine-hack vm path.iso) or build one (sunshine-hack iso --fast)")
-        return 1
-    code, vars_ = first_existing(OVMF_CODE), first_existing(OVMF_VARS)
-    if not code or not vars_:
-        err("OVMF (UEFI firmware for QEMU) not found: install the edk2-ovmf package")
+        err("no ISO: give one (sunshine-hack vm --iso path.iso) or build one (sunshine-hack iso --fast)")
         return 1
     qemu = which("qemu-system-x86_64")
     if not qemu and not a.dry_run:
         err("qemu-system-x86_64 not found (install qemu-desktop or qemu-full)")
         return 1
-    scratch = Path(a.scratch) if a.scratch else (p / "test/tmp" if p else home() / ".local/share/sunshine-hack/vm")
-    disk, nvram = scratch / "hack-disk.qcow2", scratch / "hack-OVMF_VARS.fd"
-    if not a.dry_run:
-        scratch.mkdir(parents=True, exist_ok=True)
-        if a.fresh:
-            disk.unlink(missing_ok=True); nvram.unlink(missing_ok=True)
-        if not nvram.exists():
-            shutil.copy(vars_, nvram)
-    if not disk.exists() or a.dry_run:
-        if not which("qemu-img") and not a.dry_run:
-            err("qemu-img not found")
+    firm = []
+    scratch = vm_scratch(a, p)
+    if not a.bios:
+        code, vars_ = first_existing(OVMF_CODE), first_existing(OVMF_VARS)
+        if not code or not vars_:
+            err("OVMF (UEFI firmware for QEMU) not found: install the edk2-ovmf package (or use --bios)")
             return 1
-        if not disk.exists():
-            run(["qemu-img", "create", "-f", "qcow2", disk, f"{a.disk_size}G"], dry=a.dry_run)
-    kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
-    cmd = [qemu or "qemu-system-x86_64", "-machine", "q35"] + (["-enable-kvm", "-cpu", "host"] if kvm else ["-cpu", "max"]) + [
-        "-smp", str(a.smp), "-m", str(a.memory),
-        "-drive", f"if=pflash,format=raw,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,file={nvram}",
-        "-drive", f"file={disk},if=virtio", "-cdrom", str(iso), "-boot", "d",
-        "-device", "virtio-vga", "-display", "gtk", "-device", "qemu-xhci", "-device", "usb-tablet",
-        "-netdev", "user,id=n0", "-device", "virtio-net,netdev=n0"]
-    if not kvm:
-        say("note: /dev/kvm is not usable, QEMU will be slow")
-    say("(test/dev-vm.sh is a VirtualBox helper with persistent changes, so it does not fit this QEMU/UEFI boot; use it separately if you want that)")
+        nvram = scratch / "hack-OVMF_VARS.fd"
+        if not a.dry_run:
+            scratch.mkdir(parents=True, exist_ok=True)
+            if a.fresh:
+                nvram.unlink(missing_ok=True)
+            if not nvram.exists():
+                shutil.copy(vars_, nvram)
+        firm = ["-drive", f"if=pflash,format=raw,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,file={nvram}"]
+    disk = vm_scratch_disk(a, p, a.dry_run)
+    if disk is None:
+        return 1
+    cmd = [qemu or "qemu-system-x86_64"] + vm_cpu(a) + firm + ["-drive", f"file={disk},if=virtio", "-cdrom", str(iso), "-boot", "d"]
+    cmd += (["-snapshot"] if a.snapshot else []) + vm_display(a) + vm_net(a)
+    if a.live and p:
+        cmd += live_share(a, p)
+    say("(booting the ISO; the quick way to test a change is `sunshine-hack vm` without --iso, which boots the unpacked filesystem)")
     return run(cmd, dry=a.dry_run)
+
+
+def start_virtiofsd(path, sock, root, readonly, dry):
+    cmd = [path, f"--socket-path={sock}", f"--shared-dir={root}", "--sandbox=namespace", "--cache=auto"] + (["--readonly"] if readonly else [])
+    show(cmd)
+    if dry:
+        return None
+    proc = subprocess.Popen([str(c) for c in cmd])
+    for _ in range(50):
+        if Path(sock).exists():
+            return proc
+        if proc.poll() is not None:
+            break
+        time.sleep(0.1)
+    proc.terminate()
+    err("virtiofsd did not start (it runs without root with --sandbox=namespace; see doc: 'virtiofsd' in the troubleshooting table). Try: sunshine-hack vm --9p")
+    return False
+
+
+def vm_rootfs(a, p):
+    if not p:
+        return 1
+    root = Path(a.rootfs).resolve() if a.rootfs else p / "out/rootfs"
+    boot = Path(a.boot).resolve() if a.boot else p / "out/rootfs-boot"
+    if not (root / "usr").is_dir():
+        err(f"no root filesystem directory at {root}: build one with `sunshine-hack fs build`, or unpack an ISO with `sunshine-hack fs export`")
+        return 1
+    kernel, initrd = boot / "vmlinuz", boot / "initramfs.img"
+    if not (kernel.is_file() and initrd.is_file()):
+        err(f"{boot} has no vmlinuz and initramfs.img: run `sunshine-hack fs initramfs`")
+        return 1
+    qemu = which("qemu-system-x86_64")
+    if not qemu and not a.dry_run:
+        err("qemu-system-x86_64 not found (install qemu-desktop or qemu-full)")
+        return 1
+    overlay = not a.write
+    vfsd = None if a.p9 else find_virtiofsd()
+    mem = f"{a.memory}M"
+    cmdline = ["root=sunshine_root"]
+    if vfsd:
+        cmdline += ["rootfstype=virtiofs"]
+    else:
+        say("note: virtiofsd not used; the root is shared with 9p (slower; files show the host user as owner)" if not a.p9 else "note: using 9p as asked")
+        cmdline += ["rootfstype=9p", "rootflags=trans=virtio,version=9p2000.L,msize=1048576"]
+    cmdline += ["rw", f"sunshine_overlay={1 if overlay else 0}", "console=ttyS0" if a.headless else "console=tty0"]
+    cmd = [qemu or "qemu-system-x86_64"] + vm_cpu(a) + ["-kernel", str(kernel), "-initrd", str(initrd), "-append", " ".join(cmdline)]
+    sock = None
+    if vfsd:
+        sock = str(Path(tempfile.mkdtemp(prefix="sunshine-vfsd-")) / "vfsd.sock")
+        cmd += ["-object", f"memory-backend-memfd,id=mem,size={mem},share=on", "-numa", "node,memdev=mem",
+                "-chardev", f"socket,id=char0,path={sock}", "-device", "vhost-user-fs-pci,chardev=char0,tag=sunshine_root"]
+    else:
+        cmd += ["-virtfs", f"local,path={root},mount_tag=sunshine_root,security_model=none,id=root9p" + (",readonly=on" if overlay else "")]
+    if a.disk:
+        disk = vm_scratch_disk(a, p, a.dry_run)
+        if disk is None:
+            return 1
+        cmd += ["-drive", f"file={disk},if=virtio"]
+    cmd += (["-snapshot"] if a.snapshot else []) + vm_display(a) + vm_net(a)
+    if a.live:
+        cmd += live_share(a, p)
+    if a.ssh_port:
+        say(f"ssh into the VM: ssh -p {a.ssh_port} USER@127.0.0.1 (sshd must run in the guest)")
+    say(f"root: {root} ({'read-only lower layer, changes live in RAM and are lost at shutdown' if overlay else 'READ-WRITE: the VM changes this directory'}); boot files: {boot}")
+    proc = None
+    if sock:
+        proc = start_virtiofsd(vfsd, sock, root, overlay, a.dry_run)
+        if proc is False:
+            return 1
+    try:
+        return run(cmd, dry=a.dry_run)
+    finally:
+        if proc is not None:
+            proc.terminate()
+            try:
+                proc.wait(5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        if sock:
+            shutil.rmtree(Path(sock).parent, ignore_errors=True)
+
+
+# ---------------------------------------------------------------- components
+def components_script(p):
+    s = p / "tools/apply-components.sh"
+    if not s.is_file():
+        err(f"{s} not found (this checkout has no component support)")
+        return None
+    return s
+
+
+def local_entry(p, cid):
+    f = p / "components.local.toml"
+    if not f.is_file():
+        return None
+    with open(f, "rb") as fh:
+        return next((e for e in tomllib.load(fh).get("component", []) if e.get("id") == cid), None)
+
+
+def override_dir(p, entry):
+    src = entry["source"]
+    if src.startswith("git+"):
+        s = components_script(p)
+        r = subprocess.run(["bash", str(s), "path", entry["id"]], capture_output=True, text=True, cwd=p)
+        return Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+    q = Path(src.replace("~", str(home()), 1) if src.startswith("~/") else src)
+    return q if q.is_absolute() else p / q
+
+
+def default_dir(p, cid):
+    with open(p / "components.toml", "rb") as fh:
+        for c in tomllib.load(fh)["component"]:
+            if c["id"] == cid:
+                return p / c["default"]
+    return None
+
+
+def stage_overlay(p, cid, dest, dry=False):
+    """effective tree of a component in dest: the default, then the override over it (only the override when exclusive).
+    Returns the relative files of the default that are not in the result (what an exclusive override removes)."""
+    d = default_dir(p, cid)
+    e = local_entry(p, cid)
+    o = override_dir(p, e) if e else None
+    if e and (o is None or not o.is_dir()):
+        err(f"{cid}: override source {e['source']} is not usable (run: tools/apply-components.sh apply)")
+        return []
+    if not dry:
+        dest.mkdir(parents=True, exist_ok=True)   # never removed: a running VM may have it mounted (9p)
+    excl = bool(e and e.get("exclusive"))
+    first = ["--delete"]   # the first tree makes dest equal to it, the override goes on top
+    if d and d.is_dir() and not excl:
+        run(["rsync", "-a", *first, "--exclude=.git", f"{d}/", f"{dest}/"], dry=dry)
+        first = []
+    if o:
+        run(["rsync", "-a", *first, "--exclude=.git", f"{o}/", f"{dest}/"], dry=dry)
+    if not (excl and d and d.is_dir()) or dry:
+        return []
+    keep = {str(f.relative_to(o)) for f in o.rglob("*") if f.is_file() or f.is_symlink()}
+    return sorted(str(f.relative_to(d)) for f in d.rglob("*") if (f.is_file() or f.is_symlink()) and str(f.relative_to(d)) not in keep)
+
+
+def cmd_component(a):
+    p = find_project(a)
+    if not p:
+        return 1
+    s = components_script(p)
+    if not s:
+        return 1
+    act = a.action
+    if act == "list":
+        return run(["bash", s, "list"], cwd=p, dry=a.dry_run)
+    if act == "status":
+        return run(["bash", s, "status"], cwd=p, dry=a.dry_run)
+    if act == "apply":
+        return run(["bash", s, "apply"] + (["--refresh"] if a.refresh else []), cwd=p, dry=a.dry_run)
+    if act == "swap":
+        if len(a.args) != 2:
+            err("usage: sunshine-hack component swap ID SOURCE [--exclusive]")
+            return 1
+        rc = run(["bash", s, "set", a.args[0], a.args[1]] + (["--exclusive"] if a.exclusive else []), cwd=p, dry=a.dry_run)
+        return rc or (0 if a.no_apply else run(["bash", s, "apply"], cwd=p, dry=a.dry_run))
+    if act == "reset":
+        if len(a.args) != 1:
+            err("usage: sunshine-hack component reset ID|all")
+            return 1
+        return run(["bash", s, "reset", a.args[0]], cwd=p, dry=a.dry_run)
+    err(f"unknown component action {act}")
+    return 1
+
+
+# ---------------------------------------------------------------- fs
+def builder_run(script, mounts, dry, env=None):
+    cmd = ["docker", "run", "--rm"] + [x for k, v in (env or {}).items() for x in ("-e", f"{k}={v}")]
+    for host, guest in mounts:
+        cmd += ["-v", f"{host}:{guest}"]
+    return run(cmd + ["sunshineos-builder", "bash", "-c", script], dry=dry)
+
+
+def host_ids():
+    return os.getuid(), os.getgid()
+
+
+def newest_kernel(root):
+    mods = sorted((d for d in (root / "usr/lib/modules").glob("*") if d.is_dir()), key=lambda d: d.name)
+    for d in reversed(mods):
+        if (d / "vmlinuz").is_file():
+            return d.name, d / "vmlinuz"
+    k = root / "boot/vmlinuz-linux"
+    if k.is_file() and mods:
+        return mods[-1].name, k
+    return None, None
+
+
+def cmd_fs(a):
+    p = find_project(a)
+    if not p:
+        return 1
+    root = Path(a.rootfs).resolve() if getattr(a, "rootfs", None) else p / "out/rootfs"
+    act = a.action
+    if act == "build":
+        s = p / "tools/apply-components.sh"
+        if (p / "tools/sync-overlay.sh").is_file():
+            rc = run(["bash", p / "tools/sync-overlay.sh"], cwd=p, dry=a.dry_run)
+            if rc:
+                return rc
+        if s.is_file():   # the overrides go over the freshly synced overlay
+            rc = run(["bash", s, "apply"], cwd=p, dry=a.dry_run)
+            if rc:
+                return rc
+        if not which("docker") and not a.dry_run:
+            err("docker is not installed or not in PATH (sunshine-hack access)")
+            return 1
+        env = {"EXPORT_ROOTFS": "1"}
+        if a.fast:
+            env["FAST"] = "1"
+        rc = run(["./make-iso.sh"], cwd=p, env=env, dry=a.dry_run)
+        if rc == 0 and not a.dry_run:
+            if (root / "usr").is_dir():
+                say(f"root filesystem directory: {root}\nnext: sunshine-hack fs initramfs   (once per kernel), then sunshine-hack vm")
+            else:
+                say(f"the build did not leave {root}: make-iso.sh/build.sh does not export it yet (EXPORT_ROOTFS=1). Unpack the ISO instead: sunshine-hack fs export")
+        return rc
+    if act == "sync":
+        if not (root / "usr").is_dir():
+            err(f"no root filesystem directory at {root} (sunshine-hack fs build or fs export)")
+            return 1
+        work = p / "build/fs-sync"
+        for cid, sub in (("overlay-system", ""), ("overlay-skel", "etc/skel")):
+            stage = work / cid
+            gone = stage_overlay(p, cid, stage, a.dry_run)
+            run(["rsync", "-a", f"{stage}/", f"{root / sub}/" if sub else f"{root}/"], dry=a.dry_run)
+            for r in gone:
+                if not a.dry_run:
+                    (root / sub / r).unlink(missing_ok=True)
+            say(f"{cid}: laid onto {root / sub}" + (f" ({len(gone)} default files removed: exclusive)" if gone else ""))
+        refresh_live(p, a.dry_run)   # a running `vm --live` sees this at the next sunshine-devsync
+        cat = default_dir(p, "app-catalogue")
+        e = local_entry(p, "app-catalogue")
+        cat = override_dir(p, e) if e else cat
+        if cat and cat.is_file():
+            run(["install", "-Dm644", cat, root / "usr/share/sunshine/catalogue.toml"], dry=a.dry_run)
+        say("done: the next `sunshine-hack vm` boot sees these files")
+        return 0
+    if act == "own":
+        if not which("docker") and not a.dry_run:
+            err("docker is not installed")
+            return 1
+        u, g = host_ids()
+        return builder_run(f"chown -R {u}:{g} /rootfs", [(root, "/rootfs")], a.dry_run)
+    if act == "export":
+        iso = Path(a.iso) if a.iso else newest_iso(p)
+        if not iso or not iso.is_file():
+            err("no ISO to unpack: give --iso PATH or build one (sunshine-hack iso --fast)")
+            return 1
+        if root.exists() and not a.force:
+            err(f"{root} exists; --force replaces it")
+            return 1
+        out = root.parent
+        if a.host:
+            for t in ("bsdtar", "unsquashfs"):
+                if not which(t) and not a.dry_run:
+                    err(f"{t} not found (install libarchive and squashfs-tools)")
+                    return 1
+            if not a.dry_run:
+                shutil.rmtree(root, ignore_errors=True)
+                out.mkdir(parents=True, exist_ok=True)
+            sfs = out / ".airootfs.sfs"
+            rc = run(["bsdtar", "-xOf", iso, "arch/x86_64/airootfs.sfs"], dry=True)
+            if not a.dry_run:
+                with open(sfs, "wb") as fh:
+                    rc = subprocess.run(["bsdtar", "-xOf", str(iso), "arch/x86_64/airootfs.sfs"], stdout=fh).returncode
+            if rc == 0:
+                rc = run(["unsquashfs", "-f", "-d", root, sfs], dry=a.dry_run)
+            if not a.dry_run:
+                sfs.unlink(missing_ok=True)
+            say("note: unpacking without root skips device nodes and file capabilities; use it only if docker is not available")
+            return rc
+        if not which("docker") and not a.dry_run:
+            err("docker is not installed (use --host to unpack with the host's tools)")
+            return 1
+        u, g = host_ids()
+        script = ("set -e; rm -rf /out/rootfs; bsdtar -xOf /iso.iso arch/x86_64/airootfs.sfs > /out/.airootfs.sfs; "
+                  "unsquashfs -f -d /out/rootfs /out/.airootfs.sfs >/dev/null; rm -f /out/.airootfs.sfs"
+                  + ("" if a.keep_owner else f"; chown -R {u}:{g} /out/rootfs"))
+        if not a.dry_run:
+            out.mkdir(parents=True, exist_ok=True)
+        if root.name != "rootfs":
+            err("--rootfs must end in 'rootfs' for export")
+            return 1
+        rc = builder_run(script, [(iso, "/iso.iso:ro"), (out, "/out")], a.dry_run)
+        if rc == 0:
+            say(f"unpacked {iso} to {root}" + ("" if a.keep_owner else " (owned by you: the VM's virtiofsd runs without root)"))
+        return rc
+    if act == "initramfs":
+        if not (root / "usr").is_dir():
+            err(f"no root filesystem directory at {root}")
+            return 1
+        kver, kfile = newest_kernel(root)
+        if not kver:
+            err(f"no kernel found in {root}/usr/lib/modules/*/vmlinuz or {root}/boot/vmlinuz-linux")
+            return 1
+        boot = Path(a.boot).resolve() if a.boot else p / "out/rootfs-boot"
+        if not which("docker") and not a.dry_run:
+            err("docker is not installed (mkinitcpio runs in the builder image; sunshine-hack access)")
+            return 1
+        if not a.dry_run:
+            boot.mkdir(parents=True, exist_ok=True)
+            shutil.copy(kfile, boot / "vmlinuz")
+        u, g = host_ids()
+        script = (f"set -e; mkinitcpio -r /rootfs -k {shlex.quote(kver)} -c /devroot/mkinitcpio-devroot.conf -D /devroot/initcpio "
+                  f"-g /out/initramfs.img; chown {u}:{g} /out/initramfs.img")
+        rc = builder_run(script, [(root, "/rootfs:ro"), (boot, "/out"), (DATA, "/devroot:ro")], a.dry_run)
+        if rc == 0:
+            say(f"kernel {kver}: {boot}/vmlinuz and {boot}/initramfs.img written (nothing inside {root} was changed). Next: sunshine-hack vm")
+        return rc
+    err(f"unknown fs action {act}")
+    return 1
+
+
+# ---------------------------------------------------------------- wsl
+def cmd_wsl(a):
+    p = find_project(a)
+    if not p:
+        return 1
+    s = p / "sunshineos-wsl-build.sh"
+    if not s.is_file():
+        err(f"{s} not found")
+        return 1
+    out = Path(a.output).resolve() if a.output else p / "out"
+    cmd = ["./sunshineos-wsl-build.sh"] + (["--output", str(out)] if a.output else []) + (["--dry-run"] if a.plan else [])
+    rc = run(cmd, cwd=p, dry=a.dry_run)
+    if rc or a.dry_run or a.plan:
+        return rc
+    tar = out / "sunshineos.rootfs.tar.zst"
+    if not tar.is_file():
+        err(f"the build finished but {tar} is missing")
+        return 1
+    say(f"\nWSL image: {tar} ({tar.stat().st_size // 1048576} MiB)" + (f", checksum: {tar}.sha256" if Path(f"{tar}.sha256").exists() else ""))
+    say("copy it to Windows and import it in PowerShell:")
+    say(r"  wsl --import SunshineOS $env:USERPROFILE\WSL\SunshineOS C:\path\to\sunshineos.rootfs.tar.zst --version 2")
+    say("  wsl -d SunshineOS")
+    return 0
+
+
+# ---------------------------------------------------------------- store
+def store_source(a, p):
+    d = Path(a.source).resolve() if a.source else (p.parent / "sunshine-store")
+    return d if d.is_dir() else None
+
+
+def make_local_store_recipe(p, src):
+    recipe = p / "aur/sunshine-store"
+    pk = recipe / "PKGBUILD"
+    if not pk.is_file():
+        err(f"{pk} not found: run ./build-aur.sh sunshine-store once (it fetches the AUR recipe), then try again")
+        return None
+    text = pk.read_text()
+    m = re.search(r"^pkgver=(\S+)", text, re.M)
+    ms = re.search(r'^source=\("sunshine-store-\$pkgver\.tar\.gz::[^"]*"', text, re.M)
+    mh = re.search(r"^sha256sums=\('[0-9a-f]+'", text, re.M)
+    if not (m and ms and mh):
+        err("the recipe has an unexpected layout (pkgver / source / sha256sums); make the override folder by hand and use: sunshine-hack component swap sunshine-store DIR")
+        return None
+    ver = m.group(1)
+    out = p / "build/store-local"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    import tarfile
+    with tarfile.open(out / f"sunshine-store-{ver}.tar.gz", "w:gz") as t:
+        t.add(src, arcname=f"sunshine-store-{ver}", filter=lambda ti: None if ".git" in Path(ti.name).parts else ti)
+    text = text[:ms.start()] + 'source=("sunshine-store-$pkgver.tar.gz"' + text[ms.end():]
+    mh = re.search(r"^sha256sums=\('[0-9a-f]+'", text, re.M)
+    text = text[:mh.start()] + "sha256sums=('SKIP'" + text[mh.end():]
+    (out / "PKGBUILD").write_text(text)
+    for f in recipe.glob("*.install"):
+        shutil.copy(f, out / f.name)
+    return out
+
+
+def cmd_store(a):
+    p = find_project(a)
+    if not p:
+        return 1
+    act = a.action
+    if act == "build":
+        s = components_script(p)
+        if not s or not (p / "build-aur.sh").is_file():
+            return 1
+        if a.source:
+            src = store_source(a, p)
+            if not src:
+                err(f"{a.source} is not a directory")
+                return 1
+            if not a.dry_run:
+                out = make_local_store_recipe(p, src)
+                if not out:
+                    return 1
+            else:
+                out = p / "build/store-local"
+            rc = run(["bash", s, "set", "sunshine-store", str(out)], cwd=p, dry=a.dry_run) or run(["bash", s, "apply"], cwd=p, dry=a.dry_run)
+            if rc:
+                return rc
+            say("(sunshine-store now builds from your checkout; undo with: sunshine-hack component reset sunshine-store)")
+        if (a.source or local_entry(p, "sunshine-store")) and "pkgs-override" not in (p / "build-aur.sh").read_text():
+            err("build-aur.sh does not use build/pkgs-override yet, so the override would be ignored; the build is stopped")
+            return 1
+        if not which("docker") and not a.dry_run:
+            err("docker is not installed (sunshine-hack access)")
+            return 1
+        rc = run(["./build-aur.sh", "sunshine-store"], cwd=p, env={"FORCE": "1"}, dry=a.dry_run)
+        if rc == 0 and not a.dry_run:
+            pk = sorted((p / "repo").glob("sunshine-store-*.pkg.tar.zst"), key=lambda f: f.stat().st_mtime)
+            say(f"package: {pk[-1]}" if pk else "no sunshine-store package found in repo/")
+        return rc
+    src = store_source(a, p)
+    if not src:
+        err(f"no store checkout: give --source DIR or clone it next to the hub: sunshine-hack setup --only sunshine-store (expected {p.parent / 'sunshine-store'})")
+        return 1
+    if act == "run":
+        app = src / "src/app.py"
+        if not app.is_file():
+            err(f"{app} not found (the installed store runs /usr/lib/sunshine-store/app.py, which `make install` copies from src/)")
+            return 1
+        return run(["python3", str(app)] + a.args, cwd=src, dry=a.dry_run)
+    if act == "test":
+        tdir = next((src / d for d in ("tests", "test") if (src / d).is_dir()), None)
+        if not tdir:
+            say(f"{src} has no tests/ or test/ folder: nothing to run")
+            return 0
+        if which("pytest"):
+            return run(["python3", "-m", "pytest", "-q", tdir.name], cwd=src, dry=a.dry_run)
+        return run(["python3", "-m", "unittest", "discover", "-s", tdir.name], cwd=src, dry=a.dry_run)
+    err(f"unknown store action {act}")
+    return 1
+
+
+# ---------------------------------------------------------------- image
+def cmd_image(a):
+    if a.action == "info":
+        if not which("docker"):
+            err("docker is not installed")
+            return 1
+        r = subprocess.run(["docker", "image", "inspect", "sunshineos-builder", "--format", "{{.Size}} {{.Created}}"], capture_output=True, text=True)
+        out = r.stdout.strip()
+        if r.returncode != 0 or not out:
+            say("image sunshineos-builder: not built yet (sunshine-hack image)")
+            return 1
+        size, created = out.split(" ", 1)
+        age = ""
+        try:
+            import datetime
+            t = datetime.datetime.fromisoformat(created[:19]).replace(tzinfo=datetime.timezone.utc)
+            age = f", {(datetime.datetime.now(datetime.timezone.utc) - t).days} days old"
+        except ValueError:
+            pass
+        say(f"image sunshineos-builder: {int(size) / 1048576:.0f} MiB, created {created}{age}")
+        return 0
+    return cmd_builder(a)
+
+
+# ---------------------------------------------------------------- workspace
+def cmd_workspace(a):
+    p = find_project(a)
+    if not p:
+        return 1
+    say(f"""Workspace: {p}
+
+what                    command                                   output
+ISO (full)              sunshine-hack iso                         out/*.iso
+ISO (quick)             sunshine-hack iso --fast                  out/fast/*.iso
+root filesystem (dir)   sunshine-hack fs build [--fast]           out/rootfs/   (or: fs export unpacks an ISO)
+boot files for the VM   sunshine-hack fs initramfs                out/rootfs-boot/vmlinuz, initramfs.img
+overlay -> filesystem   sunshine-hack fs sync                     out/rootfs/ (seconds)
+VM on the directory     sunshine-hack vm [--live] [--headless]    nothing is kept (--write keeps changes in out/rootfs)
+VM on an ISO            sunshine-hack vm --iso [PATH]             scratch disk in test/tmp/
+Docker builder image    sunshine-hack image [--pull]              docker image sunshineos-builder (image info: size, age)
+WSL image               sunshine-hack wsl [--output DIR]          out/sunshineos.rootfs.tar.zst
+sunshine-store package  sunshine-hack store build [--source DIR]  repo/sunshine-store-*.pkg.tar.zst
+store from source       sunshine-hack store run | test            (checkout {p.parent / 'sunshine-store'})
+swap an element         sunshine-hack component swap ID SOURCE    components.local.toml, build/pkgs-override/
+tests                   sunshine-hack test                        test/test_*.py, static.sh ...
+Windows tools           sunshine-hack wine run PROGRAM            ~/.local/share/sunshine/wine
+
+Folders: overlay/ (system, skel) | profile/ | pkgs/ (packages built into repo/) | catalogue/apps.toml | tools/ | components.toml
+Guide: docs/CANOPUS.md""")
+    return 0
+
+
+# ---------------------------------------------------------------- wine
+def wine_prefix():
+    return Path(os.environ.get("SUNSHINE_WINEPREFIX") or home() / ".local/share/sunshine/wine")
+
+
+def cmd_wine(a):
+    pre = wine_prefix()
+    env = {"WINEPREFIX": str(pre), "WINEARCH": "win64", "WINEDEBUG": os.environ.get("WINEDEBUG", "-all")}
+    if not which("wine") and not a.dry_run:
+        err("wine is not installed (it is in the Canopus package list: pacman -S wine wine-mono wine-gecko winetricks)")
+        return 1
+    if a.action == "prefix":
+        say(f"wine prefix: {pre}")
+        if not (pre / "system.reg").exists():
+            rc = run(["wineboot", "--init"], env=env, dry=a.dry_run)
+            if rc:
+                return rc
+        say("use it:  WINEPREFIX=" + shlex.quote(str(pre)) + " winetricks ...   or   sunshine-hack wine run PROGRAM.exe")
+        return 0
+    if not a.args:
+        err("usage: sunshine-hack wine run PROGRAM [args]")
+        return 1
+    if not (pre / "system.reg").exists() and not a.dry_run:
+        rc = run(["wineboot", "--init"], env=env)
+        if rc:
+            return rc
+    return run(["wine"] + a.args, env=env, dry=a.dry_run)
 
 
 # ---------------------------------------------------------------- release-check
@@ -278,6 +866,19 @@ def cmd_access(a):
     say("\nThis tool changes nothing. If something is missing, run it yourself:")
     say("  sudo systemctl enable --now docker.socket     # start docker")
     say(f"  sudo usermod -aG docker {user}                # allow docker without sudo; log out and in again")
+    say("\nVirtual machines (QEMU/KVM, libvirt):")
+    kvm = Path("/dev/kvm")
+    say(f"  /dev/kvm: {'usable by you' if os.access(kvm, os.R_OK | os.W_OK) else ('present, NOT usable by you' if kvm.exists() else 'missing (enable virtualisation in the firmware; modprobe kvm_intel or kvm_amd)')}")
+    for gname in ("kvm", "libvirt"):
+        try:
+            gm = grp.getgrnam(gname)
+            say(f"  group {gname}: exists; you are {'a member' if user in gm.gr_mem or os.getgid() == gm.gr_gid else 'NOT a member'}")
+        except KeyError:
+            say(f"  group {gname}: does not exist" + (" (is libvirt installed?)" if gname == "libvirt" else ""))
+    say(f"  sudo usermod -aG kvm,libvirt {user}              # KVM and libvirt without sudo; log out and in again")
+    say("  sudo systemctl enable --now libvirtd.socket     # only if you use virt-manager (sunshine-hack vm needs neither libvirt nor root)")
+    say("  virtiofsd runs without root (sunshine-hack vm); nothing else to set up for it")
+    say(f"Wine: sunshine-hack wine prefix creates a separate prefix at {wine_prefix()} (WINEPREFIX=... to use it by hand; winetricks for runtimes)")
     say(f"An example sudoers file with warnings: {DATA / 'sudoers.example'} (create real ones only with: sudo visudo -f /etc/sudoers.d/NAME)")
     return 0
 
@@ -337,13 +938,61 @@ def build_parser():
     s.add_argument("--build-only", action="store_true", help="run only build.sh (the last step; needs the earlier steps done)")
     s.add_argument("--clean", action="store_true", help="make-iso.sh --clean")
     s.add_argument("--dry-run", action="store_true")
-    s = add("vm", cmd_vm, "boot the newest ISO (or the given one) in QEMU with UEFI and a scratch disk")
-    s.add_argument("iso", nargs="?")
+    s = add("vm", cmd_vm, "boot the unpacked root filesystem (out/rootfs) in QEMU by direct kernel boot; --iso boots an ISO instead")
+    s.add_argument("--iso", nargs="?", const="", default=None, metavar="PATH", help="boot an ISO (the newest one when no PATH) with a scratch disk, UEFI by default, instead of the directory")
+    s.add_argument("--uefi", action="store_true", help="with --iso: boot with OVMF (the default for ISOs; the direct kernel boot needs no firmware)")
+    s.add_argument("--bios", action="store_true", help="with --iso: boot with the BIOS of QEMU instead of OVMF")
+    s.add_argument("--rootfs", help="root filesystem directory (default <checkout>/out/rootfs)")
+    s.add_argument("--boot", help="folder with vmlinuz and initramfs.img (default <checkout>/out/rootfs-boot)")
+    s.add_argument("--overlay", action="store_true", help="(default) the directory is the read-only lower layer below a tmpfs: the host directory is never changed, every boot is clean")
+    s.add_argument("--write", action="store_true", help="mount the directory read-write: changes of the VM stay in it (for debugging a build)")
+    s.add_argument("--9p", dest="p9", action="store_true", help="share the root with 9p even when virtiofsd is installed")
+    s.add_argument("--live", action="store_true", help="also share the effective overlay read-only (9p tag sunshine_overlay) for sunshine-devsync in the guest")
+    s.add_argument("--disk", action="store_true", help="attach the persistent scratch disk (test/tmp/hack-disk.qcow2)")
+    s.add_argument("--snapshot", action="store_true", help="qemu -snapshot: nothing written to disks is kept")
+    s.add_argument("--headless", action="store_true", help="no window: the serial console on this terminal (-nographic, console=ttyS0)")
+    s.add_argument("--ssh-port", type=int, metavar="N", help="forward host port N to port 22 of the guest")
     s.add_argument("--memory", type=int, default=4096, help="MiB (default 4096)")
     s.add_argument("--smp", type=int, default=4)
     s.add_argument("--disk-size", type=int, default=30, help="GB of the scratch disk (default 30)")
     s.add_argument("--scratch", help="directory of the scratch disk and UEFI variables (default <checkout>/test/tmp)")
-    s.add_argument("--fresh", action="store_true", help="start with a new disk and UEFI variables")
+    s.add_argument("--fresh", action="store_true", help="start with a new scratch disk and UEFI variables")
+    s.add_argument("--dry-run", action="store_true")
+    s = add("component", cmd_component, "swap one element of the system: list | swap ID SOURCE [--exclusive] | reset ID|all | apply | status")
+    s.add_argument("action", choices=["list", "swap", "reset", "apply", "status"])
+    s.add_argument("args", nargs="*", help="swap: ID SOURCE (a directory or git+URL#REF); reset: ID or all")
+    s.add_argument("--exclusive", action="store_true", help="swap, trees: only the override's files, not the default's")
+    s.add_argument("--no-apply", action="store_true", help="swap: only write components.local.toml")
+    s.add_argument("--refresh", action="store_true", help="apply: fetch git sources again")
+    s.add_argument("--dry-run", action="store_true")
+    s = add("fs", cmd_fs, "the root filesystem directory: build | sync | export | initramfs | own")
+    s.add_argument("action", choices=["build", "sync", "export", "initramfs", "own"])
+    s.add_argument("--fast", action="store_true", help="build: FAST=1")
+    s.add_argument("--rootfs", help="directory (default <checkout>/out/rootfs)")
+    s.add_argument("--boot", help="initramfs: output folder (default <checkout>/out/rootfs-boot)")
+    s.add_argument("--iso", help="export: ISO to unpack (default the newest)")
+    s.add_argument("--force", action="store_true", help="export: replace an existing directory")
+    s.add_argument("--host", action="store_true", help="export: unpack with the host's bsdtar and unsquashfs (no docker; no device nodes)")
+    s.add_argument("--keep-owner", action="store_true", help="export: keep the owners of the files (root) instead of giving them to you")
+    s.add_argument("--dry-run", action="store_true")
+    s = add("wsl", cmd_wsl, "build the WSL image (sunshineos-wsl-build.sh) and print the wsl --import command")
+    s.add_argument("--output", metavar="DIR", help="directory for sunshineos.rootfs.tar.zst (default out/)")
+    s.add_argument("--plan", action="store_true", help="the script's own --dry-run: print its plan only")
+    s.add_argument("--dry-run", action="store_true")
+    s = add("store", cmd_store, "the sunshine-store package: build [--source DIR] | run | test")
+    s.add_argument("action", choices=["build", "run", "test"])
+    s.add_argument("args", nargs="*", help="run: arguments for the store")
+    s.add_argument("--source", metavar="DIR", help="checkout of the store source (default ../sunshine-store); with build: the package is built from it")
+    s.add_argument("--dry-run", action="store_true")
+    s = add("image", cmd_image, "the Docker builder image sunshineos-builder: build (default) | info")
+    s.add_argument("action", nargs="?", choices=["build", "info"], default="build")
+    s.add_argument("--pull", action="store_true", help="fetch a newer archlinux base image")
+    s.add_argument("--clean", action="store_true", help="no layer cache")
+    s.add_argument("--dry-run", action="store_true")
+    add("workspace", cmd_workspace, "print what builds what and where the outputs are")
+    s = add("wine", cmd_wine, "Windows tools: prefix (create the dedicated prefix) | run PROGRAM", proj=False)
+    s.add_argument("action", choices=["prefix", "run"])
+    s.add_argument("args", nargs=argparse.REMAINDER)
     s.add_argument("--dry-run", action="store_true")
     add("release-check", cmd_release_check, "print the release checklist of docs/RELEASING.md")
     add("access", cmd_access, "show docker group and sudo status, and what to run yourself", proj=False)

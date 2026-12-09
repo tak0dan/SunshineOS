@@ -30,3 +30,6 @@ pkgs/sunshine-base/sunshine-base-src.tar.zst
 pkgs/sunshine-update/sunshine-update-src.tar.zst
 cache/
 profile/airootfs/usr/share/sunshine/pkgs/*.pkg.tar.zst*
+
+# local component choices (tools/apply-components.sh) and its state
+components.local.toml

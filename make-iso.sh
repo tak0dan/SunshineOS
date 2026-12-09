@@ -62,7 +62,7 @@ fix_owner
 log "2/4 AUR packages"
 # sunshine-base and sunshine-update are packages of this repository (pkgs/): their sources are staged from this checkout and they are built
 # with all the others into ./repo, which is the [sunshine] repository. The converter scripts come from SUNSHINE_REPO_SRC (see tools/stage-base.sh).
-tools/sync-overlay.sh && tools/stage-base.sh >"$LOG/stage-base.log" 2>&1 || { tail -5 "$LOG/stage-base.log"; die "staging sunshine-base failed"; }
+tools/sync-overlay.sh && tools/apply-components.sh apply && tools/stage-base.sh >"$LOG/stage-base.log" 2>&1 || { tail -5 "$LOG/stage-base.log"; die "staging sunshine-base failed"; }
 python3 tools/catalogue.py packages pkgs || die "app catalogue: the Sunshine app packages could not be generated"   # web-app launchers etc., built below with the rest
 [ $CLEAN = 1 ] && export FORCE=1
 for t in $(seq $TRIES); do
@@ -85,6 +85,7 @@ log "3a/4 Overlays"
 # the overlay trees are the source of truth: they go into the profile on every build (a finished payload step must not leave a stale /etc/skel or old tools behind)
 tools/sync-overlay.sh
 rm -rf profile/airootfs/etc/skel; mkdir -p profile/airootfs/etc/skel; cp -a overlay/skel/. profile/airootfs/etc/skel/
+tools/apply-components.sh apply   # local swaps of overlay trees and skel (components.local.toml); idempotent
 [ -d "$PAY/root/etc/skel" ] && cp -a overlay/skel/. "$PAY/root/etc/skel/"
 echo "overlay/system and overlay/skel synced into the profile"
 
@@ -111,7 +112,7 @@ else echo "venv present"; fi
 fix_owner
 
 # the app catalogue goes into the image: the list the installer shows and the list the first update reads
-cp catalogue/apps.toml profile/airootfs/usr/share/sunshine/catalogue.toml
+cp "$(tools/apply-components.sh path app-catalogue)" profile/airootfs/usr/share/sunshine/catalogue.toml
 python3 tools/catalogue.py netinstall profile/airootfs/usr/share/sunshine/netinstall.yaml || die "app catalogue: netinstall list failed"
 
 log "4/4 ISO"

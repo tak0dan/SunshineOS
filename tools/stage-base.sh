@@ -72,10 +72,11 @@ echo "sunshine-base source: $(du -h "$ROOT/pkgs/sunshine-base/sunshine-base-src.
 
 # ---- sunshine-update: the dedicated update command and the Evolution Engine
 # The wrapper and the engine sources live in pkgs/sunshine-update; sunshine-base keeps the update-run helper and notifier.
+UPD=$(cd "$ROOT" && tools/apply-components.sh path sunshine-update 2>/dev/null || echo "$ROOT/pkgs/sunshine-update"); case $UPD in /*) ;; *) UPD=$ROOT/$UPD;; esac
 U=$T/update; mkdir -p "$U/usr/bin" "$U/usr/lib/sunshine/evolution-engine" "$U/usr/share/applications"
-install -m755 "$ROOT/pkgs/sunshine-update/sunshine-update" "$U/usr/bin/sunshine-update"
-cp -a "$ROOT/pkgs/sunshine-update/engine/." "$U/usr/lib/sunshine/evolution-engine/"
-cp -a "$ROOT/pkgs/sunshine-update/sunshine-update.desktop" "$U/usr/share/applications/"
+install -m755 "$UPD/sunshine-update" "$U/usr/bin/sunshine-update"
+cp -a "$UPD/engine/." "$U/usr/lib/sunshine/evolution-engine/"
+cp -a "$UPD/sunshine-update.desktop" "$U/usr/share/applications/"
 normalise "$U"; pack "$U" "$ROOT/pkgs/sunshine-update/sunshine-update-src.tar.zst"
 echo "sunshine-update source: $(du -h "$ROOT/pkgs/sunshine-update/sunshine-update-src.tar.zst" | cut -f1)"
 

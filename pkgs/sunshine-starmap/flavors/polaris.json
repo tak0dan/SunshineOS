@@ -17,7 +17,8 @@
   "Lab mode for testing on your own network"
  ],
  "sunshine": [
-  "sunshine-edition-polaris"
+  "sunshine-edition-polaris",
+  "sunshine-art-polaris"
  ],
  "packages": [
   "xfce4",

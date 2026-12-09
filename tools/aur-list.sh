@@ -14,5 +14,5 @@ trap 'rm -f "${TMPDIR:-/tmp}/sunshine-all-pkgs.$$"' EXIT
     pacman -Si "${all[@]}" 2>&1 >/dev/null | grep -oP "package .\K[^'"'"']+" | while read -r p; do
       pacman -Sg "$p" 2>/dev/null | grep -q . || pacman -Ssq "^$p\$" >/dev/null 2>&1 || echo "$p"
     done' < "${TMPDIR:-/tmp}/sunshine-all-pkgs.$$"
-  for d in pkgs/*/PKGBUILD; do [ -f "$d" ] && basename "$(dirname "$d")"; done
+  for d in pkgs/*/PKGBUILD build/pkgs-override/*/PKGBUILD; do [ -f "$d" ] && basename "$(dirname "$d")"; done
 } | sort -u

@@ -1,0 +1,14 @@
+#!/bin/bash
+# mkinitcpio build hook: puts the modules and the runtime hook of the development boot into the initramfs.
+build() {
+    local m
+    for m in virtio_pci virtio_blk virtio_net virtiofs 9p 9pnet_virtio overlay; do add_module "$m"; done
+    add_runscript
+}
+help() {
+    cat <<HELPEOF
+Mounts the root filesystem that the host shares (virtiofs or 9p; the tag is the value of root=, the type rootfstype=, options rootflags=).
+sunshine_overlay=1 (default) mounts it read-only below a tmpfs (overlayfs), so the VM never changes the host directory and every boot starts
+clean; sunshine_overlay=0 mounts it read-write.
+HELPEOF
+}

@@ -31,12 +31,12 @@ class Flavors(unittest.TestCase):
     def test_offline_sirius_copies_files_and_postpones_nix(self):
         r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.read("etc/sunshine/edition"), "Sirius\n")
-        self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\n")
+        self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\nsunshine-art-sirius\n")
         self.assertTrue(os.access(f"{self.root}/usr/local/bin/sunshine-declare", os.X_OK))
         self.assertTrue(os.path.islink(f"{self.root}/etc/systemd/system/x.service"))
         self.assertEqual(self.run_("current", "--root", self.root).stdout, "sirius\n")
         self.run_("apply", "sirius", "--root", self.root, "--offline")
-        self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\n")
+        self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\nsunshine-art-sirius\n")
 
     def test_package_configuration_waits_for_the_package(self):
         self.run_("apply", "sirius", "--root", self.root, "--offline")

@@ -67,6 +67,17 @@ def flavors():
     return dict(sorted(out.items(), key=lambda kv: kv[1].get("order", 99)))
 
 
+def safe_link(inside, target):
+    """A symlink of a flavor must be absolute, without .., and only point to /usr or /etc; links in /etc/sunshine (the edition logo)
+    may only point into /usr/share/sunshine/editions/<sun>/, so no flavor can aim a link at some other place of the new system."""
+    parts = target.split("/")
+    if not target.startswith("/") or ".." in parts or "" in parts[1:-1] or not target.startswith(("/usr/", "/etc/")):
+        return False
+    if inside.startswith("etc/sunshine/"):
+        return re.fullmatch(r"/usr/share/sunshine/editions/[a-z0-9-]+/[A-Za-z0-9._-]+", target) is not None
+    return True
+
+
 def copy_tree(source, root, skip=(), only=()):
     for folder, dirs, names in os.walk(source):
         rel = os.path.relpath(folder, source)
@@ -82,6 +93,9 @@ def copy_tree(source, root, skip=(), only=()):
             if os.path.lexists(dst):
                 os.remove(dst)
             if os.path.islink(src):
+                if not safe_link(inside, os.readlink(src)):
+                    print(f"sunshine-flavor: not copying the symlink {inside}: its target is not allowed", file=sys.stderr)
+                    continue
                 os.symlink(os.readlink(src), dst)
             else:
                 shutil.copy2(src, dst)

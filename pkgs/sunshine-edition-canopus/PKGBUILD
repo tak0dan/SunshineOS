@@ -1,18 +1,22 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-edition-canopus
 pkgver=1.0.0
-pkgrel=1
-pkgdesc="Sunshine OS Canopus edition: sunshine-hack command, repository list, shared build cache and makepkg ccache for SunshineOS developers"
+pkgrel=2
+pkgdesc="Sunshine OS Canopus edition: sunshine-hack (builds, component swaps, VM on the unpacked filesystem), sunshine-devsync, repository list, build cache and makepkg ccache"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
 license=('GPL-3.0-or-later')
 depends=('sunshine-base' 'sunshine-edition-capella')
 backup=('etc/makepkg.conf.d/50-sunshine-canopus-ccache.conf' 'etc/profile.d/sunshine-canopus.sh')
-# docker, qemu, edk2-ovmf, git, ccache ... come from the edition's package list, not from this package
+# docker, qemu, virtiofsd, mkinitcpio, edk2-ovmf, wine, git, ccache ... come from the edition's package list, not from this package
 
 package() {
   cd "$startdir"
   install -Dm755 bin/sunshine-hack "$pkgdir/usr/bin/sunshine-hack"
+  install -Dm755 bin/sunshine-devsync "$pkgdir/usr/bin/sunshine-devsync"
+  install -Dm644 data/canopus/mkinitcpio-devroot.conf "$pkgdir/usr/share/sunshine/canopus/mkinitcpio-devroot.conf"
+  install -Dm644 data/canopus/initcpio/install/sunshine-devroot "$pkgdir/usr/share/sunshine/canopus/initcpio/install/sunshine-devroot"
+  install -Dm644 data/canopus/initcpio/hooks/sunshine-devroot "$pkgdir/usr/share/sunshine/canopus/initcpio/hooks/sunshine-devroot"
   install -Dm644 data/canopus/repos.toml "$pkgdir/usr/share/sunshine/canopus/repos.toml"
   install -Dm644 data/canopus/envrc.sample "$pkgdir/usr/share/sunshine/canopus/envrc.sample"
   install -Dm644 data/canopus/sudoers.example "$pkgdir/usr/share/sunshine/canopus/sudoers.example"

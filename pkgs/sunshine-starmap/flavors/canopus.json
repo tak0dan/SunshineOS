@@ -8,15 +8,16 @@
  "x": 0.58,
  "y": 0.8,
  "magnitude": 0.8,
- "description": "The image for developers of Sunshine OS itself. It has what is needed to build the ISO, to test it in virtual machines and containers, and to check packages and scripts before they are published.",
+ "description": "The image for developers of Sunshine OS itself. It has what is needed to build the ISO, the Docker builder image, the WSL image and the store package, to swap one element of the system for another, and to boot the current filesystem in a virtual machine without building an ISO.",
  "features": [
-  "ISO building tools: archiso, squashfs and boot loaders",
-  "Docker and QEMU with OVMF for test rigs",
-  "Packaging tools: devtools, namcap, repose",
-  "Shell and Python checks: ShellCheck, shfmt, pytest, ruff, mypy"
+  "Build the ISO, the Docker image, the WSL image and the store package from one checkout (sunshine-hack)",
+  "Boot the unpacked filesystem in QEMU with virtiofs: edit, sync, boot in seconds",
+  "Docker, QEMU/KVM with OVMF, libvirt and Wine for test rigs",
+  "Packaging and checks: devtools, namcap, ShellCheck, shfmt, pytest, ruff, mypy"
  ],
  "sunshine": [
-  "sunshine-edition-canopus"
+  "sunshine-edition-canopus",
+  "sunshine-art-canopus"
  ],
  "packages": [
   "base-devel",
@@ -54,10 +55,25 @@
   "tmux",
   "expect",
   "openbsd-netcat",
-  "bash-completion"
+  "bash-completion",
+  "mkinitcpio",
+  "libarchive",
+  "virtiofsd",
+  "virt-viewer",
+  "guestfs-tools",
+  "inotify-tools",
+  "rsync",
+  "nftables",
+  "rust",
+  "cmake",
+  "ninja",
+  "sshpass",
+  "socat"
  ],
  "apps": [
   "qemu",
+  "virtualbox",
+  "wine",
   "neovim",
   "vscodium",
   "github-desktop",

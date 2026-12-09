@@ -17,7 +17,8 @@
   "Automation with Ansible, OpenTofu, just and pre-commit"
  ],
  "sunshine": [
-  "sunshine-edition-capella"
+  "sunshine-edition-capella",
+  "sunshine-art-capella"
  ],
  "packages": [
   "base-devel",

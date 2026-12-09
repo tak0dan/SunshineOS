@@ -1,0 +1,95 @@
+# The swappable elements of Sunshine OS. Read by tools/apply-components.sh (see docs/CANOPUS.md).
+# This file is tracked and never edited to try something: put your choice in components.local.toml (git-ignored) with entries
+#   [[component]]
+#   id = "overlay-system"            # one of the ids below
+#   source = "/home/me/my-overlay"   # a directory (a file for kind "file"), or  git+https://host/repo.git#TAG_BRANCH_OR_COMMIT
+#   exclusive = true                 # optional, trees only: the default's files are NOT laid down, only the override's
+# or use:  tools/apply-components.sh set ID SOURCE [--exclusive]   /   sunshine-hack component swap ID SOURCE
+#
+# Fields: id, description, kind, default (path in the checkout), target (path inside profile/, for tree and file).
+#   tree    a directory laid over the target directory (rsync, after the normal overlay sync)
+#   file    one file copied onto the target file; the effective path is also printed by `tools/apply-components.sh path ID`
+#   package the source folder of a package (it contains the PKGBUILD) built into the [sunshine] repository (build/pkgs-override/ID wins over pkgs/ID)
+
+[[component]]
+id = "overlay-system"
+description = "Files of the system: scripts, units, configuration (overlay/system -> the root of the image)"
+kind = "tree"
+default = "overlay/system"
+target = "profile/airootfs"
+
+[[component]]
+id = "overlay-skel"
+description = "The skeleton of a new user's home (overlay/skel -> /etc/skel)"
+kind = "tree"
+default = "overlay/skel"
+target = "profile/airootfs/etc/skel"
+
+[[component]]
+id = "calamares-branding"
+description = "Look of the Calamares installer: logo, texts, slideshow, stylesheet"
+kind = "tree"
+default = "profile/airootfs/etc/calamares/branding"
+target = "profile/airootfs/etc/calamares/branding"
+
+[[component]]
+id = "calamares-modules"
+description = "Configuration of the Calamares modules (partitioning, users, shell processes ...)"
+kind = "tree"
+default = "profile/airootfs/etc/calamares/modules"
+target = "profile/airootfs/etc/calamares/modules"
+
+[[component]]
+id = "app-catalogue"
+description = "The app catalogue: the list the installer, the store and the first update use"
+kind = "file"
+default = "catalogue/apps.toml"
+target = "profile/airootfs/usr/share/sunshine/catalogue.toml"
+
+[[component]]
+id = "sunshine-base"
+description = "Package sunshine-base (the tools of the system). Its recipe packs the tarball staged by tools/stage-base.sh: an override folder must hold a PKGBUILD and its sources"
+kind = "package"
+default = "pkgs/sunshine-base"
+
+[[component]]
+id = "sunshine-update"
+description = "Package sunshine-update (the updater). Same remark as sunshine-base"
+kind = "package"
+default = "pkgs/sunshine-update"
+
+[[component]]
+id = "sunshine-store"
+description = "Package sunshine-store and uni-pkg: only an AUR recipe (aur/sunshine-store, fetched by build-aur.sh); an override folder replaces the recipe. `sunshine-hack store build --source DIR` makes one from a checkout"
+kind = "package"
+default = "aur/sunshine-store"
+
+[[component]]
+id = "sunshine-starmap"
+description = "The installer star map (editions and moons, flavor JSON files)"
+kind = "package"
+default = "pkgs/sunshine-starmap"
+
+[[component]]
+id = "calamares"
+description = "The Calamares package with the Sunshine patches and modules"
+kind = "package"
+default = "pkgs/calamares"
+
+[[component]]
+id = "sunshine-plasma-theme"
+description = "The Sunshine Plasma desktop theme"
+kind = "package"
+default = "pkgs/sunshine-plasma-theme"
+
+[[component]]
+id = "sunshine-icon-theme"
+description = "The Sunshine icons"
+kind = "package"
+default = "pkgs/sunshine-icon-theme"
+
+[[component]]
+id = "sunshine-sddm-sunrise"
+description = "The Sunrise login screen theme"
+kind = "package"
+default = "pkgs/sunshine-sddm-sunrise"

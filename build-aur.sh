@@ -6,12 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 CACHE=${SUNSHINE_CACHE:-$PWD/cache}   # downloads are kept here between builds
-mkdir -p repo aur pkgs "$CACHE/pacman" "$CACHE/aur-src"
+mkdir -p build/pkgs-override repo aur pkgs "$CACHE/pacman" "$CACHE/aur-src"
 chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true   # the container's unprivileged download user must be able to write here
 if [ $# -eq 0 ]; then mapfile -t pk < <(tools/aur-list.sh); set -- "${pk[@]}"; fi
 # is the package in ./repo still what its recipe builds? (file name: <name>-<ver>-<rel>-<arch>.pkg.tar.zst)
 current() {
   local built recipe=pkgs/$1/PKGBUILD url head
+  [ -d "build/pkgs-override/$1" ] && return 1        # a local component override is always rebuilt
   built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
   [ -n "$built" ] || return 1
   [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
@@ -31,7 +32,7 @@ fi
 [ $# -gt 0 ] || { echo "build-aur: nothing to build"; exit 0; }
 echo "build-aur: $*"
 docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
-  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" \
+  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" -v "$PWD/build/pkgs-override:/pkgs-override:ro" \
   sunshineos-builder bash -c '
   # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
   chmod -R a+rX /repo; [ -f /repo/sunshine.db.tar.gz ] && ! grep -q "^\[sunshine\]" /etc/pacman.conf && printf "[sunshine]\\nSigLevel = Optional TrustAll\\nServer = file:///repo\\n" >> /etc/pacman.conf
@@ -43,7 +44,7 @@ docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
   for p in "$@"; do
     sudo -u builder bash -c "
       set -e; umask 022; mkdir -p /tmp/makepkg-build; cd /aur; rm -rf $p
-      if [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
+      if [ -d /pkgs-override/$p ]; then cp -r /pkgs-override/$p $p; elif [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
       cd $p
       # a package with a .nodeps file depends on a package that depends on it (sunshine-base <-> sunshine-update): its build tools are installed, its runtime dependencies are not checked
       if [ -f .nodeps ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; MKFLAGS=-dCf; else MKFLAGS=-sCf; fi

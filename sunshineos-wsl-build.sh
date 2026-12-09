@@ -287,6 +287,7 @@ write_build_pacman_conf() {
 apply_overlays() {
   local rootfs=$1 stage=$2 etc_items=( "${WSL_ETC[@]}" ) d f
   mkdir -p "$stage"
+  ( cd "$ROOT" && tools/apply-components.sh apply ) || true   # local component swaps (components.local.toml)
   cp -a "$ROOT/profile/airootfs/." "$stage/"
   [ -d "$ROOT/overlay/system" ] && cp -a "$ROOT/overlay/system/." "$stage/"
   rm -rf "$stage/etc/skel"
@@ -355,7 +356,7 @@ configure_rootfs() {
   [ -x "$rootfs/usr/local/bin/sunshine-identity" ] && \
     arch-chroot "$rootfs" /usr/local/bin/sunshine-identity apply --quiet >/dev/null 2>&1 || true
   [ -f "$ROOT/catalogue/apps.toml" ] && \
-    install -Dm644 "$ROOT/catalogue/apps.toml" "$rootfs/usr/share/sunshine/catalogue.toml" || true
+    install -Dm644 "$(cd "$ROOT" && tools/apply-components.sh path app-catalogue 2>/dev/null | sed "s#^[^/]#$ROOT/&#" || echo "$ROOT/catalogue/apps.toml")" "$rootfs/usr/share/sunshine/catalogue.toml" || true
 
   local verfile=$ROOT/VERSION
   [ "${EDITION,,}" = sirius ] && verfile=$ROOT/VERSION.sirius
