@@ -1,0 +1,20 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-moon-europa
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS moon Europa (content creation): realtime audio limits, low-latency PipeWire, shader caches"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base')
+source=(europa.toml 95-sunshine-europa.conf 60-sunshine-europa-audio.rules 60-sunshine-europa.conf 60-sunshine-europa-env.conf)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 europa.toml "$pkgdir/usr/share/sunshine/moons/europa.toml"
+  install -Dm644 95-sunshine-europa.conf "$pkgdir/etc/security/limits.d/95-sunshine-europa.conf"
+  install -Dm644 60-sunshine-europa-audio.rules "$pkgdir/usr/lib/udev/rules.d/60-sunshine-europa-audio.rules"
+  install -Dm644 60-sunshine-europa.conf "$pkgdir/usr/share/pipewire/pipewire.conf.d/60-sunshine-europa.conf"
+  install -Dm644 60-sunshine-europa-env.conf "$pkgdir/usr/lib/environment.d/60-sunshine-europa.conf"
+  install -dm755 "$pkgdir/etc/skel/.local/share/color/icc"
+}

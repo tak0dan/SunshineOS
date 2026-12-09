@@ -1,0 +1,8 @@
+id = "titan"
+name = "Titan"
+description = "Development: file-watcher limits for IDEs, editor and parallel-build defaults, optional git defaults."
+changes = [
+  "sysctl: fs.inotify limits raised so editors and dev servers can watch large projects",
+  "login shells: EDITOR chosen from what is installed (nvim, vim, nano), MAKEFLAGS=-jN, .NET telemetry off",
+  "sunshine-titan git on|off|status: opt-in git defaults (main branch, rebase pull, prune, zdiff3, rerere)",
+]

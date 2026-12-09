@@ -1,0 +1,9 @@
+[Trigger]
+Operation = Install
+Type = Package
+Target = cockpit
+
+[Action]
+Description = Sunshine Antares: enabling the Cockpit socket (it starts at the next boot)...
+When = PostTransaction
+Exec = /bin/sh -c '/usr/bin/systemctl preset cockpit.socket >/dev/null 2>&1 || true'

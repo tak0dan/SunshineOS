@@ -1,0 +1,20 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-moon-triton
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS moon Triton (media centre): CEC and remote-control udev rules, fullscreen launcher and session, power key"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'bash')
+source=(triton.toml 70-sunshine-triton.rules 50-sunshine-triton.conf sunshine-media-centre sunshine-media-centre.desktop sunshine-media-centre-session.desktop)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 triton.toml "$pkgdir/usr/share/sunshine/moons/triton.toml"
+  install -Dm644 70-sunshine-triton.rules "$pkgdir/usr/lib/udev/rules.d/70-sunshine-triton.rules"
+  install -Dm644 50-sunshine-triton.conf "$pkgdir/usr/lib/systemd/logind.conf.d/50-sunshine-triton.conf"
+  install -Dm755 sunshine-media-centre "$pkgdir/usr/bin/sunshine-media-centre"
+  install -Dm644 sunshine-media-centre.desktop "$pkgdir/usr/share/applications/sunshine-media-centre.desktop"
+  install -Dm644 sunshine-media-centre-session.desktop "$pkgdir/usr/share/wayland-sessions/sunshine-media-centre.desktop"
+}

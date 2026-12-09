@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Flavors of Sunshine OS (the stars of the installer's map).
+
+sunshine-flavor list                                             the suns, with the number of moons
+sunshine-flavor current [--root DIR]
+sunshine-flavor moons [ID] [--root DIR]                          the moons of sun ID; without ID the moons chosen on this system
+sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c]
+                                                                 make DIR (default /) that flavor, with the chosen moons
+sunshine-flavor finish [--root DIR]                              complete a flavor whose packages were installed later
+
+A flavor is one JSON file in /usr/share/sunshine/flavors/ and, optionally, a folder ID/root/ of files copied onto the system.
+Its "packages" and "sunshine" lists, and those of the chosen moons, are installed with ONE pacman call.
+Packages that cannot be installed now are listed in /var/lib/sunshine/wanted-packages and installed at the first update.
+The "apps" (catalogue ids) of the sun and of the moons are queued for sunshine-apps (/var/lib/sunshine/pending); the chosen moons are
+recorded in /var/lib/sunshine/moons (one id per line).
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+DIR = os.environ.get("SUNSHINE_FLAVORS", "/usr/share/sunshine/flavors")
+NAME = re.compile(r"[a-z0-9][a-z0-9@._+-]{0,63}")
+MOON = re.compile(r"[a-z0-9-]{1,30}")
+APP = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+LISTS = ("packages", "sunshine", "apps")
+
+
+def names(value):
+    return isinstance(value, list) and all(isinstance(x, str) for x in value)
+
+
+def valid_moons(data):
+    """The moons field is absent, or a list of objects with unique ids and well-formed string lists."""
+    if "moons" not in data:
+        return True
+    moons = data["moons"]
+    if not isinstance(moons, list):
+        return False
+    seen = set()
+    for m in moons:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not MOON.fullmatch(m["id"]) or m["id"] in seen:
+            return False
+        seen.add(m["id"])
+        if not isinstance(m.get("name", ""), str) or not isinstance(m.get("description", ""), str):
+            return False
+        if any(k in m and not names(m[k]) for k in LISTS):
+            return False
+    return True
+
+
+def flavors():
+    out = {}
+    for path in glob.glob(f"{DIR}/*.json"):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+            if NAME.fullmatch(data["id"]) and valid_moons(data) and all(k not in data or names(data[k]) for k in LISTS):
+                out[data["id"]] = data
+            else:
+                raise ValueError("malformed")
+        except (OSError, ValueError, KeyError, TypeError):
+            print(f"sunshine-flavor: ignoring {path}", file=sys.stderr)
+    return dict(sorted(out.items(), key=lambda kv: kv[1].get("order", 99)))
+
+
+def copy_tree(source, root, skip=(), only=()):
+    for folder, dirs, names in os.walk(source):
+        rel = os.path.relpath(folder, source)
+        target = os.path.normpath(os.path.join(root, rel))
+        os.makedirs(target, exist_ok=True)
+        links = [d for d in dirs if os.path.islink(os.path.join(folder, d))]
+        for name in names + links:
+            inside = os.path.normpath(os.path.join(rel, name))
+            under = lambda prefixes: any(inside == x or inside.startswith(x + "/") for x in prefixes)
+            if under(skip) or only and not under(only):
+                continue
+            src, dst = os.path.join(folder, name), os.path.join(target, name)
+            if os.path.lexists(dst):
+                os.remove(dst)
+            if os.path.islink(src):
+                os.symlink(os.readlink(src), dst)
+            else:
+                shutil.copy2(src, dst)
+                if rel.startswith(os.path.join("usr", "local", "bin")) or rel.startswith(os.path.join("usr", "bin")):
+                    os.chmod(dst, 0o755)
+                else:
+                    os.chmod(dst, 0o644)
+
+
+def in_root(root, *cmd):
+    return subprocess.run(cmd if root == "/" else ("arch-chroot", root, *cmd)).returncode
+
+
+def catalogue_apps(root):
+    """Catalogue entries by id, to look up the packages of an app. Empty when there is no catalogue (the apps are then only queued)."""
+    for path in (os.environ.get("SUNSHINE_CATALOGUE"), os.path.join(root, "usr/share/sunshine/catalogue.toml"), "/usr/share/sunshine/catalogue.toml"):
+        if path and os.path.isfile(path):
+            try:
+                import tomllib
+                with open(path, "rb") as f:
+                    return {a["id"]: a for a in tomllib.load(f).get("app", [])}
+            except (OSError, ValueError, KeyError):
+                pass
+    return {}
+
+
+def queue_apps(root, ids, catalogue):
+    """Queue catalogue apps for sunshine-apps.
+
+    How sunshine-apps works (profile/airootfs/usr/local/bin/sunshine-apps): `install ID` installs the app's official/Sunshine packages with pacman and
+    then `queue`s it, which only does `: > $PEND/ID` with PEND=$ROOTDIR/var/lib/sunshine/pending; `apply` (first boot, sunshine-update) walks that
+    directory, waits until the app's packages are installed, runs the AUR helper and the setup script, then removes the file. ROOTDIR is only a
+    test switch of that tool (SUNSHINE_APPS_ROOT), it cannot be used for the installer's target root, so here the same effect is made directly:
+    one empty file per app id in <root>/var/lib/sunshine/pending. The app's pacman/sunshine packages are returned so that they join the one pacman call."""
+    pend = os.path.join(root, "var/lib/sunshine/pending")
+    os.makedirs(pend, exist_ok=True)
+    extra = []
+    for ident in ids:
+        if not APP.fullmatch(ident):
+            continue
+        app = catalogue.get(ident, {})
+        if not catalogue or app.get("aur") or app.get("setup"):   # like sunshine-apps `queue`: only apps with an AUR or setup part (all, when there is no catalogue to ask)
+            open(os.path.join(pend, ident), "w").close()
+        extra += [p for p in app.get("pacman", []) + app.get("sunshine", []) if NAME.fullmatch(p)]
+    return extra
+
+
+def enable_multilib(root):
+    conf = os.path.join(root, "etc/pacman.conf")
+    try:
+        with open(conf) as f:
+            text = f.read()
+    except OSError:
+        return
+    if re.search(r"^\[multilib\]", text, re.M):
+        return
+    new = re.sub(r"^#\[multilib\]\n#Include", "[multilib]\nInclude", text, flags=re.M)
+    if new == text:
+        new = text + "\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n"
+    with open(conf, "w") as f:
+        f.write(new)
+
+
+def chosen_moons(flavor, wanted):
+    """The moon objects for the ids asked for; exits with status 2 (before anything is changed) when one does not belong to the flavor."""
+    moons = {m["id"]: m for m in flavor.get("moons", [])}
+    unknown = [m for m in wanted if m not in moons]
+    if unknown:
+        have = ", ".join(moons) or "none"
+        print(f"sunshine-flavor: {flavor['name']} has no moon {', '.join(map(repr, unknown))} (its moons: {have})", file=sys.stderr)
+        raise SystemExit(2)
+    return [moons[m] for m in dict.fromkeys(wanted)]
+
+
+def apply(ident, root, online, moon_ids=()):
+    known = flavors()
+    if ident not in known:
+        raise SystemExit(f"sunshine-flavor: unknown flavor {ident!r}")
+    flavor = known[ident]
+    if not flavor.get("available"):
+        raise SystemExit(f"sunshine-flavor: {flavor['name']} is not released yet")
+    moons = chosen_moons(flavor, moon_ids)
+    overlay = f"{DIR}/{ident}/root"
+    parts = [flavor] + moons
+    if flavor.get("after_packages") and not os.path.isdir(overlay):
+        raise SystemExit(f"sunshine-flavor: the files of {flavor['name']} are missing ({overlay})")
+    own = [p for p in flavor.get("packages", []) if NAME.fullmatch(p)]
+    packages = [p for part in parts for p in part.get("packages", []) + part.get("sunshine", []) if NAME.fullmatch(p)]
+    apps = [a for part in parts for a in part.get("apps", [])]
+    packages += queue_apps(root, apps, catalogue_apps(root)) if apps else []
+    packages = list(dict.fromkeys(packages))
+    if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):
+        enable_multilib(root)   # steam, wine and the lib32 packages live in [multilib]
+    installed = False
+    if packages and online:
+        print(f"installing for {flavor['name']}: {' '.join(packages)}")
+        installed = in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *packages) == 0
+    if packages and not installed:
+        wanted = os.path.join(root, "var/lib/sunshine/wanted-packages")
+        os.makedirs(os.path.dirname(wanted), exist_ok=True)
+        try:
+            with open(wanted) as f:
+                have = f.read().split()
+        except FileNotFoundError:
+            have = []
+        with open(wanted, "w") as f:
+            f.write("".join(p + "\n" for p in dict.fromkeys(have + packages)))
+        print(f"{' '.join(packages)} will be installed at the first update")
+    # files that belong to a package (its configuration) must not exist before the package: pacman would refuse to install over them
+    later = flavor.get("after_packages", []) if own and not installed else []
+    if os.path.isdir(overlay):
+        copy_tree(overlay, root, skip=later)
+    os.makedirs(os.path.join(root, "var/lib/sunshine"), exist_ok=True)
+    with open(os.path.join(root, "var/lib/sunshine/flavor"), "w") as f:
+        f.write(ident + "\n")
+    with open(os.path.join(root, "var/lib/sunshine/moons"), "w") as f:
+        f.write("".join(m["id"] + "\n" for m in moons))
+    if not later:
+        open(os.path.join(root, "var/lib/sunshine/flavor-finished"), "w").close()
+    print(f"flavor: {flavor['name']}" + (f" with moons {', '.join(m['id'] for m in moons)}" if moons else ""))
+
+
+def finish(root):
+    """After a postponed installation: once the flavor's packages are there, put its remaining configuration in place."""
+    try:
+        with open(os.path.join(root, "var/lib/sunshine/flavor")) as f:
+            ident = f.read().strip()
+    except FileNotFoundError:
+        return
+    flavor = flavors().get(ident, {})
+    later, marker = flavor.get("after_packages", []), os.path.join(root, "var/lib/sunshine/flavor-finished")
+    if not later or os.path.exists(marker):
+        return
+    if all(subprocess.run(["pacman", *([] if root == "/" else ["--root", root]), "-Q", p], capture_output=True).returncode == 0 for p in flavor.get("packages", [])):
+        copy_tree(f"{DIR}/{ident}/root", root, only=later)
+        open(marker, "w").close()
+        print(f"{flavor['name']}: setup finished")
+
+
+def main(argv):
+    root = argv[argv.index("--root") + 1] if "--root" in argv else "/"
+    if argv[:1] == ["list"]:
+        for ident, f in flavors().items():
+            n = len(f.get("moons", []))
+            print(f"  {ident:<10} {f['name']:<10} {'' if f.get('available') else '(future release) '}{f.get('tagline', '')}" + (f"  [{n} moon{'s' if n != 1 else ''}]" if n else ""))
+        return 0
+    if argv[:1] == ["moons"]:
+        rest = [a for i, a in enumerate(argv[1:], 1) if not a.startswith("--") and argv[i - 1] != "--root"]
+        if rest:
+            known = flavors()
+            if rest[0] not in known:
+                raise SystemExit(f"sunshine-flavor: unknown flavor {rest[0]!r}")
+            for m in known[rest[0]].get("moons", []):
+                print(f"  {m['id']:<10} {m.get('name', m['id']):<10} {m.get('description', '')}")
+        else:
+            try:
+                with open(os.path.join(root, "var/lib/sunshine/moons")) as f:
+                    print(f.read(), end="")
+            except FileNotFoundError:
+                pass
+        return 0
+    if argv[:1] == ["current"]:
+        try:
+            with open(os.path.join(root, "var/lib/sunshine/flavor")) as f:
+                print(f.read().strip())
+        except FileNotFoundError:
+            print("sol")
+        return 0
+    if argv[:1] == ["finish"]:
+        finish(root)
+        return 0
+    if argv[:1] == ["apply"] and len(argv) >= 2:
+        if os.geteuid() != 0 and "SUNSHINE_FLAVORS" not in os.environ:
+            raise SystemExit("sunshine-flavor: run as root")
+        if "--online" in argv:
+            online = True
+        elif "--offline" in argv:
+            online = False
+        else:
+            online = subprocess.run(["curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", "https://archlinux.org/"], capture_output=True).returncode == 0
+        moon_ids = []
+        if "--moons" in argv:
+            i = argv.index("--moons")
+            raw = argv[i + 1] if i + 1 < len(argv) else ""
+            moon_ids = [m for m in raw.split(",") if m]
+            bad = [m for m in moon_ids if not MOON.fullmatch(m)]
+            if bad:
+                print(f"sunshine-flavor: invalid moon id {bad[0]!r}", file=sys.stderr)
+                return 2
+        apply(argv[1], root, online, moon_ids)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,18 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-moon-ganymede
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS moon Ganymede (study and education): night light, break reminders, offline documentation index"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'bash')
+source=(ganymede.toml sunshine-study sunshine-study-break.service sunshine-study-break.timer sunshine-study-docs.desktop)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 ganymede.toml "$pkgdir/usr/share/sunshine/moons/ganymede.toml"
+  install -Dm755 sunshine-study "$pkgdir/usr/bin/sunshine-study"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" sunshine-study-break.service sunshine-study-break.timer
+  install -Dm644 -t "$pkgdir/usr/share/applications" sunshine-study-docs.desktop
+}

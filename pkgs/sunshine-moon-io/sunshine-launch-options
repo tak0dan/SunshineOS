@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Print Steam launch options for a game (Steam: game -> Properties -> Launch Options -> paste the line).
+#   sunshine-launch-options [plain|hud|gamescope] [--install-hud-config]
+#     plain      Gamemode only (default):                gamemoderun %command%
+#     hud        Gamemode and the Sunshine MangoHud:     MANGOHUD_CONFIGFILE=... gamemoderun mangohud %command%
+#     gamescope  Gamescope with the MangoHud overlay (the screen size is not guessed: edit -W -H -r)
+#   --install-hud-config   copy the Sunshine MangoHud defaults to ~/.config/MangoHud/MangoHud.conf (kept if it exists)
+CFG=/usr/share/sunshine/io/MangoHud.conf
+mode=plain; inst=0
+for a in "$@"; do case "$a" in plain|hud|gamescope) mode=$a ;; --install-hud-config) inst=1 ;; *) sed -n 2,8p "$0"; exit 2 ;; esac; done
+if [ $inst = 1 ]; then
+  d=${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud
+  if [ -e "$d/MangoHud.conf" ]; then echo "$d/MangoHud.conf exists, left as it is"; else mkdir -p "$d" && cp "$CFG" "$d/MangoHud.conf" && echo "installed $d/MangoHud.conf"; fi
+fi
+case $mode in
+  plain)     echo 'gamemoderun %command%' ;;
+  hud)       echo "MANGOHUD_CONFIGFILE=$CFG gamemoderun mangohud %command%" ;;
+  gamescope) echo "MANGOHUD_CONFIGFILE=$CFG gamemoderun gamescope -W 1920 -H 1080 -r 60 -f --mangoapp -- %command%" ;;
+esac

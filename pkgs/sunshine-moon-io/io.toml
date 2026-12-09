@@ -1,0 +1,9 @@
+id = "io"
+name = "Io"
+description = "Gaming: kernel limits games need, Gamemode and MangoHud defaults, a Steam launch-options helper."
+changes = [
+  "sysctl: vm.max_map_count raised, split-lock penalty off",
+  "systemd default open-file limit raised (soft 1024, hard 1048576); ntsync kernel module loaded",
+  "/etc/gamemode.ini: Gamemode defaults",
+  "MangoHud default overlay in the Sunshine colours; sunshine-launch-options prints Steam launch options",
+]

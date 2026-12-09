@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: lab mode off
+Comment=Go back to Tor-only
+Exec=sudo sunshine-polaris --pause lab off
+Icon=applications-system
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

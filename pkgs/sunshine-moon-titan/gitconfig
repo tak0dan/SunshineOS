@@ -1,0 +1,15 @@
+# Sunshine moon Titan: git defaults, included from your ~/.gitconfig by `sunshine-titan git on`.
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[merge]
+	conflictStyle = zdiff3
+[rerere]
+	enabled = true
+[diff]
+	colorMoved = default

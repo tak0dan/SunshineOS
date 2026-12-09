@@ -1,0 +1,10 @@
+id = "europa"
+name = "Europa"
+description = "Content creation: realtime audio limits, low-latency PipeWire, a colour-profile folder, GPU-friendly environment."
+changes = [
+  "limits.d: members of the audio group may use realtime priority 95, unlimited locked memory, nice -19",
+  "udev: /dev/cpu_dma_latency is writable by the audio group",
+  "PipeWire drop-in: 48 kHz, quantum 256 (64 to 1024 allowed)",
+  "user environment: bigger shader caches (Mesa and NVIDIA), Electron apps use Wayland when available",
+  "new users get ~/.local/share/color/icc for colour profiles",
+]

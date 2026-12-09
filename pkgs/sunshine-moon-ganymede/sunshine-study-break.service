@@ -1,0 +1,7 @@
+[Unit]
+Description=Sunshine study: break reminder
+ConditionFileIsExecutable=/usr/bin/notify-send
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send --app-name="Sunshine study" --icon=appointment-soon "Time for a short break" "Stand up, rest your eyes, drink some water."

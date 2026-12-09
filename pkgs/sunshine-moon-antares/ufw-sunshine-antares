@@ -1,0 +1,19 @@
+[Sunshine-Cockpit]
+title=Cockpit web console
+description=Web interface for managing this server
+ports=9090/tcp
+
+[Sunshine-Jellyfin]
+title=Jellyfin media server
+description=Jellyfin web interface (HTTP and HTTPS) and local client discovery
+ports=8096,8920/tcp|1900,7359/udp
+
+[Sunshine-Nextcloud]
+title=Nextcloud
+description=Nextcloud behind a web server (HTTP and HTTPS)
+ports=80,443/tcp
+
+[Sunshine-WireGuard]
+title=WireGuard VPN
+description=Default WireGuard listen port
+ports=51820/udp

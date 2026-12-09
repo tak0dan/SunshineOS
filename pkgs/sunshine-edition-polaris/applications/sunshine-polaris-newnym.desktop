@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: new Tor identity
+Comment=Request fresh circuits (asks for sudo)
+Exec=sudo sunshine-polaris --pause newnym
+Icon=view-refresh
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

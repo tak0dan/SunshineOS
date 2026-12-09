@@ -1,0 +1,45 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# ASCII-art wallpapers for the Polaris edition. The PNGs in images/ are produced by tools/generate.py (kept in the source folder, not shipped).
+pkgname=sunshine-polaris-wallpapers
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Sunshine OS Polaris: six ASCII-art wallpapers (1920x1080 and 3840x2160) in the Sunshine palette'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=()
+# Not in source=() on purpose: the images and the list are part of this folder (same pattern as sunshine-icon-theme).
+
+package() {
+  local d="$pkgdir/usr/share/backgrounds/sunshine-polaris" f name
+  install -d "$d"
+  install -Dm644 -t "$d" "$startdir"/images/polaris-*.png
+
+  # file listing for wallpaper switchers: one absolute path per line, 4K first
+  ( cd "$d" && for f in polaris-*-3840x2160.png polaris-*-1920x1080.png; do echo "/usr/share/backgrounds/sunshine-polaris/$f"; done ) > "$d/wallpapers.list"
+  chmod 644 "$d/wallpapers.list"
+
+  # GNOME-style background list (read by GNOME, Cinnamon, MATE and a few switchers). XFCE has no system wide
+  # backdrop list: xfdesktop browses the folder above, and the selection itself is the per-user xfce4-desktop.xml.
+  install -d "$pkgdir/usr/share/gnome-background-properties"
+  {
+    echo '<?xml version="1.0"?>'
+    echo '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">'
+    echo '<wallpapers>'
+    for f in "$d"/polaris-*-3840x2160.png; do
+      name=$(basename "$f" -3840x2160.png); name=${name#polaris-}
+      cat <<XML
+  <wallpaper deleted="false">
+    <name>Polaris ${name^}</name>
+    <filename>/usr/share/backgrounds/sunshine-polaris/polaris-${name}-3840x2160.png</filename>
+    <options>zoom</options>
+    <pcolor>#1d1526</pcolor>
+    <scolor>#1d1526</scolor>
+    <shade_type>solid</shade_type>
+  </wallpaper>
+XML
+    done
+    echo '</wallpapers>'
+  } > "$pkgdir/usr/share/gnome-background-properties/sunshine-polaris.xml"
+  chmod 644 "$pkgdir/usr/share/gnome-background-properties/sunshine-polaris.xml"
+}

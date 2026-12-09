@@ -1,0 +1,2 @@
+enable sunshine-betelgeuse-firstboot.service
+enable sunshine-betelgeuse-readonly.service

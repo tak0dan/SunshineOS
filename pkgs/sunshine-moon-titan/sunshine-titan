@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Sunshine moon Titan helper.
+#   sunshine-titan git on        include the Sunshine git defaults in your ~/.gitconfig (your own settings still win: they come later)
+#   sunshine-titan git off       remove that include again
+#   sunshine-titan git status    whether the include is there
+# The defaults are in /usr/share/sunshine/titan/gitconfig (main branch, pull --rebase, push.autoSetupRemote, fetch.prune, zdiff3, rerere).
+F=/usr/share/sunshine/titan/gitconfig
+[ "${1:-}" = git ] || { sed -n 2,6p "$0"; exit 2; }
+command -v git >/dev/null || { echo "git is not installed"; exit 1; }
+has() { git config --global --get-all include.path | grep -qxF "$F"; }
+case "${2:-status}" in
+  on)  has || git config --global --add include.path "$F"; echo "git defaults: on" ;;
+  off) has && git config --global --fixed-value --unset include.path "$F"; echo "git defaults: off" ;;
+  status) has && echo "git defaults: on" || echo "git defaults: off" ;;
+  *) sed -n 2,6p "$0"; exit 2 ;;
+esac
+exit 0

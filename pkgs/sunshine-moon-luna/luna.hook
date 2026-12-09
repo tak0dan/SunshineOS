@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Type = Package
+Target = cups
+Target = avahi
+
+[Action]
+Description = Sunshine Luna: enabling printing and discovery services...
+When = PostTransaction
+Exec = /bin/sh -c '/usr/bin/systemctl preset cups.socket avahi-daemon.service >/dev/null 2>&1 || true'

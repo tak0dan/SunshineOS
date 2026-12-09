@@ -1,0 +1,5 @@
+Command=/usr/bin/sunshine-polaris-genmon
+UseLabel=0
+Text=Polaris
+UpdatePeriod=5000
+Font=Sans Bold 9

@@ -1,0 +1,20 @@
+[Unit]
+Description=Sunshine Polaris: apply the Tor-only firewall at boot when /etc/sunshine/polaris/mode says "on"
+Documentation=file:///usr/share/doc/sunshine-edition-polaris/README.md
+# before any network comes up, so nothing leaks while the system is starting
+Before=network-pre.target
+Wants=network-pre.target
+DefaultDependencies=no
+After=local-fs.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/sunshine-polaris boot
+# deliberately no ExecStop: stopping or shutting down must never re-open the network.
+# Switch off with `sunshine-polaris off`.
+
+[Install]
+WantedBy=multi-user.target

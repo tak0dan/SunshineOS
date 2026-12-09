@@ -1,0 +1,19 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-moon-luna
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS moon Luna (work and office): printing services preset and office file associations"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base')
+install=luna.install
+source=(luna.toml 60-sunshine-moon-luna.preset mimeapps.list luna.hook)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 luna.toml "$pkgdir/usr/share/sunshine/moons/luna.toml"
+  install -Dm644 60-sunshine-moon-luna.preset "$pkgdir/usr/lib/systemd/system-preset/60-sunshine-moon-luna.preset"
+  install -Dm644 mimeapps.list "$pkgdir/etc/xdg/mimeapps.list"
+  install -Dm644 luna.hook "$pkgdir/usr/share/libalpm/hooks/60-sunshine-moon-luna.hook"
+}

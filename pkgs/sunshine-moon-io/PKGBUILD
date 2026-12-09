@@ -1,0 +1,23 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-moon-io
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS moon Io (gaming): kernel limits, Gamemode and MangoHud defaults, Steam launch-options helper"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'bash')
+backup=('etc/gamemode.ini')
+source=(io.toml 70-sunshine-io.conf 70-sunshine-io-limits.conf sunshine-io.conf.modules gamemode.ini MangoHud.conf sunshine-launch-options)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 io.toml "$pkgdir/usr/share/sunshine/moons/io.toml"
+  install -Dm644 70-sunshine-io.conf "$pkgdir/usr/lib/sysctl.d/70-sunshine-io.conf"
+  install -Dm644 70-sunshine-io-limits.conf "$pkgdir/usr/lib/systemd/system.conf.d/70-sunshine-io-limits.conf"
+  install -Dm644 70-sunshine-io-limits.conf "$pkgdir/usr/lib/systemd/user.conf.d/70-sunshine-io-limits.conf"
+  install -Dm644 sunshine-io.conf.modules "$pkgdir/usr/lib/modules-load.d/sunshine-io.conf"
+  install -Dm644 gamemode.ini "$pkgdir/etc/gamemode.ini"
+  install -Dm644 MangoHud.conf "$pkgdir/usr/share/sunshine/io/MangoHud.conf"
+  install -Dm755 sunshine-launch-options "$pkgdir/usr/bin/sunshine-launch-options"
+}

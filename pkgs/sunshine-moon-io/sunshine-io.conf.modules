@@ -1,0 +1,2 @@
+# NT synchronization primitives for Wine and Proton (kernel 6.14 and later; ignored when absent)
+ntsync

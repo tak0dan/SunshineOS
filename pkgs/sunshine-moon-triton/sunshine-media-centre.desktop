@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Media Centre
+Comment=Full-screen media centre
+Exec=sunshine-media-centre
+Icon=applications-multimedia
+Categories=AudioVideo;Video;

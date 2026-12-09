@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Start the media centre full screen: Kodi if installed, otherwise VLC.
+#   sunshine-media-centre
+# Used by the menu entry and by the Media Centre login session (cage, a single-application Wayland compositor).
+if command -v kodi-standalone >/dev/null 2>&1; then exec kodi-standalone
+elif command -v kodi >/dev/null 2>&1; then exec kodi --fullscreen
+elif command -v vlc >/dev/null 2>&1; then exec vlc --fullscreen
+fi
+echo "No media centre found: install kodi or vlc" >&2
+exit 1

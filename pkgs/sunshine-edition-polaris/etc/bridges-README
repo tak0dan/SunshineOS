@@ -1,0 +1,4 @@
+Put bridge lines here, one per line, in <transport>.txt (obfs4.txt, snowflake.txt, webtunnel.txt):
+  obfs4 192.0.2.1:443 FINGERPRINT cert=... iat-mode=0
+Get them from https://bridges.torproject.org or by mail to bridges@torproject.org.
+Then run: sudo sunshine-polaris bridges obfs4

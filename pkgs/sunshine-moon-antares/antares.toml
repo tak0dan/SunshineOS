@@ -1,0 +1,9 @@
+id = "antares"
+name = "Antares"
+description = "Homelab and cloud: forwarding and watcher sysctls, Podman registries, Cockpit preset, firewall profiles."
+changes = [
+  "sysctl: IPv4/IPv6 forwarding on, bridge traffic seen by the firewall (when br_netfilter is loaded), inotify limits",
+  "Podman: registries drop-in (docker.io, quay.io, ghcr.io); an optional btrfs storage snippet in /usr/share/sunshine/antares",
+  "systemd preset: cockpit.socket enabled when Cockpit is installed (not started at package install)",
+  "ufw application profiles: Sunshine-Cockpit, Sunshine-Jellyfin, Sunshine-Nextcloud, Sunshine-WireGuard (profiles only, nothing is opened)",
+]

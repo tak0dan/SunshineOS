@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Switch to Desktop
+Comment=Log out and return to the desktop session
+Exec=sunshine-session-select desktop --now
+Icon=system-log-out
+Categories=System;

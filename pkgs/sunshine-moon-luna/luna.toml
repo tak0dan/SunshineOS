@@ -1,0 +1,7 @@
+id = "luna"
+name = "Luna"
+description = "Work and office: printing and scanning ready, office documents open in LibreOffice."
+changes = [
+  "systemd preset: cups.socket and avahi-daemon.service are enabled when installed (nothing is started at package install)",
+  "default applications for Word, Excel, PowerPoint and OpenDocument files (LibreOffice)",
+]

@@ -1,0 +1,13 @@
+[Unit]
+Description=Sunshine OS Betelgeuse: protect /usr again after boot
+ConditionPathExists=/etc/sunshine/readonly
+ConditionPathExists=!/run/archiso
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/env sunshine-readonly restore
+
+[Install]
+WantedBy=multi-user.target

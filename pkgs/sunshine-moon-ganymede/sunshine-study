@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Sunshine moon Ganymede: study helper (per user, nothing needs root).
+#   sunshine-study night on|off|status   Plasma night light: 3500 K from 20:00 to 07:00 (needs Plasma: kwriteconfig6)
+#   sunshine-study breaks on|off|status  a break reminder every 50 minutes (systemd user timer sunshine-study-break.timer)
+#   sunshine-study docs                  build an index of the offline documentation on this computer and open it
+case "${1:-}" in
+  night)
+    case "${2:-status}" in
+      on|off)
+        command -v kwriteconfig6 >/dev/null || { echo "night light needs Plasma (kwriteconfig6)"; exit 1; }
+        [ "$2" = on ] && v=true || v=false
+        kwriteconfig6 --file kwinrc --group NightColor --key Active "$v"
+        if [ "$2" = on ]; then
+          kwriteconfig6 --file kwinrc --group NightColor --key Mode Times
+          kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 3500
+          kwriteconfig6 --file kwinrc --group NightColor --key EveningBeginFixed 2000
+          kwriteconfig6 --file kwinrc --group NightColor --key MorningBeginFixed 0700
+        fi
+        qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+        echo "night light: $2" ;;
+      status) command -v kreadconfig6 >/dev/null && echo "night light active: $(kreadconfig6 --file kwinrc --group NightColor --key Active --default false)" || echo "night light needs Plasma" ;;
+      *) sed -n 2,6p "$0"; exit 2 ;;
+    esac ;;
+  breaks)
+    case "${2:-status}" in
+      on)  systemctl --user enable --now sunshine-study-break.timer ;;
+      off) systemctl --user disable --now sunshine-study-break.timer ;;
+      status) systemctl --user is-enabled sunshine-study-break.timer 2>/dev/null || echo disabled ;;
+      *) sed -n 2,6p "$0"; exit 2 ;;
+    esac ;;
+  docs)
+    out=${XDG_CACHE_HOME:-$HOME/.cache}/sunshine/study-docs.html
+    mkdir -p "$(dirname "$out")"
+    {
+      echo '<!doctype html><meta charset="utf-8"><title>Offline documentation</title>'
+      echo '<body style="background:#1d1526;color:#efe5d0;font-family:sans-serif;max-width:50em;margin:2em auto"><h1 style="color:#ff9654">Offline documentation</h1>'
+      for d in /usr/share/doc /usr/share/doc/arch-wiki/html/en /usr/share/doc/python/html /usr/share/man /usr/share/info; do
+        [ -d "$d" ] && echo "<h2><a style=\"color:#ffe8c2\" href=\"file://$d\">$d</a></h2>"
+      done
+      echo '</body>'
+    } > "$out"
+    xdg-open "$out" ;;
+  *) sed -n 2,6p "$0"; exit 2 ;;
+esac

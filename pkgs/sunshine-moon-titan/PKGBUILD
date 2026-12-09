@@ -1,0 +1,19 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-moon-titan
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS moon Titan (development): file-watcher limits, shell defaults, opt-in git defaults"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'bash')
+source=(titan.toml 70-sunshine-titan.conf sunshine-titan.sh gitconfig sunshine-titan)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 titan.toml "$pkgdir/usr/share/sunshine/moons/titan.toml"
+  install -Dm644 70-sunshine-titan.conf "$pkgdir/usr/lib/sysctl.d/70-sunshine-titan.conf"
+  install -Dm644 sunshine-titan.sh "$pkgdir/etc/profile.d/sunshine-titan.sh"
+  install -Dm644 gitconfig "$pkgdir/usr/share/sunshine/titan/gitconfig"
+  install -Dm755 sunshine-titan "$pkgdir/usr/bin/sunshine-titan"
+}

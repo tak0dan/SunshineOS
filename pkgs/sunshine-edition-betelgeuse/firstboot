@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Betelgeuse first boot: turns on what Sunshine's own tools provide, once, as chosen in /etc/sunshine/betelgeuse.conf.
+# Started by sunshine-betelgeuse-firstboot.service (only when /var/lib/sunshine/betelgeuse-firstboot does not exist).
+# Every step is best effort: a step that fails is reported in the journal and never stops the others or the boot.
+CONF=/etc/sunshine/betelgeuse.conf
+conf() { local v; v=$(sed -n "s/^$1=\([a-z]*\).*/\1/p" "$CONF" 2>/dev/null | tail -1); echo "${v:-$2}"; }
+run() { local t=$1; shift; command -v "$t" >/dev/null 2>&1 || { echo "betelgeuse: $t is not installed, skipped"; return 0; }
+        "$t" "$@" && echo "betelgeuse: $t $* done" || echo "betelgeuse: $t $* failed"; }
+[ "$(conf SNAPSHOTS yes)" = yes ] && run sunshine-snapshot setup
+[ "$(conf PERFORMANCE yes)" = yes ] && run sunshine-performance on
+[ "$(conf STEAM_SESSION no)" = yes ] && run sunshine-session-select steam
+# last, so that the steps above can still write to /usr
+[ "$(conf READONLY yes)" = yes ] && run sunshine-readonly on
+mkdir -p /var/lib/sunshine && : > /var/lib/sunshine/betelgeuse-firstboot
+exit 0

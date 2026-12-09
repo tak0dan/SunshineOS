@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Switch to Steam Console
+Comment=Log out and start the Steam Console (Steam Big Picture in Gamescope) at the next login
+Exec=sunshine-session-select steam --now
+Icon=system-log-out
+Categories=System;

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Offline documentation
+Comment=Index of the documentation installed on this computer
+Exec=sunshine-study docs
+Icon=help-contents
+Categories=Education;

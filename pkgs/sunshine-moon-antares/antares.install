@@ -1,0 +1,1 @@
+post_install() { systemctl preset cockpit.socket >/dev/null 2>&1 || true; }

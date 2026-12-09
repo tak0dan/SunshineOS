@@ -1,0 +1,21 @@
+#!/bin/sh
+# sunshine-polaris-genmon: panel text for the xfce4-genmon-plugin showing the Polaris state (Tor + firewall).
+# Usage: set it as the genmon command (the Polaris panel layout does), or run `sunshine-polaris-genmon --text` for plain text.
+# It only reads local state (`sunshine-polaris status --short`); it never contacts the network.
+state=$(sunshine-polaris status --short 2>/dev/null) || state=unknown
+case "$state" in
+  on)       label="Tor ON";      color="#9bbf6a"; tip="Private mode: all traffic goes through Tor. Privacy-hardened, not anonymous." ;;
+  lab)      label="LAB (LAN)";   color="#ffc35a"; tip="Lab mode: the local network is reachable directly; Internet still via Tor." ;;
+  lab-open) label="LAB OPEN";    color="#e0584a"; tip="Lab mode --open: the Internet is reachable WITHOUT Tor." ;;
+  blocked)  label="Tor DOWN";    color="#e0584a"; tip="Kill switch: the firewall is on but tor is not running, nothing leaves." ;;
+  off)      label="Tor OFF";     color="#8a7a62"; tip="Private mode is off: traffic is direct. Enable with: sudo sunshine-polaris on" ;;
+  *)        label="Polaris ?";   color="#8a7a62"; tip="State unknown." ;;
+esac
+if [ "$1" = "--text" ]; then
+  printf '%s: %s\n' "$label" "$tip"
+  if [ "$2" = "--pause" ]; then printf '\nPress Enter to close '; read -r _; fi
+  exit 0
+fi
+printf '<txt><span foreground="%s" weight="bold">%s</span></txt>\n' "$color" "$label"
+printf '<tool>%s</tool>\n' "$tip"
+printf '<txtclick>xfce4-terminal --hold -e "sunshine-polaris status"</txtclick>\n'

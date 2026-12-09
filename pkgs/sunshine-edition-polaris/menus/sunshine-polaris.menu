@@ -1,0 +1,13 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Sunshine Polaris: a "Polaris" category in the XFCE applications menu. Merged by garcon through <DefaultMergeDirs/>. -->
+<Menu>
+  <Name>Xfce</Name>
+  <Menu>
+    <Name>Polaris</Name>
+    <Directory>sunshine-polaris.directory</Directory>
+    <Include>
+      <Category>X-Sunshine-Polaris</Category>
+    </Include>
+  </Menu>
+</Menu>

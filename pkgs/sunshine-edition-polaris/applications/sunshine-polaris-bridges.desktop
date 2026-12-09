@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: bridges
+Comment=Show the selected bridges (select with: sudo sunshine-polaris bridges obfs4, snowflake, webtunnel, custom FILE or none)
+Exec=sunshine-polaris --pause bridges
+Icon=network-wireless
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

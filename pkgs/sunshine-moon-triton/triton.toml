@@ -1,0 +1,8 @@
+id = "triton"
+name = "Triton"
+description = "Media centre: HDMI-CEC and remote-control access, a fullscreen launcher and session, living-room power buttons."
+changes = [
+  "udev: HDMI-CEC devices (/dev/cec*) and Pulse-Eight USB-CEC adapters usable by the logged-in user; /dev/uinput for remote-control apps",
+  "sunshine-media-centre: starts Kodi, or VLC, fullscreen; menu entry and a Media Centre login session (shown when cage is installed)",
+  "logind: the power key suspends",
+]

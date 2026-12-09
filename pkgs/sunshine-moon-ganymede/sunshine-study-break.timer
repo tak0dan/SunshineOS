@@ -1,0 +1,9 @@
+[Unit]
+Description=Sunshine study: break reminder every 50 minutes
+
+[Timer]
+OnStartupSec=50min
+OnUnitActiveSec=50min
+
+[Install]
+WantedBy=timers.target

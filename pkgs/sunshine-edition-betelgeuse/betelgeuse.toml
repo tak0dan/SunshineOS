@@ -1,0 +1,20 @@
+# Betelgeuse: data file for the installer and the settings tools.
+id = "betelgeuse"
+name = "Betelgeuse"
+tagline = "A console-like system: read-only /usr, snapshot rollback, factory reset and a Steam Console session"
+description = "The SteamOS-style Sunshine: the system files are protected, every update has a restore point, and you can go back. Tailor it with moons."
+moons = ["luna", "io", "titan", "europa", "ganymede", "triton", "antares"]
+
+[look]
+variant = "dark"
+accent = "#ff9654"
+light = "#ffe8c2"
+text = "#efe5d0"
+muted = "#8a7a62"
+background = "#1d1526"
+
+[features]
+readonly_usr = "sunshine-readonly"
+restore_points = "sunshine-snapshot"
+factory_reset = "sunshine-factory-reset"
+steam_console = "sunshine-session-select"

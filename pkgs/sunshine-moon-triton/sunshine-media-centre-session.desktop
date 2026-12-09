@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Media Centre
+Comment=Full-screen media centre, nothing else on the screen
+Exec=cage -s -- /usr/bin/sunshine-media-centre
+TryExec=/usr/bin/cage
+Type=Application
+DesktopNames=SunshineMediaCentre

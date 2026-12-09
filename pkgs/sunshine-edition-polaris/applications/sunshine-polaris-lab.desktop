@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: lab mode on
+Comment=Allow the local network directly for pentest work (asks for sudo, prints a warning)
+Exec=sudo sunshine-polaris --pause lab on
+Icon=applications-system
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

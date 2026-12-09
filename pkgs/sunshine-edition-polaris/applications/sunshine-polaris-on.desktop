@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: private mode on
+Comment=Firewall default-deny, all traffic through Tor, kill switch (asks for sudo)
+Exec=sudo sunshine-polaris --pause on
+Icon=network-vpn
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

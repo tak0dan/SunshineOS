@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris panel status (script)
+Comment=The text the panel genmon plugin shows: Tor and firewall state
+Exec=sunshine-polaris-genmon --text --pause
+Icon=utilities-system-monitor
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

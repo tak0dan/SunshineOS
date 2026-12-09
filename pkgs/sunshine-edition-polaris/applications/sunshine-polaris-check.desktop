@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: check Tor (contacts check.torproject.org)
+Comment=Runs only when you click it: asks the Tor Project's check service through Tor
+Exec=sunshine-polaris --pause check
+Icon=network-wired
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

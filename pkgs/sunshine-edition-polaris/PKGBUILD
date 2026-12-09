@@ -1,0 +1,76 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Polaris edition: Sunshine-specific parts only (command, units, drop-ins, XFCE defaults, menu). Upstream applications
+# (tor, nftables, bridge clients, XFCE groups, pentest tools) are listed in the flavor JSON, not here.
+# Note: pacman cannot resolve package GROUPS in depends=(), so xfce4/xfce4-goodies stay in the flavor JSON as well.
+pkgname=sunshine-edition-polaris
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Sunshine OS Polaris edition: privacy-hardened XFCE (default-deny firewall, Tor-routed traffic, bridges, lab mode)'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'sunshine-polaris-wallpapers' 'sunshine-icon-theme')
+backup=('etc/sunshine/polaris/mode')
+
+package() {
+  local s="$startdir" share="$pkgdir/usr/share/sunshine/polaris"
+
+  # commands
+  install -Dm755 "$s/bin/sunshine-polaris" "$pkgdir/usr/bin/sunshine-polaris"
+  install -Dm755 "$s/bin/sunshine-polaris-genmon" "$pkgdir/usr/bin/sunshine-polaris-genmon"
+
+  # data: firewall template, tor wrapper, default snowflake lines
+  install -Dm644 "$s/data/ruleset.nft.in" "$share/ruleset.nft.in"
+  install -Dm644 "$s/data/torrc" "$share/torrc"
+  install -Dm644 "$s/data/snowflake-bridges.txt" "$share/bridges/snowflake.txt"
+
+  # systemd (not enabled here)
+  install -Dm644 "$s/systemd/sunshine-polaris.service" "$pkgdir/usr/lib/systemd/system/sunshine-polaris.service"
+  install -Dm644 "$s/systemd/tor-dropin.conf" "$pkgdir/usr/lib/systemd/system/tor.service.d/10-sunshine-polaris.conf"
+
+  # kernel and NetworkManager
+  install -Dm644 "$s/etc/60-sunshine-polaris.conf" "$pkgdir/usr/lib/sysctl.d/60-sunshine-polaris.conf"
+  install -Dm644 "$s/etc/90-sunshine-polaris.conf" "$pkgdir/usr/lib/NetworkManager/conf.d/90-sunshine-polaris.conf"
+
+  # configuration folder: mode is "off" until `sunshine-polaris on`
+  install -Dm644 /dev/stdin "$pkgdir/etc/sunshine/polaris/mode" <<< "off"
+  install -dm755 "$pkgdir/etc/sunshine/polaris/torrc.d"
+  install -Dm644 "$s/etc/bridges-README" "$pkgdir/etc/sunshine/polaris/bridges.d/README"
+
+  # menu category and launchers
+  install -Dm644 "$s/menus/sunshine-polaris.menu" "$pkgdir/etc/xdg/menus/applications-merged/sunshine-polaris.menu"
+  install -Dm644 "$s/menus/sunshine-polaris.directory" "$pkgdir/usr/share/desktop-directories/sunshine-polaris.directory"
+  install -Dm644 -t "$pkgdir/usr/share/applications" "$s"/applications/*.desktop
+
+  # XFCE defaults for new users (xfce4-panel, xfce4-settings and xfdesktop own the /etc/xdg copies, so these go to the skeleton)
+  install -dm755 "$pkgdir/etc/skel"
+  cp -a "$s/skel/.config" "$pkgdir/etc/skel/.config"
+  local x="$pkgdir/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" m img=/usr/share/backgrounds/sunshine-polaris/polaris-star-3840x2160.png
+  {
+    echo '<?xml version="1.0" encoding="UTF-8"?>'
+    echo '<channel name="xfce4-desktop" version="1.0">'
+    echo '  <property name="backdrop" type="empty">'
+    echo '    <property name="screen0" type="empty">'
+    # monitor names differ per driver; xfdesktop looks the settings up by name
+    for m in monitor0 monitorVirtual-1 monitoreDP-1 monitorHDMI-1 monitorHDMI-A-1 monitorDP-1 monitorVGA-1 monitorLVDS-1; do
+      cat <<XML
+      <property name="$m" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="color-style" type="int" value="0"/>
+          <property name="image-style" type="int" value="5"/>
+          <property name="last-image" type="string" value="$img"/>
+        </property>
+      </property>
+XML
+    done
+    echo '    </property>'
+    echo '  </property>'
+    echo '  <property name="desktop-icons" type="empty">'
+    echo '    <property name="style" type="int" value="0"/>'
+    echo '  </property>'
+    echo '</channel>'
+  } > "$x"
+  chmod -R u+rwX,go+rX,go-w "$pkgdir/etc/skel/.config"
+
+  install -Dm644 "$s/doc/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

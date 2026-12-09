@@ -1,0 +1,6 @@
+/* Sunshine accent #ff9654 on the dark Adwaita theme */
+@define-color theme_selected_bg_color #ff9654;
+@define-color theme_selected_fg_color #1d1526;
+@define-color accent_color #ff9654;
+@define-color accent_bg_color #ff9654;
+@define-color accent_fg_color #1d1526;

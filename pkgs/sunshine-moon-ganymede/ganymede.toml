@@ -1,0 +1,8 @@
+id = "ganymede"
+name = "Ganymede"
+description = "Study and education: warm night light, break reminders, an offline documentation index."
+changes = [
+  "sunshine-study night on|off|status: Plasma night light 20:00 to 07:00 at 3500 K (per user)",
+  "sunshine-study breaks on|off: a notification every 50 minutes (systemd user timer, off until you switch it on)",
+  "sunshine-study docs: builds and opens an index of the documentation installed on this computer",
+]

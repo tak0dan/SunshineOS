@@ -1,0 +1,23 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-edition-betelgeuse
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sunshine OS Betelgeuse edition: SteamOS-style defaults (read-only /usr, restore points, Steam Console session)"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'sunshine-snapshot')
+backup=('etc/sunshine/betelgeuse.conf')
+install=betelgeuse.install
+source=(betelgeuse.toml betelgeuse.conf firstboot sunshine-betelgeuse-firstboot.service sunshine-betelgeuse-readonly.service
+        50-sunshine-betelgeuse.preset sunshine-session-steam.desktop sunshine-session-desktop.desktop)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 betelgeuse.toml "$pkgdir/usr/share/sunshine/editions/betelgeuse.toml"
+  install -Dm644 betelgeuse.conf "$pkgdir/etc/sunshine/betelgeuse.conf"
+  install -Dm755 firstboot "$pkgdir/usr/lib/sunshine/betelgeuse-firstboot"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system" sunshine-betelgeuse-firstboot.service sunshine-betelgeuse-readonly.service
+  install -Dm644 50-sunshine-betelgeuse.preset "$pkgdir/usr/lib/systemd/system-preset/50-sunshine-betelgeuse.preset"
+  install -Dm644 -t "$pkgdir/usr/share/applications" sunshine-session-steam.desktop sunshine-session-desktop.desktop
+}

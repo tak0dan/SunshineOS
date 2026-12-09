@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris status
+Comment=Show mode, firewall, tor and bridges
+Exec=sunshine-polaris --pause status
+Icon=security-high
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

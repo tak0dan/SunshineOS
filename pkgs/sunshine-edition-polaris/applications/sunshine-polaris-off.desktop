@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Polaris: private mode off
+Comment=Remove the Polaris firewall and stop tor (asks for sudo)
+Exec=sudo sunshine-polaris --pause off
+Icon=network-wired
+Terminal=true
+Categories=X-Sunshine-Polaris;
+Keywords=polaris;tor;firewall;privacy;

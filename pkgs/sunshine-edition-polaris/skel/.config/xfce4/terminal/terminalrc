@@ -1,0 +1,18 @@
+[Configuration]
+FontName=Monospace 11
+MiscAlwaysShowTabs=FALSE
+MiscMenubarDefault=FALSE
+MiscConfirmClose=TRUE
+ScrollingLines=20000
+MiscCursorShape=TERMINAL_CURSOR_SHAPE_BLOCK
+ColorForeground=#efe5d0
+ColorBackground=#1d1526
+ColorCursor=#ff9654
+ColorSelectionUseDefault=FALSE
+ColorSelection=#1d1526
+ColorSelectionBackground=#ff9654
+ColorBoldUseDefault=FALSE
+ColorBold=#ffe8c2
+BackgroundMode=TERMINAL_BACKGROUND_TRANSPARENT
+BackgroundDarkness=0.94
+ColorPalette=#2a1f36;#e0584a;#9bbf6a;#ffc35a;#6f93c9;#b87fc4;#5fb8ad;#efe5d0;#8a7a62;#ff7a6b;#b6d98a;#ffe8c2;#8fb1e6;#d39ce0;#86d3c8;#fff6e6

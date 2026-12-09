@@ -1,0 +1,13 @@
+[Unit]
+Description=Sunshine OS Betelgeuse: first-boot setup
+ConditionPathExists=!/var/lib/sunshine/betelgeuse-firstboot
+ConditionPathExists=!/run/archiso
+After=local-fs.target sunshine-first-snapshot.service
+Wants=sunshine-first-snapshot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/sunshine/betelgeuse-firstboot
+
+[Install]
+WantedBy=multi-user.target

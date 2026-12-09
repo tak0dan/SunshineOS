@@ -1,0 +1,7 @@
+post_install() {
+  # enable (never start) the first-boot and read-only restore units
+  systemctl preset sunshine-betelgeuse-firstboot.service sunshine-betelgeuse-readonly.service >/dev/null 2>&1 || true
+  echo ":: Betelgeuse: at the next boot Sunshine turns on the read-only /usr, restore points and the performance profile (once)."
+  echo ":: Choices: /etc/sunshine/betelgeuse.conf. Steam Console: sunshine-session-select steam. Reset: sunshine-factory-reset."
+}
+post_upgrade() { post_install >/dev/null; }

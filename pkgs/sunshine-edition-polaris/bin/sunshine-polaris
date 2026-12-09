@@ -1,0 +1,775 @@
+#!/usr/bin/env python3
+"""sunshine-polaris: privacy-hardened network mode of the Sunshine OS Polaris edition.
+
+What it does
+  Private mode ("on") loads a default-deny nftables table (inet sunshine_polaris):
+    - only the tor daemon's user may reach the Internet directly;
+    - every other process's TCP is redirected to Tor's TransPort, DNS (UDP 53) to Tor's DNSPort;
+    - IPv6 and all other UDP/ICMP leaving the machine is dropped; nothing is accepted from outside;
+    - kill switch: if tor is down, nothing leaves (the redirect has no listener, the rest is dropped).
+  This is "privacy-hardened", NOT anonymous: browser fingerprints, logins, timing and your own habits
+  still identify you. Tor cannot carry UDP/ICMP, so ping, nmap -sS/-sU and most scanners do not work
+  through it: use LAB mode for local-network work.
+
+Usage
+  sunshine-polaris status [--short]       show mode, lab, firewall, tor, bridges (no root needed)
+  sunshine-polaris on  [--session] [--timeout N] [--no-rollback]
+  sunshine-polaris off [--keep-tor]
+  sunshine-polaris lab on [--open] | lab off
+  sunshine-polaris bridges obfs4|snowflake|webtunnel [FILE] | custom FILE | none
+  sunshine-polaris newnym                 ask Tor for fresh circuits
+  sunshine-polaris check                  ask check.torproject.org (through Tor) whether you exit via Tor.
+                                          Only runs when you type it, never automatically.
+  sunshine-polaris ruleset [--lab off|lan|open] [--validate]   print the generated nftables ruleset
+  (any command accepts a leading --pause: wait for Enter at the end, used by the menu launchers)
+  sunshine-polaris desktop [--force]      copy the Polaris XFCE defaults into your home
+  sunshine-polaris boot                   (used by sunshine-polaris.service) apply at boot when mode is on
+
+Nothing is started at package install. "on" needs root (use sudo).
+
+Test overrides (every path/command can be redirected, so tests never touch the real system):
+  SUNSHINE_POLARIS_ROOT           prefix put in front of every default path below
+  SUNSHINE_POLARIS_CONF_DIR       default /etc/sunshine/polaris   (mode, lab, lan-ranges, bridges.d/, torrc.d/)
+  SUNSHINE_POLARIS_STATE_DIR      default /run/sunshine-polaris   (runtime state file)
+  SUNSHINE_POLARIS_VARLIB         default /var/lib/sunshine-polaris (previous ruleset for rollback, generated ruleset)
+  SUNSHINE_POLARIS_SHARE          default /usr/share/sunshine/polaris (ruleset template, default bridge lines)
+  SUNSHINE_POLARIS_SKEL           default /etc/skel
+  SUNSHINE_POLARIS_CONTROL_SOCKET default /var/lib/tor/control.sock ; SUNSHINE_POLARIS_COOKIE default /var/lib/tor/control_auth_cookie
+  SUNSHINE_POLARIS_SOCKS          default 127.0.0.1:9050 (used by check)
+  SUNSHINE_POLARIS_NFT / _SYSTEMCTL   commands to run instead of nft / systemctl
+  SUNSHINE_POLARIS_PT_PATH        colon separated dirs searched for pluggable transport binaries (default /usr/bin:/usr/local/bin)
+  SUNSHINE_POLARIS_TOR_USER (tor), _TRANS_PORT (9040), _DNS_PORT (5353), _POLL (seconds between readiness polls, 1)
+  SUNSHINE_POLARIS_NO_ROOT_CHECK=1  skip the "must be root" test
+"""
+import argparse
+import binascii
+import ipaddress
+import json
+import os
+import re
+import shutil
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+
+VERSION = "1.0.0"
+TABLE = "sunshine_polaris"
+DEFAULT_LAN = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
+DEFAULT_TIMEOUT = 90
+
+# transport name -> (candidate binaries in preference order, packages that provide them)
+TRANSPORTS = {
+    "obfs4": (["lyrebird", "obfs4proxy"], "lyrebird-proxy or obfs4proxy"),
+    "meek_lite": (["lyrebird"], "lyrebird-proxy"),
+    "snowflake": (["snowflake-pt-client", "snowflake-client"], "snowflake-pt-client (or snowflake-pt-client-git)"),
+    "webtunnel": (["webtunnel-client"], "webtunnel-client-bin"),
+}
+
+
+class Error(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- configuration
+
+def env(name, default):
+    return os.environ.get("SUNSHINE_POLARIS_" + name, default)
+
+
+def rooted(path):
+    root = os.environ.get("SUNSHINE_POLARIS_ROOT", "")
+    return root.rstrip("/") + path if root else path
+
+
+class Paths:
+    def __init__(self):
+        self.conf = env("CONF_DIR", rooted("/etc/sunshine/polaris"))
+        self.state_dir = env("STATE_DIR", rooted("/run/sunshine-polaris"))
+        self.varlib = env("VARLIB", rooted("/var/lib/sunshine-polaris"))
+        self.share = env("SHARE", rooted("/usr/share/sunshine/polaris"))
+        self.skel = env("SKEL", rooted("/etc/skel"))
+        self.control_socket = env("CONTROL_SOCKET", rooted("/var/lib/tor/control.sock"))
+        self.cookie = env("COOKIE", rooted("/var/lib/tor/control_auth_cookie"))
+        self.mode = os.path.join(self.conf, "mode")
+        self.lab = os.path.join(self.conf, "lab")
+        self.lan = os.path.join(self.conf, "lan-ranges")
+        self.bridges_d = os.path.join(self.conf, "bridges.d")
+        self.torrc_d = os.path.join(self.conf, "torrc.d")
+        self.bridge_dropin = os.path.join(self.torrc_d, "20-bridges.conf")
+        self.ruleset = os.path.join(self.varlib, "ruleset.nft")
+        self.previous = os.path.join(self.varlib, "previous.nft")
+        self.state = os.path.join(self.state_dir, "state")
+        self.template = os.path.join(self.share, "ruleset.nft.in")
+
+
+class Settings:
+    def __init__(self):
+        self.tor_user = env("TOR_USER", "tor")
+        self.trans_port = int(env("TRANS_PORT", "9040"))
+        self.dns_port = int(env("DNS_PORT", "5353"))
+        self.poll = float(env("POLL", "1"))
+        if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", self.tor_user):
+            raise Error("invalid tor user name: %r" % self.tor_user)
+        for p in (self.trans_port, self.dns_port):
+            if not 1 <= p <= 65535:
+                raise Error("invalid port: %r" % p)
+
+
+def say(msg=""):
+    print(msg, flush=True)
+
+
+def warn(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+def read_text(path, default=""):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except (FileNotFoundError, NotADirectoryError):
+        return default
+
+
+def write_atomic(path, text, mode=0o644):
+    d = os.path.dirname(path)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def need_root():
+    if os.environ.get("SUNSHINE_POLARIS_NO_ROOT_CHECK") == "1":
+        return
+    if os.geteuid() != 0:
+        raise Error("this command changes the firewall and needs root: run it with sudo")
+
+
+def get_mode(p):
+    return "on" if read_text(p.mode).strip() == "on" else "off"
+
+
+def get_lab(p):
+    v = read_text(p.lab).strip()
+    return v if v in ("lan", "open") else "off"
+
+
+def get_lan_ranges(p):
+    text = read_text(p.lan)
+    items = []
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            items.append(line)
+    if not items:
+        return list(DEFAULT_LAN)
+    out = []
+    for item in items:
+        try:
+            net = ipaddress.ip_network(item, strict=False)
+        except ValueError:
+            raise Error("%s: not a network: %r" % (p.lan, item))
+        if net.version != 4:
+            raise Error("%s: only IPv4 ranges are supported (IPv6 is always dropped): %r" % (p.lan, item))
+        if net.prefixlen < 8 or net.is_global:
+            raise Error("%s: %s is not a local range; refusing to treat it as the local network "
+                        "(use `lab on --open` if you really want direct Internet access)" % (p.lan, item))
+        out.append(str(net))
+    return out
+
+
+# ---------------------------------------------------------------- ruleset
+
+def render_ruleset(p, s, lab):
+    """Fill the template. lab is 'off', 'lan' or 'open'."""
+    template = read_text(p.template)
+    if not template:
+        raise Error("ruleset template not found: %s" % p.template)
+    lan = ", ".join(get_lan_ranges(p)) if lab in ("lan", "open") else ""
+    blocks = {"NAT_LAN": "", "OUT_LAN": "", "IN_LAN": "", "OUT_OPEN": "", "NAT_REDIRECT": ""}
+    if lab != "open":
+        blocks["NAT_REDIRECT"] = "meta nfproto ipv4 meta l4proto tcp redirect to :%d" % s.trans_port
+    if lab in ("lan", "open"):
+        blocks["NAT_LAN"] = "meta nfproto ipv4 ip daddr { %s } return" % lan
+        blocks["OUT_LAN"] = "ip daddr { %s } accept" % lan
+        blocks["IN_LAN"] = "ip saddr { %s } accept" % lan
+    if lab == "open":
+        blocks["OUT_OPEN"] = "meta nfproto ipv4 accept"
+    out = template
+    out = out.replace("@TOR_USER@", s.tor_user).replace("@TRANS_PORT@", str(s.trans_port)).replace("@DNS_PORT@", str(s.dns_port))
+    out = out.replace("@TABLE@", TABLE).replace("@LAB@", lab)
+    for key, value in blocks.items():
+        out = out.replace("@%s@" % key, value)
+    left = re.search(r"@[A-Z_]+@", out)
+    if left:
+        raise Error("unfilled placeholder in ruleset template: %s" % left.group(0))
+    return re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", out)
+
+
+# ---------------------------------------------------------------- commands we call
+
+def run(cmd, check=False, timeout=60):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError:
+        raise Error("command not found: %s" % cmd[0])
+    except subprocess.TimeoutExpired:
+        raise Error("command timed out: %s" % " ".join(cmd))
+    if check and r.returncode != 0:
+        raise Error("%s failed: %s" % (" ".join(cmd), (r.stderr or r.stdout).strip()))
+    return r
+
+
+def nft_cmd():
+    return env("NFT", "nft")
+
+
+def systemctl(*args, check=False):
+    return run([env("SYSTEMCTL", "systemctl")] + list(args), check=check)
+
+
+def nft_validate(path):
+    r = run([nft_cmd(), "-c", "-f", path])
+    if r.returncode != 0:
+        raise Error("nft rejected the generated ruleset (nothing was applied):\n" + (r.stderr or r.stdout).strip())
+
+
+def nft_table_exists():
+    r = run([nft_cmd(), "list", "table", "inet", TABLE])
+    return (r.returncode == 0), r.stdout
+
+
+def apply_ruleset(path):
+    run([nft_cmd(), "-f", path], check=True)
+
+
+def delete_table():
+    r = run([nft_cmd(), "delete", "table", "inet", TABLE])
+    return r.returncode == 0
+
+
+def restore(previous_text):
+    """Put the firewall back as it was: the previous table, or no table."""
+    delete_table()
+    if previous_text:
+        with tempfile.NamedTemporaryFile("w", suffix=".nft", delete=False) as f:
+            f.write(previous_text)
+            tmp = f.name
+        try:
+            run([nft_cmd(), "-f", tmp], check=True)
+        finally:
+            os.unlink(tmp)
+
+
+# ---------------------------------------------------------------- tor control port
+
+class Control:
+    """Minimal Tor control protocol client (cookie authentication over the control socket)."""
+
+    def __init__(self, p):
+        self.p = p
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(5)
+        try:
+            self.sock.connect(p.control_socket)
+        except OSError as e:
+            raise Error("cannot reach tor's control socket %s (%s). Is tor running? Are you root?" % (p.control_socket, e.strerror))
+        self.f = self.sock.makefile("rw", encoding="utf-8", newline="\r\n")
+        try:
+            with open(p.cookie, "rb") as c:
+                cookie = c.read()
+        except OSError as e:
+            raise Error("cannot read tor's control cookie %s (%s)" % (p.cookie, e.strerror))
+        self.cmd("AUTHENTICATE " + binascii.hexlify(cookie).decode())
+
+    def cmd(self, line):
+        if "\n" in line or "\r" in line:
+            raise Error("bad control command")
+        self.f.write(line + "\r\n")
+        self.f.flush()
+        lines = []
+        while True:
+            l = self.f.readline()
+            if not l:
+                raise Error("tor closed the control connection")
+            l = l.rstrip("\r\n")
+            lines.append(l)
+            if len(l) >= 4 and l[3] == " ":
+                break
+        if not lines[-1].startswith("250"):
+            raise Error("tor refused %r: %s" % (line.split()[0], lines[-1]))
+        return lines
+
+    def close(self):
+        try:
+            self.cmd("QUIT")
+        except Error:
+            pass
+        self.sock.close()
+
+
+def bootstrap_progress(p):
+    """Return 0..100, or None if tor cannot be asked."""
+    try:
+        c = Control(p)
+    except Error:
+        return None
+    try:
+        for l in c.cmd("GETINFO status/bootstrap-phase"):
+            m = re.search(r"PROGRESS=(\d+)", l)
+            if m:
+                return int(m.group(1))
+    except Error:
+        return None
+    finally:
+        c.close()
+    return None
+
+
+def wait_for_tor(p, s, timeout):
+    deadline = time.monotonic() + timeout
+    last = None
+    while True:
+        prog = bootstrap_progress(p)
+        if prog is not None and prog != last:
+            say("  tor bootstrap %d%%" % prog)
+            last = prog
+        if prog == 100:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(s.poll)
+
+
+# ---------------------------------------------------------------- state
+
+def write_state(p, applied, lab):
+    write_atomic(p.state, "applied=%d\nlab=%s\ntime=%d\n" % (1 if applied else 0, lab, int(time.time())))
+
+
+def read_state(p):
+    d = {}
+    for line in read_text(p.state).splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            d[k] = v
+    return d
+
+
+def tor_active():
+    try:
+        return systemctl("is-active", "--quiet", "tor.service").returncode == 0
+    except Error:
+        return False
+
+
+def bridge_kind(p):
+    text = read_text(p.bridge_dropin)
+    kinds = re.findall(r"^Bridge\s+([A-Za-z0-9_]+)\s", text, re.M)
+    if "UseBridges 1" not in text:
+        return "none"
+    return ",".join(sorted(set(kinds))) or "custom"
+
+
+# ---------------------------------------------------------------- subcommands
+
+def cmd_ruleset(a, p, s):
+    lab = a.lab or get_lab(p)
+    text = render_ruleset(p, s, lab)
+    if a.validate:
+        with tempfile.NamedTemporaryFile("w", suffix=".nft", delete=False) as f:
+            f.write(text)
+            tmp = f.name
+        try:
+            nft_validate(tmp)
+        finally:
+            os.unlink(tmp)
+        warn("nft -c: ruleset is valid")
+    sys.stdout.write(text)
+
+
+def cmd_status(a, p, s):
+    mode, lab, st = get_mode(p), get_lab(p), read_state(p)
+    active = tor_active()
+    applied = st.get("applied") == "1"
+    if a.short:
+        if applied:
+            state = "blocked" if not active else ("lab-open" if st.get("lab") == "open" else "lab" if st.get("lab") == "lan" else "on")
+        else:
+            state = "off"
+        say(state)
+        return 0
+    say("Sunshine Polaris (privacy-hardened, not anonymous)")
+    say("  mode (boot):  %s" % mode)
+    say("  lab:          %s" % lab)
+    if os.geteuid() == 0 or os.environ.get("SUNSHINE_POLARIS_NO_ROOT_CHECK") == "1":
+        exists, _ = nft_table_exists() if shutil.which(nft_cmd()) or os.path.exists(nft_cmd()) else (False, "")
+        fw = "loaded (table inet %s)" % TABLE if exists else "not loaded"
+    else:
+        fw = "%s (last applied state; run as root to verify)" % ("loaded" if applied else "not loaded")
+    say("  firewall:     %s" % fw)
+    prog = bootstrap_progress(p)
+    say("  tor service:  %s" % ("active" if active else "inactive"))
+    say("  tor bootstrap: %s" % ("%d%%" % prog if prog is not None else "unknown (control socket needs root)"))
+    say("  bridges:      %s" % bridge_kind(p))
+    if applied and not active:
+        say("  KILL SWITCH:  tor is not running; the firewall is blocking all traffic")
+    if st.get("lab") in ("lan", "open"):
+        say("  WARNING: LAB mode is active; the local network is reachable directly%s"
+            % (" and so is the whole Internet (--open)" if st.get("lab") == "open" else ""))
+    return 0
+
+
+LAB_WARNING = """\
+LAB MODE: your machine may now talk DIRECTLY (not through Tor) to the local network ranges
+  %s
+and accept connections from them. Anything on that network can see and reach you, scans you run
+there come from your real address, and DNS still goes through Tor. Pentest tools cannot scan the
+Internet through Tor (no UDP, no ICMP, no raw SYN scans); only TCP connect scans work, slowly.
+Leave this mode with: sunshine-polaris lab off"""
+
+OPEN_WARNING = """\
+LAB MODE --open: the Internet is reachable DIRECTLY, without Tor. Your real IP address is used for
+everything. The default-deny input rules, the IPv6 drop and the tor-only DNS stay, nothing else
+protects you. Leave this mode with: sunshine-polaris lab off"""
+
+
+def apply_with_rollback(p, s, lab, timeout, rollback, persist=True, start_tor=True):
+    """Generate, validate, apply; wait for tor; roll back to the previous table if tor does not become ready."""
+    text = render_ruleset(p, s, lab)
+    write_atomic(p.ruleset, text)
+    nft_validate(p.ruleset)
+    existed, previous = nft_table_exists()
+    old_state = read_text(p.state)
+    prev_text = previous if existed else ""
+    write_atomic(p.previous, prev_text)
+    apply_ruleset(p.ruleset)
+    write_state(p, True, lab)
+    if lab == "open":
+        return True
+    if start_tor:
+        r = systemctl("start", "tor.service")
+        if r.returncode != 0:
+            warn("could not start tor.service: %s" % (r.stderr or r.stdout).strip())
+    say("waiting up to %ds for tor to bootstrap (the kill switch is already active) ..." % timeout)
+    if wait_for_tor(p, s, timeout):
+        return True
+    if rollback:
+        restore(prev_text)
+        if existed and old_state:
+            write_atomic(p.state, old_state)
+        else:
+            write_state(p, False, "off")
+        raise Error("tor did not become ready within %ds: the previous firewall state was restored "
+                    "(%s). Check `journalctl -u tor`, the clock, and your bridges; use --no-rollback to keep the "
+                    "kill switch closed instead." % (timeout, "a previous table was put back" if existed else "no Polaris table is loaded"))
+    warn("tor is not ready after %ds; keeping the kill switch closed (--no-rollback). Nothing leaves until tor works." % timeout)
+    return False
+
+
+def cmd_on(a, p, s):
+    need_root()
+    lab = get_lab(p)
+    ok = apply_with_rollback(p, s, lab, a.timeout, not a.no_rollback)
+    if not a.session:
+        write_atomic(p.mode, "on\n")
+        r = systemctl("enable", "sunshine-polaris.service")
+        if r.returncode != 0:
+            warn("could not enable sunshine-polaris.service for boot: %s" % (r.stderr or r.stdout).strip())
+    say("Private mode is ON%s." % ("" if ok else " (tor not ready: nothing leaves)"))
+    if lab != "off":
+        say(LAB_WARNING % ", ".join(get_lan_ranges(p)) if lab == "lan" else OPEN_WARNING)
+    say("Remember: privacy-hardened is not anonymous. NTP/time sync is blocked by design; keep the clock right.")
+    return 0 if ok else 1
+
+
+def cmd_off(a, p, s):
+    need_root()
+    write_atomic(p.mode, "off\n")
+    delete_table()
+    write_state(p, False, "off")
+    systemctl("disable", "sunshine-polaris.service")
+    if not a.keep_tor:
+        systemctl("stop", "tor.service")
+    say("Private mode is OFF: the Polaris firewall table is removed, traffic is direct again.")
+    return 0
+
+
+def cmd_lab(a, p, s):
+    need_root()
+    newlab = "off" if a.state == "off" else ("open" if a.open else "lan")
+    if get_mode(p) == "on":
+        apply_with_rollback(p, s, newlab, a.timeout, True, start_tor=False)
+        write_atomic(p.lab, newlab + "\n")
+        say("Lab mode %s and the firewall is re-applied." % ("off" if newlab == "off" else "ON (" + newlab + ")"))
+    else:
+        write_atomic(p.lab, newlab + "\n")
+        say("Lab mode recorded as %s; it takes effect with `sunshine-polaris on` (private mode is off)." % newlab)
+    if newlab == "lan":
+        say(LAB_WARNING % ", ".join(get_lan_ranges(p)))
+    elif newlab == "open":
+        say(OPEN_WARNING)
+    return 0
+
+
+BRIDGE_LINE = re.compile(r"^(?:Bridge\s+)?(?P<transport>[A-Za-z0-9_]+\s+)?(?P<addr>\[[0-9A-Fa-f:]+\]:\d+|\d{1,3}(?:\.\d{1,3}){3}:\d+)(?:\s+.*)?$")
+
+
+def parse_bridge_lines(text, want=None):
+    """Return list of (transport or None, normalised 'Bridge ...' text)."""
+    out = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if any(ch in line for ch in "\r\x00") or len(line) > 2000:
+            raise Error("bad bridge line: %r" % line[:60])
+        m = BRIDGE_LINE.match(line)
+        if not m:
+            raise Error("not a bridge line: %r" % line[:80])
+        transport = (m.group("transport") or "").strip() or None
+        if transport is not None and not re.fullmatch(r"[A-Za-z0-9_]+", transport):
+            raise Error("bad transport name in %r" % line[:60])
+        if want and transport != want:
+            raise Error("expected a %s bridge but got: %r" % (want, line[:80]))
+        body = line[len("Bridge"):].strip() if line.startswith("Bridge ") else line
+        out.append((transport, "Bridge " + body))
+    return out
+
+
+def find_pt(transport):
+    names, pkgs = TRANSPORTS[transport]
+    dirs = env("PT_PATH", "/usr/bin:/usr/local/bin").split(":")
+    for n in names:
+        for d in dirs:
+            path = os.path.join(d, n)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    raise Error("no client for the %s transport is installed (looked for %s); install %s" % (transport, ", ".join(names), pkgs))
+
+
+def cmd_bridges(a, p, s):
+    kind = a.kind
+    if kind is None:
+        say("bridges: %s" % bridge_kind(p))
+        if os.path.exists(p.bridge_dropin):
+            say("drop-in: %s" % p.bridge_dropin)
+        return 0
+    need_root()
+    if kind == "none":
+        if os.path.exists(p.bridge_dropin):
+            os.unlink(p.bridge_dropin)
+        say("Bridges removed; tor connects directly to the Tor network.")
+    else:
+        if kind == "custom":
+            if not a.file:
+                raise Error("custom needs a file with your bridge lines: sunshine-polaris bridges custom FILE")
+            source, want = a.file, None
+        else:
+            want = kind
+            candidates = [a.file] if a.file else [os.path.join(p.bridges_d, kind + ".txt"), os.path.join(p.share, "bridges", kind + ".txt")]
+            source = next((c for c in candidates if c and os.path.isfile(c)), None)
+            if source is None:
+                raise Error("no %s bridge lines: put them into %s (one per line, from https://bridges.torproject.org or "
+                            "bridges@torproject.org) or pass a file: sunshine-polaris bridges %s FILE"
+                            % (kind, os.path.join(p.bridges_d, kind + ".txt"), kind))
+        if not os.path.isfile(source):
+            raise Error("file not found: %s" % source)
+        lines = parse_bridge_lines(read_text(source), want)
+        if not lines:
+            raise Error("%s contains no bridge lines" % source)
+        transports = sorted({t for t, _ in lines if t})
+        out = ["# Written by sunshine-polaris (bridges %s). Do not edit; run the command again." % kind, "UseBridges 1"]
+        for t in transports:
+            if t not in TRANSPORTS:
+                raise Error("transport %r is not supported by the installed clients (supported: %s)" % (t, ", ".join(sorted(TRANSPORTS))))
+            out.append("ClientTransportPlugin %s exec %s" % (t, find_pt(t)))
+        out += [l for _, l in lines]
+        write_atomic(p.bridge_dropin, "\n".join(out) + "\n", 0o640)
+        try:
+            shutil.chown(p.bridge_dropin, group=s.tor_user)
+        except (LookupError, PermissionError, OSError):
+            pass
+        say("Wrote %s (%d bridge line(s), transports: %s)." % (p.bridge_dropin, len(lines), ", ".join(transports) or "none"))
+    if not a.no_restart and tor_active():
+        r = systemctl("restart", "tor.service")
+        say("tor restarted to load the bridge settings." if r.returncode == 0 else "could not restart tor: %s" % r.stderr.strip())
+    else:
+        say("Tor was not restarted; the new bridges apply the next time tor starts.")
+    return 0
+
+
+def cmd_newnym(a, p, s):
+    need_root()
+    c = Control(p)
+    try:
+        c.cmd("SIGNAL NEWNYM")
+    finally:
+        c.close()
+    say("New identity requested: new circuits are used for new connections (Tor rate-limits this to about every 10 s).")
+    return 0
+
+
+def socks5_connect(host, port, target, tport):
+    sock = socket.create_connection((host, port), timeout=30)
+    sock.sendall(b"\x05\x01\x00")
+    if sock.recv(2) != b"\x05\x00":
+        raise Error("SOCKS handshake failed (is tor running with SocksPort %s:%d?)" % (host, port))
+    name = target.encode("idna")
+    sock.sendall(b"\x05\x01\x00\x03" + bytes([len(name)]) + name + tport.to_bytes(2, "big"))
+    rep = sock.recv(10)
+    if len(rep) < 2 or rep[1] != 0:
+        raise Error("SOCKS connect failed (code %s)" % (rep[1] if len(rep) > 1 else "?"))
+    return sock
+
+
+def cmd_check(a, p, s):
+    host, _, port = env("SOCKS", "127.0.0.1:9050").partition(":")
+    say("Contacting check.torproject.org through Tor's SOCKS port %s:%s (this is the only network request check makes) ..." % (host, port))
+    sock = socks5_connect(host, int(port or 9050), "check.torproject.org", 443)
+    ctx = ssl.create_default_context()
+    with ctx.wrap_socket(sock, server_hostname="check.torproject.org") as tls:
+        tls.sendall(b"GET /api/ip HTTP/1.1\r\nHost: check.torproject.org\r\nUser-Agent: curl/8\r\nConnection: close\r\n\r\n")
+        data = b""
+        while True:
+            chunk = tls.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+    body = data.split(b"\r\n\r\n", 1)[-1]
+    try:
+        info = json.loads(body.decode("utf-8", "replace"))
+    except ValueError:
+        raise Error("unexpected answer from the check service")
+    if info.get("IsTor"):
+        say("Traffic through the SOCKS port exits via Tor (exit address %s)." % info.get("IP", "?"))
+        say("This says nothing about applications that bypass Tor; `status` shows the firewall state.")
+        return 0
+    say("The check service does NOT see a Tor exit (address %s)." % info.get("IP", "?"))
+    return 1
+
+
+def cmd_desktop(a, p, s):
+    src = os.path.join(p.skel, ".config")
+    home = os.environ.get("HOME")
+    if not home or not os.path.isdir(src):
+        raise Error("nothing to copy: %s missing or HOME unset" % src)
+    n = 0
+    for root, _, files in os.walk(src):
+        for f in files:
+            rel = os.path.relpath(os.path.join(root, f), src)
+            dst = os.path.join(home, ".config", rel)
+            if os.path.exists(dst) and not a.force:
+                say("kept existing %s" % dst)
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(root, f), dst)
+            n += 1
+    say("%d file(s) copied. Log out and in again so xfce4-panel and xfconfd re-read them "
+        "(they overwrite running settings otherwise)." % n)
+    return 0
+
+
+def cmd_boot(a, p, s):
+    """Boot-time apply: fail closed, no rollback (a failing tor must not reopen the network)."""
+    if get_mode(p) != "on":
+        say("sunshine-polaris: mode is off, nothing to do")
+        return 0
+    lab = get_lab(p)
+    write_atomic(p.ruleset, render_ruleset(p, s, lab))
+    nft_validate(p.ruleset)
+    apply_ruleset(p.ruleset)
+    write_state(p, True, lab)
+    if lab != "open":
+        systemctl("start", "--no-block", "tor.service")
+    say("sunshine-polaris: ruleset applied at boot (lab=%s)" % lab)
+    return 0
+
+
+# ---------------------------------------------------------------- main
+
+def build_parser():
+    ap = argparse.ArgumentParser(prog="sunshine-polaris", description="Privacy-hardened network mode (Tor-routed, default-deny firewall). "
+                                 "Privacy-hardened is not anonymous. See the header of this file or /usr/share/doc/sunshine-edition-polaris/README.md.")
+    ap.add_argument("--version", action="version", version="sunshine-polaris " + VERSION)
+    ap.add_argument("--pause", action="store_true", help="wait for Enter before exiting (used by the menu launchers)")
+    sub = ap.add_subparsers(dest="command", metavar="COMMAND")
+    x = sub.add_parser("status", help="show state (no root needed)")
+    x.add_argument("--short", action="store_true", help="one word: on, off, lab, lab-open, blocked")
+    x.set_defaults(fn=cmd_status)
+    x = sub.add_parser("on", help="enable private mode: firewall + Tor transparent proxy + kill switch")
+    x.add_argument("--session", action="store_true", help="do not persist across reboots")
+    x.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="seconds to wait for tor before rolling back (default %(default)s)")
+    x.add_argument("--no-rollback", action="store_true", help="if tor is not ready keep everything blocked instead of restoring the previous firewall")
+    x.set_defaults(fn=cmd_on)
+    x = sub.add_parser("off", help="remove the Polaris firewall table and stop tor")
+    x.add_argument("--keep-tor", action="store_true")
+    x.set_defaults(fn=cmd_off)
+    x = sub.add_parser("lab", help="lab mode: allow the local network directly (explicit, with warning)")
+    x.add_argument("state", choices=["on", "off"])
+    x.add_argument("--open", action="store_true", help="ALSO allow the whole Internet directly, without Tor")
+    x.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
+    x.set_defaults(fn=cmd_lab)
+    x = sub.add_parser("bridges", help="select Tor bridges (obfs4, snowflake, webtunnel, custom FILE, none)")
+    x.add_argument("kind", nargs="?", choices=["obfs4", "snowflake", "webtunnel", "custom", "none"])
+    x.add_argument("file", nargs="?", help="file with bridge lines (required for custom; optional otherwise)")
+    x.add_argument("--no-restart", action="store_true", help="do not restart tor")
+    x.set_defaults(fn=cmd_bridges)
+    x = sub.add_parser("newnym", help="request new Tor circuits")
+    x.set_defaults(fn=cmd_newnym)
+    x = sub.add_parser("check", help="ask check.torproject.org via Tor (only when you run this)")
+    x.set_defaults(fn=cmd_check)
+    x = sub.add_parser("ruleset", help="print the generated nftables ruleset")
+    x.add_argument("--lab", choices=["off", "lan", "open"])
+    x.add_argument("--validate", action="store_true", help="also run nft -c on it")
+    x.set_defaults(fn=cmd_ruleset)
+    x = sub.add_parser("desktop", help="copy the Polaris XFCE defaults into your home directory")
+    x.add_argument("--force", action="store_true")
+    x.set_defaults(fn=cmd_desktop)
+    x = sub.add_parser("boot", help=argparse.SUPPRESS)
+    x.set_defaults(fn=cmd_boot)
+    return ap
+
+
+def main(argv=None):
+    ap = build_parser()
+    a = ap.parse_args(argv)
+    if not getattr(a, "fn", None):
+        ap.print_help()
+        return 0
+    try:
+        p, s = Paths(), Settings()
+        if a.command == "bridges" and a.kind == "custom" and not a.file:
+            raise Error("custom needs a file: sunshine-polaris bridges custom FILE")
+        if a.command == "lab" and a.state == "off" and a.open:
+            raise Error("--open only goes with `lab on`")
+        rc = a.fn(a, p, s) or 0
+    except Error as e:
+        warn("sunshine-polaris: %s" % e)
+        rc = 1
+    except OSError as e:
+        warn("sunshine-polaris: %s" % e)
+        rc = 1
+    except KeyboardInterrupt:
+        return 130
+    if a.pause:
+        try:
+            input("\nPress Enter to close ")
+        except EOFError:
+            pass
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())

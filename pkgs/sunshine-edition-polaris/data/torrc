@@ -1,0 +1,20 @@
+# Sunshine Polaris: tor configuration wrapper. tor.service is pointed here by
+# /usr/lib/systemd/system/tor.service.d/10-sunshine-polaris.conf (Arch's /etc/tor/torrc has its
+# "%include" line commented out and uses another path, so this wrapper is the include mechanism).
+#
+# 1. your own /etc/tor/torrc stays in charge of everything it sets (User, DataDirectory, ...)
+%include /etc/tor/torrc
+
+# 2. what the transparent proxy needs (127.0.0.1 only; reachable only from this machine)
+TransPort 127.0.0.1:9040
+DNSPort 127.0.0.1:5353
+AutomapHostsOnResolve 1
+VirtualAddrNetworkIPv4 10.192.0.0/10
+# SocksPort stays at its default (9050) for `sunshine-polaris check` and for applications that use SOCKS on purpose
+
+# 3. control socket for `sunshine-polaris newnym` and the readiness check; cookie authentication, root only
+ControlSocket /var/lib/tor/control.sock
+CookieAuthentication 1
+
+# 4. drop-ins written by `sunshine-polaris bridges` (all files in this folder, in order)
+%include /etc/sunshine/polaris/torrc.d
