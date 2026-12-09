@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""sunshine-repos: the five default repositories are locked on, optional ones go in the right place with a checked key, and a failed sync rolls back.
+
+Everything runs against fake pacman, pacman-key and gpg programs, a temporary pacman.conf and a folder that stands in for the network."""
+import importlib.machinery, importlib.util, io, os, pathlib, re, stat, subprocess, sys, tarfile, tempfile, unittest
+
+SRC = pathlib.Path(__file__).resolve().parent.parent
+TOOL = SRC / "overlay/system/usr/local/bin/sunshine-repos"
+DATA = SRC / "overlay/system/usr/share/sunshine/repos.toml"
+CONF = """[options]
+Architecture = auto
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+[multilib]
+Include = /etc/pacman.d/mirrorlist
+
+[chaotic-aur]
+Include = /etc/pacman.d/chaotic-mirrorlist
+
+# The Sunshine repository is last: the same package name in any other repository wins
+[sunshine]
+SigLevel = PackageRequired DatabaseOptional
+Server = https://example.invalid/repo
+"""
+FAKES = {
+    "pacman": '#!/bin/sh\necho "pacman $*" >> "$FAKE_LOG"\ncase "$*" in *-Sy*) [ -e "$FAKE_DIR/sync-fails" ] && { echo "error: failed to synchronize" >&2; exit 1; };; esac\nexit 0\n',
+    "pacman-key": '#!/bin/sh\necho "pacman-key $*" >> "$FAKE_LOG"\ncase "$1" in\n  --finger) cat "$FAKE_DIR/finger" 2>/dev/null;;\n  --list-keys) [ -e "$FAKE_DIR/no-key" ] && exit 1;;\nesac\nexit 0\n',
+    "gpg": '#!/bin/sh\nfor f in $(cat "$FAKE_DIR/fprs" 2>/dev/null); do echo "fpr:::::::::$f:"; done\nexit 0\n',
+}
+
+
+def url_name(url):
+    return re.sub(r"[^A-Za-z0-9.]+", "_", url)
+
+
+def tar_bytes(files):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        for name, data in files.items():
+            info = tarfile.TarInfo(name); info.size = len(data); t.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.t = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.t))
+        for d in ("bin", "fake", "net", "etc"):
+            (self.t / d).mkdir()
+        for n, body in FAKES.items():
+            p = self.t / "bin" / n; p.write_text(body); p.chmod(p.stat().st_mode | stat.S_IXUSR)
+        (self.t / "pacman.conf").write_text(CONF)
+        self.env = dict(os.environ, PATH=f"{self.t}/bin:{os.environ['PATH']}", FAKE_LOG=str(self.t / "log"), FAKE_DIR=str(self.t / "fake"),
+                        SUNSHINE_REPOS_ROOT=str(self.t), SUNSHINE_PACMAN_CONF=str(self.t / "pacman.conf"), SUNSHINE_REPOS_DATA=str(DATA),
+                        SUNSHINE_REPOS_STATE=str(self.t / "etc/repos.conf"), SUNSHINE_REPOS_FETCH_DIR=str(self.t / "net"))
+        (self.t / "log").write_text("")
+
+    def run_tool(self, *args, **env):
+        return subprocess.run([sys.executable, "-I", str(TOOL), *args], env=dict(self.env, **env), capture_output=True, text=True, timeout=60)
+
+    def conf(self):
+        return (self.t / "pacman.conf").read_text()
+
+    def order(self):
+        return re.findall(r"^\[([^\]]+)\]", self.conf(), re.M)
+
+    def log(self):
+        return (self.t / "log").read_text()
+
+    def net(self, name, data):
+        (self.t / "net" / name).write_bytes(data if isinstance(data, bytes) else data.encode())
+
+    def fake(self, name, text):
+        (self.t / "fake" / name).write_text(text)
+
+
+class Defaults(Base):
+    def test_the_five_defaults_cannot_be_switched_off(self):
+        for name in ("core", "extra", "multilib", "chaotic-aur", "sunshine"):
+            r = self.run_tool("disable", name)
+            self.assertEqual(r.returncode, 1, name)
+            self.assertIn("always enabled", r.stderr)
+        self.assertEqual(self.conf(), CONF)
+
+    def test_enabling_a_default_changes_nothing(self):
+        r = self.run_tool("enable", "multilib")
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(self.conf(), CONF)
+
+    def test_list_shows_the_defaults_and_the_four_choices(self):
+        out = self.run_tool("list").stdout
+        for name in ("core", "extra", "multilib", "chaotic-aur", "sunshine", "cachyos", "athena", "garuda", "steamos"):
+            self.assertIn(name, out)
+
+    def test_an_unknown_name_is_refused(self):
+        self.assertEqual(self.run_tool("enable", "nonsense").returncode, 1)
+
+
+class Garuda(Base):
+    def test_goes_below_chaotic_and_sunshine_stays_last_and_off_restores_the_file(self):
+        r = self.run_tool("enable", "garuda")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "garuda", "sunshine"])
+        self.assertIn("Include = /etc/pacman.d/chaotic-mirrorlist", self.conf().split("[garuda]")[1].split("[sunshine]")[0])
+        self.assertIn("optional=garuda", (self.t / "etc/repos.conf").read_text())
+        self.assertEqual(self.run_tool("enable", "garuda").returncode, 0)          # twice: no second block
+        self.assertEqual(self.conf().count("[garuda]"), 1)
+        self.assertEqual(self.run_tool("disable", "garuda").returncode, 0)
+        self.assertEqual(self.conf(), CONF)
+        self.assertNotIn("garuda", (self.t / "etc/repos.conf").read_text())
+
+    def test_needs_chaotic_and_its_key(self):
+        (self.t / "pacman.conf").write_text(CONF.replace("[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n\n", ""))
+        r = self.run_tool("enable", "garuda")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("Chaotic-AUR", r.stderr)
+        self.assertNotIn("[garuda]", self.conf())
+        (self.t / "pacman.conf").write_text(CONF)
+        self.fake("no-key", "")
+        self.assertEqual(self.run_tool("enable", "garuda").returncode, 1)
+        self.assertNotIn("[garuda]", self.conf())
+
+    def test_a_failed_sync_puts_pacman_conf_back(self):
+        self.fake("sync-fails", "")
+        r = self.run_tool("enable", "garuda")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("put back", r.stderr)
+        self.assertEqual(self.conf(), CONF)
+        self.assertFalse((self.t / "etc/repos.conf").exists())
+
+
+class Athena(Base):
+    FP = "5A34EB551197A065F8A401AFA3F78B994C2171D5"
+
+    def serve(self):
+        desc = lambda n, f: f"%NAME%\n{n}\n\n%FILENAME%\n{f}\n"
+        self.net("athena.db", tar_bytes({"athena-keyring-1.0.1-1/desc": desc("athena-keyring", "athena-keyring-1.0.1-1-any.pkg.tar.zst").encode(),
+                                         "athena-mirrorlist-1.0.3-1/desc": desc("athena-mirrorlist", "athena-mirrorlist-1.0.3-1-any.pkg.tar.zst").encode()}))
+        self.net("athena-keyring-1.0.1-1-any.pkg.tar.zst", tar_bytes({"usr/share/pacman/keyrings/athena.gpg": b"KEYDATA"}))
+        self.net("athena-mirrorlist-1.0.3-1-any.pkg.tar.zst", tar_bytes({"etc/pacman.d/athena-mirrorlist": b"Server = x"}))
+
+    def test_pinned_key_adds_the_repository_below_chaotic(self):
+        self.serve(); self.fake("fprs", self.FP)
+        r = self.run_tool("enable", "athena")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.order()[-2:], ["athena", "sunshine"])
+        self.assertIn("pacman-key --add", self.log())
+        self.assertIn(f"pacman-key --lsign-key {self.FP}", self.log())
+        self.assertRegex(self.log(), r"pacman -U --noconfirm \S*athena-keyring\S* \S*athena-mirrorlist\S*")
+
+    def test_any_other_key_is_refused_before_anything_changes(self):
+        self.serve(); self.fake("fprs", "0" * 40)
+        r = self.run_tool("enable", "athena")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("pinned fingerprint", r.stderr)
+        self.assertEqual(self.conf(), CONF)
+        self.assertNotIn("pacman-key --add", self.log())
+        self.assertNotIn("pacman -U", self.log())
+
+
+class CachyOS(Base):
+    FP = "882DCFE48E2051D48E2562ABF3B607488DB35A47"
+    BASE = "https://mirror.cachyos.org/repo/x86_64/cachyos/"
+
+    def serve(self):
+        files = ["cachyos-keyring-20240331-1-any.pkg.tar.zst", "cachyos-keyring-20230101-1-any.pkg.tar.zst", "cachyos-mirrorlist-27-1-any.pkg.tar.zst",
+                 "cachyos-v3-mirrorlist-27-1-any.pkg.tar.zst", "cachyos-v4-mirrorlist-27-1-any.pkg.tar.zst"]
+        self.net(url_name(self.BASE), "".join(f'<a href="{f}">{f}</a>\n' for f in files))
+        for f in files:
+            self.net(f, b"pkg")
+
+    def test_v3_goes_above_core_and_only_the_optimized_repositories(self):
+        self.serve(); self.fake("finger", f"      Key fingerprint = {self.FP[:4]} {self.FP[4:8]}\n      {self.FP}\n")
+        r = self.run_tool("enable", "cachyos", SUNSHINE_REPOS_CPU_LEVEL="v3")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.order(), ["options", "cachyos-v3", "cachyos-core-v3", "cachyos-extra-v3", "core", "extra", "multilib", "chaotic-aur", "sunshine"])
+        self.assertNotIn("[cachyos]", self.conf())
+        self.assertIn("cachyos-v3-mirrorlist", self.conf())
+        self.assertIn("cachyos-keyring-20240331-1-any.pkg.tar.zst", self.log())          # the newest keyring, not the old one
+        self.assertNotIn("cachyos-keyring-20230101", self.log())
+
+    def test_znver4_uses_its_own_repositories_with_the_v4_mirror_list(self):
+        self.serve(); self.fake("finger", self.FP)
+        self.assertEqual(self.run_tool("enable", "cachyos", "--level", "znver4").returncode, 0)
+        self.assertIn("[cachyos-znver4]", self.conf())
+        self.assertIn("cachyos-v4-mirrorlist", self.conf().split("[cachyos-znver4]")[1].split("[")[0])
+
+    def test_a_wrong_key_is_refused_and_removed_again(self):
+        self.serve(); self.fake("finger", "F" * 40)
+        r = self.run_tool("enable", "cachyos", "--level", "v3")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("pinned fingerprint", r.stderr)
+        self.assertEqual(self.conf(), CONF)
+        self.assertIn("pacman-key --delete", self.log())
+        self.assertNotIn("--lsign-key", self.log())
+
+    def test_a_cpu_below_v3_gets_nothing(self):
+        r = self.run_tool("enable", "cachyos", "--level", "v2")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(self.conf(), CONF)
+
+
+class SteamOS(Base):
+    ROOT = "https://steamdeck-packages.steamos.cloud/archlinux-mirror/"
+    TRUSTED = ["21CCB1E37CDEDA6E7F8527BEDE5ADAE0004B20B8", "21F94268CDDE1750B5A57834E016D87C776DA51F", "56847CCFB6F58BEB955450AC974E9966847B6169",
+               "8703B6700E7EE06D7A39B8D6EDAE37B02CEB490D", "DA98F25C0871C49A59EAFF2C4DE8FF2A63C7CC90"]
+    BUILDER = "889B5EBDDD505A683621900DAF1D2199EF0A3CCF"
+
+    def serve(self, trusted=None):
+        self.net(url_name(self.ROOT), '<a href="holo-rel/">holo-rel/</a><a href="holo-3.9/">x</a><a href="holo-3.10/">x</a><a href="holo-main/">x</a>')
+        self.net(url_name(self.ROOT + "holo-rel/os/x86_64/"), '<a href="holo-keyring-20220203-4-any.pkg.tar.zst">x</a>')
+        self.net(url_name(self.ROOT + "holo-3.10/os/x86_64/"), '<a href="holo-keyring-20250801-1-any.pkg.tar.zst">x</a><a href="holo-keyring-20250110-1.1-any.pkg.tar.zst">x</a>')
+        self.net("holo-keyring-20250801-1-any.pkg.tar.zst", tar_bytes({
+            "usr/share/pacman/keyrings/holo.gpg": b"K",
+            "usr/share/pacman/keyrings/holo-trusted": "".join(f"{f}:4:\n" for f in (trusted or self.TRUSTED)).encode()}))
+
+    def test_pinned_keys_add_both_repositories_below_the_arch_ones(self):
+        self.serve(); self.fake("fprs", " ".join(self.TRUSTED + [self.BUILDER]))
+        r = self.run_tool("enable", "steamos")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.order()[-3:], ["holo-rel", "jupiter-rel", "sunshine"])
+        self.assertIn("Server = https://steamdeck-packages.steamos.cloud/archlinux-mirror/$repo/os/$arch", self.conf())
+        self.assertIn("holo-keyring-20250801-1-any", self.log())       # the newest keyring across the stable channel and the newest numbered one
+        self.assertIn("pacman-key --populate holo", self.log())
+
+    def test_an_unpinned_key_in_the_keyring_is_refused(self):
+        self.serve(); self.fake("fprs", " ".join(self.TRUSTED + [self.BUILDER, "A" * 40]))
+        r = self.run_tool("enable", "steamos")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("pinned", r.stderr)
+        self.assertEqual(self.conf(), CONF)
+        self.assertNotIn("pacman -U", self.log())
+
+    def test_a_new_fully_trusted_key_is_refused(self):
+        self.serve(trusted=self.TRUSTED + ["B" * 40]); self.fake("fprs", " ".join(self.TRUSTED + [self.BUILDER]))
+        self.assertEqual(self.run_tool("enable", "steamos").returncode, 1)
+        self.assertEqual(self.conf(), CONF)
+
+    def test_a_missing_builder_key_is_refused(self):
+        self.serve(); self.fake("fprs", " ".join(self.TRUSTED))
+        self.assertEqual(self.run_tool("enable", "steamos").returncode, 1)
+        self.assertEqual(self.conf(), CONF)
+
+
+class Network(Base):
+    def test_only_https_is_ever_fetched(self):
+        loader = importlib.machinery.SourceFileLoader("repos", str(TOOL))
+        spec = importlib.util.spec_from_loader("repos", loader); mod = importlib.util.module_from_spec(spec)
+        loader.exec_module(mod)
+        with self.assertRaises(mod.Fail):
+            mod.fetch("http://example.invalid/x")
+
+    def test_the_newest_package_is_chosen_by_version_not_by_name(self):
+        loader = importlib.machinery.SourceFileLoader("repos2", str(TOOL))
+        spec = importlib.util.spec_from_loader("repos2", loader); mod = importlib.util.module_from_spec(spec)
+        loader.exec_module(mod)
+        names = ["x-keyring-20240331-1-any.pkg.tar.zst", "x-keyring-20250110-1.1-any.pkg.tar.zst", "x-keyring-20250801-1-any.pkg.tar.zst", "x-keyring-9-1-any.pkg.tar.zst.sig"]
+        self.assertEqual(mod.newest(names, "x-keyring"), "x-keyring-20250801-1-any.pkg.tar.zst")
+
+
+if __name__ == "__main__":
+    unittest.main()

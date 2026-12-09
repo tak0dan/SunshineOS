@@ -1,0 +1,59 @@
+# Optional extra package repositories offered by `sunshine-repos`. Everything here was checked against the project's own files or servers
+# (2026-12-09); the signing keys are PINNED by fingerprint: a key that does not match is refused before pacman is touched.
+# place: "top"    above [core] (CachyOS says so: its optimized builds are meant to replace the Arch ones)
+#        "bottom" below every other repository except [sunshine]: a package of the same name in core, extra, multilib or Chaotic-AUR wins
+# The always-on repositories are not listed as choices: they cannot be switched off.
+
+always_on = ["core", "extra", "multilib", "chaotic-aur", "sunshine"]
+
+[[repo]]
+id = "cachyos"
+name = "CachyOS"
+desc = "Optimized x86-64-v3/v4/znver4 builds of Arch packages (cachyos-v3/-core-v3/-extra-v3 ...). The generic [cachyos] repository, which carries a forked pacman, is NOT added."
+place = "top"
+key_id = "F3B607488DB35A47"
+key_fingerprint = "882DCFE48E2051D48E2562ABF3B607488DB35A47"
+keyserver = "keyserver.ubuntu.com"
+package_dir = "https://mirror.cachyos.org/repo/x86_64/cachyos/"
+packages = ["cachyos-keyring", "cachyos-mirrorlist", "cachyos-v3-mirrorlist", "cachyos-v4-mirrorlist"]
+source = "https://wiki.cachyos.org/features/optimized_repos/"
+
+[[repo]]
+id = "athena"
+name = "Athena OS"
+desc = "Athena OS packages (security and pentesting tools); BlackArch is not added by this."
+place = "bottom"
+key_fingerprint = "5A34EB551197A065F8A401AFA3F78B994C2171D5"
+key_expires = "2027-06-25"
+database = "https://hub.athenaos.org/athena/os/x86_64/athena.db"
+package_dir = "https://hub.athenaos.org/athena/os/x86_64/"
+packages = ["athena-keyring", "athena-mirrorlist"]
+keyring_file = "usr/share/pacman/keyrings/athena.gpg"
+source = "https://raw.githubusercontent.com/Athena-OS/athena/main/iso/pacman.conf"
+
+[[repo]]
+id = "garuda"
+name = "Garuda Linux"
+desc = "Garuda's own packages. It is served from the Chaotic-AUR mirrors, which are always on here."
+place = "bottom"
+include = "/etc/pacman.d/chaotic-mirrorlist"
+needs_key = "3056513887B78AEB"
+needs_key_fingerprint = "EF925EA60F33D0CB85C44AD13056513887B78AEB"
+source = "https://gitlab.com/garuda-linux/themes-and-settings/settings/garuda-common-settings"
+
+[[repo]]
+id = "steamos"
+name = "SteamOS"
+desc = "Valve's holo and jupiter repositories (Steam Deck packages: steamos-*, jupiter-*, holo-*, linux-neptune ...). Community practice, not supported by Valve; same-named Arch packages win."
+place = "bottom"
+sections = ["holo-rel", "jupiter-rel"]
+server = "https://steamdeck-packages.steamos.cloud/archlinux-mirror/$repo/os/$arch"
+mirror_root = "https://steamdeck-packages.steamos.cloud/archlinux-mirror/"
+keyring = "holo-keyring"
+# the keyring package is checked against these before it is installed: the five trusted maintainers and the CI package-builder key
+trusted_fingerprints = [
+  "21CCB1E37CDEDA6E7F8527BEDE5ADAE0004B20B8", "21F94268CDDE1750B5A57834E016D87C776DA51F", "56847CCFB6F58BEB955450AC974E9966847B6169",
+  "8703B6700E7EE06D7A39B8D6EDAE37B02CEB490D", "DA98F25C0871C49A59EAFF2C4DE8FF2A63C7CC90",
+]
+builder_fingerprints = ["889B5EBDDD505A683621900DAF1D2199EF0A3CCF"]
+source = "https://steamdeck-packages.steamos.cloud/archlinux-mirror/"
