@@ -26,7 +26,7 @@ if /usr/local/bin/sunshine-autorotate is-yoga 2>/dev/null; then
 import re, sys
 p = sys.argv[1]
 t = open(p).read()
-t = re.sub(r"(selected: )false(\n\s+packages:\n\s+- sunshine-app-autorotate\n)", r"\1true\2", t)
+t = re.sub(r'(name: "Screen auto-rotation"\n\s+description: [^\n]*\n\s+selected: )false', r"\1true", t)
 open(p, "w").write(t)
 PY
 fi

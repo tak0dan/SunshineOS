@@ -60,6 +60,7 @@ else echo "present"; fi
 fix_owner
 
 log "2/4 AUR packages"
+python3 tools/catalogue.py packages pkgs || die "app catalogue: the Sunshine app packages could not be generated"   # web-app launchers etc., built below with the rest
 [ $CLEAN = 1 ] && export FORCE=1
 for t in $(seq $TRIES); do
   ./build-aur.sh >"$LOG/aur.log" 2>&1; rc=$?; fix_owner

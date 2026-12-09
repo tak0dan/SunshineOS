@@ -1,0 +1,2 @@
+BlackArch repository: Adds the BlackArch security-tools repository (downloads and verifies the official strap script)
+Installing this package queues the setup `blackarch` for `sunshine-apps apply`.

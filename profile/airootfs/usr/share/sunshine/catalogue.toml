@@ -1,9 +1,10 @@
 # The Sunshine OS app catalogue: ONE list for the installer (checkboxes, groups), the store and the first update.
 # Each [[app]]:
-#   id          short name; the meta-package is sunshine-app-<id>
+#   id          short name (there are no wrapper packages: an app is its packages below, under their upstream names)
 #   name, desc  what the user sees
 #   group       System | Development | Internet | Media and games | Notes and AI | Everyday
 #   pacman      packages from the official repos (installed with the system)
+#   sunshine    packages from the [sunshine] repository: Sunshine-specific tools only (sunshine-*), or upstream packages it builds under their own name
 #   aur         packages from the AUR (installed by the AUR helper at the first online update; we do not host third-party binaries)
 #   webapp      { url, name } a web service wrapped as an app window (needs a browser; Chromium-based browsers open it as an app)
 #   setup       a Sunshine setup script that finishes the job (runs after the packages)
@@ -105,6 +106,7 @@ name = "Outlook"
 group = "Internet"
 desc = "Microsoft Outlook mail (web app window)"
 webapp = { url = "https://outlook.live.com/mail/", name = "Outlook" }
+sunshine = ["sunshine-webapp-outlook"]
 [[app]]
 id = "whatsapp"
 name = "WhatsApp"
@@ -113,6 +115,7 @@ desc = "WhatsApp Web as an app window"
 webapp = { url = "https://web.whatsapp.com/", name = "WhatsApp" }
 
 # ------------------------------------------------------------------ Media and games
+sunshine = ["sunshine-webapp-whatsapp"]
 [[app]]
 id = "spotify"
 name = "Spotify"
@@ -125,6 +128,7 @@ name = "Netflix"
 group = "Media and games"
 desc = "Netflix as an app window"
 webapp = { url = "https://www.netflix.com/", name = "Netflix" }
+sunshine = ["sunshine-webapp-netflix"]
 [[app]]
 id = "steam"
 name = "Steam"
@@ -257,6 +261,7 @@ name = "BlackArch repository"
 group = "System"
 desc = "Adds the BlackArch security-tools repository (downloads and verifies the official strap script)"
 setup = "blackarch"
+sunshine = ["sunshine-blackarch-repo"]
 [[app]]
 id = "autorotate"
 name = "Screen auto-rotation"
@@ -313,6 +318,7 @@ name = "Notion"
 group = "Notes and AI"
 desc = "Notion as an app window"
 webapp = { url = "https://www.notion.so/", name = "Notion" }
+sunshine = ["sunshine-webapp-notion"]
 [[app]]
 id = "claude"
 name = "Claude (CLI and desktop)"

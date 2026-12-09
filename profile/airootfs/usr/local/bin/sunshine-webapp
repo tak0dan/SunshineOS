@@ -33,8 +33,9 @@ DESK
   remove) id=${1:?id}; rm -f "$APPS/sunshine-webapp-$id.desktop" "$DATA/$id"; echo "removed: $id" ;;
   list) for f in "$DATA"/*; do [ -f "$f" ] && printf '%s  %s\n' "$(basename "$f")" "$(sed -n 2p "$f")"; done ;;
   run)
-    id=${1:?id}; [ -f "$DATA/$id" ] || { echo "unknown web app: $id" >&2; exit 1; }
-    url=$(sed -n 2p "$DATA/$id"); b=$(browser); kind=${b%%:*}; bin=${b#*:}
+    id=${1:?id}; f="$DATA/$id"; [ -f "$f" ] || f=/usr/share/sunshine/webapps/$id       # per user (add), or shipped by the sunshine-webapp-<id> package
+    [ -f "$f" ] || { echo "unknown web app: $id" >&2; exit 1; }
+    url=$(sed -n 2p "$f"); b=$(browser); kind=${b%%:*}; bin=${b#*:}
     [ -n "$b" ] || { echo "no browser found for web apps" >&2; exit 1; }
     prof="${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/webapp-profiles/$id"; mkdir -p "$prof"
     if [ "$kind" = chromium ]; then exec "$bin" --app="$url" --user-data-dir="$prof" --class="sunshine-webapp-$id" --no-first-run

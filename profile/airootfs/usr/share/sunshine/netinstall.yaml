@@ -10,27 +10,113 @@
       description: "A focused, modern desktop; choose it at the login screen (official repos)"
       selected: false
       packages:
-        - sunshine-app-desktop-gnome
+        - gnome-shell
+        - gnome-session
+        - gnome-control-center
+        - nautilus
+        - gnome-console
+        - gnome-text-editor
+        - gnome-system-monitor
+        - gnome-tweaks
+        - gnome-shell-extension-dash-to-panel
+        - gnome-shell-extension-arc-menu
+        - gnome-shell-extension-appindicator
+        - xdg-desktop-portal-gnome
+        - breeze
+        - breeze-gtk
+        - breeze-icons
+        - breeze-cursors
+        - plasma-integration
+        - noto-fonts
+        - flat-remix-gtk
     - name: "Xfce desktop"
       description: "Minimal Sunshine styling; light and traditional (official repos)"
       selected: false
       packages:
-        - sunshine-app-desktop-xfce
+        - xfce4-session
+        - xfce4-panel
+        - xfdesktop
+        - xfwm4
+        - xfce4-settings
+        - thunar
+        - xfce4-terminal
+        - xfce4-whiskermenu-plugin
+        - xfce4-docklike-plugin
+        - xfce4-pulseaudio-plugin
+        - xfce4-notifyd
+        - xfce4-power-manager
+        - xfce4-screensaver
+        - breeze
+        - breeze-gtk
+        - breeze-icons
+        - breeze-cursors
+        - plasma-integration
+        - noto-fonts
+        - flat-remix-gtk
     - name: "Sway (tiling)"
       description: "i3-style tiling on Wayland (official repos)"
       selected: false
       packages:
-        - sunshine-app-desktop-sway
+        - sway
+        - swaybg
+        - swayidle
+        - swaylock
+        - waybar
+        - foot
+        - wofi
+        - grim
+        - slurp
     - name: "Niri (scrolling tiling)"
       description: "Scrollable tiling on Wayland, with the Sunshine Hyprland dotfiles and shell (official repos)"
       selected: false
       packages:
-        - sunshine-app-desktop-niri
+        - niri
+        - xwayland-satellite
+        - xdg-desktop-portal-gnome
+        - xdg-desktop-portal-gtk
+        - fuzzel
+        - foot
+        - waybar
+        - grim
+        - slurp
+        - wl-clipboard
+        - cliphist
+        - playerctl
+        - brightnessctl
     - name: "COSMIC desktop"
       description: "System76's Rust desktop (official repos)"
       selected: false
       packages:
-        - sunshine-app-desktop-cosmic
+        - cosmic-app-library
+        - cosmic-applets
+        - cosmic-bg
+        - cosmic-comp
+        - cosmic-files
+        - cosmic-greeter
+        - cosmic-idle
+        - cosmic-initial-setup
+        - cosmic-launcher
+        - cosmic-monitor
+        - cosmic-notifications
+        - cosmic-osd
+        - cosmic-osk
+        - cosmic-panel
+        - cosmic-player
+        - cosmic-randr
+        - cosmic-screenshot
+        - cosmic-session
+        - cosmic-settings
+        - cosmic-settings-daemon
+        - cosmic-sound-theme
+        - cosmic-store
+        - cosmic-terminal
+        - cosmic-text-editor
+        - cosmic-theme-bundles
+        - cosmic-viewer
+        - cosmic-wallpapers
+        - cosmic-workspaces
+        - popsicle
+        - xdg-desktop-portal-cosmic
 - name: "Everyday"
   description: "Browser, office, viewers"
   hidden: false
@@ -42,27 +128,27 @@
       description: "The default web browser (official repos)"
       selected: true
       packages:
-        - sunshine-app-firefox
+        - firefox
     - name: "Zen Browser"
       description: "A Firefox-based browser focused on calm and privacy (AUR, after the first online start)"
       selected: true
       packages:
-        - sunshine-app-zen
+        - zen-browser-bin
     - name: "Okular"
       description: "PDF and Markdown reader (the default for both) (official repos)"
       selected: true
       packages:
-        - sunshine-app-okular
+        - okular
     - name: "LibreOffice"
       description: "Documents, spreadsheets, presentations (official repos)"
       selected: true
       packages:
-        - sunshine-app-libreoffice
+        - libreoffice-fresh
     - name: "Gwenview"
       description: "Image and video viewer (set as the default for pictures and videos) (official repos)"
       selected: true
       packages:
-        - sunshine-app-gwenview
+        - gwenview
 - name: "Internet"
   description: "Browsers, chat, remote access, web apps"
   hidden: false
@@ -74,42 +160,43 @@
       description: "Chromium-based browser with built-in blocking (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-brave
+        - brave-bin
     - name: "Chromium"
       description: "Open-source Chromium browser (official repos)"
       selected: false
       packages:
-        - sunshine-app-chromium
+        - chromium
     - name: "Google Chrome"
       description: "Google's browser (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-chrome
+        - google-chrome
     - name: "Tor Browser (configured)"
       description: "Tor Browser with its launcher set up, and a low-level firewall rule set (ufw) that keeps it from leaking (official repos)"
       selected: false
       packages:
-        - sunshine-app-tor
+        - torbrowser-launcher
+        - ufw
     - name: "AnyDesk"
       description: "Remote desktop (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-anydesk
+        - anydesk-bin
     - name: "Discord"
       description: "Chat and voice (official repos)"
       selected: false
       packages:
-        - sunshine-app-discord
+        - discord
     - name: "Outlook"
       description: "Microsoft Outlook mail (web app window) (web app)"
       selected: false
       packages:
-        - sunshine-app-outlook
+        - sunshine-webapp-outlook
     - name: "WhatsApp"
       description: "WhatsApp Web as an app window (web app)"
       selected: false
       packages:
-        - sunshine-app-whatsapp
+        - sunshine-webapp-whatsapp
 - name: "Media and games"
   description: "Players, game launchers, Windows compatibility"
   hidden: false
@@ -121,52 +208,56 @@
       description: "Plays almost any media (official repos)"
       selected: false
       packages:
-        - sunshine-app-vlc
+        - vlc
     - name: "mpv"
       description: "Light, fast video player (official repos)"
       selected: false
       packages:
-        - sunshine-app-mpv
+        - mpv
     - name: "Spotify"
       description: "Music streaming (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-spotify
+        - spotify
     - name: "Netflix"
       description: "Netflix as an app window (web app)"
       selected: false
       packages:
-        - sunshine-app-netflix
+        - sunshine-webapp-netflix
     - name: "Steam"
       description: "Game store and launcher (needs the multilib repository) (official repos)"
       selected: false
       packages:
-        - sunshine-app-steam
+        - steam
     - name: "Heroic (GOG and Epic launcher)"
       description: "One launcher for GOG and Epic Games (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-heroic
+        - heroic-games-launcher-bin
     - name: "Wine"
       description: "Runs Windows programs (official repos)"
       selected: false
       packages:
-        - sunshine-app-wine
+        - wine
+        - wine-mono
+        - wine-gecko
+        - winetricks
     - name: "Proton-GE"
       description: "Community Proton for Steam games (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-protonge
+        - proton-ge-custom-bin
     - name: "Bottles"
       description: "Windows programs in managed bottles (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-bottles
+        - bottles
     - name: "Piper"
       description: "Gaming mouse settings (official repos)"
       selected: false
       packages:
-        - sunshine-app-piper
+        - piper
+        - libratbag
 - name: "Development"
   description: "Editors, IDEs, databases, Git tools, terminals"
   hidden: false
@@ -178,72 +269,75 @@
       description: "The classic editor (official repos)"
       selected: false
       packages:
-        - sunshine-app-vi
+        - ex-vi-compat
     - name: "Vim"
       description: "Vim editor (official repos)"
       selected: false
       packages:
-        - sunshine-app-vim
+        - vim
     - name: "Neovim"
       description: "Neovim editor (official repos)"
       selected: false
       packages:
-        - sunshine-app-neovim
+        - neovim
     - name: "Visual Studio Code"
       description: "Microsoft's code editor (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-vscode
+        - visual-studio-code-bin
     - name: "VSCodium"
       description: "VS Code without Microsoft's telemetry (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-vscodium
+        - vscodium-bin
     - name: "PyCharm Community"
       description: "Python IDE (official repos)"
       selected: false
       packages:
-        - sunshine-app-pycharm
+        - pycharm-community-edition
     - name: "Sublime Text"
       description: "Fast text editor (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-sublime
+        - sublime-text-4
     - name: "NetBeans"
       description: "Java IDE (official repos)"
       selected: false
       packages:
-        - sunshine-app-netbeans
+        - netbeans
     - name: "Eclipse (Java)"
       description: "Java IDE (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-eclipse
+        - eclipse-java-bin
     - name: "MySQL Workbench with MariaDB"
       description: "Database tool; MariaDB is installed and a database user named like the account is created with the password you chose (official repos)"
       selected: false
       packages:
-        - sunshine-app-mysql-workbench
+        - mysql-workbench
+        - mariadb
     - name: "GitHub Desktop"
       description: "GitHub's graphical client (community Linux build from the AUR) (official repos, AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-github-desktop
+        - git
+        - github-cli
+        - github-desktop-bin
     - name: "GitKraken"
       description: "Git client (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-gitkraken
+        - gitkraken
     - name: "Alacritty"
       description: "Fast terminal (Sunshine theme) (official repos)"
       selected: false
       packages:
-        - sunshine-app-alacritty
+        - alacritty
     - name: "Ghostty"
       description: "Terminal (Sunshine theme) (official repos)"
       selected: false
       packages:
-        - sunshine-app-ghostty
+        - ghostty
 - name: "System"
   description: "Kernels, virtual machines, printing, extra repositories"
   hidden: false
@@ -255,37 +349,54 @@
       description: "Adds the BlackArch security-tools repository (downloads and verifies the official strap script)"
       selected: false
       packages:
-        - sunshine-app-blackarch
+        - sunshine-blackarch-repo
     - name: "Screen auto-rotation"
       description: "Rotates the screen, touch and pen with convertibles and tablets (ticked automatically on a Lenovo Yoga) (official repos)"
       selected: false
       packages:
-        - sunshine-app-autorotate
+        - iio-sensor-proxy
     - name: "Printer support"
       description: "CUPS drivers and tools for most printers and scanners (official repos)"
       selected: false
       packages:
-        - sunshine-app-printing
+        - cups
+        - cups-pdf
+        - gutenprint
+        - foomatic-db
+        - foomatic-db-engine
+        - hplip
+        - sane
+        - system-config-printer
+        - print-manager
     - name: "Linux Zen kernel"
       description: "Desktop-tuned kernel, installed next to the standard one (official repos)"
       selected: false
       packages:
-        - sunshine-app-kernel-zen
+        - linux-zen
+        - linux-zen-headers
     - name: "Linux LTS kernel"
       description: "Long-term-support kernel as a fallback (official repos)"
       selected: false
       packages:
-        - sunshine-app-kernel-lts
+        - linux-lts
+        - linux-lts-headers
     - name: "VirtualBox"
       description: "Virtual machines (official repos)"
       selected: false
       packages:
-        - sunshine-app-virtualbox
+        - virtualbox
+        - virtualbox-host-dkms
+        - virtualbox-guest-iso
     - name: "QEMU and virt-manager"
       description: "Fast virtual machines with a graphical manager (official repos)"
       selected: false
       packages:
-        - sunshine-app-qemu
+        - qemu-desktop
+        - virt-manager
+        - libvirt
+        - edk2-ovmf
+        - dnsmasq
+        - swtpm
 - name: "Notes and AI"
   description: "Notes, Claude, launchers and package manager"
   hidden: false
@@ -297,24 +408,25 @@
       description: "Markdown notes (official repos)"
       selected: false
       packages:
-        - sunshine-app-obsidian
+        - obsidian
     - name: "Notion"
       description: "Notion as an app window (web app)"
       selected: false
       packages:
-        - sunshine-app-notion
+        - sunshine-webapp-notion
     - name: "Claude (CLI and desktop)"
       description: "Claude Code in the terminal and the Claude desktop app, both from the AUR (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-claude
+        - claude-code
+        - claude-desktop
     - name: "Kando"
       description: "Pie menu launcher (Sunshine theme) (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-kando
+        - kando-bin
     - name: "Pamac"
       description: "Graphical package manager (Sunshine theme) (AUR, after the first online start)"
       selected: false
       packages:
-        - sunshine-app-pamac
+        - pamac-aur

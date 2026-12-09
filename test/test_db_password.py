@@ -67,13 +67,14 @@ class HandOver(Base):
 
     def test_the_app_record_and_log_stay_clean(self):
         warnings = []
-        store = {"rootMountPoint": str(self.t / "new"), "packageOperations": [{"try_install": ["sunshine-app-mysql-workbench"]}]}
+        store = {"rootMountPoint": str(self.t / "new"), "packageOperations": [{"try_install": ["mysql-workbench", "mariadb"]}]}
         fake = mock.Mock()
         fake.globalstorage.value = store.get
         fake.utils.warning = warnings.append
         real = job.hand_over_secret
         live = self.live()
-        with mock.patch.object(job, "libcalamares", fake), mock.patch.object(job, "YAML", __file__), \
+        with mock.patch.object(job, "libcalamares", fake), mock.patch.object(job, "YAML", __file__), mock.patch.object(job, "CATALOGUE", str(pathlib.Path(__file__).resolve().parent.parent / "catalogue/apps.toml")), \
+             mock.patch.object(job, "prune_unselected_desktops", lambda *a: None), \
              mock.patch.object(job, "hand_over_secret", lambda r, i: real(r, i, live)):
             self.assertIsNone(job.run())
         self.assertNotIn(HASH[1:], (self.t / "new" / job.RECORD).read_text())

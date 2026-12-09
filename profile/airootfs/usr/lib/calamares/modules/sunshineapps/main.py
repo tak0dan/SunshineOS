@@ -16,7 +16,6 @@ try:
 except ImportError:                      # unit tests
     libcalamares = None
 
-PREFIX = "sunshine-app-"
 YAML = "/usr/share/sunshine/netinstall.yaml"
 CATALOGUE = "/usr/share/sunshine/catalogue.toml"
 VISUALS = "/usr/share/sunshine/visuals/profiles"
@@ -33,16 +32,35 @@ def pretty_name():
     return "Noting your apps"
 
 
-def chosen(operations):
-    """App ids in Calamares' packageOperations: entries are plain names or {"package": name, ...} / {"name": name, ...}."""
-    ids = []
+def app_packages(app):
+    """Every package an app brings under its upstream name: official, Sunshine repository and AUR."""
+    return [*app.get("pacman", []), *app.get("sunshine", []), *app.get("aur", [])]
+
+
+def load_apps(catalogue=None):
+    try:
+        with open(catalogue or CATALOGUE, "rb") as f:
+            return tomllib.load(f)["app"]
+    except (OSError, tomllib.TOMLDecodeError, KeyError):
+        return []
+
+
+def chosen(operations, apps=None):
+    """App ids behind Calamares' packageOperations. There are no wrapper packages: an app counts as ticked when ALL of its packages are in the
+    operations (entries are plain names or {"package": name, ...} / {"name": name, ...}; an AUR-only app lists its AUR name, which Calamares
+    only try-installs)."""
+    names = set()
     for op in operations or []:
         for key in ("install", "try_install"):
             for item in op.get(key) or []:
                 name = item if isinstance(item, str) else (item.get("package") or item.get("name") or "")
-                ident = name[len(PREFIX):] if name.startswith(PREFIX) else ""
-                if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", ident) and ident not in ids:
-                    ids.append(ident)
+                if name:
+                    names.add(name)
+    ids = []
+    for app in load_apps() if apps is None else apps:
+        pk = app_packages(app)
+        if pk and set(pk) <= names and app["id"] not in ids:
+            ids.append(app["id"])
     return ids
 
 

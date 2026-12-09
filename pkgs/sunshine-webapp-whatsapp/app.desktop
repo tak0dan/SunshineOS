@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WhatsApp
+Comment=WhatsApp (web app)
+Exec=sunshine-webapp run whatsapp
+Icon=web-browser
+Terminal=false
+Categories=Network;
+StartupWMClass=sunshine-webapp-whatsapp

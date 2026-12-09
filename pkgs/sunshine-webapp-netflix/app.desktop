@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Netflix
+Comment=Netflix (web app)
+Exec=sunshine-webapp run netflix
+Icon=web-browser
+Terminal=false
+Categories=Network;
+StartupWMClass=sunshine-webapp-netflix

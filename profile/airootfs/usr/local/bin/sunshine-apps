@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Finishes app installs from the Sunshine catalogue. Choosing an app (installer, store or `sudo pacman -S sunshine-app-<id>`) installs its official
-# packages at once and queues the rest here: AUR packages (installed with the AUR helper as your user; third-party binaries are not hosted by us),
-# setup scripts (groups, services, firewall ...) and web-app launchers. Anything that needs the internet stays queued until it is online.
+# Finishes app installs from the Sunshine catalogue. Choosing an app (installer, store or `sunshine-apps install ID`) installs its packages under their upstream names
+# at once and queues the rest here: AUR packages (installed with the AUR helper as your user; third-party binaries are not hosted by us) and
+# setup scripts (groups, services, firewall ...). There are no wrapper packages: the catalogue (catalogue.toml) says what an app is. Anything that needs the internet stays queued until it is online.
 #   sunshine-apps pending            what is queued
-#   sunshine-apps apply              do the queued work now (root; used at first boot, by a pacman hook, by sunshine-update)
-#   sunshine-apps install ID...      install catalogue apps (pacman -S sunshine-app-ID, then apply)
+#   sunshine-apps apply              do the queued work now (root; used at first boot and by sunshine-update)
+#   sunshine-apps install ID...      install catalogue apps (their packages with pacman, then apply)
 #   sunshine-apps first-update       once: install the apps ticked in the installer that are still missing (no record of that, for example
 #                                    after the text installer or an upgrade: the apps marked "first update" in the catalogue)
 # Log: /var/log/sunshine/apps.log
 ROOTDIR=${SUNSHINE_APPS_ROOT:-}                       # tests only: every system path below is looked up under it
-PEND=$ROOTDIR/var/lib/sunshine/pending; META=$ROOTDIR/usr/share/sunshine/apps.d; SETUP=$ROOTDIR/usr/share/sunshine/apps-setup; LOG=$ROOTDIR/var/log/sunshine/apps.log
+PEND=$ROOTDIR/var/lib/sunshine/pending; SETUP=$ROOTDIR/usr/share/sunshine/apps-setup; LOG=$ROOTDIR/var/log/sunshine/apps.log
 set -o pipefail   # an AUR helper failure must survive the live-progress pipe
 cmd=${1:-pending}; shift || true
 [ "$cmd" = pending ] || [ -n "${SUNSHINE_APPS_ROOT:-}" ] || [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$cmd" "$@"
@@ -23,6 +23,7 @@ target_user() {   # the person this system is for: the user who asked, else the 
 }
 RECORD=$ROOTDIR/var/lib/sunshine/installer-apps.json   # written by the installer
 DONE=$ROOTDIR/var/lib/sunshine/first-update-done
+FINISHED=$ROOTDIR/var/lib/sunshine/apps-done           # one empty file per app whose AUR / setup part has run
 CATALOGUE=$ROOTDIR/usr/share/sunshine/catalogue.toml
 first_update_ids() {   # the installer's record wins over the catalogue: an unticked app is never installed
   python3 - "$RECORD" "$CATALOGUE" <<'PY'
@@ -40,16 +41,33 @@ else:
 print(" ".join(ids))
 PY
 }
-online() { if [ -r /usr/local/lib/sunshine/ui.sh ]; then ( . /usr/local/lib/sunshine/ui.sh; sun_online ); else curl -fsI --max-time 8 https://archlinux.org >/dev/null 2>&1; fi; }
-field() { python3 -c "import json,sys;d=json.load(open('$META/$1.json'));v=d.get('$2');print(' '.join(v) if isinstance(v,list) else (v or ''))" 2>/dev/null; }
+online() { if [ -r "$ROOTDIR/usr/local/lib/sunshine/ui.sh" ]; then ( . "$ROOTDIR/usr/local/lib/sunshine/ui.sh"; sun_online ); else curl -fsI --max-time 8 https://archlinux.org >/dev/null 2>&1; fi; }
+field() {   # field ID KEY: aur | setup | id from the catalogue; pkgs = the packages pacman installs (official + Sunshine repository)
+  python3 - "$CATALOGUE" "$1" "$2" <<'PY' 2>/dev/null
+import sys, tomllib
+cat, ident, key = sys.argv[1:4]
+app = next((x for x in tomllib.load(open(cat, "rb"))["app"] if x["id"] == ident), None)
+if app is None:
+    sys.exit(1)
+v = [*app.get("pacman", []), *app.get("sunshine", [])] if key == "pkgs" else app.get(key)
+print(" ".join(v) if isinstance(v, list) else (v or ""))
+PY
+}
+have_app() {   # every package of the app (official, Sunshine repository, AUR) is installed
+  local all p; all="$(field "$1" pkgs) $(field "$1" aur)"; [ -n "${all// /}" ] || return 1
+  for p in $all; do pacman -Qq "$p" >/dev/null 2>&1 || return 1; done
+}
+queue() { local i; for i in "$@"; do [ -n "$(field "$i" aur)$(field "$i" setup)" ] && : > "$PEND/$i"; done; true; }
 aur_helper() { for h in paru yay; do command -v $h >/dev/null && { echo $h; return; }; done; }
 case "$cmd" in
   pending) ls "$PEND" 2>/dev/null | sed 's/^/  queued: /'; [ -n "$(ls "$PEND" 2>/dev/null)" ] || echo "nothing queued" ;;
   apply)
     u=$(target_user); [ -n "$u" ] || { log "no user account yet: nothing applied"; exit 0; }; home=$(getent passwd "$u" | cut -d: -f6)
     for f in "$PEND"/*; do
-      [ -e "$f" ] || break; id=$(basename "$f"); [ -f "$META/$id.json" ] || { rm -f "$f"; continue; }
-      ok=1; aur=$(field $id aur); setup=$(field $id setup); wname=$(python3 -c "import json;d=json.load(open('$META/$id.json'));w=d.get('webapp') or {};print(w.get('name',''))"); wurl=$(python3 -c "import json;d=json.load(open('$META/$id.json'));w=d.get('webapp') or {};print(w.get('url',''))")
+      [ -e "$f" ] || break; id=$(basename "$f"); [ -n "$(field "$id" id)" ] || { rm -f "$f"; continue; }
+      missing=0; for p in $(field $id pkgs); do pacman -Qq "$p" >/dev/null 2>&1 || missing=1; done
+      [ $missing = 0 ] || { log "$id: its packages are not installed yet: kept in the queue"; continue; }
+      ok=1; aur=$(field $id aur); setup=$(field $id setup)
       if [ -n "$aur" ]; then
         h=$(aur_helper)
         if [ -z "$h" ]; then log "$id: no AUR helper installed (paru/yay): kept in the queue"; ok=0
@@ -61,32 +79,23 @@ case "$cmd" in
           sudo -u "$u" $h -S --needed --noconfirm $aur 2>&1 | tee -a "$LOG" || { log "$id: AUR install failed (see $LOG)"; ok=0; }
         fi
       fi
-      if [ $ok = 1 ] && [ -n "$wurl" ]; then sudo -u "$u" env HOME="$home" sunshine-webapp add "$id" "$wname" "$wurl" >> "$LOG" 2>&1; fi
       if [ $ok = 1 ] && [ -n "$setup" ]; then
         for sname in $setup; do [ -x "$SETUP/$sname.sh" ] && { log "$id: setup $sname"; "$SETUP/$sname.sh" "$id" "$u" "$home" >> "$LOG" 2>&1 || {
             if [ $? = 75 ]; then log "$id: setup $sname waits (database apps: run 'sudo sunshine-apps apply' in a terminal to give the password)"; else log "$id: setup $sname failed (see $LOG)"; fi; ok=0; }; }; done
       fi
-      [ $ok = 1 ] && { rm -f "$f"; log "$id: done"; }
+      [ $ok = 1 ] && { rm -f "$f"; mkdir -p "$FINISHED"; : > "$FINISHED/$id"; log "$id: done"; }
     done ;;
   install)
     [ $# -gt 0 ] || { echo "usage: sunshine-apps install ID..."; exit 2; }
-    pkgs=(); for i in "$@"; do pkgs+=("sunshine-app-$i"); done
-    # The app packages depend on sunshine-base. On a system where its files are in place but pacman does not own them (the live session,
-    # or an install where the registration step could not run) installing it would stop with "exists in filesystem": take ownership first.
-    if ! pacman -Qq sunshine-base >/dev/null 2>&1; then
-      log "registering sunshine-base with pacman (its files are already in place)"
-      # the copy shipped on this image matches the files on disk; the online one may be older and would roll them back
-      if ls "$ROOTDIR"/usr/share/sunshine/pkgs/sunshine-base-*.pkg.tar.zst >/dev/null 2>&1; then "$ROOTDIR/usr/local/bin/sunshine-register-base" >> "$LOG" 2>&1
-      else pacman -S --noconfirm --needed --overwrite '*' sunshine-base >> "$LOG" 2>&1; fi
-      pacman -Qq sunshine-base >/dev/null 2>&1 || log "could not register sunshine-base (see $LOG)"
-    fi
+    pkgs=(); for i in "$@"; do [ -n "$(field "$i" id)" ] || { echo "unknown app: $i" >&2; exit 2; }; for p in $(field "$i" pkgs); do pkgs+=("$p"); done; done
     # Steam, Wine and friends need the 32-bit repository
     if ! grep -q '^\[multilib\]' "$ROOTDIR/etc/pacman.conf"; then
       sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' "$ROOTDIR/etc/pacman.conf"
       grep -q '^\[multilib\]' "$ROOTDIR/etc/pacman.conf" || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$ROOTDIR/etc/pacman.conf"
       pacman -Sy --noconfirm >/dev/null 2>&1
     fi
-    pacman -S --needed --noconfirm "${pkgs[@]}" && exec "$0" apply ;;
+    if [ ${#pkgs[@]} -gt 0 ]; then pacman -S --needed --noconfirm "${pkgs[@]}" || exit 1; fi
+    queue "$@"; exec "$0" apply ;;
   first-update)
     # never in the live session: LibreOffice and the rest would fill the 1 GiB RAM overlay and vanish at the next boot
     [ -d "$ROOTDIR/run/archiso" ] && { echo "live session: the first-update apps are installed on the installed system"; exit 0; }
@@ -102,7 +111,9 @@ case "$cmd" in
     [ -e "$DONE" ] && { echo "first-update apps were already handled"; exit 0; }
     if [ ! -f "$RECORD" ] && [ ! -f "$CATALOGUE" ]; then echo "no catalogue found"; exit 0; fi
     ids=$(first_update_ids) || exit 1
-    want=(); for i in $ids; do pacman -Qq "sunshine-app-$i" >/dev/null 2>&1 || want+=("$i"); done
+    # Calamares installs the official packages itself: the AUR and setup part of every ticked app still has to be queued
+    for i in $ids; do [ -e "$FINISHED/$i" ] || queue "$i"; done
+    want=(); for i in $ids; do have_app "$i" || want+=("$i"); done
     [ ${#want[@]} -gt 0 ] || { touch "$DONE"; log "no apps are waiting for the first update"; exit 0; }
     online || { log "first update apps (${want[*]}) wait for the internet"; exit 0; }
     if "$0" install "${want[@]}"; then touch "$DONE"; exit 0; fi

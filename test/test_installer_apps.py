@@ -22,9 +22,17 @@ esac
 
 class Job(unittest.TestCase):
     def test_reads_both_kinds_of_entries_and_ignores_the_rest(self):
-        ops = [{"source": "netinstall@netinstall", "try_install": ["sunshine-app-zen", {"name": "sunshine-app-vlc"}, {"package": "sunshine-app-steam"}, "firefox", "sunshine-app-../x"]},
-               {"install": ["sunshine-app-zen"]}]
-        self.assertEqual(job.chosen(ops), ["zen", "vlc", "steam"])
+        # no wrapper packages: an app is ticked when ALL of its (upstream-named) packages are in the operations
+        apps = [{"id": "zen", "aur": ["zen-browser-bin"]}, {"id": "vlc", "pacman": ["vlc"]}, {"id": "steam", "pacman": ["steam"]},
+                {"id": "desktop-gnome", "pacman": ["gnome-shell", "nautilus"]}, {"id": "empty"}]
+        ops = [{"source": "netinstall@netinstall", "try_install": ["zen-browser-bin", {"name": "vlc"}, {"package": "steam"}, "firefox", "gnome-shell", "../x"]},
+               {"install": ["zen-browser-bin"]}]
+        self.assertEqual(job.chosen(ops, apps), ["zen", "vlc", "steam"])
+
+    def test_the_real_catalogue_maps_a_web_app_and_an_aur_only_app(self):
+        apps = job.load_apps(str(SRC / "catalogue/apps.toml"))
+        ops = [{"try_install": ["sunshine-webapp-outlook", "zen-browser-bin"]}]
+        self.assertEqual(job.chosen(ops, apps), ["zen", "outlook"])
 
     def test_nothing_ticked(self):
         with tempfile.TemporaryDirectory() as t:
@@ -40,14 +48,16 @@ class Netinstall(unittest.TestCase):
         self.assertEqual(text, (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text())
         for app in tomllib.loads((SRC / "catalogue/apps.toml").read_text())["app"]:
             if app.get("first_update"):
-                block = text.split(f"- sunshine-app-{app['id']}\n")[0].rsplit("- name:", 1)[1]
+                block = text.split(f"    - name: {json.dumps(app['name'], ensure_ascii=False)}\n", 1)[1].split("\n    - name:", 1)[0].split("\n- name:", 1)[0]
                 self.assertIn("selected: true", block, app["id"])
+                self.assertNotIn("sunshine-app-", block, app["id"])
 
     def test_desktop_choices_are_the_five_iso_bundles(self):
         text = (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text()
         block = text.split('- name: "Desktops"', 1)[1].split('\n- name:', 1)[0]
-        self.assertEqual(set(re.findall(r"sunshine-app-(desktop-[a-z]+)", block)),
-                         {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"})
+        apps = {a["id"]: a for a in tomllib.loads((SRC / "catalogue/apps.toml").read_text())["app"]}
+        offered = {i for i, a in apps.items() if i.startswith("desktop-") and json.dumps(a["name"], ensure_ascii=False) in block}
+        self.assertEqual(offered, {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"})
 
 
 class DesktopPruning(unittest.TestCase):
@@ -144,7 +154,7 @@ class AutoRotation(unittest.TestCase):
 
     def test_the_installer_item_is_not_ticked_by_default(self):
         text = (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text()
-        block = text.split("- sunshine-app-autorotate\n")[0].rsplit("- name:", 1)[1]
+        block = text.split('    - name: "Screen auto-rotation"\n', 1)[1].split("\n    - name:", 1)[0].split("\n- name:", 1)[0]
         self.assertIn("selected: false", block)
 
 
@@ -155,7 +165,7 @@ class FirstUpdate(unittest.TestCase):
         for d in ("fake", "bin", "etc", "var/lib/sunshine", "usr/share/sunshine"):
             (self.r / d).mkdir(parents=True)
         (self.r / "etc/pacman.conf").write_text("[multilib]\n")
-        (self.r / "usr/share/sunshine/catalogue.toml").write_text('[[app]]\nid="zen"\nfirst_update=true\n[[app]]\nid="libreoffice"\nfirst_update=true\n[[app]]\nid="vlc"\n')
+        (self.r / "usr/share/sunshine/catalogue.toml").write_text('[[app]]\nid="zen"\nfirst_update=true\npacman=["zen-pkg"]\n[[app]]\nid="libreoffice"\nfirst_update=true\npacman=["lo-pkg"]\n[[app]]\nid="vlc"\npacman=["vlc-pkg"]\n')
         (self.r / "fake/installed").write_text("sunshine-base\n")
         (self.r / "fake/log").write_text("")
         (self.r / "fake/broken").write_text("")
@@ -172,7 +182,8 @@ class FirstUpdate(unittest.TestCase):
         (self.r / "var/lib/sunshine/installer-apps.json").write_text(json.dumps({"selected": list(ids)}))
 
     def installed(self):
-        return [x.removeprefix("sunshine-app-") for x in (self.r / "fake/log").read_text().split()]
+        names = {"zen-pkg": "zen", "lo-pkg": "libreoffice", "vlc-pkg": "vlc"}     # packages carry their upstream names: there are no wrappers
+        return [names[x] for x in (self.r / "fake/log").read_text().split() if x in names]
 
     def done(self):
         return (self.r / "var/lib/sunshine/first-update-done").exists()
@@ -195,7 +206,7 @@ class FirstUpdate(unittest.TestCase):
 
     def test_apps_the_installer_already_installed_are_skipped(self):
         self.record("vlc", "zen")
-        (self.r / "fake/installed").write_text("sunshine-base\nsunshine-app-vlc\n")
+        (self.r / "fake/installed").write_text("sunshine-base\nvlc-pkg\n")
         self.run_it()
         self.assertEqual(self.installed(), ["zen"])
 
@@ -211,7 +222,7 @@ class FirstUpdate(unittest.TestCase):
 
     def test_one_broken_package_does_not_hold_the_others_and_is_retried(self):
         self.record("vlc", "zen")
-        (self.r / "fake/broken").write_text("sunshine-app-vlc\n")
+        (self.r / "fake/broken").write_text("vlc-pkg\n")
         self.run_it()
         self.assertEqual(self.installed(), ["zen"])
         self.assertFalse(self.done())

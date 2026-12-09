@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Outlook
+Comment=Outlook (web app)
+Exec=sunshine-webapp run outlook
+Icon=web-browser
+Terminal=false
+Categories=Network;
+StartupWMClass=sunshine-webapp-outlook

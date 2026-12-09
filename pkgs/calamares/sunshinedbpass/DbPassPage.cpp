@@ -44,7 +44,7 @@ DbPassPage::DbPassPage( QWidget* parent )
 
 bool DbPassPage::needsPassword( const QVariant& packageOperations )
 {
-    const QString wanted = QStringLiteral( "sunshine-app-mysql-workbench" );
+    const QString wanted = QStringLiteral( "mysql-workbench" );
     for ( const auto& operation : packageOperations.toList() )
     {
         const auto map = operation.toMap();
