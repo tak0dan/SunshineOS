@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "profile/airootfs/usr/local/bin/sunshine-register-base"
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "overlay/system/usr/local/bin/sunshine-register-base"
 
 
 class Register(unittest.TestCase):
