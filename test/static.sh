@@ -24,6 +24,7 @@ for f in $(git ls-files 'overlay/**/*.py' 'profile/airootfs/**/*.py' 'tools/*.py
 echo "== the shell library must not shadow system commands"
 shadow=$(bash -c '. overlay/system/usr/local/lib/sunshine/ui.sh; for f in $(declare -F | cut -d" " -f3); do p=$(type -P "$f"); [ -n "$p" ] && echo "$f"; done' 2>/dev/null)
 [ -z "$shadow" ] && ok "ui.sh defines no function named like an installed command" || bad "ui.sh shadows: $shadow"
+python3 -m unittest -q test/test_ui_fallbacks.py 2>/tmp/static.err && ok "tools have stand-ins for ui.sh (known gaps listed in the test)" || bad "ui.sh fallbacks: $(tail -8 /tmp/static.err | tr '\n' ' ')"
 echo "== Calamares commands carry no \$variables of their own"
 for f in profile/airootfs/etc/calamares/modules/shellprocess-*.conf; do
   v=$(grep -E '^\s*-\s*command:' "$f" | grep -oE '\$\{?[A-Za-z_][A-Za-z0-9_]*' | grep -v -E '^\$\{?(ROOT|USER)$' | sort -u | tr '\n' ' ')
