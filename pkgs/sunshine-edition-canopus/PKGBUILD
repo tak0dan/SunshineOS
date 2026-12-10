@@ -1,7 +1,7 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-edition-canopus
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Sunshine OS Canopus edition: sunshine-hack (builds, component swaps, VM on the unpacked filesystem), sunshine-devsync, repository list, build cache and makepkg ccache"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
