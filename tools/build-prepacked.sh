@@ -25,7 +25,10 @@ if (( native == 0 )); then
   # upstream pkgrel. No epoch is invented and the package name is unchanged.
   printf '\n# One-time prepacked copy; the upstream package replaces this on update.\npkgrel=0.1\n' >> PKGBUILD
   local_version=$(bash -c '. ./PKGBUILD; printf "%s:%s-%s" "${epoch:-0}" "$pkgver" "$pkgrel"')
-  [ "$(vercmp "$local_version" "$upstream_version")" -lt 0 ] || {
+  # Upstream pkgrel 0 has no lower release: the built archive gets "<pkgver>pre" instead (vercmp sorts it first).
+  release_zero=0
+  case $upstream_version in *-0) release_zero=1 ;; esac
+  [ "$release_zero" = 1 ] || [ "$(vercmp "$local_version" "$upstream_version")" -lt 0 ] || {
     echo "prepacked version is not below upstream: $local_version >= $upstream_version" >&2; exit 1;
   }
 fi
@@ -39,6 +42,13 @@ if (( native == 0 )); then
   while IFS= read -r archive; do
     # makepkg lists a potential debug archive even for recipes with no ELF files.
     [ -f "$archive" ] || continue
+    if (( release_zero )); then
+      x=$(mktemp -d); bsdtar -xf "$archive" -C "$x"
+      sed -i -E 's/^(pkgver = .*)-0\.1$/\1pre-0.1/' "$x/.PKGINFO"
+      new=$(sed -E 's/-0\.1-([^-]+[.]pkg[.]tar[.]zst)$/pre-0.1-\1/' <<<"$archive")
+      (cd "$x" && shopt -s dotglob && bsdtar --uid 0 --gid 0 -cf - -- * | zstd -q) > "$new"
+      rm -rf "$x" "$archive"; archive=$new
+    fi
     read -r name version < <(pacman -Qp "$archive")
     [ "$(vercmp "$version" "$upstream_version")" -lt 0 ] || {
       echo "prepacked archive $name has $version, not below $upstream_version" >&2; exit 1;
