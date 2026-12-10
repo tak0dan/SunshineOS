@@ -49,7 +49,7 @@ S
 [ -e $W/mkfail ] && exit 1
 echo grub-mkconfig >> $W/bootloader.calls
 out=\$2; [ "\$out" != /boot/grub/grub.cfg ] || out=$R/boot/grub/grub.cfg
-{ if [ -x $R/etc/grub.d/06_sunshine_bootguard ]; then SUNSHINE_ROOT=$R $G grub-snippet; fi; printf 'menuentry Linux {\n\tload_video\n}\n'; } > "\$out"
+{ if [ -x $R/etc/grub.d/15_sunshine_bootguard ]; then SUNSHINE_ROOT=$R $G grub-snippet; fi; printf 'menuentry Linux {\n\tload_video\n}\n'; } > "\$out"
 S
   cat > "$W/bin/grub-install" <<S
 #!/bin/sh
@@ -68,6 +68,8 @@ reboot_as() { echo "$1" > "$R/proc/sys/kernel/random/boot_id"; echo "${2:-/@}" >
 
 new; run arm; check "off: arm is silent and does nothing" bash -c "[ ! -s $W/out ] && [ ! -e $T/@sunshine-rollback ]"
 run enable; check "enable" [ $? = 0 ]; check "enable: snippet in grub.cfg" grep -q 'function sunshine_count' "$R/boot/grub/grub.cfg"
+check "enable: menu script sorts after 10_linux" [ -x "$R/etc/grub.d/15_sunshine_bootguard" ]
+check "enable: menu script runs after 10_linux, so the copy is never the default entry" [ -x "$R/etc/grub.d/15_sunshine_bootguard" ]
 check "enable: health check gates boot completion" grep -q '^Before=boot-complete.target$' "$R/etc/systemd/system/sunshine-bootguard.service"
 check "enable: health check uses packaged executable" grep -q '^ExecStart=/usr/local/bin/sunshine-bootguard confirm$' "$R/etc/systemd/system/sunshine-bootguard.service"
 run arm; check "arm" [ $? = 0 ]; check "arm: state" is armed; check "arm: copy made" grep -qx before "$T/@sunshine-rollback/etc/version"
@@ -122,7 +124,7 @@ new; run enable; sed -i 's/quiet/x=$(y)/' "$R/proc/cmdline"; check "odd characte
 new; run enable; rm "$R/boot/initramfs-linux.img"; check "missing initramfs refused" refused
 new; run enable; printf 'menuentry Linux {\n}\n' > "$R/boot/grub/grub.cfg"; check "uncounted menu refused" refused
 new; printf '#!/bin/sh\nexit 0\n' > "$W/bin/findmnt"; run grub-snippet; check "no UUIDs: grub-mkconfig is not stopped" [ $? = 0 ]
-new; : > "$W/mkfail"; run enable; check "enable: mkconfig failure" [ $? != 0 ]; check "enable: failure leaves nothing" [ ! -e "$R/etc/grub.d/06_sunshine_bootguard" ]
-new; run enable; run arm; run disable; check "disable removes everything" bash -c "[ ! -e $R/etc/grub.d/06_sunshine_bootguard ] && [ ! -e $R/boot/efi/sunshine/bootstate ]"
+new; : > "$W/mkfail"; run enable; check "enable: mkconfig failure" [ $? != 0 ]; check "enable: failure leaves nothing" [ ! -e "$R/etc/grub.d/15_sunshine_bootguard" ]
+new; run enable; run arm; run disable; check "disable removes everything" bash -c "[ ! -e $R/etc/grub.d/15_sunshine_bootguard ] && [ ! -e $R/boot/efi/sunshine/bootstate ]"
 
 echo "bootguard: $pass passed, $fail failed"; [ $fail = 0 ]

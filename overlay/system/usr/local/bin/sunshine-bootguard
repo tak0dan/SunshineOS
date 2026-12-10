@@ -15,7 +15,8 @@ set -u
 R=${SUNSHINE_ROOT:-}                       # test seam: a fake root; empty on a real system
 SLOT=@sunshine-rollback; FAILED=@sunshine-failed
 ENV=$R/boot/efi/sunshine/bootstate
-SNIPPET=$R/etc/grub.d/06_sunshine_bootguard
+SNIPPET=$R/etc/grub.d/15_sunshine_bootguard     # after 10_linux: its menu entry must never be entry 0, the default
+OLD_SNIPPET=$R/etc/grub.d/06_sunshine_bootguard
 UNIT=$R/etc/systemd/system/sunshine-bootguard.service
 CFG=$R/boot/grub/grub.cfg
 TOP=$R/run/sunshine/btrfs-top
@@ -199,7 +200,7 @@ mkconfig() {
   rm -f "$CFG.bootguard"; return 1
 }
 disable() {
-  rm -f "$SNIPPET"
+  rm -f "$SNIPPET" "$OLD_SNIPPET"
   systemctl disable sunshine-bootguard.service >/dev/null 2>&1
   rm -f "$UNIT" "$ENV"
   mkconfig || die "switched off, but the boot menu could not be rebuilt: run sudo grub-mkconfig -o /boot/grub/grub.cfg"
@@ -208,6 +209,7 @@ enable() {
   local r; r=$(why_not) || die "cannot be used here: $r"
   mkdir -p "$(dirname "$SNIPPET")" "$(dirname "$UNIT")" "$(dirname "$ENV")"
   printf '#!/bin/sh\n[ -x /usr/local/bin/sunshine-bootguard ] || exit 0\nexec /usr/local/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
+  rm -f "$OLD_SNIPPET"
   cat > "$UNIT" <<'UNITFILE'
 [Unit]
 Description=Sunshine OS boot guard: this boot reached the desktop
