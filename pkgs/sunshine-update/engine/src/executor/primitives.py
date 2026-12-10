@@ -225,12 +225,6 @@ def install_packages(op: Operation, context: ExecutionContext) -> Result:
             )
         marker = context.root / "migration" / "state" / (
             f"full-upgrade-{re.sub(r'[^A-Za-z0-9_.-]+', '_', str(context.repository_generation))}.json")
-        if not context.dry_run and marker.exists():
-            context.upgraded = True
-            return Result(True, output=f"full-upgrade already recorded for generation "
-                                       f"{context.repository_generation}", changed=False,
-                          reversible=reversible,
-                          metadata={"verify": _verify("packages", targets=[], expected=True)})
         cmd = "pacman -Syu --noconfirm"
         ok, out, err = _exec(context, cmd)
         if not ok:

@@ -45,6 +45,11 @@ class UserFilesAndBootTests(unittest.TestCase):
         self.apply(OpType.INSTALL_BOOT_ENTRY, loader="/boot/EFI/Linux/sunshine.efi", label="Sunshine OS")
         self.assertFalse([c for c in self.commands if "efibootmgr -c" in c])
 
+    def test_every_apply_runs_the_full_upgrade(self):
+        for _ in range(2):
+            self.apply(OpType.INSTALL_PACKAGES, packages=[], full_upgrade=True, repository_generation_changed=True)
+        self.assertEqual(self.commands.count("pacman -Syu --noconfirm"), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

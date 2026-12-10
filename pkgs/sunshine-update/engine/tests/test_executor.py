@@ -260,8 +260,8 @@ class ExecutorTests(unittest.TestCase):
         second = execute_plan(plan, self.root, self.fake)
 
         self.assertEqual(second.status, "success")
-        self.assertFalse(second.changed)
-        self.assertEqual(self.mutating_commands(self.fake), [])
+        # a new apply is a new update: the full upgrade runs again (pacman does nothing when current), nothing else does
+        self.assertEqual(self.mutating_commands(self.fake), ["pacman -Syu --noconfirm"])
         self.assertEqual(first_commands.count("pacman -Syu --noconfirm"), 1)
 
     def test_checkpoint_created_before_destructive_operation(self):
