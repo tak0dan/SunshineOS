@@ -6,17 +6,19 @@ check() { local n=$1; shift; if "$@"; then pass=$((pass+1)); else fail=$((fail+1
 ALL=$(mktemp -d); trap 'rm -rf "$ALL"' EXIT
 new() {
   W=$(mktemp -d -p "$ALL"); R=$W/root; T=$R/run/sunshine/btrfs-top
-  mkdir -p "$W/bin" "$R/sys/firmware/efi" "$R/boot/efi" "$R/boot/grub" "$R/etc" "$R/proc/sys/kernel/random" "$T/@/.snapshots/1" "$T/@/etc"
+  mkdir -p "$W/bin" "$R/sys/firmware/efi" "$R/boot/efi" "$R/boot/grub" "$R/etc" "$R/proc/sys/kernel/random" "$R/usr/lib/modules/test-kernel" "$T/@/.snapshots/1" "$T/@/etc"
   : > "$T/@/.subvol"; : > "$T/@/.snapshots/.subvol"; echo before > "$T/@/etc/version"; echo one > "$T/@/.snapshots/1/info"
   : > "$R/boot/vmlinuz-linux"; : > "$R/boot/initramfs-linux.img"; : > "$R/boot/amd-ucode.img"
   echo 'BOOT_IMAGE=/@/boot/vmlinuz-linux root=UUID=1111 rw rootflags=subvol=@ quiet splash' > "$R/proc/cmdline"
   echo boot-a > "$R/proc/sys/kernel/random/boot_id"
   echo 'UUID=1111 / btrfs subvol=/@,noatime 0 0' > "$R/etc/fstab"
   echo /@ > "$W/fsroot"; echo btrfs > "$W/fstype"; echo active > "$W/dm"
+  echo rw,relatime > "$W/rootmount"; echo healthy > "$W/localfs"
   cat > "$W/bin/findmnt" <<S
 #!/bin/sh
 case "\$*" in
   "-no FSROOT /") cat $W/fsroot ;;
+  "-no OPTIONS /") cat $W/rootmount ;;
   "-no FSTYPE /") cat $W/fstype ;;
   *"--target $R/boot") echo $R ;;
   "-no FSTYPE $R/boot/efi") echo vfat ;;
@@ -35,8 +37,13 @@ esac
 S
   cat > "$W/bin/systemctl" <<S
 #!/bin/sh
-case "\$1" in is-enabled) exit 0 ;; is-active) grep -qx active $W/dm ;; esac
+case "\$1" in
+  is-enabled) exit 0 ;;
+  is-active) [ "\$3" != display-manager.service ] || grep -qx active $W/dm ;;
+  is-failed) grep -qx failed $W/localfs ;;
+esac
 S
+  printf '#!/bin/sh\necho test-kernel\n' > "$W/bin/uname"
   cat > "$W/bin/grub-mkconfig" <<S
 #!/bin/sh
 [ -e $W/mkfail ] && exit 1
@@ -61,6 +68,8 @@ reboot_as() { echo "$1" > "$R/proc/sys/kernel/random/boot_id"; echo "${2:-/@}" >
 
 new; run arm; check "off: arm is silent and does nothing" bash -c "[ ! -s $W/out ] && [ ! -e $T/@sunshine-rollback ]"
 run enable; check "enable" [ $? = 0 ]; check "enable: snippet in grub.cfg" grep -q 'function sunshine_count' "$R/boot/grub/grub.cfg"
+check "enable: health check gates boot completion" grep -q '^Before=boot-complete.target$' "$R/etc/systemd/system/sunshine-bootguard.service"
+check "enable: health check uses packaged executable" grep -q '^ExecStart=/usr/bin/sunshine-bootguard confirm$' "$R/etc/systemd/system/sunshine-bootguard.service"
 run arm; check "arm" [ $? = 0 ]; check "arm: state" is armed; check "arm: copy made" grep -qx before "$T/@sunshine-rollback/etc/version"
 check "arm: kernel of the copy" [ "$(var sun_kernel)" = /@sunshine-rollback/boot/vmlinuz-linux ]
 check "arm: initrd with microcode first" [ "$(var sun_initrd)" = "/@sunshine-rollback/boot/amd-ucode.img /@sunshine-rollback/boot/initramfs-linux.img" ]
@@ -69,6 +78,10 @@ run confirm; check "same boot does not confirm" is armed
 set_state try1; run confirm; check "a counted resume from hibernation is taken back" is armed
 echo after > "$T/@/etc/version"; run arm; check "second arm keeps the older copy" grep -qx before "$T/@sunshine-rollback/etc/version"
 reboot_as boot-b; echo failed > "$W/dm"; run confirm; check "dead login screen is not success" is armed
+echo active > "$W/dm"; rm -rf "$R/usr/lib/modules/test-kernel"; run confirm; check "missing running-kernel modules are not success" is armed
+mkdir -p "$R/usr/lib/modules/test-kernel"; echo ro > "$W/rootmount"; run confirm; check "read-only root is not success" is armed
+echo rw,relatime > "$W/rootmount"; echo failed > "$W/localfs"; run confirm; check "failed local filesystem is not success" is armed
+echo healthy > "$W/localfs"
 echo active > "$W/dm"; set_state try1; run confirm; check "good boot confirms" is good
 run arm; check "after good: a new copy" grep -qx after "$T/@sunshine-rollback/etc/version"
 

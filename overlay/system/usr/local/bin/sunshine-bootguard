@@ -27,6 +27,15 @@ fsroot() { findmnt -no FSROOT / 2>/dev/null | head -1; }
 get() { [ -f "$ENV" ] && grub-editenv "$ENV" list 2>/dev/null | sed -n "s/^$1=//p"; }
 put() { grub-editenv "$ENV" set "$@" && sync "$ENV" || die "cannot write $ENV"; }
 boot_id() { cat "$R/proc/sys/kernel/random/boot_id" 2>/dev/null; }
+good_boot() {
+  local options kernel
+  options=$(findmnt -no OPTIONS / 2>/dev/null) || die "cannot check whether the root filesystem is writable"
+  [[ ",$options," == *,rw,* ]] || die "the root filesystem is read-only: this boot does not count as good"
+  kernel=$(uname -r)
+  [ -d "$R/usr/lib/modules/$kernel" ] || die "kernel modules for $kernel are missing: this boot does not count as good"
+  systemctl is-failed --quiet local-fs.target && die "a local filesystem failed to mount: this boot does not count as good"
+  systemctl is-active --quiet display-manager.service || die "the login screen is not running: this boot does not count as good"
+}
 
 why_not() { # prints why the guard cannot protect this system; silent and 0 when it can
   [ -d "$R/sys/firmware/efi" ] || { echo "it needs UEFI"; return 1; }
@@ -125,9 +134,7 @@ confirm() {
     case "$state" in try[123]) put sun_state=armed ;; esac    # GRUB counted a resume from hibernation: that was not a boot
     return 0
   fi
-  if systemctl is-enabled --quiet display-manager.service 2>/dev/null && ! systemctl is-active --quiet display-manager.service; then
-    die "the login screen is not running: this boot does not count as good"
-  fi
+  good_boot
   put sun_state=good
   say "the update booted"
 }
@@ -199,6 +206,7 @@ enable() {
 [Unit]
 Description=Sunshine OS boot guard: this boot reached the desktop
 After=graphical.target systemd-hibernate.service systemd-hybrid-sleep.service systemd-suspend-then-hibernate.service
+Before=boot-complete.target
 ConditionPathExists=!/run/archiso
 
 [Service]
@@ -209,6 +217,7 @@ ExecStart=/usr/bin/sunshine-bootguard confirm
 
 [Install]
 WantedBy=graphical.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+RequiredBy=boot-complete.target
 UNITFILE
   [ -f "$ENV" ] || grub-editenv "$ENV" create || die "cannot create $ENV"
   if systemctl enable sunshine-bootguard.service >/dev/null && mkconfig && grep -q 'function sunshine_count' "$CFG"; then
