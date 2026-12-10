@@ -65,5 +65,26 @@ class Zram(Root):
         self.assertEqual(self.file(self.ZRAM).read_text(), OLD_ZRAM + "swap-priority = 5\n")
 
 
+class FirstBoot(Root):
+    def test_without_installing_it_configures_only_what_the_image_has(self):
+        self.env["SUNSHINE_PERF_NO_INSTALL"] = "1"
+        self.run_script(BIN / "sunshine-performance", "on")
+        self.assertFalse([c for c in self.calls.read_text().splitlines() if c.startswith("pacman -S ")])
+        self.assertTrue(self.file("etc/sysctl.d/99-sunshine-performance.conf").exists())
+
+    def test_off_is_remembered_and_on_forgets_it(self):
+        self.run_script(BIN / "sunshine-performance", "off")
+        self.assertTrue(self.file("etc/sunshine/no-performance").exists())
+        self.run_script(BIN / "sunshine-performance", "on")
+        self.assertFalse(self.file("etc/sunshine/no-performance").exists())
+
+    def test_the_unit_is_enabled_in_the_image_and_skips_the_live_system(self):
+        unit = (REPO / "overlay/system/usr/lib/systemd/system/sunshine-performance-boot.service").read_text()
+        self.assertIn("ConditionPathExists=!/run/archiso", unit)
+        self.assertIn("ConditionPathExists=!/etc/sunshine/no-performance", unit)
+        link = REPO / "overlay/system/etc/systemd/system/multi-user.target.wants/sunshine-performance-boot.service"
+        self.assertEqual(os.readlink(link), "/usr/lib/systemd/system/sunshine-performance-boot.service")
+
+
 if __name__ == "__main__":
     unittest.main()

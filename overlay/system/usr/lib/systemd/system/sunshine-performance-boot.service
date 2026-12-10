@@ -1,0 +1,17 @@
+[Unit]
+Description=Sunshine OS: apply the performance profile on the first boot, with or without a network
+Documentation=man:systemd.unit(5)
+ConditionPathExists=!/run/archiso
+ConditionPathExists=!/var/lib/sunshine/performance-boot-done
+ConditionPathExists=!/var/lib/sunshine/performance-done
+ConditionPathExists=!/etc/sunshine/no-performance
+
+[Service]
+Type=oneshot
+Environment=SUNSHINE_PERF_NO_INSTALL=1
+ExecStart=/usr/local/bin/sunshine-performance on
+ExecStartPost=/usr/bin/install -D /dev/null /var/lib/sunshine/performance-boot-done
+TimeoutStartSec=90s
+
+[Install]
+WantedBy=multi-user.target

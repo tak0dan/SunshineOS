@@ -14,6 +14,7 @@ F_JOURNAL=$ROOT/etc/systemd/journald.conf.d/50-sunshine.conf
 F_TIMEOUT=$ROOT/etc/systemd/system.conf.d/50-sunshine-timeouts.conf
 F_MAKEPKG=$ROOT/etc/makepkg.conf.d/sunshine.conf
 F_ZRAM=$ROOT/etc/systemd/zram-generator.conf
+F_OPTOUT=$ROOT/etc/sunshine/no-performance   # "off" leaves it, so no later run turns the profile back on by itself
 F_CORE=$ROOT/etc/systemd/coredump.conf.d/50-sunshine.conf
 F_WDT=$ROOT/etc/modprobe.d/sunshine-no-watchdog.conf
 F_THP=$ROOT/etc/tmpfiles.d/sunshine-thp.conf
@@ -28,7 +29,9 @@ F_OOM=$ROOT/etc/default/earlyoom
 F_ZRAM_RULE=$ROOT/etc/udev/rules.d/30-sunshine-zram.rules
 F_BBR=$ROOT/etc/modules-load.d/sunshine-bbr.conf
 
+may_install() { [ "${SUNSHINE_PERF_NO_INSTALL:-0}" != 1 ]; }   # the first-boot unit only configures what the image has
 on() {
+  rm -f "$F_OPTOUT"
   mkdir -p "$(dirname "$F_ZRAM")" "$(dirname "$F_SYSCTL")" "$(dirname "$F_UDEV")" "$(dirname "$F_ZRAM_RULE")" "$(dirname "$F_BBR")" "$(dirname "$F_WDT")" "$(dirname "$F_THP")"
   sec "Memory and swap"
   # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
@@ -65,7 +68,7 @@ net.ipv4.tcp_fin_timeout = 5
 EOF
   echo tcp_bbr > "$F_BBR"
   sysctl --system >/dev/null 2>&1; ok "$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")"
-  if pacman -Qq earlyoom >/dev/null 2>&1 || pacman -S --noconfirm --needed earlyoom >/dev/null 2>&1; then
+  if pacman -Qq earlyoom >/dev/null 2>&1 || { may_install && pacman -S --noconfirm --needed earlyoom >/dev/null 2>&1; }; then
     mkdir -p /etc/default; grep -q SUNSHINE /etc/default/earlyoom 2>/dev/null || printf '# SUNSHINE\nEARLYOOM_ARGS="-r 3600 -m 4 -s 4 --avoid (^|/)(init|systemd|sshd|Xorg|plasmashell|kwin_wayland|sddm)$ --prefer (^|/)(chrome|firefox|zen|electron|java)$"\n' > /etc/default/earlyoom
     systemctl enable --now earlyoom.service >/dev/null 2>&1 && ok "$(loc "earlyoom keeps the desktop alive when memory runs out")"
   else echo "$(loc "earlyoom could not be installed (offline?): skipped")"; fi
@@ -116,13 +119,14 @@ ACTION=="change", KERNEL=="zram0", ATTR{initstate}=="1", SYSCTL{vm.swappiness}="
 EOT
   ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
   ok "$(loc "watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
-  if pacman -Si ananicy-cpp >/dev/null 2>&1; then
+  if may_install && pacman -Si ananicy-cpp >/dev/null 2>&1; then
     # shellcheck disable=SC2046 # intentionally empty when the optional rules package is absent
     pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
   else echo "$(loc "ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped")"; fi
   ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
 }
 off() {
+  mkdir -p "$(dirname "$F_OPTOUT")" && : > "$F_OPTOUT"
   rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_USER_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_CLEAN" "$F_WDT" "$F_THP" "$F_KHUGE" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" "$F_ZRAM_RULE" "$F_BBR"
   # only a config "on" wrote: put the shipped default back, so zram does not disappear with the profile
   grep -qx '# SUNSHINE' "$F_ZRAM" 2>/dev/null && printf '# SUNSHINE-DEFAULT\n[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\n' > "$F_ZRAM"

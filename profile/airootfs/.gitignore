@@ -9,10 +9,12 @@
 /etc/sunshine/tools.conf
 /etc/systemd/system-preset/10-sunshine.preset
 /etc/systemd/system/multi-user.target.wants/sunshine-live-setup.service
+/etc/systemd/system/multi-user.target.wants/sunshine-performance-boot.service
 /etc/systemd/system/sunshine-live-setup.service
 /etc/systemd/user/graphical-session.target.wants/sunshine-diagnose.timer
 /etc/systemd/user/plasma-ksplash.service.d/timeout.conf
 /etc/xdg/mimeapps.list
+/usr/lib/systemd/system/sunshine-performance-boot.service
 /usr/lib/systemd/system/sunshine-readonly.service
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
