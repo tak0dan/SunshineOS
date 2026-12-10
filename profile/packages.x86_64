@@ -378,6 +378,12 @@ sunshine-hwdetect
 sunshine-upgrade
 sunshine-unison
 sunshine-starmap
+# the wallpapers and logos of every sun: any edition can wear any of them (sunshine-visuals)
+sunshine-art-sirius
+sunshine-art-betelgeuse
+sunshine-art-capella
+sunshine-art-polaris
+sunshine-art-canopus
 iio-sensor-proxy
 xorg-xrandr
 xorg-xinput

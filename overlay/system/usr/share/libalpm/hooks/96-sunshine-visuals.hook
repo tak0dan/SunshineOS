@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = sunshine-base
+Target = sunshine-art-*
+Target = sunshine-sddm-sunrise
+
+[Action]
+Description = Keeping the Sun visuals you chose...
+When = PostTransaction
+Exec = /usr/local/bin/sunshine-visuals reapply

@@ -3,12 +3,12 @@
 # branding/editions/canopus and are copied to art/ by tools/make-edition-art.py --pack (not in source=() on purpose: same pattern as sunshine-icon-theme).
 pkgname=sunshine-art-canopus
 pkgver=1.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Sunshine OS Canopus: edition logo, fastfetch logo and five wallpapers (KDE Plasma packages and /usr/share/backgrounds)'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'
 license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
-depends=('sunshine-base')
+# no depends: sunshine-base depends on the art of every sun
 
 package() {
   local sun=canopus Sun=Canopus n ext=jpg d

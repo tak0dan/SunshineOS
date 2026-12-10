@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine Visuals
+Comment=Choose which Sun's logo, colours and wallpaper this system wears
+Exec=/usr/local/bin/sunshine-visuals-gui
+Icon=sunshineos
+Categories=Settings;DesktopSettings;
+Terminal=false

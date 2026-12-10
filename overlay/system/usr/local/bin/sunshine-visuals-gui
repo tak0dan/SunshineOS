@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Sunshine visuals: pick the sun this system wears. A window over the sunshine-visuals command."""
+import os
+import subprocess
+import sys
+
+from PyQt6.QtCore import QProcess, Qt
+from PyQt6.QtGui import QPixmap
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
+                             QWidget)
+
+TOOL = os.path.join(os.path.dirname(os.path.realpath(__file__)), "sunshine-visuals")
+ROOT = os.environ.get("SUNSHINE_VISUALS_ROOT", "/")
+
+
+def under(p):
+    return os.path.join(ROOT, p.lstrip("/"))
+
+
+def preview(sun):
+    if sun == "sol":
+        return under("/usr/share/sunshine/wallpaper.png")
+    return under(f"/usr/share/backgrounds/sunshine-{sun}/sunshine-{sun}-2-1920x1080.jpg")
+
+
+def picture(p, w, h):
+    label = QLabel(alignment=Qt.AlignmentFlag.AlignCenter)
+    pixmap = QPixmap(p)
+    if not pixmap.isNull():
+        label.setPixmap(pixmap.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio,
+                                      Qt.TransformationMode.SmoothTransformation))
+    label.setFixedSize(w, h)
+    return label
+
+
+class Chooser(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Sunshine visuals")
+        self.setStyleSheet("QWidget{background:#0b1020;color:#f4f0eb;font-size:14px}"
+                           "QPushButton{border:1px solid #5b6377;border-radius:8px;padding:7px 14px}"
+                           "QPushButton:hover,QPushButton:focus{border-color:#f5a442}"
+                           "QPushButton:disabled{color:#737c90}")
+        self.process = None
+        layout = QVBoxLayout(self)
+        title = QLabel("Choose your Sun's visuals")
+        title.setStyleSheet("font-size:22px;font-weight:600")
+        layout.addWidget(title)
+        layout.addWidget(QLabel("Only the look changes: logo, login screen, boot menu and accent colour. "
+                                "Your edition stays the same."))
+        grid = QGridLayout()
+        grid.setSpacing(14)
+        layout.addLayout(grid)
+        self.buttons = []
+        listing = subprocess.run([sys.executable, TOOL, "list"], capture_output=True, text=True).stdout
+        for index, line in enumerate(listing.splitlines()):
+            sun, color, current = (line.split("\t") + [""])[:3]
+            card = QVBoxLayout()
+            card.addWidget(picture(preview(sun), 300, 169))
+            row = QHBoxLayout()
+            row.addWidget(picture(under(f"/usr/share/sunshine/editions/{sun}/logo.png"), 40, 40))
+            name = QLabel(sun.capitalize() + ("  ·  in use" if current else ""))
+            name.setStyleSheet(f"color:{color};font-weight:600")
+            row.addWidget(name, 1)
+            button = QPushButton("Wear")
+            button.setAccessibleName(f"Wear the visuals of {sun.capitalize()}")
+            button.clicked.connect(lambda _=False, s=sun: self.apply("set", s))
+            row.addWidget(button)
+            card.addLayout(row)
+            grid.addLayout(card, index // 3, index % 3)
+            self.buttons.append(button)
+        bottom = QHBoxLayout()
+        self.wallpaper = QCheckBox("Change my wallpaper too (all of them stay available in the desktop settings)")
+        self.wallpaper.setChecked(True)
+        bottom.addWidget(self.wallpaper, 1)
+        back = QPushButton("This edition's own look")
+        back.clicked.connect(lambda: self.apply("default"))
+        bottom.addWidget(back)
+        self.buttons.append(back)
+        layout.addLayout(bottom)
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+
+    def apply(self, *command):
+        for button in self.buttons:
+            button.setEnabled(False)
+        self.status.setText("Applying… (the administrator password is asked once)")
+        self.process = QProcess(self)
+        self.process.finished.connect(self.done)
+        extra = ["--wallpaper"] if self.wallpaper.isChecked() else []
+        self.process.start(sys.executable, [TOOL, *command, *extra])
+
+    def done(self, code, _status):
+        for button in self.buttons:
+            button.setEnabled(True)
+        error = bytes(self.process.readAllStandardError()).decode("utf-8", "replace").strip()
+        self.status.setText("Done. The login screen and boot menu change at the next start." if code == 0
+                            else f"Not everything was applied: {error or 'cancelled'}")
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = Chooser()
+    window.show()
+    if len(sys.argv) > 2 and sys.argv[1] == "--screenshot":
+        app.processEvents()
+        window.grab().save(sys.argv[2])
+        sys.exit(0)
+    sys.exit(app.exec())

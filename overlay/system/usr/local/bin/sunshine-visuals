@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Choose which sun's visuals this system wears. The edition stays what it is; only the look changes.
+
+sunshine-visuals list                     the suns whose visuals are installed
+sunshine-visuals current                  the sun worn now
+sunshine-visuals set SUN [--wallpaper]    wear that sun: logo, terminal logo, login screen, boot menu, accent colour
+sunshine-visuals default [--wallpaper]    back to the visuals of this edition
+sunshine-visuals reapply                  put the chosen visuals back after an update (run by pacman)
+
+Only files that no package owns are written (/usr/local/share/icons, theme.conf.user, a copy of the GRUB theme), so
+updates do not fight the choice and "default" is simply their removal.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = os.environ.get("SUNSHINE_VISUALS_ROOT", "/")
+SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus")
+COLORS = {"sol": "#ffc46b", "sirius": "#4d8bff", "betelgeuse": "#4cc94c", "capella": "#ffd83d",
+          "polaris": "#f4f6ff", "canopus": "#a566ff"}
+ICONS = ("sunshineos", "start-here")
+SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
+GRUB_THEME = "/usr/share/grub/themes/sunshine"
+GRUB_COPY = "/usr/share/grub/themes/sunshine-visuals"
+
+
+def path(p):
+    return os.path.join(ROOT, p.lstrip("/"))
+
+
+def art(sun, name):
+    return f"/usr/share/sunshine/editions/{sun}/{name}"
+
+
+def installed():
+    return [s for s in SUNS if os.path.isfile(path(art(s, "logo.png"))) and os.path.isfile(path(art(s, "fastfetch.txt")))]
+
+
+def wallpaper(sun):
+    if sun == "sol":
+        return "/usr/share/sunshine/wallpaper.png"
+    return f"/usr/share/backgrounds/sunshine-{sun}/sunshine-{sun}-2-3840x2160.jpg"
+
+
+def edition():
+    try:
+        out = subprocess.run(["sunshine-flavor", "current"] + ([] if ROOT == "/" else ["--root", ROOT]),
+                             capture_output=True, text=True, timeout=20).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return "sol"
+    return out[0].lower() if out and out[0].lower() in SUNS else "sol"
+
+
+def read(p):
+    try:
+        with open(path(p)) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def write(p, text):
+    os.makedirs(os.path.dirname(path(p)), exist_ok=True)
+    with open(path(p) + ".new", "w") as f:
+        f.write(text)
+    os.replace(path(p) + ".new", path(p))
+
+
+def remove(p):
+    if os.path.isdir(path(p)) and not os.path.islink(path(p)):
+        shutil.rmtree(path(p))
+    elif os.path.lexists(path(p)):
+        os.remove(path(p))
+
+
+def chosen():
+    value = read("/etc/sunshine/visuals").strip()
+    return value if value in SUNS else ""
+
+
+def terminal_logo(sun):
+    """/etc/sunshine/edition-logo.{txt,png} are what fastfetch and the tools read."""
+    for link, name in (("/etc/sunshine/edition-logo.txt", "fastfetch.txt"), ("/etc/sunshine/edition-logo.png", "logo.png")):
+        remove(link)
+        os.makedirs(os.path.dirname(path(link)), exist_ok=True)
+        if sun == "sol" and name == "fastfetch.txt":       # Sol ships this one as a real file, not as a link
+            shutil.copyfile(path(art("sol", name)), path(link))
+        elif sun != "sol" or os.path.isfile(path(art(sun, name))):
+            os.symlink(art(sun, name), path(link))
+
+
+def icons(sun):
+    for size in SIZES:
+        for icon in ICONS:
+            target = f"/usr/local/share/icons/hicolor/{size}x{size}/apps/{icon}.png"
+            if not sun:
+                remove(target)
+                continue
+            from PIL import Image
+            os.makedirs(os.path.dirname(path(target)), exist_ok=True)
+            with Image.open(path(art(sun, "logo.png"))) as im:
+                im.convert("RGBA").resize((size, size), Image.LANCZOS).save(path(target))
+
+
+def login_screen(sun):
+    for theme in glob.glob(path("/usr/share/sddm/themes/sunshine*")):
+        user = "/" + os.path.relpath(os.path.join(theme, "theme.conf.user"), ROOT)
+        if not sun:
+            remove(user)
+            continue
+        lines = ["[General]", f"logo={art(sun, 'logo.png')}", f"accentColor={COLORS[sun]}"]
+        if os.path.isfile(path(wallpaper(sun))):
+            lines += ["type=image", f"background={wallpaper(sun)}"]
+        write(user, "\n".join(lines) + "\n")
+
+
+def boot_menu(sun):
+    """The boot menu draws the logo from its theme directory: use a copy of the theme with the other logo."""
+    default = "/etc/default/grub"
+    config = read(default)
+    line = re.compile(r'^GRUB_THEME=.*$', re.M)
+    current = line.search(config)
+    if not current or GRUB_THEME + "/" not in current.group(0) and GRUB_COPY + "/" not in current.group(0):
+        return False                                        # not our theme: the user chose another one, leave it
+    remove(GRUB_COPY)
+    theme = GRUB_THEME
+    if sun:
+        theme = GRUB_COPY
+        shutil.copytree(path(GRUB_THEME), path(GRUB_COPY), symlinks=True)
+        from PIL import Image
+        with Image.open(path(art(sun, "logo.png"))) as im:
+            im.convert("RGBA").resize((150, 150), Image.LANCZOS).save(path(GRUB_COPY + "/logo.png"))
+    new = line.sub(f'GRUB_THEME="{theme}/theme.txt"', config)
+    if new != config or sun:
+        write(default, new)
+        if ROOT == "/" and os.path.isfile("/boot/grub/grub.cfg"):
+            return subprocess.run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], capture_output=True).returncode == 0
+    return True
+
+
+def system(sun, choice):
+    """Dress the system in `sun`. `choice` is what to remember: the sun, or "" for the edition's own look."""
+    failed = []
+    override = choice and sun
+    for name, step in (("terminal logo", lambda: terminal_logo(sun)), ("icons", lambda: icons(override)),
+                       ("login screen", lambda: login_screen(override)), ("boot menu", lambda: boot_menu(override))):
+        try:
+            if step() is False:
+                print(f"sunshine-visuals: the {name} was left unchanged", file=sys.stderr)
+        except (OSError, ImportError, ValueError) as error:
+            failed.append(name)
+            print(f"sunshine-visuals: {name}: {error}", file=sys.stderr)
+    if choice:
+        write("/etc/sunshine/visuals", choice + "\n")
+    else:
+        remove("/etc/sunshine/visuals")
+    if ROOT == "/" and shutil.which("gtk-update-icon-cache"):
+        subprocess.run(["gtk-update-icon-cache", "-qtf", "/usr/local/share/icons/hicolor"], capture_output=True)
+    return 1 if failed else 0
+
+
+def user_look(sun, with_wallpaper):
+    """The parts that belong to the person, not to the system; only on a running Plasma session."""
+    if shutil.which("plasma-apply-colorscheme"):
+        subprocess.run(["plasma-apply-colorscheme", "--accent-color", COLORS[sun]], capture_output=True)
+    if with_wallpaper and os.path.isfile(wallpaper(sun)):
+        if shutil.which("plasma-apply-wallpaperimage"):
+            subprocess.run(["plasma-apply-wallpaperimage", wallpaper(sun)], capture_output=True)
+        else:
+            print(f"Set the wallpaper in your desktop's settings: {wallpaper(sun)}")
+
+
+def main(argv):
+    command = argv[0] if argv else "current"
+    options = [a for a in argv[1:] if a.startswith("--")]
+    words = [a for a in argv[1:] if not a.startswith("--")]
+    if command == "list":
+        for sun in installed():
+            print(f"{sun}\t{COLORS[sun]}\t{'current' if sun == (chosen() or edition()) else ''}")
+        return 0
+    if command == "current":
+        print(chosen() or edition())
+        return 0
+    if command == "reapply":
+        sun = chosen()
+        return system(sun, sun) if sun in installed() else 0
+    if command not in ("set", "default") or (command == "set") != (len(words) == 1):
+        print(__doc__, file=sys.stderr)
+        return 2
+    sun = words[0].lower() if command == "set" else edition()
+    if sun not in installed():
+        print(f"sunshine-visuals: no visuals for {sun!r}; installed: {', '.join(installed()) or 'none'}", file=sys.stderr)
+        return 1
+    choice = sun if command == "set" else ""
+    if ROOT == "/" and os.geteuid() != 0:
+        # the system part needs the administrator; the desktop part must run as the person
+        elevate = "pkexec" if os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY") else "sudo"
+        result = subprocess.run([elevate, os.path.realpath(__file__), command, *words]).returncode
+        if result == 0:
+            user_look(sun, "--wallpaper" in options)
+        return result
+    return system(sun, choice)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
