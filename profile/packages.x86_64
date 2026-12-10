@@ -227,6 +227,7 @@ python-pyqt6
 flatpak
 packagekit-qt6
 pacman-contrib
+pacutils
 kdialog
 gst-plugins-good
 gst-plugins-bad

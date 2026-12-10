@@ -88,6 +88,7 @@ run arm; check "after good: a new copy" grep -qx after "$T/@sunshine-rollback/et
 # the update does not boot: GRUB reaches rollback and starts the copy
 echo broken > "$T/@/etc/version"; set_state rollback; reboot_as boot-c /@snapshots; run confirm; check "snapper snapshot boot changes nothing" is rollback
 reboot_as boot-c /@sunshine-rollback; : > "$W/bootloader.calls"; run confirm; check "rollback commits" is rolledback
+check "rollback notice is saved for the user" grep -q 'restored the earlier system' "$R/var/lib/sunshine/rollback-notice"
 check "rollback reinstalls GRUB" grep -q '^grub-install --target=x86_64-efi' "$W/bootloader.calls"
 check "rollback rebuilds the GRUB menu" grep -qx grub-mkconfig "$W/bootloader.calls"
 check "@ is the old system" grep -qx after "$T/@/etc/version"; check "broken one kept" grep -qx broken "$T/@sunshine-failed/etc/version"

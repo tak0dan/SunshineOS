@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 # Runs from a user timer: tells the user when updates are available.
+NOTICE=${SUNSHINE_ROOT:-}/var/lib/sunshine/rollback-notice
+if [ -s "$NOTICE" ]; then
+  if notify-send -a "Sunshine OS" -i dialog-warning -u critical \
+      "System restored after a failed update" "$(cat "$NOTICE")"; then
+    rm -f "$NOTICE"
+  fi
+  exit 0
+fi
 command -v checkupdates >/dev/null || exit 0
 /usr/local/bin/sunshine-update-check --quiet   # refreshes the state the taskbar update widget shows
 n=$(checkupdates 2>/dev/null | grep -c .)
