@@ -30,7 +30,9 @@ base=$(pacman -Qqe | grep -E '^(base|linux.*|sunshine-.*|systemd|pacman|grub|sud
 # shellcheck disable=SC2086
 pacman -S --noconfirm $base && ok "$(loc "base system reinstalled")" || bad "$(loc "reinstall had errors; see above")"
 sec "$(loc "Restoring system settings")"
-for f in $(find /etc -name '*.pacnew' 2>/dev/null); do cp -a "${f%.pacnew}" "${f%.pacnew}.before-reset" 2>/dev/null; mv -f "$f" "${f%.pacnew}"; ok "${f%.pacnew}"; done
+# never move every .pacnew over the live file: the shipped passwd, shadow, fstab or mirrorlist would replace yours and
+# the system would not boot or let you in. Only the cases sunshine-pacnew can prove are safe are applied; the rest are listed.
+/usr/local/bin/sunshine-pacnew auto || bad "$(loc "pending config updates could not be applied; run: sunshine-pacnew review")"
 command -v mkinitcpio >/dev/null && mkinitcpio -P >/dev/null 2>&1 && ok "initramfs"
 [ -d /boot/grub ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && ok "GRUB"
 [ -x /usr/local/bin/sunshine-sessions ] && /usr/local/bin/sunshine-sessions sync

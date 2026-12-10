@@ -141,7 +141,13 @@ say "Updating system packages"
 free_mb=$(df --output=avail -BM / | tail -1 | tr -dc 0-9)
 if [ "${free_mb:-9999}" -lt 1500 ]; then bad "Less than 1.5 GB is free on the system disk: the update could fail halfway. Free some space first (sunshine-cleanup)."; finish 1; fi
 # the keyring first: a system that was off for months cannot verify new packages with its old keyring
-pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && ok "Package keyring is current"
+# A failed sync must end the update: pacman -Su on old databases finds nothing to do and would look like success.
+if ! pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1; then
+  bad "The package databases could not be synced. Refreshing mirrors and trying once more."
+  refresh_mirrors
+  pacman -Sy --noconfirm --needed --disable-download-timeout archlinux-keyring || { bad "Nothing was updated: check the network and the mirrors, then run the update again."; finish 1; }
+fi
+ok "Package keyring is current"
 # pacman -Su with one smart retry : read WHY it failed and fix exactly that
 run_update() {
   local log rc reason clean conflicts path unknown clean_cmd

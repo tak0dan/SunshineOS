@@ -85,10 +85,8 @@ pick() {   # the system to work on: named, the only one, or asked for
 
 # ---------------------------------------------------------------- mounting
 is_mounted() { mountpoint -q "$M"; }
-do_umount() {
-  [ "${CLEANED:-0}" = 1 ] && return 0
-  CLEANED=1
-  local m rc=0
+do_release() {   # unmount only: unlocked LUKS mappings stay open, so the same system can be checked and mounted again
+  local rc=0
   if is_mounted; then
     if ! umount -R "$M" 2>>"$LOG"; then
       if umount -Rl "$M" 2>>"$LOG"; then bad "$(loc "needed a lazy unmount of") $M ($(loc "check for processes still using it"))"; else bad "$(loc "could not unmount") $M"; fi
@@ -96,6 +94,13 @@ do_umount() {
     fi
   fi
   rm -f "$STATE/system"
+  return $rc
+}
+do_umount() {    # the final cleanup: unmount, then close the mappings this tool opened
+  [ "${CLEANED:-0}" = 1 ] && return 0
+  CLEANED=1
+  local m rc=0
+  do_release || rc=1
   if [ -f "$LUKS_STATE" ]; then
     while read -r m; do
       [ -n "$m" ] || continue
@@ -115,7 +120,7 @@ do_mount() {     # do_mount "dev[:subvol]<TAB>fs<TAB>name"
   dev=$(printf '%s' "$line" | cut -f1); fs=$(printf '%s' "$line" | cut -f2); sub=
   case "$dev" in *:*) sub=${dev#*:}; dev=${dev%%:*};; esac
   CLEANED=0
-  is_mounted && do_umount
+  is_mounted && do_release
   mkdir -p "$M"
   if [ "$fs" = btrfs ]; then mount -o "subvol=${sub:-@}" "$dev" "$M" 2>>"$LOG" || mount "$dev" "$M" 2>>"$LOG" || die "$(loc "could not mount") $dev"
   else mount "$dev" "$M" 2>>"$LOG" || die "$(loc "could not mount") $dev"; fi
@@ -228,7 +233,7 @@ step_doctor() {
 do_fsck() {
   local line=$1 dev fs rc
   dev=$(printf '%s' "$line" | cut -f1); dev=${dev%%:*}; fs=$(printf '%s' "$line" | cut -f2)
-  is_mounted && do_umount
+  is_mounted && do_release
   if findmnt -rno SOURCE 2>/dev/null | grep -Fq "$dev"; then die "$(loc "file system is still mounted; unmount it before checking") $dev"; fi
   sec "File system check ($fs)"
   case "$fs" in
@@ -304,10 +309,10 @@ cmd=${1:-menu}; shift 2>/dev/null || true
 case "$cmd" in
   list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
   umount) do_umount && ok "$(loc "unmounted")" ;;
-  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; do_umount ;;
+  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line"; trap do_umount EXIT; target_auth; trap - EXIT; echo "$(loc "Left mounted. To unmount: sunshine-rescue umount")" ;;
   chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
   run) dev=; [ "${1:-}" != -- ] && [ -n "${1:-}" ] && { dev=$1; shift; }; [ "${1:-}" = -- ] && shift; line=$(pick "$dev") || exit 1; do_mount "$line"; target_auth; inchroot "$@"; rc=$?; do_umount; exit $rc ;;
-  fsck) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; do_umount; do_fsck "$line"; [ $fails = 0 ] ;;
+  fsck) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; do_release; do_fsck "$line"; do_umount; [ $fails = 0 ] ;;
   passwd) user=${1:?user name}; line=$(pick "${2:-}") || exit 1; do_mount "$line"; do_passwd "$user" || { do_umount; exit 1; }; do_umount ;;
   policy)
     line=$(pick "${1:-}") || exit 1; do_mount "$line"
@@ -339,7 +344,7 @@ case "$cmd" in
         [ "${SUNSHINE_RESCUE_FORCE:-0}" = 1 ] || exit 1
       fi
     fi
-    do_mount "$line"; target_auth; do_umount
+    do_mount "$line"; target_auth; do_release
     [ "${SUNSHINE_RESCUE_FSCK:-1}" = 1 ] && do_fsck "$line"
     do_mount "$line"
     step_pacman; step_core; step_kernel; step_fstab; step_boot; step_doctor
