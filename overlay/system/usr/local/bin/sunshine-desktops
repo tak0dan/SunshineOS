@@ -36,7 +36,13 @@ link_sessions() {   # make the installed session visible at the login screen
 }
 unlink_sessions() { local f; for f in "$SUN_W"/"$1"*.desktop "$SUN_X"/"$1"*.desktop; do [ -L "$f" ] && rm -f "$f"; done; }
 REPO_LIST=$({ pacman -Slq; pacman -Sgq; } 2>/dev/null | sort -u)   # one call: every package of the enabled repositories
-avail() { local p; for p in ${PKG[$1]}; do grep -qx -- "$p" <<<"$REPO_LIST" || return 1; done; return 0; }
+repo_has_spec() {
+  local name=$1
+  grep -qx -- "$name" <<<"$REPO_LIST" && return 0
+  # Desktop bundles such as xfce4, mate and lxqt are Arch package groups, not package names.
+  pacman -Sgq "$name" 2>/dev/null | grep -q .
+}
+avail() { local p; for p in ${PKG[$1]}; do repo_has_spec "$p" || return 1; done; return 0; }
 expand() { local p; for p in ${PKG[$1]}; do if pacman -Sgq "$p" 2>/dev/null | grep -q .; then pacman -Sgq "$p"; else echo "$p"; fi; done; }   # package groups (xfce4, mate, lxqt, cosmic) to their members
 case "${1:-list}" in
   list)
@@ -50,7 +56,7 @@ case "${1:-list}" in
     have_session "${SESSION[$n]}" && { ok "$n $(loc "is already installed")"; exit 0; }
     [ -d /run/archiso ] && { bad "$(loc "Install the system first; this tool works on the installed system.")"; exit 1; }
     pacman -Sy >/dev/null 2>&1; REPO_LIST=$({ pacman -Slq; pacman -Sgq; } 2>/dev/null | sort -u)
-    miss=; for p in ${PKG[$n]}; do grep -qx -- "$p" <<<"$REPO_LIST" || miss="$miss $p"; done
+    miss=; for p in ${PKG[$n]}; do repo_has_spec "$p" || miss="$miss $p"; done
     [ -n "$miss" ] && { bad "$(loc "not available in the enabled repositories"):$miss"; exit 1; }
     if [ "$(findmnt -no FSTYPE /)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then snapper -c root create -d "before sunshine-desktops install $n" >/dev/null 2>&1 && ok "$(loc "restore point made")"; fi
     sec "Installing $n"
