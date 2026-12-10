@@ -2,7 +2,7 @@
 # Development VM: boots the root filesystem the ISO would carry, straight from a disk image, so changes are tested without
 # building an ISO. The checkout is shared into the VM; "sync" applies the overlay there in seconds.
 #
-#   tools/devvm build [--fresh]      make or update the image (Docker; the first build downloads the whole system)
+#   tools/devvm build [--fresh | --from-iso]      make or update the image (Docker; the first build downloads the whole system)
 #   tools/devvm run [--headless]     boot it (UEFI). Every run starts clean; --keep keeps the previous run's changes.
 #                                    A blank 40 GB disk (/dev/vda is the system, /dev/vdb the blank one) takes installs.
 #   tools/devvm sync                 copy the checkout's overlay and installer files into the running VM
@@ -29,7 +29,7 @@ s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.recv(4096); s.sendall
 container() {   # container SCRIPT...: privileged Arch builder with the checkout, the package repository and the image volume
   docker image inspect sunshineos-builder >/dev/null 2>&1 || docker build -t sunshineos-builder "$ROOT"
   mkdir -p "$D/pacman" "$OUT"
-  docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FRESH="${FRESH:-}" \
+  docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FRESH="${FRESH:-}" -e FROM_ISO="${FROM_ISO:-}" -v "${SUNSHINE_ISO_VOLUME:-sunshineos-work}:/isowork:ro" \
     -v "$ROOT:/src:ro" -v "$REPO:/repo-ro:ro" -v "$D/pacman:/var/cache/pacman/pkg" -v "$VOL:/vm" -v "$OUT:/out" -v "$D/devvm-key.pub:/devvm-key.pub:ro" \
     sunshineos-builder bash -c "$1"
 }
@@ -38,7 +38,7 @@ build() {
   [ -n "$(ls "$REPO"/*.pkg.tar.zst 2>/dev/null)" ] || die "no packages in $REPO (build them with make-iso.sh, or set SUNSHINE_REPO)"
   [ -f "$D/key" ] || { mkdir -p "$D"; ssh-keygen -q -t ed25519 -N '' -C devvm -f "$D/key"; }
   mkdir -p "$D/pacman"; cp "$D/key.pub" "$D/devvm-key.pub"
-  FRESH=${1:+1} container '
+  FRESH=$([ "${1:-}" = --fresh ] && echo 1) FROM_ISO=$([ "${1:-}" = --from-iso ] && echo 1) container '
     set -euo pipefail; umask 022
     command -v mkfs.ext4 >/dev/null || pacman -Sy --noconfirm --needed e2fsprogs >/dev/null
     mkdir -p /tmp/repo && cp -s /repo-ro/*.pkg.tar.zst /tmp/repo/
@@ -59,7 +59,11 @@ build() {
       bash -c "declare -A file_permissions; source /src/profile/profiledef.sh >/dev/null 2>&1; for f in \"\${!file_permissions[@]}\"; do
         [ -e \"$R\$f\" ] || continue; IFS=: read -r u g m <<< \"\${file_permissions[\$f]}\"; chown -h \$u:\$g \"$R\$f\"; chmod \$m \"$R\$f\"; done"
     }
-    if [ ! -e $R/var/lib/pacman/local ]; then
+    if [ -n "$FROM_ISO" ]; then   # the very tree mkarchiso compresses into the ISO, copied; the build keeps its own untouched
+      [ -d /isowork/x86_64/airootfs/usr ] || { echo "no ISO root tree: run make-iso.sh first"; exit 1; }
+      find /vm -mindepth 1 -delete; mkdir -p $R; cp -a /isowork/x86_64/airootfs/. $R/
+      [ -x $R/usr/bin/sshd ] || pacman --root $R --dbpath $R/var/lib/pacman --config /tmp/pacman.conf --cachedir /var/cache/pacman/pkg --noconfirm -Sy openssh
+    elif [ ! -e $R/var/lib/pacman/local ]; then
       mkdir -p $R; files
       pacstrap -C /tmp/pacman.conf -c -G -M $R $packages
       files
@@ -117,7 +121,7 @@ run() {
 }
 
 case ${1:-} in
-  build) build "$([ "${2:-}" = --fresh ] && echo 1)";;
+  build) build "${2:-}";;
   install-media) install_media;;
   run) shift; run "$@";;
   ssh) shift; exec "${SSH[@]}" "$@";;

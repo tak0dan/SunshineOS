@@ -6,6 +6,7 @@ Needs Docker, QEMU, edk2-ovmf and about 40 GB. The packages of the `[sunshine]` 
 (made by `make-iso.sh`) or from `SUNSHINE_REPO=DIR`.
 
     tools/devvm build            # first time: downloads the system (about 3.5 GB); later: only what changed
+    tools/devvm build --from-iso # instead: boot exactly what make-iso.sh packed (or is still packing) into the ISO
     tools/devvm run              # boot it; every run starts clean (--keep keeps your changes, --headless for scripts)
     tools/devvm sync             # apply the checkout's overlay and installer files to the running VM
     tools/devvm ssh              # root shell
