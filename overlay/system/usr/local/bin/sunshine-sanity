@@ -8,9 +8,12 @@ bad_n=0; warn_n=0
 pass() { ok "$*"; }
 fail() { bad "$*"; bad_n=$((bad_n+1)); }
 warn() { echo "  ! $*"; warn_n=$((warn_n+1)); }
+count_missing_package_files() {
+  awk '$2 !~ /^\/etc\// && $2 !~ /\.pacnew$/ && $2 !~ /\.pacsave$/ { count++ } END { print count+0 }'
+}
 sec "$(loc "Packages")"
 if pacman -Dk >/dev/null 2>&1; then pass "$(loc "package database is consistent")"; else fail "$(loc "package database has broken dependencies (pacman -Dk)")"; fi
-mod=$(pacman -Qkq 2>/dev/null | grep -vE 'backup file|\.pacnew|/etc/' | grep -c 'missing\|mismatch'); [ "$mod" -eq 0 ] && pass "$(loc "installed package files are intact")" || warn "$mod $(loc "package file(s) missing or changed (pacman -Qk)")"
+mod=$(pacman -Qkq 2>/dev/null | count_missing_package_files); [ "$mod" -eq 0 ] && pass "$(loc "installed package files are intact")" || warn "$mod $(loc "package file(s) missing or changed (pacman -Qk)")"
 [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null && fail "$(loc "stale pacman lock (db.lck)")"
 pacman -Qk pacman-mirrorlist >/dev/null 2>&1; [ -s /etc/pacman.d/mirrorlist ] && grep -q '^Server' /etc/pacman.d/mirrorlist && pass "$(loc "mirrorlist has servers")" || fail "$(loc "no mirrors enabled")"
 grep -q '^SigLevel *= *.*Never' /etc/pacman.conf && fail "$(loc "package signature checking is switched off")" || pass "$(loc "package signatures are checked")"
