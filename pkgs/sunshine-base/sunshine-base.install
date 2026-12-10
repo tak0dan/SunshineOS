@@ -25,7 +25,20 @@ _move_store_timer() {
   ln -sf /usr/lib/systemd/user/uni-catalog.timer "/$wants/uni-catalog.timer"
 }
 
-post_upgrade() { _restore_rescue; _move_store_timer; }
+# Installers copy the live system, so installed systems have unpackaged /usr/local/bin/sunshine-* copies of the tools. /usr/local/bin comes
+# first in PATH: without this, a package update never changes what "sunshine-..." runs. A link keeps old absolute paths working.
+_unshadow_tools() {
+  local f real backup=var/lib/sunshine/migration-backup/local-bin
+  [ -d /run/archiso ] && return 0
+  for f in usr/local/bin/sunshine-*; do
+    real=/usr/bin/${f##*/}
+    [ -f "/$f" ] && [ ! -L "/$f" ] && [ -x "$real" ] || continue
+    pacman -Qoq "/$f" >/dev/null 2>&1 && continue
+    mkdir -p "/$backup" && mv -f "/$f" "/$backup/" && ln -s "$real" "/$f"
+  done
+}
+
+post_upgrade() { _restore_rescue; _move_store_timer; _unshadow_tools; }
 
 # also after an upgrade that was cut off and is installed again from scratch
-post_install() { _restore_rescue; }
+post_install() { _restore_rescue; _unshadow_tools; }
