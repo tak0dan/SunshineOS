@@ -28,7 +28,7 @@ add awesome    "awesome vicious alacritty rofi"                                 
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
 names=(kde gnome xfce cinnamon mate budgie lxqt cosmic i3 sway hyprland niri openbox qtile bspwm awesome)
 SUN_W=/usr/share/sunshine/wayland-sessions; SUN_X=/usr/share/sunshine/xsessions     # the login screen only lists these folders (sddm.conf.d/20-sunshine-sessions.conf)
-have_session() { ls /usr/share/xsessions/"$1"*.desktop /usr/share/wayland-sessions/"$1"*.desktop >/dev/null 2>&1; }
+have_session() { compgen -G "/usr/share/xsessions/$1*.desktop" >/dev/null || compgen -G "/usr/share/wayland-sessions/$1*.desktop" >/dev/null; }   # either kind is enough (ls on both fails when one has none)
 link_sessions() {   # make the installed session visible at the login screen
   local f; mkdir -p "$SUN_W" "$SUN_X"
   for f in /usr/share/wayland-sessions/"$1"*.desktop; do [ -f "$f" ] && ln -sf "$f" "$SUN_W/$(basename "$f")"; done
