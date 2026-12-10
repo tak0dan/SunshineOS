@@ -1,6 +1,7 @@
 #!/bin/sh
 # Safe graphics, repair mode and NVIDIA entries for the installed system. Each is the first entry of 10_linux (same kernel, root, encryption,
 # btrfs and microcode handling) with its own title and kernel parameters.
+# GRUB_GFXPAYLOAD_LINUX=auto: with nomodeset (safe graphics, repair) the kernel's video mode is final, so it must not inherit the menu's.
 # RULES for a grub.d script: stdout is pasted into grub.cfg, so NOTHING but menu entries may be printed there.
 linux=${SUNSHINE_10_LINUX:-/etc/grub.d/10_linux}
 sys=${SUNSHINE_SYS:-/sys}
@@ -8,7 +9,7 @@ modules=${SUNSHINE_MODULES:-/usr/lib/modules}
 [ -x "$linux" ] || exit 0
 
 entry() {   # entry ID TITLE PARAMETERS
-  GRUB_DISABLE_SUBMENU=true GRUB_DISABLE_RECOVERY=true GRUB_SAVEDEFAULT=false GRUB_CMDLINE_LINUX_DEFAULT="$3" "$linux" 2>/dev/null |
+  GRUB_DISABLE_SUBMENU=true GRUB_DISABLE_RECOVERY=true GRUB_SAVEDEFAULT=false GRUB_GFXPAYLOAD_LINUX=auto GRUB_CMDLINE_LINUX_DEFAULT="$3" "$linux" 2>/dev/null |
     awk -v id="$1" -v title="$2" '
       !on && /^menuentry / { on = 1
         sub(/^menuentry \047[^\047]*\047/, "menuentry \047" title "\047")
