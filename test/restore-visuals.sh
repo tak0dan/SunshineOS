@@ -46,3 +46,12 @@ grep -q Breeze "$home/.config/kdeglobals"
 test -f "$home/.local/share/color-schemes/SunshineDark.colors"
 grep -q 'prefer-dark' "$profiles/gnome/dconf.ini"
 echo "GNOME, Xfce, COSMIC, Sway and Niri profiles restored without Plasma"
+
+# the same restore on a system that lost ui.sh (the script's own stand-ins must carry it)
+rm -rf "$home/.config/xfce4"
+sed 's|/usr/local/lib/sunshine/ui.sh|/nonexistent/ui.sh|g' "$repo/overlay/system/usr/local/bin/sunshine-restore-visuals" > "$tmp/no-ui"
+HOME="$home" PATH="$bin:$PATH" SUNSHINE_SKEL="$skel" bash "$tmp/no-ui" --offline > "$tmp/out" 2>&1 || { cat "$tmp/out"; exit 1; }
+grep -q 'visuals restored for' "$tmp/out" || { cat "$tmp/out"; exit 1; }
+! grep -q 'command not found' "$tmp/out" || { cat "$tmp/out"; exit 1; }
+test -f "$home/.config/xfce4/xfconf.xml"
+echo "and without ui.sh"

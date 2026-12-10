@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # "Restore visuals": pulls the Sunshine themes and configs from the repository into ~/.local/share/sunshine/visuals/<date> and applies them.
 # Offline: applies the ones already on the system. usage: sunshine-restore-visuals [--offline]
-. /usr/local/lib/sunshine/ui.sh 2>/dev/null
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; cozy_done() { :; }; sun_success_anim() { :; }; }
 REPO=${SUNSHINE_ASSETS_REPO:-https://github.com/tak0dan/sunshineos-assets.git}
 DEST=$HOME/.local/share/sunshine/visuals; STAMP=$(date +%Y%m%d-%H%M%S); NEW=$DEST/$STAMP; mkdir -p "$DEST"
 SKEL=${SUNSHINE_SKEL:-/etc/skel}

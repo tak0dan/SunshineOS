@@ -14,7 +14,6 @@ LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
 
 # What is still missing today; remove an entry together with the fix.
 KNOWN = {
-    "overlay/system/usr/local/bin/sunshine-restore-visuals": ["bad", "cozy_done", "ok", "sec", "sun_success_anim", "sun_wait"],
     "overlay/system/usr/local/bin/sunshine-update-run": ["sun_conf", "sun_net_explain", "sun_online"],
     "profile/airootfs/usr/local/bin/sunshine-boot-repair": ["sec"],      # boot repair belongs to the self-repair work
     "profile/airootfs/usr/local/bin/sunshine-cleanup": ["sec"],
