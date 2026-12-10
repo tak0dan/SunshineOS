@@ -1,0 +1,69 @@
+"""sunshine-performance and its migrations, run against a temporary root with stubbed system commands."""
+import os, pathlib, subprocess, tempfile, unittest
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+BIN = REPO / "overlay/system/usr/local/bin"
+MIGRATIONS = REPO / "overlay/system/usr/share/sunshine/migrations"
+SHIPPED_ZRAM = (REPO / "profile/airootfs/etc/systemd/zram-generator.conf").read_text()
+OLD_ZRAM = "[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\n"
+
+
+class Root(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name) / "root"
+        stubs = pathlib.Path(self.tmp.name) / "bin"
+        stubs.mkdir(parents=True)
+        self.calls = pathlib.Path(self.tmp.name) / "calls"
+        for name in ("systemctl", "sysctl", "udevadm", "systemd-tmpfiles", "pacman", "modinfo", "systemd-detect-virt"):
+            f = stubs / name
+            f.write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.calls}"\n' + ("exit 1\n" if name == "systemd-detect-virt" else "exit 0\n"))
+            f.chmod(0o755)
+        self.env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "SUNSHINE_PERF_ROOT": str(self.root), "SUNSHINE_ROOT": str(self.root)}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_script(self, script, *args):
+        r = subprocess.run(["bash", str(script), *args], env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def file(self, name, text=None):
+        p = self.root / name
+        if text is not None:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+        return p
+
+
+class Zram(Root):
+    ZRAM = "etc/systemd/zram-generator.conf"
+
+    def on(self):
+        self.run_script(BIN / "sunshine-performance", "on")
+        return self.file(self.ZRAM).read_text()
+
+    def test_the_shipped_default_is_replaced_and_off_restores_it(self):
+        self.file(self.ZRAM, SHIPPED_ZRAM)
+        self.assertTrue(self.on().startswith("# SUNSHINE\n"))
+        self.run_script(BIN / "sunshine-performance", "off")
+        self.assertEqual(self.file(self.ZRAM).read_text(), SHIPPED_ZRAM)
+
+    def test_a_users_own_file_is_left_alone(self):
+        self.file(self.ZRAM, "[zram0]\nzram-size = 123\n")
+        self.assertEqual(self.on(), "[zram0]\nzram-size = 123\n")
+
+    def test_migration_marks_only_the_unchanged_shipped_text(self):
+        self.file(self.ZRAM, OLD_ZRAM)
+        self.run_script(MIGRATIONS / "0011-zram-marker.sh")
+        self.assertEqual(self.file(self.ZRAM).read_text(), SHIPPED_ZRAM)
+        self.run_script(MIGRATIONS / "0011-zram-marker.sh")
+        self.assertEqual(self.file(self.ZRAM).read_text(), SHIPPED_ZRAM)
+        self.file(self.ZRAM, OLD_ZRAM + "swap-priority = 5\n")
+        self.run_script(MIGRATIONS / "0011-zram-marker.sh")
+        self.assertEqual(self.file(self.ZRAM).read_text(), OLD_ZRAM + "swap-priority = 5\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

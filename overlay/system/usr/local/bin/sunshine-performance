@@ -5,31 +5,36 @@
 #   sunshine-performance on         apply the profile (the installer does this by default)
 #   sunshine-performance off        take it away again
 #   sunshine-performance bench      boot time, memory, slowest services, disk scheduler (to compare before and after)
-[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+ROOT=${SUNSHINE_PERF_ROOT:-}   # tests only: the files are written below it
+[ "$(id -u)" -eq 0 ] || [ -n "$ROOT" ] || exec sudo "$0" "$@"
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
-F_SYSCTL=/etc/sysctl.d/99-sunshine-performance.conf
-F_UDEV=/etc/udev/rules.d/60-sunshine-ioschedulers.rules
-F_JOURNAL=/etc/systemd/journald.conf.d/50-sunshine.conf
-F_TIMEOUT=/etc/systemd/system.conf.d/50-sunshine-timeouts.conf
-F_MAKEPKG=/etc/makepkg.conf.d/sunshine.conf
-F_ZRAM=/etc/systemd/zram-generator.conf
-F_CORE=/etc/systemd/coredump.conf.d/50-sunshine.conf
-F_WDT=/etc/modprobe.d/sunshine-no-watchdog.conf
-F_THP=/etc/tmpfiles.d/sunshine-thp.conf
-F_WB=/etc/udev/rules.d/61-sunshine-writeback.rules
-F_NTSYNC=/etc/modules-load.d/sunshine-ntsync.conf
-F_NOFILE=/etc/systemd/system.conf.d/60-sunshine-limits.conf
-F_NTP=/etc/systemd/timesyncd.conf.d/10-sunshine.conf
-F_KHUGE=/etc/tmpfiles.d/sunshine-thp-shrinker.conf
-F_CLEAN=/etc/tmpfiles.d/sunshine-coredump-age.conf
-F_USER_TIMEOUT=/etc/systemd/user.conf.d/50-sunshine-timeouts.conf
+F_SYSCTL=$ROOT/etc/sysctl.d/99-sunshine-performance.conf
+F_UDEV=$ROOT/etc/udev/rules.d/60-sunshine-ioschedulers.rules
+F_JOURNAL=$ROOT/etc/systemd/journald.conf.d/50-sunshine.conf
+F_TIMEOUT=$ROOT/etc/systemd/system.conf.d/50-sunshine-timeouts.conf
+F_MAKEPKG=$ROOT/etc/makepkg.conf.d/sunshine.conf
+F_ZRAM=$ROOT/etc/systemd/zram-generator.conf
+F_CORE=$ROOT/etc/systemd/coredump.conf.d/50-sunshine.conf
+F_WDT=$ROOT/etc/modprobe.d/sunshine-no-watchdog.conf
+F_THP=$ROOT/etc/tmpfiles.d/sunshine-thp.conf
+F_WB=$ROOT/etc/udev/rules.d/61-sunshine-writeback.rules
+F_NTSYNC=$ROOT/etc/modules-load.d/sunshine-ntsync.conf
+F_NOFILE=$ROOT/etc/systemd/system.conf.d/60-sunshine-limits.conf
+F_NTP=$ROOT/etc/systemd/timesyncd.conf.d/10-sunshine.conf
+F_KHUGE=$ROOT/etc/tmpfiles.d/sunshine-thp-shrinker.conf
+F_CLEAN=$ROOT/etc/tmpfiles.d/sunshine-coredump-age.conf
+F_USER_TIMEOUT=$ROOT/etc/systemd/user.conf.d/50-sunshine-timeouts.conf
+F_OOM=$ROOT/etc/default/earlyoom
+F_ZRAM_RULE=$ROOT/etc/udev/rules.d/30-sunshine-zram.rules
+F_BBR=$ROOT/etc/modules-load.d/sunshine-bbr.conf
 
 on() {
+  mkdir -p "$(dirname "$F_ZRAM")" "$(dirname "$F_SYSCTL")" "$(dirname "$F_UDEV")" "$(dirname "$F_ZRAM_RULE")" "$(dirname "$F_BBR")" "$(dirname "$F_WDT")" "$(dirname "$F_THP")"
   sec "Memory and swap"
   # compressed swap in RAM is faster than any disk; with it the kernel should swap early and in single pages
   # CachyOS uses zram-size = ram. That is only safe to raise on a desktop with enough RAM:
   # keep the smaller pool on laptops, machines with less than 8 GiB and virtual machines.
-  if [ ! -f "$F_ZRAM" ]; then
+  if [ ! -f "$F_ZRAM" ] || grep -qxE '# SUNSHINE(-DEFAULT)?' "$F_ZRAM"; then   # never a file somebody else wrote
     mem_mb=$(awk '/MemTotal:/{print int($2/1024)}' /proc/meminfo)
     has_battery=0
     for b in /sys/class/power_supply/BAT*; do [ -e "$b" ] && has_battery=1; done
@@ -58,7 +63,7 @@ fs.file-max = 2097152
 # SteamOS 20-net-timeout.conf: games that die and restart need their TCP ports back
 net.ipv4.tcp_fin_timeout = 5
 EOF
-  echo tcp_bbr > /etc/modules-load.d/sunshine-bbr.conf
+  echo tcp_bbr > "$F_BBR"
   sysctl --system >/dev/null 2>&1; ok "$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")"
   if pacman -Qq earlyoom >/dev/null 2>&1 || pacman -S --noconfirm --needed earlyoom >/dev/null 2>&1; then
     mkdir -p /etc/default; grep -q SUNSHINE /etc/default/earlyoom 2>/dev/null || printf '# SUNSHINE\nEARLYOOM_ARGS="-r 3600 -m 4 -s 4 --avoid (^|/)(init|systemd|sshd|Xorg|plasmashell|kwin_wayland|sddm)$ --prefer (^|/)(chrome|firefox|zen|electron|java)$"\n' > /etc/default/earlyoom
@@ -106,7 +111,7 @@ ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[
 ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="16777216"
 EOT
   # zram is cheaper than disk: prefer swapping anonymous pages (swappiness above 100 is allowed since kernel 5.8) and keep zswap out of its way
-  cat > /etc/udev/rules.d/30-sunshine-zram.rules <<'EOT'
+  cat > "$F_ZRAM_RULE" <<'EOT'
 ACTION=="change", KERNEL=="zram0", ATTR{initstate}=="1", SYSCTL{vm.swappiness}="150", RUN+="/bin/sh -c 'echo N > /sys/module/zswap/parameters/enabled'"
 EOT
   ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
@@ -118,8 +123,9 @@ EOT
   ok "$(loc "profile is on")"; echo "$(loc "A restart applies everything; check the numbers with: sunshine-performance bench")"
 }
 off() {
-  rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_USER_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_CLEAN" "$F_WDT" "$F_THP" "$F_KHUGE" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" /etc/udev/rules.d/30-sunshine-zram.rules /etc/modules-load.d/sunshine-bbr.conf
-  grep -q '^# SUNSHINE$' "$F_ZRAM" 2>/dev/null && rm -f "$F_ZRAM"   # only the config on wrote, never a pre-existing one
+  rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_USER_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_CLEAN" "$F_WDT" "$F_THP" "$F_KHUGE" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" "$F_ZRAM_RULE" "$F_BBR"
+  # only a config "on" wrote: put the shipped default back, so zram does not disappear with the profile
+  grep -qx '# SUNSHINE' "$F_ZRAM" 2>/dev/null && printf '# SUNSHINE-DEFAULT\n[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\n' > "$F_ZRAM"
   sed -i '/^# SUNSHINE$/,$d' /etc/default/earlyoom 2>/dev/null
   systemctl disable --now earlyoom.service ananicy-cpp.service >/dev/null 2>&1
   sysctl --system >/dev/null 2>&1; udevadm control --reload >/dev/null 2>&1
