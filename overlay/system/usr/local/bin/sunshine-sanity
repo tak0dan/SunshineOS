@@ -14,12 +14,18 @@ check_package_integrity() {
     fail "pacutils/paccheck is not installed; package file integrity was not checked"
     return 2
   fi
-  if details=$(paccheck --files --file-properties --sha256sum --quiet 2>&1); then
-    pass "installed package files match their recorded SHA-256 checksums and properties"
-    return 0
+  # </dev/null: with a pipe on stdin, paccheck reads package names from it (it hangs, or checks only those)
+  local rc=0
+  details=$(paccheck --files --sha256sum --quiet </dev/null 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ] && ! grep -qE 'missing file|mismatch' <<< "$details"; then
+    fail "package file integrity could not be checked (paccheck)"; echo "    $details"; return 2
   fi
-  fail "installed package files are missing or damaged (paccheck)"
-  if [ -n "$details" ]; then while IFS= read -r line; do echo "    $line"; done <<< "$details"; fi
+  # only lost or altered contents, and not what Sunshine OS or the installer change or leave out on purpose
+  details=$(grep -E 'missing file|sha256sum mismatch' <<< "$details" | grep -v '^warning:' |
+    grep -vE "'/(etc|boot)/|'/boot/memtest86\+'|'/usr/lib/os-release'|'/usr/share/plasma/look-and-feel/|'/usr/lib/vlc/plugins/plugins\.dat'" | sort -u)
+  if [ -z "$details" ]; then pass "installed package files match their recorded SHA-256 checksums"; return 0; fi
+  fail "installed package files are missing or damaged (reinstall the packages named below)"
+  while IFS= read -r line; do echo "    $line"; done <<< "$details"
   return 2
 }
 if [ "${1:-}" = --package-integrity ]; then check_package_integrity; exit $?; fi

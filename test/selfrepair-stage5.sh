@@ -8,7 +8,7 @@ cat > "$T/bin/paccheck" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" > "$PACHECK_ARGS"
 if [ "$PACHECK_MODE" = damaged ]; then
-  echo '/usr/bin/sunshine-tool: SHA-256 checksum mismatch'
+  echo "sunshine-base: '/usr/bin/sunshine-tool' sha256sum mismatch (expected 0)"
   exit 1
 fi
 exit 0
@@ -19,13 +19,13 @@ printf '%s\n' "$*" > "$NOTICE_ARGS"
 SH
 chmod +x "$T/bin/"*
 PACHECK_ARGS=$T/paccheck.args PACHECK_MODE=clean PATH="$T/bin:$PATH" overlay/system/usr/local/bin/sunshine-sanity --package-integrity > "$T/clean.out"
-grep -q -- '--files --file-properties --sha256sum --quiet' "$T/paccheck.args"
+grep -q -- '--files --sha256sum --quiet' "$T/paccheck.args"
 ! grep -q 'problem' "$T/clean.out"
 if PACHECK_ARGS=$T/paccheck.args PACHECK_MODE=damaged PATH="$T/bin:$PATH" overlay/system/usr/local/bin/sunshine-sanity --package-integrity > "$T/damaged.out"; then
   echo 'damaged package files were accepted' >&2
   exit 1
 fi
-grep -q '/usr/bin/sunshine-tool: SHA-256 checksum mismatch' "$T/damaged.out"
+grep -q '/usr/bin/sunshine-tool: sha256sum mismatch' "$T/damaged.out"
 R=$T/root
 mkdir -p "$R/var/lib/sunshine"
 printf 'The last update did not start. Sunshine OS restored the earlier system.\n' > "$R/var/lib/sunshine/rollback-notice"
