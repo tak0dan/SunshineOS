@@ -18,4 +18,8 @@ Presentation {
         Column { anchors.centerIn: parent; spacing: 14
             Text { text: "Restore points"; color: "#ffb86b"; font.pixelSize: 28; anchors.horizontalCenter: parent.horizontalCenter }
             Text { text: "Something went wrong? Roll the system back\nto an earlier day from Sunshine Welcome."; color: "#f6ead6"; font.pixelSize: 16; horizontalAlignment: Text.AlignHCenter; anchors.horizontalCenter: parent.horizontalCenter } } } }
+    Slide { anchors.fill: parent; Rectangle { anchors.fill: parent; color: "#1d1526"
+        Column { anchors.centerIn: parent; spacing: 14
+            Text { text: "No network? You can still install"; color: "#ffb86b"; font.pixelSize: 28; anchors.horizontalCenter: parent.horizontalCenter }
+            Text { text: "Newer packages, AUR apps and extra drivers come later,\nwith your first \"Update System\" online."; color: "#f6ead6"; font.pixelSize: 16; horizontalAlignment: Text.AlignHCenter; anchors.horizontalCenter: parent.horizontalCenter } } } }
 }
