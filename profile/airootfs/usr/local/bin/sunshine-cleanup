@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Free disk space safely: old package files, unused packages (asks first), old logs, old restore points.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; sec() { echo "* $*"; }; }
 Y=$'\e[38;5;220m'; G=$'\e[32m'; B=$'\e[1m'; N=$'\e[0m'
 free_before=$(df --output=avail -B1 / | tail -1)
 sec "Old package files"

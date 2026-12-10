@@ -15,7 +15,6 @@ LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
 # What is still missing today; remove an entry together with the fix.
 KNOWN = {
     "profile/airootfs/usr/local/bin/sunshine-boot-repair": ["sec"],      # boot repair belongs to the self-repair work
-    "profile/airootfs/usr/local/bin/sunshine-cleanup": ["sec"],
 }
 
 
