@@ -96,7 +96,6 @@ EOF
   printf 'MAKEFLAGS="-j%s"\nCOMPRESSZST=(zstd -c -T0 --auto-threads=logical -)\n' "$(nproc)" > "$F_MAKEPKG"
   [ -d /etc/makepkg.conf.d ] && grep -q 'makepkg.conf.d' /etc/makepkg.conf 2>/dev/null || true
   # ideas from CachyOS-Settings
-  printf 'blacklist iTCO_wdt\nblacklist sp5100_tco\nblacklist wdat_wdt\n' > "$F_WDT"                      # hardware watchdogs only slow down shutdown
   printf 'w! /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise\n' > "$F_THP"; systemd-tmpfiles --create "$F_THP" >/dev/null 2>&1
   # CachyOS thp-shrinker.conf: this knob only exists on 6.12+ kernels.
   if [ -e /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none ]; then
@@ -120,7 +119,8 @@ EOT
 ACTION=="change", KERNEL=="zram0", ATTR{initstate}=="1", SYSCTL{vm.swappiness}="150", RUN+="/bin/sh -c 'echo N > /sys/module/zswap/parameters/enabled'"
 EOT
   ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
-  ok "$(loc "watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
+  rm -f "$F_WDT"   # earlier profiles blacklisted the hardware watchdogs; a hung system needs them
+  ok "$(loc "NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
   if may_install && pacman -Si ananicy-cpp >/dev/null 2>&1; then
     # shellcheck disable=SC2046 # intentionally empty when the optional rules package is absent
     pacman -S --noconfirm --needed ananicy-cpp $(pacman -Si cachyos-ananicy-rules >/dev/null 2>&1 && echo cachyos-ananicy-rules) >/dev/null 2>&1 && systemctl enable --now ananicy-cpp.service >/dev/null 2>&1 && ok "$(loc "ananicy-cpp gives games and the desktop priority over background work")"
