@@ -33,10 +33,18 @@ install_list() {   # install what exists, report what does not
   [ ${#want[@]} -gt 0 ] && { pacman -S --noconfirm --needed "${want[@]}" && ok "$(loc "installed"): ${want[*]}" || bad "$(loc "some packages failed to install")"; }
   [ ${#miss[@]} -gt 0 ] && echo "$(loc "not in the enabled repositories (skipped)"): ${miss[*]}"
 }
+shader_cache() {   # Mesa keeps 1 GiB of compiled shaders by default; a few large games push each other out and compile again
+  local f=${1:-/etc/environment.d/60-sunshine-shader-cache.conf} free=${2:-$(df --output=avail -B1G /home 2>/dev/null | tail -1 | tr -dc 0-9)}
+  [ -e "$f" ] && return 0                         # a size somebody chose stays
+  [ "${free:-0}" -ge 60 ] || { echo "$(loc "shader cache left at the default size (less than 60 GiB free)")"; return 0; }
+  mkdir -p "$(dirname "$f")"
+  printf '# Sunshine OS gaming: up to 10 GiB of compiled shaders per user (delete this file for the default)\nMESA_SHADER_CACHE_MAX_SIZE=10G\n__GL_SHADER_DISK_CACHE_SIZE=10737418240\n' > "$f" && ok "$(loc "shader cache may grow to 10 GiB (log out and in)")"
+}
 tune() {
   sec "Tuning for games"
   printf '# Sunshine OS gaming\nvm.max_map_count = 2147483642\nkernel.split_lock_mitigate = 0\nfs.file-max = 2097152\n' > /etc/sysctl.d/98-sunshine-gaming.conf; sysctl --system >/dev/null 2>&1
   ok "$(loc "map count raised (needed by many Proton games), split-lock penalty off")"
+  shader_cache
   if getent group gamemode >/dev/null && [ -n "$REAL_USER" ]; then usermod -aG gamemode "$REAL_USER" && ok "$REAL_USER $(loc "is in the gamemode group (log out and in)")"; fi
   if pacman -Qq ananicy-cpp >/dev/null 2>&1; then systemctl enable --now ananicy-cpp >/dev/null 2>&1 && ok "ananicy-cpp"; fi
   [ -x /usr/local/bin/sunshine-performance ] && echo "$(loc "More tuning: sunshine-performance on")"

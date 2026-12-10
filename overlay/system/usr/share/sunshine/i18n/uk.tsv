@@ -340,3 +340,5 @@ Restart	Перезавантажити
 Leave this menu	Вийти з цього меню
 Open the menu again with: sunshine-repair-mode	Відкрити меню знову: sunshine-repair-mode
 This can change the installed system on the disk. Continue? [y/N] 	Це може змінити встановлену систему на диску. Продовжити? [y/N] 
+shader cache left at the default size (less than 60 GiB free)	кеш шейдерів залишено стандартного розміру (вільно менше 60 ГіБ)
+shader cache may grow to 10 GiB (log out and in)	кеш шейдерів може зростати до 10 ГіБ (вийдіть із сеансу й увійдіть знову)
