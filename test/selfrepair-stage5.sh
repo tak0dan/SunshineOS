@@ -25,7 +25,7 @@ if PACHECK_ARGS=$T/paccheck.args PACHECK_MODE=damaged PATH="$T/bin:$PATH" overla
   echo 'damaged package files were accepted' >&2
   exit 1
 fi
-grep -q '/usr/bin/sunshine-tool: sha256sum mismatch' "$T/damaged.out"
+grep -q "'/usr/bin/sunshine-tool' sha256sum mismatch" "$T/damaged.out"
 R=$T/root
 mkdir -p "$R/var/lib/sunshine"
 printf 'The last update did not start. Sunshine OS restored the earlier system.\n' > "$R/var/lib/sunshine/rollback-notice"
