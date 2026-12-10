@@ -10,34 +10,39 @@ terminal-width: "100%"
 terminal-height: "100%"
 terminal-border: "0"
 
-+ image { left = 50%-75  top = 5%  width = 150  height = 150  file = "logo.png" }
+# Every entry must be on screen without scrolling (a list of three visible rows looked broken): the menu has a fixed pixel size that
+# holds 11 rows of 26 px and a 63-character label, and fits any screen from 800x600 up (test/test_grub_theme.py checks it).
++ image { left = 50%-48  top = 50%-282  width = 96  height = 96  file = "logo.png" }
 
 # The panel behind the items is the menu's own 9-slice frame (menu_*.png): GRUB draws an "image" component at its file size, so a
 # panel image (the old viewbox.png, 845x497) ran off the screen on anything but its own resolution. A 9-slice frame scales to the size below.
 + boot_menu {
-  left = 21%
-  top = 47%
-  width = 58%
-  height = 38%
+  left = 50%-300
+  top = 50%-176
+  width = 600
+  height = 392
   menu_pixmap_style = "menu_*.png"
   item_font = "Unifont Regular 16"
   item_color = "#e8dcc8"
   selected_item_color = "#2a1a0e"
-  icon_width = 32
-  icon_height = 32
-  item_icon_space = 20
-  item_height = 40
-  item_padding = 14
-  item_spacing = 8
+  icon_width = 22
+  icon_height = 22
+  item_icon_space = 12
+  item_height = 26
+  item_padding = 4
+  item_spacing = 4
   selected_item_pixmap_style = "select_*.png"
+  scrollbar = true
+  scrollbar_width = 6
+  scrollbar_thumb = "scroll_*.png"
 }
 
 + image { top = 100%-50  left = 50%-240  width = 480  height = 42  file = "info.png" }
 
 + label {
-  top = 87%
-  left = 21%
-  width = 58%
+  top = 50%+224
+  left = 50%-300
+  width = 600
   align = "center"
   id = "__timeout__"
   text = "Starting in %d seconds"
