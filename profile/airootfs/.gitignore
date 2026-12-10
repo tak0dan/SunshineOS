@@ -20,6 +20,7 @@
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
+/usr/local/bin/__pycache__/sunshine-reposcpython-314.pyc
 /usr/local/bin/sunshine-autorotate
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard
@@ -62,6 +63,7 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
+/usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
 /usr/local/lib/sunshine/i18n.py
 /usr/local/lib/sunshine/ui.sh
 /usr/share/Kvantum/Sunshine/Sunshine.kvconfig
