@@ -20,7 +20,7 @@ cp -R "$THEME/plasma/desktoptheme" "$THEME/plasma/look-and-feel" "$THEME/plasma/
 cp -R "$THEME/aurorae/themes" "$T/stage/share/aurorae/"; cp -R "$THEME/color-schemes/." "$T/stage/share/color-schemes/"
 cp -R overlay/system/usr/share/Kvantum "$T/stage/share/"
 for f in kwinrc kdeglobals plasmarc ksplashrc kglobalshortcutsrc katerc darklyrc dolphinrc Kvantum gtk-3.0 gtk-4.0 kando kate kitty konsole; do [ -e "$K/$f" ] && cp -R "$K/$f" "$T/stage/config/"; done
-cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/topbar.png docs/previews/sunshine-theme/splash.png "$T/stage/" 2>/dev/null || true
+cp docs/previews/sunshine-theme/menu.png docs/previews/sunshine-theme/splash.png "$T/stage/" 2>/dev/null || true
 cat > "$T/stage/README.md" <<'MD'
 # Sunshine OS assets
 

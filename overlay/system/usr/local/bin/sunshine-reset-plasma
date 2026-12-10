@@ -21,6 +21,5 @@ ok "$(loc "saved in") $d"
 sec "$(loc "Putting the Sunshine OS defaults back")"
 for f in $FILES; do [ -e "/etc/skel/.config/$f" ] && cp -a "/etc/skel/.config/$f" "$C/$f"; done
 if command -v sunshine-plasma-setup >/dev/null; then sunshine-plasma-setup --reapply >/dev/null 2>&1 && ok "$(loc "panels, theme and shortcuts re-applied")"; fi
-command -v sunshine-topbar >/dev/null && { sleep 3; sunshine-topbar --force >/dev/null 2>&1; }
 systemctl --user restart plasma-plasmashell.service 2>/dev/null
 ok "$(loc "Done. If something is still wrong, log out and in again. To go back: sunshine-reset-plasma --undo")"

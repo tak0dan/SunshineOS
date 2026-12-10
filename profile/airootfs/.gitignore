@@ -57,7 +57,6 @@
 /usr/local/bin/sunshine-support
 /usr/local/bin/sunshine-theme-wallpapers
 /usr/local/bin/sunshine-toolsync
-/usr/local/bin/sunshine-topbar
 /usr/local/bin/sunshine-update-check
 /usr/local/bin/sunshine-update-run
 /usr/local/bin/sunshine-visuals
@@ -288,7 +287,6 @@
 /usr/share/sunshine/logos/store-basic.png
 /usr/share/sunshine/logos/store-theme.png
 /usr/share/sunshine/logos/welcome.png
-/usr/share/sunshine/migrations/0001-topbar-without-window-widget.sh
 /usr/share/sunshine/migrations/0002-fewer-login-lockouts.sh
 /usr/share/sunshine/migrations/0003-no-obsolete-repositories.sh
 /usr/share/sunshine/migrations/0004-firewall-on.sh
@@ -304,6 +302,7 @@
 /usr/share/sunshine/migrations/0014-selfrepair-watchdog.sh
 /usr/share/sunshine/migrations/0015-selfrepair-bootguard.sh
 /usr/share/sunshine/migrations/0016-selfrepair-fallback-initramfs.sh
+/usr/share/sunshine/migrations/0017-remove-top-bar.sh
 /usr/share/sunshine/repos.toml
 /usr/share/sunshine/sessions/sunshine-hyprland.desktop
 /usr/share/sunshine/sessions/sunshine-steam-console.desktop
