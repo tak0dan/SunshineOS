@@ -466,6 +466,8 @@ if [ -n "${SUNSHINE_POST_HOOK:-}" ]; then
 fi
 
 info "Done."
+# keep this log on the installed system (root only); a failure here must not fail a finished installation
+install -D -m600 "$LOG" "$MNT/var/log/sunshine/install.log" || true
 cleanup
 trap - EXIT
 [ "$AUTO" = 1 ] || dialog --title "$TITLE" --msgbox "Sunshine OS is installed.\n\nRemove the installation medium and reboot." 9 56

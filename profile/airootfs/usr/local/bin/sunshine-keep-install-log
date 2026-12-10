@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Copies the installer's log into the installed system (root only), so a first-boot problem can still be explained after the live stick is gone.
+#   sunshine-keep-install-log TARGET-ROOT
+root=${1:?target root}
+[ -d "$root/var" ] || exit 0
+# sunshine-installer runs "sudo -E calamares", which keeps the live user's HOME: look in both places, newest log wins
+log=$(ls -t ${SUNSHINE_LOG_ROOT:-}/root/.cache/calamares/session.log ${SUNSHINE_LOG_ROOT:-}/home/*/.cache/calamares/session.log 2>/dev/null | head -1)
+[ -n "$log" ] || { echo "no installer log found"; exit 0; }
+install -D -m600 "$log" "$root/var/log/sunshine/install.log" && echo "installer log kept as /var/log/sunshine/install.log"

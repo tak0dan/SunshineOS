@@ -30,6 +30,7 @@ file_permissions=(
   ["/usr/local/bin/sunshine-install"]="0:0:755"
   ["/usr/local/bin/sunshine-swap"]="0:0:755"
   ["/usr/local/bin/sunshine-welcome"]="0:0:755"
+  ["/usr/local/bin/sunshine-keep-install-log"]="0:0:755"
   ["/usr/local/bin/sunshine-update"]="0:0:755"
   ["/usr/local/bin/awww-daemon"]="0:0:755"
   ["/usr/local/bin/sunshine-live-setup"]="0:0:755"
