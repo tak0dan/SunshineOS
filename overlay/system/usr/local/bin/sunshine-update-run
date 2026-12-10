@@ -2,7 +2,7 @@
 # Safe, friendly full-system update. Runs as root: sudo in a terminal, polkit from a launcher.
 set -uo pipefail
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
 finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
 
 # A terminal asks for the password in that terminal; only a desktop launcher uses the polkit prompt.

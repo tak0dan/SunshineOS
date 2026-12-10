@@ -14,7 +14,6 @@ LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
 
 # What is still missing today; remove an entry together with the fix.
 KNOWN = {
-    "overlay/system/usr/local/bin/sunshine-update-run": ["sun_conf", "sun_net_explain", "sun_online"],
     "profile/airootfs/usr/local/bin/sunshine-boot-repair": ["sec"],      # boot repair belongs to the self-repair work
     "profile/airootfs/usr/local/bin/sunshine-cleanup": ["sec"],
 }
@@ -54,6 +53,13 @@ class Fallbacks(unittest.TestCase):
     def test_every_used_function_has_a_stand_in(self):
         found = {name: gone for name, loader, body in tools() if (gone := missing(loader, body))}
         self.assertEqual(found, KNOWN)
+
+    def test_the_updater_gets_past_its_network_check_without_the_library(self):
+        loader = next(l for name, l, _ in tools() if name.endswith("/sunshine-update-run"))
+        script = ("set -uo pipefail\ncurl() { return 0; }\n" + loader.replace(LIB, "/nonexistent/ui.sh")
+                  + '\nsun_online || exit 1\necho "$SUN_NIGHT:$SUN_NET_METHOD:$(sun_conf visuals_on_update off)"')
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}, timeout=20)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "0::off\n", ""))
 
     def test_the_scan_sees_the_tools(self):
         names = [name for name, _, _ in tools()]
