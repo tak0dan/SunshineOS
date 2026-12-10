@@ -109,17 +109,21 @@ def in_root(root, *cmd):
     return subprocess.run(cmd if root == "/" else ("arch-chroot", root, *cmd)).returncode
 
 
+# Editions and moons replace defaults that the ISO copied onto the system without a package owning them; pacman refuses those otherwise.
+OVERWRITE = ("--overwrite", "etc/skel/.config/gtk-*", "--overwrite", "etc/xdg/mimeapps.list")
+
+
 def install(root, packages):
     """Install what can be installed and return the rest. pacman refuses a whole transaction for one unknown name, so one package that
     is not in any enabled repository must not leave the new system without every other package of its flavor."""
-    if in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *packages) == 0:
+    if in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *OVERWRITE, *packages) == 0:
         return []
     def found(name):
         cmd = ("pacman", "-Sp", name) if root == "/" else ("arch-chroot", root, "pacman", "-Sp", name)
         return subprocess.run(cmd, capture_output=True).returncode == 0
     available = [p for p in packages if found(p)]
     missing = [p for p in packages if p not in available]
-    if not missing or not available or in_root(root, "pacman", "-S", "--needed", "--noconfirm", *available) != 0:
+    if not missing or not available or in_root(root, "pacman", "-S", "--needed", "--noconfirm", *OVERWRITE, *available) != 0:
         return packages
     print(f"sunshine-flavor: not in any enabled repository, left for later: {' '.join(missing)}", file=sys.stderr)
     return missing
@@ -242,8 +246,25 @@ def apply(ident, root, online, moon_ids=()):
     print(f"flavor: {flavor['name']}" + (f" with moons {', '.join(m['id'] for m in moons)}" if moons else ""))
 
 
+def install_wanted(root):
+    """The packages that could not be installed when the flavor was applied; what still cannot be stays on the list."""
+    wanted = os.path.join(root, "var/lib/sunshine/wanted-packages")
+    try:
+        with open(wanted) as f:
+            packages = [p for p in f.read().split() if NAME.fullmatch(p)]
+    except FileNotFoundError:
+        return
+    left = install(root, packages) if packages else []
+    if left:
+        with open(wanted, "w") as f:
+            f.write("".join(p + "\n" for p in left))
+    else:
+        os.remove(wanted)
+
+
 def finish(root):
-    """After a postponed installation: once the flavor's packages are there, put its remaining configuration in place."""
+    """After a postponed installation: install what is still wanted, then put the flavor's remaining configuration in place."""
+    install_wanted(root)
     try:
         with open(os.path.join(root, "var/lib/sunshine/flavor")) as f:
             ident = f.read().strip()

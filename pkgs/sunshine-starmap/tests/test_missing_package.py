@@ -23,10 +23,16 @@ class MissingPackage(unittest.TestCase):
                                  capture_output=True, text=True, env=env)
             self.assertEqual(run.returncode, 0, run.stderr)
             with open(f"{work}/calls") as f:
-                self.assertIn("pacman -S --needed --noconfirm nix\n", f.read())
+                self.assertRegex(f.read(), r"pacman -S --needed --noconfirm (--overwrite \S+ )+nix\n")
             with open(f"{root}/var/lib/sunshine/wanted-packages") as f:
                 self.assertEqual(f.read().split(), ["sunshine-art-sirius"])
             self.assertTrue(os.path.exists(f"{root}/var/lib/sunshine/flavor-finished"))
+            # at the next update the package has appeared: it is installed and the list goes away
+            with open(fake, "w") as f:
+                f.write("#!/bin/sh\nexit 0\n")
+            run = subprocess.run([sys.executable, f"{HERE}/../bin/sunshine-flavor", "finish", "--root", root], capture_output=True, text=True, env=env)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertFalse(os.path.exists(f"{root}/var/lib/sunshine/wanted-packages"))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ class Flavors(unittest.TestCase):
         os.makedirs(f"{self.w}/bin")
         with open(f"{self.w}/bin/pacman", "w") as f: f.write(f"#!/bin/sh\n[ -f {self.w}/nix-installed ]\n")
         os.chmod(f"{self.w}/bin/pacman", 0o755)
+        shutil.copy(f"{self.w}/bin/pacman", f"{self.w}/bin/arch-chroot")   # finish --root installs what is still wanted inside the target
         os.symlink("/usr/lib/systemd/system/x.service", f"{self.w}/flavors/sirius/root/etc/systemd/system/x.service")
         self.root = f"{self.w}/target"; os.makedirs(self.root)
 

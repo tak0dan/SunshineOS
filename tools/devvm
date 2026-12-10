@@ -43,7 +43,8 @@ build() {
     command -v mkfs.ext4 >/dev/null || pacman -Sy --noconfirm --needed e2fsprogs >/dev/null
     mkdir -p /tmp/repo && cp -s /repo-ro/*.pkg.tar.zst /tmp/repo/
     repo-add -q /tmp/repo/sunshine.db.tar.gz $(ls /tmp/repo/*.pkg.tar.zst | grep -v -- -debug-) >/dev/null 2>&1
-    sed "s|file:///repo|file:///tmp/repo|" /src/profile/pacman.conf > /tmp/pacman.conf
+    # HookDir: like mkarchiso, run the hooks the profile ships for the image build (mirror list, caches)
+    sed -e "s|file:///repo|file:///tmp/repo|" -e "s|^\[options\]|[options]\nHookDir = /vm/root/etc/pacman.d/hooks/|" /src/profile/pacman.conf > /tmp/pacman.conf
     pacman -U --noconfirm --needed /tmp/repo/chaotic-keyring-*.pkg.tar.zst /tmp/repo/chaotic-mirrorlist-*.pkg.tar.zst >/dev/null
     pacman-key --populate chaotic >/dev/null 2>&1
     [ -n "$FRESH" ] && find /vm -mindepth 1 -delete
