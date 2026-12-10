@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Runs from a user timer: tells the user when updates are available.
 NOTICE=${SUNSHINE_ROOT:-}/var/lib/sunshine/rollback-notice
-if [ -s "$NOTICE" ]; then
+# the notice belongs to root: each user keeps their own "already shown" mark
+SEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/rollback-notice-seen
+if [ -s "$NOTICE" ] && [ "$NOTICE" -nt "$SEEN" ]; then
   if notify-send -a "Sunshine OS" -i dialog-warning -u critical \
       "System restored after a failed update" "$(cat "$NOTICE")"; then
-    rm -f "$NOTICE"
+    mkdir -p "${SEEN%/*}" && touch "$SEEN"
   fi
   exit 0
 fi

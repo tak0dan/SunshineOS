@@ -29,10 +29,12 @@ grep -q '/usr/bin/sunshine-tool: sha256sum mismatch' "$T/damaged.out"
 R=$T/root
 mkdir -p "$R/var/lib/sunshine"
 printf 'The last update did not start. Sunshine OS restored the earlier system.\n' > "$R/var/lib/sunshine/rollback-notice"
-NOTICE_ARGS=$T/notice.args SUNSHINE_ROOT=$R PATH="$T/bin:$PATH" profile/airootfs/usr/local/bin/sunshine-update-notifier
+printf "#!/bin/sh\n" > "$T/bin/checkupdates"; chmod +x "$T/bin/checkupdates"
+notify() { XDG_STATE_HOME=$T/state NOTICE_ARGS=$T/notice.args SUNSHINE_ROOT=$R PATH="$T/bin:$PATH" profile/airootfs/usr/local/bin/sunshine-update-notifier >/dev/null 2>&1 || true; }
+notify
 grep -q 'System restored after a failed update' "$T/notice.args"
 grep -q 'restored the earlier system' "$T/notice.args"
-test ! -e "$R/var/lib/sunshine/rollback-notice"
+rm "$T/notice.args"; notify; test ! -e "$T/notice.args"   # shown once per user
 grep -q 'pacutils' profile/packages.x86_64
 grep -q "'pacutils'" pkgs/sunshine-base/PKGBUILD
 printf 'selfrepair stage 5: package integrity and rollback notice passed\n'
