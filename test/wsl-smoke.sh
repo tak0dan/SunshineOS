@@ -91,7 +91,7 @@ for f in /usr/local/bin/sunshine-* /usr/local/lib/sunshine/*; do
 done
 [ $broken = 0 ] && ok "$count tool files parse" || bad "tool files with syntax errors"
 t "sunshine-repo check" sunshine-repo check
-t "sunshine-repo url is repo-2026" bash -c 'sunshine-repo url | grep -q /repo-2026$'
+t "sunshine-repo url is repo-2026c" bash -c 'sunshine-repo url | grep -q /repo-2026c$'
 t "sunshine-toolsync status" sunshine-toolsync status; cat /tmp/t.log
 t "sunshine-toolsync update keeps newer tools" sunshine-toolsync update; tail -4 /tmp/t.log
 t "repo-keys --help" repo-keys --help
