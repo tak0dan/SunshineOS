@@ -1,6 +1,8 @@
 # Edition art (logos and wallpapers of the suns)
 
-Every sun except Sol has its own adapted logo and its own five wallpapers. They are generated, not drawn by hand:
+Every sun except Sol has its own adapted logo and its own five wallpapers. Since December 2026 the logo and wallpapers in use are painted art (flame-A logos; five scenes per sun: in your hands, the gate,
+orbit, emblem, dawn). Colours: Sirius blue, Betelgeuse green, Capella yellow, Polaris white, Canopus purple. The earlier generated
+art is kept in `classic/` and installed as the "(classic)" presets. The generator now writes only `classic/` and the fastfetch logo:
 
     tools/make-edition-art.py --sun all            # writes branding/editions/<sun>/
     tools/make-edition-art.py --sun capella --out /tmp/x --only logo   # logo | fastfetch | wallpapers

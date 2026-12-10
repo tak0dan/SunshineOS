@@ -667,16 +667,17 @@ def main():
         os.makedirs(out, exist_ok=True)
         c = sun_color(s)
         print(s, flush=True)
+        # the logo and wallpapers in use are painted art; this script only (re)makes the classic presets and the terminal logo
+        classic = os.path.join(out, "classic")
+        os.makedirs(classic, exist_ok=True)
         if a.only in (None, "logo"):
-            make_logo(s, c, out)
+            make_logo(s, c, classic)
         if a.only in (None, "fastfetch"):
             make_fastfetch(s, c, out)
         if a.only in (None, "wallpapers"):
-            make_wallpapers(s, c, out)
+            make_wallpapers(s, c, classic)
         if a.pack:
-            dst = f"{ROOT}/pkgs/sunshine-art-{s}/art"
-            shutil.rmtree(dst, ignore_errors=True)
-            shutil.copytree(out, dst)
+            shutil.copytree(out, f"{ROOT}/pkgs/sunshine-art-{s}/art", dirs_exist_ok=True)
 
 
 if __name__ == "__main__":
