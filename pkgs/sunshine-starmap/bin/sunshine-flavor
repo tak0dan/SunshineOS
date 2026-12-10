@@ -170,6 +170,12 @@ def chosen_moons(flavor, wanted):
     return [moons[m] for m in dict.fromkeys(wanted)]
 
 
+def keep_visuals(root):
+    """The edition's files bring its own logo: put the visuals the user chose (sunshine-visuals) back over it."""
+    if root == "/" and shutil.which("sunshine-visuals"):
+        subprocess.run(["sunshine-visuals", "reapply"])
+
+
 def apply(ident, root, online, moon_ids=()):
     known = flavors()
     if ident not in known:
@@ -215,6 +221,7 @@ def apply(ident, root, online, moon_ids=()):
         f.write("".join(m["id"] + "\n" for m in moons))
     if not later:
         open(os.path.join(root, "var/lib/sunshine/flavor-finished"), "w").close()
+    keep_visuals(root)
     print(f"flavor: {flavor['name']}" + (f" with moons {', '.join(m['id'] for m in moons)}" if moons else ""))
 
 
@@ -232,6 +239,7 @@ def finish(root):
     if all(subprocess.run(["pacman", *([] if root == "/" else ["--root", root]), "-Q", p], capture_output=True).returncode == 0 for p in flavor.get("packages", [])):
         copy_tree(f"{DIR}/{ident}/root", root, only=later)
         open(marker, "w").close()
+        keep_visuals(root)
         print(f"{flavor['name']}: setup finished")
 
 
