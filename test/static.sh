@@ -65,6 +65,8 @@ PY
 echo "== copies of the same file agree (overlay/system is the source of truth)"
 d=0; while IFS= read -r f; do [ -e "profile/airootfs/$f" ] && ! cmp -s "overlay/system/$f" "profile/airootfs/$f" && { bad "drift: $f (run: cp -a overlay/system/. profile/airootfs/)"; d=1; }; done < <(cd overlay/system && find . -type f -not -path '*__pycache__*' | sed 's|^\./||')
 [ $d = 0 ] && ok "no drift between overlay/system and profile/airootfs"
+# the Sirius files are tracked twice: the ISO takes overlay/sirius, the star map package its own copy (which also carries the logo)
+out=$(diff -r --no-dereference -x 'edition-logo.*' overlay/sirius pkgs/sunshine-starmap/flavors/sirius/root 2>&1) && ok "overlay/sirius and the star map's Sirius files are the same" || bad "Sirius copies drifted: $(printf '%s' "$out" | head -5 | tr '\n' ' ')"
 echo "== word list"
 awk -F'\t' 'NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit bad}' overlay/system/usr/share/sunshine/i18n/uk.tsv && ok "uk.tsv is two columns" || bad "uk.tsv malformed"
 echo "== the live boot does not wait for the keyring"
