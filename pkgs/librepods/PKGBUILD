@@ -3,8 +3,11 @@
 # Source: the "daemon/" directory of https://github.com/thisisgm/omarchy-pods (MIT plugin, GPL-3.0 daemon),
 # itself a modified copy of https://github.com/kavishdevar/librepods (GPL-3.0). See daemon/UPSTREAM.md.
 pkgname=librepods
-pkgver=1.0.0.sunshine1
-pkgrel=2
+# daemon/CMakeLists.txt identifies this vendored upstream tree as 0.1.
+# Keep its real name and a lower release so upstream librepods replaces it.
+pkgver=0.1
+_sunshine_upstream_pkgrel=1
+pkgrel=0.1
 pkgdesc='AirPods daemon: battery of each pod and the case, noise control, ear detection (Sunshine OS build)'
 arch=('x86_64')
 url='https://github.com/kavishdevar/librepods'

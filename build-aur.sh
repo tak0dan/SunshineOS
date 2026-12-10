@@ -11,13 +11,15 @@ chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true   # the container's unprivile
 if [ $# -eq 0 ]; then mapfile -t pk < <(tools/aur-list.sh); set -- "${pk[@]}"; fi
 # is the package in ./repo still what its recipe builds? (file name: <name>-<ver>-<rel>-<arch>.pkg.tar.zst)
 current() {
-  local built recipe=pkgs/$1/PKGBUILD url head
+  local built recipe=pkgs/$1/PKGBUILD url head expected_rel
   [ -d "build/pkgs-override/$1" ] && return 1        # a local component override is always rebuilt
-  built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
+  built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+([.][0-9]+)?)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
   [ -n "$built" ] || return 1
   [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
   if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
-    grep -qxF "$(bash -c '. "$1"; echo "$pkgver-$pkgrel"' _ "$recipe")" <<<"$built"; return
+    expected_rel=0.1
+    case "$1" in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares) expected_rel= ;; esac
+    grep -qxF "$(bash -c '. "$1"; echo "$pkgver-${2:-$pkgrel}"' _ "$recipe" "$expected_rel")" <<<"$built"; return
   fi
   # version computed from git: an unpinned source must be built from upstream's newest commit (unreachable: keep what is there)
   for url in $(bash -c '. "$1"; printf "%s\n" "${source[@]}"' _ "$recipe" | sed -n 's/.*git+//p' | grep -v '#'); do
@@ -32,7 +34,7 @@ fi
 [ $# -gt 0 ] || { echo "build-aur: nothing to build"; exit 0; }
 echo "build-aur: $*"
 docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
-  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" -v "$PWD/build/pkgs-override:/pkgs-override:ro" \
+  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" -v "$PWD/build/pkgs-override:/pkgs-override:ro" -v "$PWD/tools:/tools:ro" \
   sunshineos-builder bash -c '
   # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
   chmod -R a+rX /repo; [ -f /repo/sunshine.db.tar.gz ] && ! grep -q "^\[sunshine\]" /etc/pacman.conf && printf "[sunshine]\\nSigLevel = Optional TrustAll\\nServer = file:///repo\\n" >> /etc/pacman.conf
@@ -47,12 +49,18 @@ docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
       if [ -d /pkgs-override/$p ]; then cp -r /pkgs-override/$p $p; elif [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
       cd $p
       # a package with a .nodeps file depends on a package that depends on it (sunshine-base <-> sunshine-update): its build tools are installed, its runtime dependencies are not checked
-      if [ -f .nodeps ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; MKFLAGS=-dCf; else MKFLAGS=-sCf; fi
-      BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) makepkg \$MKFLAGS --noconfirm --needed --skippgpcheck
+      flags=()
+      if [ -f .nodeps ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi
+      # Only local Sunshine-owned recipes retain normal release versions. Every
+      # third-party prepacked copy keeps its name with a lower package release.
+      if [ -d /pkgs/$p ] || [ -d /pkgs-override/$p ]; then
+        case $p in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares) flags+=(--native) ;; esac
+      fi
+      BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) bash /tools/build-prepacked.sh \"\${flags[@]}\"
       for f in *.pkg.tar.zst; do
         n=\$(echo \$f | sed -E \"s/-[^-]+-[^-]+-[^-]+[.]pkg[.]tar[.]zst//\")
         [ \$n != $p ] && [ -d /pkgs/\$n-git ] && continue   # a split recipe also builds what a local -git recipe provides: the two conflict
-        ls /repo | grep -E \"^\$n-[^-]+-[0-9]+-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
+        ls /repo | grep -E \"^\$n-[^-]+-[0-9]+([.][0-9]+)?-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
         cp -f \$f /repo/
       done" || { echo "### FAILED: $p"; failed+=("$p"); }
     # the database must follow every build: a later package installs earlier ones from here (a rebuilt file with a stale entry is a download error)
