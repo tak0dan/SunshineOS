@@ -14,8 +14,8 @@ LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
 
 # What is still missing today; remove an entry together with the fix.
 KNOWN = {
-    "overlay/system/usr/local/bin/sunshine-restore-visuals": ["bad", "ok", "sec", "sun_wait"],
-    "overlay/system/usr/local/bin/sunshine-update-run": ["sun_net_explain", "sun_online"],
+    "overlay/system/usr/local/bin/sunshine-restore-visuals": ["bad", "cozy_done", "ok", "sec", "sun_success_anim", "sun_wait"],
+    "overlay/system/usr/local/bin/sunshine-update-run": ["sun_conf", "sun_net_explain", "sun_online"],
     "profile/airootfs/usr/local/bin/sunshine-boot-repair": ["sec"],      # boot repair belongs to the self-repair work
     "profile/airootfs/usr/local/bin/sunshine-cleanup": ["sec"],
 }
@@ -37,7 +37,7 @@ def tools():
 
 def calls(body, function):
     """True when `function` is used as a command somewhere in body."""
-    return re.search(rf"(?:^\s*|[;&|{{(]\s*|!\s+|\b(?:if|while|then|do|else)\s+){function}(?=\s+[\"'$]|\)|\s*$|\s*;)", body, re.M) is not None
+    return re.search(rf"(?:^\s*|[;&|{{(]\s*|!\s+|\b(?:if|while|then|do|else)\s+){function}(?=\s*$|\s*;|\)|\s+(?![=(\s]))", body, re.M) is not None
 
 
 def missing(loader, body):
@@ -50,6 +50,8 @@ def missing(loader, body):
 
 
 class Fallbacks(unittest.TestCase):
+    maxDiff = None
+
     def test_every_used_function_has_a_stand_in(self):
         found = {name: gone for name, loader, body in tools() if (gone := missing(loader, body))}
         self.assertEqual(found, KNOWN)
