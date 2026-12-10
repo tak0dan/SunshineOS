@@ -10,6 +10,7 @@ Needs Docker, QEMU, edk2-ovmf and about 40 GB. The packages of the `[sunshine]` 
     tools/devvm sync             # apply the checkout's overlay and installer files to the running VM
     tools/devvm ssh              # root shell
     tools/devvm shot screen.png
+    tools/devvm key alt-n         # type into the VM (QEMU key names)
     tools/devvm install-media    # then `sync`: the graphical installer can install onto the blank disk (/dev/vdb)
 
 Build the ISO only when the change concerns the boot medium itself (boot menus, the initramfs of the live system) or

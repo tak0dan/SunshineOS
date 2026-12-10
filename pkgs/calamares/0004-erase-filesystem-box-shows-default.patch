@@ -1,0 +1,11 @@
+--- a/src/modules/partition/gui/ChoicePage.cpp	2026-12-10 21:04:11.012028417 +0100
++++ b/src/modules/partition/gui/ChoicePage.cpp	2026-12-10 21:04:11.087484559 +0100
+@@ -284,6 +284,8 @@
+     {
+         m_eraseFsTypesChoiceComboBox = new QComboBox;
+         m_eraseFsTypesChoiceComboBox->addItems( m_config->eraseFsTypes() );
++        // show the filesystem that will really be used, not the first of the list
++        m_eraseFsTypesChoiceComboBox->setCurrentText( m_config->eraseFsType() );
+         connect(
+             m_eraseFsTypesChoiceComboBox, &QComboBox::currentTextChanged, m_config, &Config::setEraseFsTypeChoice );
+         connect( m_config, &Config::eraseModeFilesystemChanged, this, &ChoicePage::onActionChanged );

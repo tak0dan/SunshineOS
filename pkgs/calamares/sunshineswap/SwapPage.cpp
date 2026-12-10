@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SwapPage.h"
 
+#include "DiskBar.h"
+
 #include <QGroupBox>
 #include <QLabel>
 #include <QRadioButton>
@@ -49,6 +51,9 @@ SwapPage::SwapPage( quint64 ramBytes, QWidget* parent )
     m_warning->setWordWrap( true );
     v->addWidget( m_note );
     v->addWidget( m_warning );
+    m_bar = new DiskBar;
+    m_bar->setObjectName( QStringLiteral( "swapDisk" ) );
+    v->addWidget( m_bar );
     v->addStretch();
 
     m_swap->setChecked( true );
@@ -76,8 +81,9 @@ int SwapPage::sizeGiB() const
     return m_double->isChecked() ? 2 * m_ram : m_ram;
 }
 
-void SwapPage::setSpace( double requiredGiB, quint64 rootBytes )
+void SwapPage::setSpace( double requiredGiB, quint64 rootBytes, quint64 efiBytes )
 {
+    m_efi = double( efiBytes ) / GiB;
     m_required = requiredGiB;
     m_target = int( rootBytes / GiB );
     update_();
@@ -112,5 +118,21 @@ void SwapPage::update_()
                 .arg( m_target );
     }
     m_warning->setText( w );
+    QList< DiskBar::Part > parts;
+    if ( m_target > 0 && complete() )
+    {
+        if ( m_efi > 0 )
+        {
+            parts << DiskBar::Part { tr( "EFI partition (/boot/efi): %1 GiB" ).arg( m_efi, 0, 'f', 1 ), m_efi, QColor( "#d9534f" ) };
+        }
+        parts << DiskBar::Part { tr( "System (/): %1 GiB free for the system and your files" ).arg( m_target - sizeGiB() ),
+                                 double( m_target - sizeGiB() ), QColor( "#ffb86b" ) };
+        if ( sizeGiB() > 0 )
+        {
+            parts << DiskBar::Part { tr( "Swap file, inside the system partition: %1 GiB" ).arg( sizeGiB() ), double( sizeGiB() ),
+                                     QColor( "#6aa8ff" ) };
+        }
+    }
+    m_bar->setParts( parts );
     emit completeChanged();
 }

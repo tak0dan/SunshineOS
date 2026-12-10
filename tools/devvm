@@ -121,6 +121,7 @@ case ${1:-} in
   ssh) shift; exec "${SSH[@]}" "$@";;
   sync) alive || die "not running"; "${SSH[@]}" devvm-sync;;
   shot) [ -n "${2:-}" ] || die "which file?"; alive || die "not running"; f=$(realpath -m "$2"); monitor "screendump $f -f png";;
+  key) shift; [ $# -gt 0 ] || die "which keys? (QEMU names: tab, spc, ret, alt-n)"; alive || die "not running"; for k in "$@"; do monitor "sendkey $k"; sleep 0.3; done;;
   stop) alive && kill "$(cat "$D/qemu.pid")"; true;;
   *) sed -n '2,/^set -/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2;;
 esac

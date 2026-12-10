@@ -1,6 +1,6 @@
 --- a/src/modules/partition/PartitionViewStep.cpp
 +++ b/src/modules/partition/PartitionViewStep.cpp
-@@ -679,14 +679,25 @@
+@@ -679,14 +679,27 @@
      return result;
  }
  
@@ -11,6 +11,8 @@
 +    auto* gs = Calamares::JobQueue::instance()->globalStorage();
 +    const Partition* root = core->findPartitionByMountPoint( QStringLiteral( "/" ) );
 +    gs->insert( "sunshineRootBytes", root ? root->capacity() : 0 );
++    const Partition* efi = core->findPartitionByMountPoint( gs->value( "efiSystemPartition" ).toString() );
++    gs->insert( "sunshineEfiBytes", efi ? efi->capacity() : 0 );
 +}
 +
  void

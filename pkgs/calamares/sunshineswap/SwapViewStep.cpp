@@ -46,7 +46,8 @@ void SwapViewStep::onActivate()
     const auto* gs = Calamares::JobQueue::instance()->globalStorage();
     // sunshineRootBytes: added to the partition module by 0003-partition-publish-root-size.patch
     m_page->setSpace( gs->value( QStringLiteral( "requiredStorageGiB" ) ).toDouble(),
-                      gs->value( QStringLiteral( "sunshineRootBytes" ) ).toULongLong() );
+                      gs->value( QStringLiteral( "sunshineRootBytes" ) ).toULongLong(),
+                      gs->value( QStringLiteral( "sunshineEfiBytes" ) ).toULongLong() );
     emit nextStatusChanged( isNextEnabled() );
 }
 
