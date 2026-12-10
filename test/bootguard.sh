@@ -44,6 +44,7 @@ case "\$1" in
 esac
 S
   printf '#!/bin/sh\necho test-kernel\n' > "$W/bin/uname"
+  printf '#!/bin/sh\necho shutdown >> %s/shutdown.calls\n' "$W" > "$W/bin/shutdown"
   cat > "$W/bin/grub-mkconfig" <<S
 #!/bin/sh
 [ -e $W/mkfail ] && exit 1
@@ -81,6 +82,8 @@ run confirm; check "same boot does not confirm" is armed
 set_state try1; run confirm; check "a counted resume from hibernation is taken back" is armed
 echo after > "$T/@/etc/version"; run arm; check "second arm keeps the older copy" grep -qx before "$T/@sunshine-rollback/etc/version"
 reboot_as boot-b; echo failed > "$W/dm"; run confirm; check "dead login screen is not success" is armed
+check "pending only: no restart is forced" [ ! -e "$W/shutdown.calls" ]
+set_state try1; run confirm; check "a counted broken boot restarts by itself" grep -qx shutdown "$W/shutdown.calls"; check "and stays counted" is try1; set_state armed
 echo active > "$W/dm"; rm -rf "$R/usr/lib/modules/test-kernel"; run confirm; check "missing running-kernel modules are not success" is armed
 mkdir -p "$R/usr/lib/modules/test-kernel"; echo ro > "$W/rootmount"; run confirm; check "read-only root is not success" is armed
 echo rw,relatime > "$W/rootmount"; echo failed > "$W/localfs"; run confirm; check "failed local filesystem is not success" is armed

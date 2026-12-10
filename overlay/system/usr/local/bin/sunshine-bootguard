@@ -35,7 +35,9 @@ good_boot() {
   kernel=$(uname -r)
   [ -d "$R/usr/lib/modules/$kernel" ] || die "kernel modules for $kernel are missing: this boot does not count as good"
   systemctl is-failed --quiet local-fs.target && die "a local filesystem failed to mount: this boot does not count as good"
-  systemctl is-active --quiet display-manager.service || die "the login screen is not running: this boot does not count as good"
+  if systemctl is-enabled --quiet display-manager.service 2>/dev/null && ! systemctl is-active --quiet display-manager.service; then   # a system without a login screen is fine
+    die "the login screen is not running: this boot does not count as good"
+  fi
 }
 
 why_not() { # prints why the guard cannot protect this system; silent and 0 when it can
@@ -142,7 +144,11 @@ confirm() {
     case "$state" in try[123]) put sun_state=armed ;; esac    # GRUB counted a resume from hibernation: that was not a boot
     return 0
   fi
-  good_boot
+  if ! (good_boot); then
+    # a pending update that gives a broken system: restart by itself, so GRUB counts the next try and at last brings back the copy
+    case "$state" in try[123]) shutdown -r +1 "Sunshine OS: the update did not start properly, restarting (cancel with: sudo shutdown -c)" || true ;; esac
+    exit 1
+  fi
   put sun_state=good
   say "the update booted"
 }
