@@ -39,6 +39,8 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     # Chaotic-AUR is a repository of the image (profile/pacman.conf): its keyring and mirror list come from ./repo (tools/fetch-chaotic.sh)
     pacman -U --noconfirm --needed /repo/chaotic-keyring-*.pkg.tar.zst /repo/chaotic-mirrorlist-*.pkg.tar.zst >/tmp/chaotic-install.log 2>&1 \
       && pacman-key --populate chaotic >>/tmp/chaotic-install.log 2>&1 || { cat /tmp/chaotic-install.log; echo "ERROR: Chaotic-AUR keyring could not be installed in the builder"; exit 1; }
+    # a hook that aborts on failure cannot be in an empty root: there is no bash yet. Installed systems get it from sunshine-base.
+    rm -f /profile/airootfs/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
     bash /tools/prefetch.sh || true
     # Editions: the declarative features (Nix and its daemon) belong to Sirius only; Sol (the stable release) has none of them
     if [ "${SUNSHINE_EDITION,,}" != sirius ]; then

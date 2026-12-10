@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Development VM: boots the root filesystem the ISO would carry, straight from a disk image, so changes are tested without
+# building an ISO. The checkout is shared into the VM; "sync" applies the overlay there in seconds.
+#
+#   tools/devvm build [--fresh]      make or update the image (Docker; the first build downloads the whole system)
+#   tools/devvm run [--headless]     boot it (UEFI). Every run starts clean; --keep keeps the previous run's changes.
+#                                    A blank 40 GB disk (/dev/vda is the system, /dev/vdb the blank one) takes installs.
+#   tools/devvm sync                 copy the checkout's overlay and installer files into the running VM
+#   tools/devvm ssh [COMMAND...]     root shell in the running VM
+#   tools/devvm shot FILE.png        screenshot of the running VM
+#   tools/devvm install-media        also pack the system as airootfs.sfs, so the graphical installer can install it
+#   tools/devvm stop
+#
+# SUNSHINE_REPO=DIR  packages of the [sunshine] repository (default: ./repo, as made by make-iso.sh or downloaded)
+# DEVVM_DIR=DIR      images and caches (default: ~/.cache/sunshine-devvm)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+D=${DEVVM_DIR:-$HOME/.cache/sunshine-devvm}
+REPO=${SUNSHINE_REPO:-$ROOT/repo}
+OUT=$D/out
+PORT=${DEVVM_PORT:-2222}
+VOL=sunshine-devvm-root
+die() { echo "devvm: $*" >&2; exit 1; }
+SSH=(ssh -i "$D/key" -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 root@127.0.0.1)
+alive() { [ -f "$D/qemu.pid" ] && kill -0 "$(cat "$D/qemu.pid")" 2>/dev/null; }
+monitor() { python3 -c 'import socket,sys,time
+s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.recv(4096); s.sendall((sys.argv[2]+"\n").encode()); time.sleep(1.5); s.close()' "$D/monitor" "$1"; }
+
+container() {   # container SCRIPT...: privileged Arch builder with the checkout, the package repository and the image volume
+  docker image inspect sunshineos-builder >/dev/null 2>&1 || docker build -t sunshineos-builder "$ROOT"
+  mkdir -p "$D/pacman" "$OUT"
+  docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FRESH="${FRESH:-}" \
+    -v "$ROOT:/src:ro" -v "$REPO:/repo-ro:ro" -v "$D/pacman:/var/cache/pacman/pkg" -v "$VOL:/vm" -v "$OUT:/out" -v "$D/devvm-key.pub:/devvm-key.pub:ro" \
+    sunshineos-builder bash -c "$1"
+}
+
+build() {
+  [ -n "$(ls "$REPO"/*.pkg.tar.zst 2>/dev/null)" ] || die "no packages in $REPO (build them with make-iso.sh, or set SUNSHINE_REPO)"
+  [ -f "$D/key" ] || { mkdir -p "$D"; ssh-keygen -q -t ed25519 -N '' -C devvm -f "$D/key"; }
+  mkdir -p "$D/pacman"; cp "$D/key.pub" "$D/devvm-key.pub"
+  FRESH=${1:+1} container '
+    set -euo pipefail; umask 022
+    command -v mkfs.ext4 >/dev/null || pacman -Sy --noconfirm --needed e2fsprogs >/dev/null
+    mkdir -p /tmp/repo && cp -s /repo-ro/*.pkg.tar.zst /tmp/repo/
+    repo-add -q /tmp/repo/sunshine.db.tar.gz $(ls /tmp/repo/*.pkg.tar.zst | grep -v -- -debug-) >/dev/null 2>&1
+    sed "s|file:///repo|file:///tmp/repo|" /src/profile/pacman.conf > /tmp/pacman.conf
+    pacman -U --noconfirm --needed /tmp/repo/chaotic-keyring-*.pkg.tar.zst /tmp/repo/chaotic-mirrorlist-*.pkg.tar.zst >/dev/null
+    pacman-key --populate chaotic >/dev/null 2>&1
+    [ -n "$FRESH" ] && find /vm -mindepth 1 -delete
+    R=/vm/root
+    packages="openssh $(sed "s/#.*//" /src/profile/packages.x86_64 | grep -vx nix | xargs)"
+    files() {   # the profile and the overlay over it, owned by root, with the modes of profiledef.sh
+      rm -rf /tmp/files && cp -a /src/profile/airootfs /tmp/files && cp -a /src/overlay/system/. /tmp/files/
+      mkdir -p /tmp/files/etc/skel && cp -a /src/overlay/skel/. /tmp/files/etc/skel/
+      chown -R root:root /tmp/files; chmod -R go-w /tmp/files
+      rm -f /tmp/files/usr/share/libalpm/hooks/60-sunshine-bootguard.hook   # as build.sh: it would abort the first pacstrap
+      cp -a /tmp/files/. $R/
+      bash -c "declare -A file_permissions; source /src/profile/profiledef.sh >/dev/null 2>&1; for f in \"\${!file_permissions[@]}\"; do
+        [ -e \"$R\$f\" ] || continue; IFS=: read -r u g m <<< \"\${file_permissions[\$f]}\"; chown -h \$u:\$g \"$R\$f\"; chmod \$m \"$R\$f\"; done"
+    }
+    if [ ! -e $R/var/lib/pacman/local ]; then
+      mkdir -p $R; files
+      pacstrap -C /tmp/pacman.conf -c -G -M $R $packages
+      files
+    else
+      pacman --root $R --dbpath $R/var/lib/pacman --config /tmp/pacman.conf --cachedir /var/cache/pacman/pkg --noconfirm -Syu --needed $packages
+      files
+    fi
+    install -Dm600 /devvm-key.pub $R/root/.ssh/authorized_keys; chmod 700 $R/root/.ssh
+    install -d $R/etc/systemd/system/multi-user.target.wants
+    ln -sf /usr/lib/systemd/system/sshd.service $R/etc/systemd/system/multi-user.target.wants/sshd.service
+    install -Dm755 /src/tools/devvm-guest-sync $R/usr/local/bin/devvm-sync
+    k=$(ls $R/usr/lib/modules | grep -v -- -lts | tail -1)
+    printf "MODULES=(virtio virtio_pci virtio_blk virtio_net ext4)\nHOOKS=(base udev modconf block filesystems)\n" > $R/etc/devvm-mkinitcpio.conf
+    arch-chroot $R mkinitcpio -c /etc/devvm-mkinitcpio.conf -k "$k" -g /root/devvm.img >/dev/null
+    cp $R/usr/lib/modules/$k/vmlinuz /out/vmlinuz; mv $R/root/devvm.img /out/initramfs.img
+    rm -f /out/root.ext4; truncate -s 24G /out/root.ext4; mkfs.ext4 -q -F -L devvm -d $R /out/root.ext4
+    chown "$HOST_UID:$HOST_GID" /out /out/root.ext4 /out/vmlinuz /out/initramfs.img'
+  echo "devvm: image ready in $OUT"
+}
+
+install_media() {
+  container '
+    set -euo pipefail
+    pacman -Sy --noconfirm --needed squashfs-tools >/dev/null
+    mkdir -p /out/media/arch/x86_64
+    mksquashfs /vm/root /out/media/arch/x86_64/airootfs.sfs -noappend -comp zstd -Xcompression-level 3 -wildcards -e "boot/*" "var/lib/pacman/sync/*" >/dev/null
+    chown -R "$HOST_UID:$HOST_GID" /out/media'
+}
+
+run() {
+  local display=(-display gtk) keep=0 a
+  for a in "$@"; do case $a in --headless) display=(-display none);; --keep) keep=1;; *) die "unknown option $a";; esac; done
+  [ -f "$OUT/root.ext4" ] || die "no image: tools/devvm build"
+  alive && die "already running (tools/devvm stop)"
+  command -v qemu-system-x86_64 >/dev/null || die "qemu is not installed"
+  local code vars
+  for code in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd; do [ -f "$code" ] && break; done
+  vars=${code/CODE/VARS}; [ -f "$vars" ] || die "UEFI firmware (edk2-ovmf) is not installed"
+  if [ $keep = 0 ] || [ ! -f "$D/system.qcow2" ]; then
+    qemu-img create -q -f qcow2 -b "$OUT/root.ext4" -F raw "$D/system.qcow2"
+    qemu-img create -q -f qcow2 "$D/blank.qcow2" 40G
+    cp "$vars" "$D/vars.fd"
+  fi
+  local media=()
+  [ -d "$OUT/media" ] && media=(-virtfs "local,path=$OUT/media,mount_tag=media,security_model=none,readonly=on")
+  qemu-system-x86_64 -name sunshine-test-devvm -enable-kvm -cpu host -smp 4 -m "${DEVVM_MEM:-4G}" -machine q35 \
+    -drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$D/vars.fd" \
+    -kernel "$OUT/vmlinuz" -initrd "$OUT/initramfs.img" -append "root=/dev/vda rw console=ttyS0 console=tty0" \
+    -drive "file=$D/system.qcow2,if=virtio" -drive "file=$D/blank.qcow2,if=virtio" \
+    -virtfs "local,path=$ROOT,mount_tag=sunshine,security_model=none,readonly=on" "${media[@]}" \
+    -netdev "user,id=n,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n \
+    -vga virtio "${display[@]}" -serial "file:$D/serial.log" -monitor "unix:$D/monitor,server,nowait" -pidfile "$D/qemu.pid" -daemonize
+  echo "devvm: starting (serial log: $D/serial.log)"
+}
+
+case ${1:-} in
+  build) build "$([ "${2:-}" = --fresh ] && echo 1)";;
+  install-media) install_media;;
+  run) shift; run "$@";;
+  ssh) shift; exec "${SSH[@]}" "$@";;
+  sync) alive || die "not running"; "${SSH[@]}" devvm-sync;;
+  shot) [ -n "${2:-}" ] || die "which file?"; alive || die "not running"; f=$(realpath -m "$2"); monitor "screendump $f -f png";;
+  stop) alive && kill "$(cat "$D/qemu.pid")"; true;;
+  *) sed -n '2,/^set -/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2;;
+esac

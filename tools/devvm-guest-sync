@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs inside the development VM (tools/devvm): applies the shared checkout's files without rebuilding anything.
+set -euo pipefail
+mkdir -p /mnt/src
+mountpoint -q /mnt/src || mount -t 9p -o trans=virtio,version=9p2000.L,ro sunshine /mnt/src
+copy() { [ -d "$1" ] && cp -r --preserve=mode,links "$1/." "$2/"; }
+copy /mnt/src/profile/airootfs/etc/calamares /etc/calamares
+copy /mnt/src/profile/airootfs/usr/local/bin /usr/local/bin
+copy /mnt/src/overlay/system/usr /usr
+copy /mnt/src/overlay/system/etc /etc
+copy /mnt/src/overlay/skel /etc/skel
+# the edition tool normally arrives as a package: take it from the checkout
+install -m755 /mnt/src/pkgs/sunshine-starmap/bin/sunshine-flavor /usr/bin/sunshine-flavor
+copy /mnt/src/pkgs/sunshine-starmap/flavors /usr/share/sunshine/flavors
+# install media for the graphical installer (tools/devvm install-media)
+mkdir -p /run/archiso/bootmnt
+mountpoint -q /run/archiso/bootmnt || mount -t 9p -o trans=virtio,version=9p2000.L,ro media /run/archiso/bootmnt 2>/dev/null || true
+systemctl daemon-reload
+echo "devvm: checkout applied"
