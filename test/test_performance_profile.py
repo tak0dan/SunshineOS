@@ -105,5 +105,35 @@ class FileLimit(Root):
         self.assertTrue(self.file(self.CONF).exists())
 
 
+class UserSettings(Root):
+    OOM = "etc/default/earlyoom"
+
+    def pacman_says(self, state):
+        stub = pathlib.Path(self.tmp.name) / "bin/pacman"
+        stub.write_text(f'#!/bin/sh\n[ "$1" = -Qii ] && echo "Backup Files    : /etc/default/earlyoom [{state}]"\nexit 0\n')
+
+    def on(self, state, text):
+        self.pacman_says(state)
+        self.file(self.OOM, text)
+        self.run_script(BIN / "sunshine-performance", "on")
+        return self.file(self.OOM).read_text()
+
+    def test_the_packaged_earlyoom_file_is_replaced(self):
+        self.assertTrue(self.on("unmodified", "EARLYOOM_ARGS=\"-r 3600\"\n").startswith("# SUNSHINE\n"))
+
+    def test_a_changed_earlyoom_file_is_kept(self):
+        self.assertEqual(self.on("modified", "EARLYOOM_ARGS=\"-m 10\"\n"), "EARLYOOM_ARGS=\"-m 10\"\n")
+
+    def test_rerunning_sysctl_keeps_the_zram_swappiness(self):
+        sys_dir = pathlib.Path(self.tmp.name) / "sys"
+        self.env["SUNSHINE_PERF_SYS"] = str(sys_dir)
+        conf = self.file("etc/sysctl.d/99-sunshine-performance.conf")
+        self.run_script(BIN / "sunshine-performance", "on")
+        self.assertIn("vm.swappiness = 100\n", conf.read_text())
+        (sys_dir / "block/zram0").mkdir(parents=True)
+        self.run_script(BIN / "sunshine-performance", "on")
+        self.assertIn("vm.swappiness = 150\n", conf.read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

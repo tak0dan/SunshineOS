@@ -29,6 +29,8 @@ F_OOM=$ROOT/etc/default/earlyoom
 F_ZRAM_RULE=$ROOT/etc/udev/rules.d/30-sunshine-zram.rules
 F_BBR=$ROOT/etc/modules-load.d/sunshine-bbr.conf
 
+# the package ships /etc/default/earlyoom, so "it exists" says nothing: pacman knows whether somebody changed it
+oom_is_yours() { [ -f "$F_OOM" ] && LC_ALL=C pacman -Qii earlyoom 2>/dev/null | grep -qE '/etc/default/earlyoom \[modified\]'; }
 may_install() { [ "${SUNSHINE_PERF_NO_INSTALL:-0}" != 1 ]; }   # the first-boot unit only configures what the image has
 on() {
   rm -f "$F_OPTOUT"
@@ -49,7 +51,7 @@ on() {
   fi
   cat > "$F_SYSCTL" <<EOF
 # Sunshine OS performance profile (sunshine-performance on/off)
-vm.swappiness = 100
+vm.swappiness = $([ -e "${SUNSHINE_PERF_SYS:-/sys}/block/zram0" ] && echo 150 || echo 100)
 vm.page-cluster = 0
 vm.vfs_cache_pressure = 50
 vm.dirty_bytes = 268435456
@@ -69,7 +71,7 @@ EOF
   echo tcp_bbr > "$F_BBR"
   sysctl --system >/dev/null 2>&1; ok "$(loc "kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)")"
   if pacman -Qq earlyoom >/dev/null 2>&1 || { may_install && pacman -S --noconfirm --needed earlyoom >/dev/null 2>&1; }; then
-    mkdir -p /etc/default; grep -q SUNSHINE /etc/default/earlyoom 2>/dev/null || printf '# SUNSHINE\nEARLYOOM_ARGS="-r 3600 -m 4 -s 4 --avoid (^|/)(init|systemd|sshd|Xorg|plasmashell|kwin_wayland|sddm)$ --prefer (^|/)(chrome|firefox|zen|electron|java)$"\n' > /etc/default/earlyoom
+    mkdir -p "$(dirname "$F_OOM")"; oom_is_yours || grep -q SUNSHINE "$F_OOM" 2>/dev/null || printf '# SUNSHINE\nEARLYOOM_ARGS="-r 3600 -m 4 -s 4 --avoid (^|/)(init|systemd|sshd|Xorg|plasmashell|kwin_wayland|sddm)$ --prefer (^|/)(chrome|firefox|zen|electron|java)$"\n' > "$F_OOM"
     systemctl enable --now earlyoom.service >/dev/null 2>&1 && ok "$(loc "earlyoom keeps the desktop alive when memory runs out")"
   else echo "$(loc "earlyoom could not be installed (offline?): skipped")"; fi
   sec "Disk"
@@ -130,7 +132,7 @@ off() {
   rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_USER_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_CLEAN" "$F_WDT" "$F_THP" "$F_KHUGE" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" "$F_ZRAM_RULE" "$F_BBR"
   # only a config "on" wrote: put the shipped default back, so zram does not disappear with the profile
   grep -qx '# SUNSHINE' "$F_ZRAM" 2>/dev/null && printf '# SUNSHINE-DEFAULT\n[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\n' > "$F_ZRAM"
-  sed -i '/^# SUNSHINE$/,$d' /etc/default/earlyoom 2>/dev/null
+  sed -i '/^# SUNSHINE$/,$d' "$F_OOM" 2>/dev/null
   systemctl disable --now earlyoom.service ananicy-cpp.service >/dev/null 2>&1
   sysctl --system >/dev/null 2>&1; udevadm control --reload >/dev/null 2>&1
   ok "$(loc "profile removed (running zram swap and installed packages stay until reboot)")"
