@@ -70,7 +70,11 @@ move_nested() { # from to
 finish_swap() {
   if [ -e "$TOP/$SLOT" ] && [ ! -e "$TOP/$FAILED" ]; then mv -T "$TOP/$SLOT" "$TOP/$FAILED" || die "cannot rename the replaced system"; fi
   move_nested "$FAILED" @ || die "the system was restored, but a subvolume inside the replaced one could not be moved: it is still in $FAILED"
+  # the installer also puts the same loader on the firmware's fallback path: refresh that one only when it is ours
+  local fallback_is_ours=
+  cmp -s "$R/boot/efi/EFI/BOOT/BOOTX64.EFI" "$R/boot/efi/EFI/SunshineOS/grubx64.efi" && fallback_is_ours=1
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck || die "the system is back, but GRUB could not be reinstalled; the rollback remains pending"
+  [ -z "$fallback_is_ours" ] || grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck || die "the system is back, but GRUB on the fallback path could not be reinstalled; the rollback remains pending"
   grub-mkconfig -o /boot/grub/grub.cfg || die "GRUB was reinstalled, but its menu could not be rebuilt; the rollback remains pending"
   if mkdir -p "$R/var/lib/sunshine" && printf '%s\n' 'The last update did not start. Sunshine OS restored the earlier system.' > "$R/var/lib/sunshine/rollback-notice"; then
     chmod 644 "$R/var/lib/sunshine/rollback-notice"
