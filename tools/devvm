@@ -69,6 +69,7 @@ build() {
     install -Dm600 /devvm-key.pub $R/root/.ssh/authorized_keys; chmod 700 $R/root/.ssh
     install -d $R/etc/systemd/system/multi-user.target.wants
     ln -sf /usr/lib/systemd/system/sshd.service $R/etc/systemd/system/multi-user.target.wants/sshd.service
+    mkdir -p $R/etc/tmpfiles.d; echo "d /run/archiso" > $R/etc/tmpfiles.d/devvm.conf   # the live session setup (no screen lock) runs only there
     install -Dm755 /src/tools/devvm-guest-sync $R/usr/local/bin/devvm-sync
     k=$(ls $R/usr/lib/modules | grep -v -- -lts | tail -1)
     printf "MODULES=(virtio virtio_pci virtio_blk virtio_net ext4)\nHOOKS=(base udev modconf block filesystems)\n" > $R/etc/devvm-mkinitcpio.conf
