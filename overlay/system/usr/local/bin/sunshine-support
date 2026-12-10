@@ -1,19 +1,47 @@
 #!/usr/bin/env bash
 # Collects what a helper needs to understand a problem, into one file you can attach to a support request or a forum post. Nothing is uploaded:
-# you decide who gets it. Personal data is removed before it is written: your user name, the computer name, IP and MAC addresses, Wi-Fi network
-# names, serial numbers, e-mail addresses. Read the file before you send it (it is plain text).
+# you decide who gets it. Personal data is removed before it is written: your user name, the computer name, IP and MAC addresses, Wi-Fi and connection
+# names, your full name, passwords and tokens, disk UUIDs, serial numbers, e-mail addresses. Read the file before you send it (it is plain text).
 #   sunshine-support            write ~/Sunshine-Support/support-DATE.txt (needs your password once for the system logs)
 #   sunshine-support --print    show it on screen instead
 OUT=$HOME/Sunshine-Support; mkdir -p "$OUT"; F=$OUT/support-$(date +%Y-%m-%d_%H%M%S).txt
 SUDO=; [ "$(id -u)" -ne 0 ] && SUDO=sudo
 U=$(id -un); H=$(cat /etc/hostname 2>/dev/null || echo "${HOSTNAME:-}")
-clean() {   # remove personal data from stdin
-  sed -E "s#/home/$U#/home/USER#g; s#\\b$U\\b#USER#g; ${H:+s#\\b$H\\b#HOSTNAME#g;}
-          s#([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}#MAC:XX#g;
-          s#\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b#IP.X.X.X#g;
-          s#\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b#EMAIL#g;
-          s#([Ss]erial( [Nn]umber)?[:= ]+)[A-Za-z0-9_-]+#\\1SERIAL#g;
-          s#(ssid|SSID)[=: ]+.*#\\1=NETWORK#g"
+clean() {   # remove personal data from stdin; the names to hide arrive in the environment, so no character in them is read as a pattern
+  SUPPORT_USER=$U SUPPORT_HOST=$H SUPPORT_FULLNAME=$(getent passwd "$U" 2>/dev/null | cut -d: -f5 | cut -d, -f1) \
+  SUPPORT_NETWORKS=$(nmcli -t -f NAME connection show 2>/dev/null | sed 's/\\\(.\)/\1/g') python3 -c '
+import ipaddress, os, re, sys
+text = sys.stdin.buffer.read().decode("utf-8", "replace")
+user = os.environ.get("SUPPORT_USER", "")
+if user:
+    text = text.replace("/home/" + user, "/home/USER")
+names = [(n, "NETWORK") for n in os.environ.get("SUPPORT_NETWORKS", "").splitlines() if len(n) > 2 and n != "lo"]
+names += [(os.environ.get("SUPPORT_FULLNAME", ""), "FULLNAME"), (os.environ.get("SUPPORT_HOST", ""), "HOSTNAME"), (user, "USER")]
+for name, label in sorted(names, key=lambda pair: -len(pair[0])):
+    if name:
+        text = re.sub(r"(?<!\w)" + re.escape(name) + r"(?!\w)", label, text)
+def ipv6(match):
+    try:
+        address = ipaddress.IPv6Address(match.group(0).split("%")[0])
+    except ValueError:
+        return match.group(0)
+    return match.group(0) if address.is_loopback or address.is_unspecified else "IPV6"
+for pattern, replacement in (
+    (r"(?i)\b([0-9a-f]{2}:){5}[0-9a-f]{2}\b", "MAC:XX"),
+    (r"(?<![\w:.])[0-9A-Fa-f]{0,4}:[0-9A-Fa-f:]*:[0-9A-Fa-f.]*(%\w+)?(?![\w:])", ipv6),
+    (r"\b([0-9]{1,3}\.){3}[0-9]{1,3}\b", "IP.X.X.X"),
+    (r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "EMAIL"),
+    (r"(?i)\b(bearer|basic) +[A-Za-z0-9._~+/=-]{8,}", r"\1 SECRET"),
+    (r"(?i)((?:password|passwd|passphrase|token|secret|api[_-]?key|psk)[\w-]*[\x22\x27]?\s*[=:]\s*)(?!SECRET)[^\s,;&]+", r"\1SECRET"),
+    (r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[A-Za-z0-9_-]{20,})", "SECRET"),
+    (r"://[^/\s:@]+:[^/\s@]+@", "://SECRET@"),
+    (r"(?i)\b[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}\b", "UUID"),
+    (r"(?i)(serial( number)?[:= ]+)[A-Za-z0-9_-]+", r"\1SERIAL"),
+    (r"(?i)(ssid)[=: ]+.*", r"\1=NETWORK"),
+):
+    text = re.sub(pattern, replacement, text)
+sys.stdout.write(text)
+'
 }
 {
   sec() { printf '\n===== %s =====\n' "$*"; }
