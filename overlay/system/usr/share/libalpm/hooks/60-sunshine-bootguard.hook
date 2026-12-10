@@ -1,6 +1,7 @@
 [Trigger]
 Type=Package
-Operation=Install Upgrade
+Operation=Install
+Operation=Upgrade
 Target=*
 
 [Action]

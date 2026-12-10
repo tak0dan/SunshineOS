@@ -13,7 +13,8 @@ chmod +x "$R/usr/local/bin/sunshine-bootguard"
 SUNSHINE_ROOT=$R bash overlay/system/usr/share/sunshine/migrations/0012-selfrepair-bootguard.sh
 grep -qx enable "$R/bootguard.calls"
 grep -q '^Type=Package$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
-grep -q '^Operation=Install Upgrade$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -qx 'Operation=Install' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -qx 'Operation=Upgrade' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
 grep -q '^Target=\*$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
 grep -q '^When=PreTransaction$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
 grep -q '^Exec=/usr/local/bin/sunshine-bootguard arm$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
