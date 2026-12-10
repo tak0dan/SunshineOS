@@ -300,6 +300,9 @@
 /usr/share/sunshine/migrations/0011-zram-marker.sh
 /usr/share/sunshine/migrations/0012-gaming-file-limit.sh
 /usr/share/sunshine/migrations/0013-welcome-all-desktops.sh
+/usr/share/sunshine/migrations/0014-selfrepair-watchdog.sh
+/usr/share/sunshine/migrations/0015-selfrepair-bootguard.sh
+/usr/share/sunshine/migrations/0016-selfrepair-fallback-initramfs.sh
 /usr/share/sunshine/repos.toml
 /usr/share/sunshine/sessions/sunshine-hyprland.desktop
 /usr/share/sunshine/sessions/sunshine-steam-console.desktop
