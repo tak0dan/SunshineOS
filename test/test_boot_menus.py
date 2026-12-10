@@ -4,6 +4,7 @@ import os, pathlib, re, shutil, subprocess, tempfile, unittest
 
 R = pathlib.Path(__file__).resolve().parent.parent
 A = R / "profile/airootfs"
+S = R / "overlay/system"   # the single source of the tools; make-iso.sh copies it into the profile
 
 
 def stub(d, name, body):
@@ -130,7 +131,7 @@ case "$1 $2" in "-rpno NAME,FSTYPE") echo "$all";; "-rno FSTYPE") echo "$all" | 
 
     def list_(self, password):
         self.env["SUNSHINE_LUKS_PASS"] = password
-        return self.as_root("bash", A / "usr/local/bin/sunshine-rescue", "list")
+        return self.as_root("bash", S / "usr/local/bin/sunshine-rescue", "list")
 
     def test_finds_ext4_btrfs_and_luks_read_only(self):
         out = self.list_("right")
@@ -142,6 +143,8 @@ case "$1 $2" in "-rpno NAME,FSTYPE") echo "$all";; "-rno FSTYPE") echo "$all" | 
 
     def test_wrong_passphrase_skips_the_container(self):
         out = self.list_("wrong")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("cryptsetup open /dev/fake3", self.calls.read_text())
         self.assertNotIn("Inside LUKS", out.stdout)
         self.assertIn("Plain Ext4", out.stdout)
 
