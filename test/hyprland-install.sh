@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Offline test of sunshine-hyprland-install with a fake target and a fake pacman (no root, no network): the offline repo is
-# preferred, one blocking package costs a handful of transactions, the bulk error stays in the log, noisy hooks are masked.
+# Offline test of sunshine-hyprland-install with a fake target and a fake pacman (no root, no network): the mirrors are
+# preferred over the offline repo, one blocking package costs a handful of transactions, the bulk error stays in the log, noisy hooks are masked.
 # usage: test/hyprland-install.sh [script]
 set -u
 cd "$(dirname "$0")/.."
@@ -34,7 +34,7 @@ check "one culprit costs at most 20 transactions (used $n)" test "$n" -le 20
 check "the reason is in the install log" grep -q '404' "$T/root/var/log/sunshine/hyprland-install.log"
 check "the first bulk output survives" grep -q ', 116 arguments, exit 1' "$T/root/var/log/sunshine/hyprland-pacman.log"
 check "an installed package is not reinstalled (no downgrade)" test ! -e "$T/touched"
-check "the offline repo comes first" test "$(grep '^\[' "$T/conf" | sed -n 2p)" = '[sunshine-hypr]'
+check "the offline repo comes last (upstream first)" test "$(grep '^\[' "$T/conf" | tr '\n' ' ')" = '[options] [sunshine] [extra] [sunshine-hypr] '
 for h in 05-snap-pac-pre zz-snap-pac-post 90-packagekit-refresh 98-sunshine-state; do check "hook $h masked" grep -q "$h.hook -> /dev/null" "$T/hooks"; done
 check "initramfs hook not masked" bash -c '! grep -q mkinitcpio "$1"' _ "$T/hooks"
 check "temporary files removed" test ! -e "$T/root/tmp/sunshine-hypr-hooks" -a ! -e "$T/root/tmp/pm-hypr.conf"
