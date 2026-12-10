@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # sunshine-bootguard on a fake root: fake btrfs/findmnt/systemctl, real grub-editenv and mv --exchange. No root, no block devices.
 cd "$(dirname "$0")/.." || exit 1
-G=$PWD/overlay/system/usr/local/bin/sunshine-bootguard; pass=0; fail=0
+G=${SUNSHINE_BOOTGUARD:-$PWD/overlay/system/usr/local/bin/sunshine-bootguard}; pass=0; fail=0
 check() { local n=$1; shift; if "$@"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: $n"; sed 's/^/    /' "$W/out"; fi; }
 ALL=$(mktemp -d); trap 'rm -rf "$ALL"' EXIT
 new() {
@@ -40,7 +40,13 @@ S
   cat > "$W/bin/grub-mkconfig" <<S
 #!/bin/sh
 [ -e $W/mkfail ] && exit 1
-{ if [ -x $R/etc/grub.d/06_sunshine_bootguard ]; then SUNSHINE_ROOT=$R $G grub-snippet; fi; printf 'menuentry Linux {\n\tload_video\n}\n'; } > "\$2"
+echo grub-mkconfig >> $W/bootloader.calls
+out=\$2; [ "\$out" != /boot/grub/grub.cfg ] || out=$R/boot/grub/grub.cfg
+{ if [ -x $R/etc/grub.d/06_sunshine_bootguard ]; then SUNSHINE_ROOT=$R $G grub-snippet; fi; printf 'menuentry Linux {\n\tload_video\n}\n'; } > "\$out"
+S
+  cat > "$W/bin/grub-install" <<S
+#!/bin/sh
+echo "grub-install \$*" >> $W/bootloader.calls
 S
   for f in mount umount; do printf '#!/bin/sh\nexit 0\n' > "$W/bin/$f"; done
   printf '#!/bin/sh\nexit 1\n' > "$W/bin/mountpoint"
@@ -68,7 +74,9 @@ run arm; check "after good: a new copy" grep -qx after "$T/@sunshine-rollback/et
 
 # the update does not boot: GRUB reaches rollback and starts the copy
 echo broken > "$T/@/etc/version"; set_state rollback; reboot_as boot-c /@snapshots; run confirm; check "snapper snapshot boot changes nothing" is rollback
-reboot_as boot-c /@sunshine-rollback; run confirm; check "rollback commits" is rolledback
+reboot_as boot-c /@sunshine-rollback; : > "$W/bootloader.calls"; run confirm; check "rollback commits" is rolledback
+check "rollback reinstalls GRUB" grep -q '^grub-install --target=x86_64-efi' "$W/bootloader.calls"
+check "rollback rebuilds the GRUB menu" grep -qx grub-mkconfig "$W/bootloader.calls"
 check "@ is the old system" grep -qx after "$T/@/etc/version"; check "broken one kept" grep -qx broken "$T/@sunshine-failed/etc/version"
 check "snapshots moved back" grep -qx one "$T/@/.snapshots/1/info"; check "slot gone" [ ! -e "$T/@sunshine-rollback" ]
 check "menu entry data cleared" [ -z "$(var sun_kernel)" ]; check "marker removed" [ ! -e "$R/etc/sunshine/bootguard-restored" ]

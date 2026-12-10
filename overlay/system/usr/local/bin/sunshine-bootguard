@@ -58,6 +58,8 @@ move_nested() { # from to
 finish_swap() {
   if [ -e "$TOP/$SLOT" ] && [ ! -e "$TOP/$FAILED" ]; then mv -T "$TOP/$SLOT" "$TOP/$FAILED" || die "cannot rename the replaced system"; fi
   move_nested "$FAILED" @ || die "the system was restored, but a subvolume inside the replaced one could not be moved: it is still in $FAILED"
+  grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck || die "the system is back, but GRUB could not be reinstalled; the rollback remains pending"
+  grub-mkconfig -o /boot/grub/grub.cfg || die "GRUB was reinstalled, but its menu could not be rebuilt; the rollback remains pending"
   rm -f "$MARK"
   grub-editenv "$ENV" unset sun_kernel sun_initrd sun_cmdline sun_bootid
   put sun_state=rolledback
@@ -142,7 +144,7 @@ grub_snippet() { # printed into grub.cfg by grub-mkconfig
   # never fail here: that would stop grub-mkconfig and leave an old boot menu after a kernel update (arm refuses an uncounted menu)
   [ -n "$esp" ] && [ -n "$root" ] || { echo "boot guard: not added to the boot menu (EFI partition not mounted?)" >&2; return 0; }
   cat <<GRUB
-### sunshine-bootguard: boot counting, see /usr/local/bin/sunshine-bootguard
+### sunshine-bootguard: boot counting, see /usr/bin/sunshine-bootguard
 insmod part_gpt
 insmod fat
 search --no-floppy --fs-uuid --set=sun_esp $esp
@@ -192,7 +194,7 @@ disable() {
 enable() {
   local r; r=$(why_not) || die "cannot be used here: $r"
   mkdir -p "$(dirname "$SNIPPET")" "$(dirname "$UNIT")" "$(dirname "$ENV")"
-  printf '#!/bin/sh\n[ -x /usr/local/bin/sunshine-bootguard ] || exit 0\nexec /usr/local/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
+  printf '#!/bin/sh\n[ -x /usr/bin/sunshine-bootguard ] || exit 0\nexec /usr/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
   cat > "$UNIT" <<'UNITFILE'
 [Unit]
 Description=Sunshine OS boot guard: this boot reached the desktop
@@ -203,14 +205,14 @@ ConditionPathExists=!/run/archiso
 Type=oneshot
 # a desktop that dies right after start must not count
 ExecStartPre=/usr/bin/sleep 45
-ExecStart=/usr/local/bin/sunshine-bootguard confirm
+ExecStart=/usr/bin/sunshine-bootguard confirm
 
 [Install]
 WantedBy=graphical.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 UNITFILE
   [ -f "$ENV" ] || grub-editenv "$ENV" create || die "cannot create $ENV"
   if systemctl enable sunshine-bootguard.service >/dev/null && mkconfig && grep -q 'function sunshine_count' "$CFG"; then
-    say "on. The next sunshine-update is protected."
+    say "on. The next package transaction is protected."
   else
     disable; die "could not be switched on; nothing was changed"
   fi

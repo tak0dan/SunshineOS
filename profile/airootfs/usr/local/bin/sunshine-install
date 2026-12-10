@@ -443,6 +443,7 @@ else
   echo "grub-install --target=i386-pc --recheck $DISK" >> "$MNT/root/.sunshine-chroot.sh"
 fi
 echo 'grub-mkconfig -o /boot/grub/grub.cfg' >> "$MNT/root/.sunshine-chroot.sh"
+echo '[ -x /usr/bin/sunshine-bootguard ] && /usr/bin/sunshine-bootguard enable || true' >> "$MNT/root/.sunshine-chroot.sh"
 SUN_SUCCESS_MSG="Installation configured"
 sun_run "Configuring the installed system" chroot "$MNT" /bin/bash /root/.sunshine-chroot.sh || die "Configuration in chroot failed (see $LOG)"
 if [ "$AUTOROTATE" = yes ]; then   # the daemon runs only where this file exists

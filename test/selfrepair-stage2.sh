@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+R=$T/root
+mkdir -p "$R/usr/bin" "$T/bin"
+cat > "$R/usr/bin/sunshine-bootguard" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >> "$SUNSHINE_ROOT/bootguard.calls"
+SH
+chmod +x "$R/usr/bin/sunshine-bootguard"
+SUNSHINE_ROOT=$R bash overlay/system/usr/share/sunshine/migrations/0012-selfrepair-bootguard.sh
+grep -qx enable "$R/bootguard.calls"
+grep -q '^Type=Package$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -q '^Operation=Install Upgrade$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -q '^Target=\*$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -q '^When=PreTransaction$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -q '^Exec=/usr/bin/sunshine-bootguard arm$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+grep -q '"$A/usr/share/libalpm/hooks"' tools/stage-base.sh
+sed -n '/  - bootloader/{n;p;}' profile/airootfs/etc/calamares/settings.conf | grep -q 'shellprocess@bootguard'
+grep -q 'chroot \${ROOT} /usr/bin/sunshine-bootguard enable' profile/airootfs/etc/calamares/modules/shellprocess-bootguard.conf
+grep -q 'grub-install --target=x86_64-efi' overlay/system/usr/local/bin/sunshine-bootguard
+grep -q 'grub-mkconfig -o /boot/grub/grub.cfg' overlay/system/usr/local/bin/sunshine-bootguard
+grep -q 'sunshine-bootguard enable' profile/airootfs/usr/local/bin/sunshine-install
+printf 'selfrepair stage 2: migration, pacman hook packaging, and rollback bootloader refresh passed\n'

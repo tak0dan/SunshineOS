@@ -1,0 +1,10 @@
+[Trigger]
+Type=Package
+Operation=Install Upgrade
+Target=*
+
+[Action]
+Description=Protecting the current Sunshine OS system before package changes
+When=PreTransaction
+Exec=/usr/bin/sunshine-bootguard arm
+AbortOnFail
