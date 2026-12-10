@@ -121,6 +121,7 @@ arm() {
   mkdir -p "$(dirname "$ENV")" && rm -f "$ENV" && grub-editenv "$ENV" create || die "cannot create $ENV"   # first: no menu entry for a copy being replaced
   drop "$SLOT"
   btrfs subvolume snapshot "$TOP/@" "$TOP/$SLOT" >/dev/null || die "could not copy the system"
+  rm -f "$TOP/$SLOT/var/lib/pacman/db.lck"   # arm runs inside a pacman transaction: a restored copy must not come back locked
   put sun_state=armed "sun_bootid=$(boot_id)" "sun_kernel=/$SLOT/boot/$kernel" "sun_initrd=$initrd" "sun_cmdline=${cmdline% } sunshine.rollback=1"
   say "the working system is kept: if the update does not boot three times, it comes back by itself"
 }

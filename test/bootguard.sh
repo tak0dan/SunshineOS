@@ -66,6 +66,7 @@ is() { [ "$(var sun_state)" = "$1" ]; }
 set_state() { grub-editenv "$R/boot/efi/sunshine/bootstate" set sun_state="$1"; }
 reboot_as() { echo "$1" > "$R/proc/sys/kernel/random/boot_id"; echo "${2:-/@}" > "$W/fsroot"; }
 
+new; run enable; mkdir -p "$T/@/var/lib/pacman"; : > "$T/@/var/lib/pacman/db.lck"; run arm; check "arm: the copy has no pacman lock" [ ! -e "$T/@sunshine-rollback/var/lib/pacman/db.lck" ]
 new; run arm; check "off: arm is silent and does nothing" bash -c "[ ! -s $W/out ] && [ ! -e $T/@sunshine-rollback ]"
 run enable; check "enable" [ $? = 0 ]; check "enable: snippet in grub.cfg" grep -q 'function sunshine_count' "$R/boot/grub/grub.cfg"
 check "enable: menu script sorts after 10_linux" [ -x "$R/etc/grub.d/15_sunshine_bootguard" ]
