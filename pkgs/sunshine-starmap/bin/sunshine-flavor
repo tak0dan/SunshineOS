@@ -109,6 +109,22 @@ def in_root(root, *cmd):
     return subprocess.run(cmd if root == "/" else ("arch-chroot", root, *cmd)).returncode
 
 
+def install(root, packages):
+    """Install what can be installed and return the rest. pacman refuses a whole transaction for one unknown name, so one package that
+    is not in any enabled repository must not leave the new system without every other package of its flavor."""
+    if in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *packages) == 0:
+        return []
+    def found(name):
+        cmd = ("pacman", "-Sp", name) if root == "/" else ("arch-chroot", root, "pacman", "-Sp", name)
+        return subprocess.run(cmd, capture_output=True).returncode == 0
+    available = [p for p in packages if found(p)]
+    missing = [p for p in packages if p not in available]
+    if not missing or not available or in_root(root, "pacman", "-S", "--needed", "--noconfirm", *available) != 0:
+        return packages
+    print(f"sunshine-flavor: not in any enabled repository, left for later: {' '.join(missing)}", file=sys.stderr)
+    return missing
+
+
 def catalogue_apps(root):
     """Catalogue entries by id, to look up the packages of an app. Empty when there is no catalogue (the apps are then only queued)."""
     for path in (os.environ.get("SUNSHINE_CATALOGUE"), os.path.join(root, "usr/share/sunshine/catalogue.toml"), "/usr/share/sunshine/catalogue.toml"):
@@ -195,11 +211,12 @@ def apply(ident, root, online, moon_ids=()):
     packages = list(dict.fromkeys(packages))
     if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):
         enable_multilib(root)   # steam, wine and the lib32 packages live in [multilib]
-    installed = False
+    left = packages
     if packages and online:
         print(f"installing for {flavor['name']}: {' '.join(packages)}")
-        installed = in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *packages) == 0
-    if packages and not installed:
+        left = install(root, packages)
+    installed = bool(packages) and not set(left) & set(own)    # the flavor's own configuration needs the flavor's own packages
+    if left:
         wanted = os.path.join(root, "var/lib/sunshine/wanted-packages")
         os.makedirs(os.path.dirname(wanted), exist_ok=True)
         try:
@@ -208,8 +225,8 @@ def apply(ident, root, online, moon_ids=()):
         except FileNotFoundError:
             have = []
         with open(wanted, "w") as f:
-            f.write("".join(p + "\n" for p in dict.fromkeys(have + packages)))
-        print(f"{' '.join(packages)} will be installed at the first update")
+            f.write("".join(p + "\n" for p in dict.fromkeys(have + left)))
+        print(f"{' '.join(left)} will be installed at the first update")
     # files that belong to a package (its configuration) must not exist before the package: pacman would refuse to install over them
     later = flavor.get("after_packages", []) if own and not installed else []
     if os.path.isdir(overlay):
