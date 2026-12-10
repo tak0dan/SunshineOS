@@ -33,3 +33,6 @@ profile/airootfs/usr/share/sunshine/pkgs/*.pkg.tar.zst*
 
 # local component choices (tools/apply-components.sh) and its state
 components.local.toml
+
+# never commit signing passphrases or keys
+BUILDING_MATERIALS/signing-*/
