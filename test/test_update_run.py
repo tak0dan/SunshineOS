@@ -90,6 +90,13 @@ class Checks(unittest.TestCase):
         self.assertEqual(len(re.findall(r"archlinux\.org/feeds/news/", text)), 1)
         self.assertEqual(text.count("sunshine-doctor --"), 1)
 
+    def test_aur_updates_do_not_accept_builds_without_review(self):
+        text = open(SCRIPT).read()
+        aur = text[text.index('aurh=$(command -v paru'):text.index('\nsay "Tidying up"')]
+        self.assertIn('--review', aur)
+        self.assertNotIn('--noconfirm', aur)
+        self.assertIn('AUR', aur)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -284,7 +284,12 @@ if command -v flatpak >/dev/null && flatpak remotes 2>/dev/null | grep -q .; the
 fi
 aurh=$(command -v paru || command -v yay || true)
 if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ]; then
-  say "Updating AUR (community) packages"; sudo -u "$REAL_USER" "$aurh" -Sua --noconfirm --needed || true
+  say "Reviewing AUR (community) package changes"
+  if [ "$(basename "$aurh")" = paru ]; then
+    sudo -u "$REAL_USER" "$aurh" -Sua --review --needed || { bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."; finish 1; }
+  else
+    sudo -u "$REAL_USER" "$aurh" -Sua --diffmenu --answerdiff=All --needed || { bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."; finish 1; }
+  fi
 fi
 
 say "Tidying up"
