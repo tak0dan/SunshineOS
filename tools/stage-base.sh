@@ -56,6 +56,15 @@ cp -a "$A/usr/share/grub/themes" "$B/usr/share/grub/"
 rsync -a --exclude=/hyprland --exclude=/rescue --exclude=/pkgs --exclude=/preinstalled.toml "$A/usr/share/sunshine/" "$B/usr/share/sunshine/"   # includes apps-setup/, catalogue.toml
 mkdir -p "$B/usr/share/sunshine/package-lists"; cp "$LISTS"/*.txt "$B/usr/share/sunshine/package-lists/"
 install -m755 "$REPO_SRC"/overlay/usr/bin/sunshine-converge "$REPO_SRC"/overlay/usr/bin/sunshine-payload-apply "$B/usr/bin/"
+# The shared wrapper migration runs outside pacman's lock: updater preflight or a
+# queued service after the first sunshine-base update, and retries on next boot.
+install -Dm755 "$REPO_SRC/overlay/usr/lib/sunshine/migrate-wrappers" "$B/usr/lib/sunshine/migrate-wrappers"
+install -Dm755 "$REPO_SRC/overlay/usr/lib/sunshine/pre-update.d/20-migrate-wrappers" "$B/usr/lib/sunshine/pre-update.d/20-migrate-wrappers"
+install -Dm644 "$REPO_SRC/overlay/usr/share/libalpm/hooks/96-sunshine-wrappers.hook" "$B/usr/share/libalpm/hooks/96-sunshine-wrappers.hook"
+install -Dm644 "$REPO_SRC/overlay/usr/lib/systemd/system/sunshine-wrapper-migration.service" "$B/usr/lib/systemd/system/sunshine-wrapper-migration.service"
+mkdir -p "$B/usr/lib/systemd/system/multi-user.target.wants"
+ln -sf ../sunshine-wrapper-migration.service "$B/usr/lib/systemd/system/multi-user.target.wants/sunshine-wrapper-migration.service"
+
 # the live-only pieces of the hook directory: none today; the rest refers to /usr/local/bin/sunshine-*
 grep -rlI '/usr/local/lib/sunshine/' "$B" 2>/dev/null | xargs -r sed -i 's#/usr/local/lib/sunshine/#/usr/lib/sunshine/#g'
 grep -rlI '/usr/local/bin/sunshine-' "$B" 2>/dev/null | grep -v '/usr/share/sunshine/sessions/' | xargs -r sed -i 's#/usr/local/bin/sunshine-#/usr/bin/sunshine-#g'
