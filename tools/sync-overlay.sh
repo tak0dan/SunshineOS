@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cp -a overlay/system/. profile/airootfs/
+tools/stamp-version.sh
 # the first-aid sheets of docs/ travel with the system, so Help works without a network
 help=usr/share/sunshine/help
 install -Dm644 docs/FIRST-AID.md "profile/airootfs/$help/FIRST-AID.md"
