@@ -105,6 +105,15 @@ def copy_tree(source, root, skip=(), only=()):
                     os.chmod(dst, 0o644)
 
 
+def reachable():
+    """One failed request must not postpone the whole sun: several hosts, twice."""
+    for url in ("https://archlinux.org/", "https://geo.mirror.pkgbuild.com/", "https://github.com/") * 2:
+        if subprocess.run(["curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", url], capture_output=True).returncode == 0:
+            return True
+    print("sunshine-flavor: no internet connection: the packages will be installed at the first update", file=sys.stderr)
+    return False
+
+
 def in_root(root, *cmd):
     return subprocess.run(cmd if root == "/" else ("arch-chroot", root, *cmd)).returncode
 
@@ -321,7 +330,7 @@ def main(argv):
         elif "--offline" in argv:
             online = False
         else:
-            online = subprocess.run(["curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", "https://archlinux.org/"], capture_output=True).returncode == 0
+            online = reachable()
         moon_ids = []
         if "--moons" in argv:
             i = argv.index("--moons")
