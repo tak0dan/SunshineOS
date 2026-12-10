@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# illogical-impulse is end-4's project: its packages are updated from end-4's official repository, not from Sunshine OS.
+#   sunshine-end4 update     build and install every installed illogical-impulse-* package that end-4 has a newer recipe for
+# The recipes are end-4's PKGBUILDs (sdata/dist-arch); they are built as the user, pacman asks for the password.
+set -uo pipefail
+UPSTREAM=${SUNSHINE_END4_REPO:-https://github.com/end-4/dots-hyprland}
+
+[ "${1:-update}" = update ] || { echo "usage: sunshine-end4 update" >&2; exit 2; }
+if [ "$(id -u)" -eq 0 ]; then
+  [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] || { echo "sunshine-end4: run it as your user, not as root" >&2; exit 1; }
+  exec sudo -u "$SUDO_USER" -H "$0" "$@"
+fi
+mapfile -t installed < <(pacman -Qq 2>/dev/null | grep '^illogical-impulse-')
+[ ${#installed[@]} -gt 0 ] || exit 0
+
+src=${XDG_CACHE_HOME:-$HOME/.cache}/sunshine/end-4
+if [ -d "$src/.git" ]; then
+  git -C "$src" remote set-url origin "$UPSTREAM" && git -C "$src" fetch -q --depth 1 origin && git -C "$src" reset -q --hard FETCH_HEAD
+else
+  rm -rf "$src" && git clone -q --depth 1 "$UPSTREAM" "$src"
+fi || { echo "sunshine-end4: could not fetch $UPSTREAM; the installed versions stay" >&2; exit 1; }
+
+failed=0
+for name in "${installed[@]}"; do
+  dir=$src/sdata/dist-arch/$name
+  [ -f "$dir/PKGBUILD" ] || continue
+  info=$(cd "$dir" && makepkg --printsrcinfo 2>/dev/null) || { echo "sunshine-end4: cannot read the recipe of $name" >&2; failed=1; continue; }
+  version=$(awk '$1 == "epoch" { e = $3 ":" } $1 == "pkgver" { v = $3 } $1 == "pkgrel" { r = $3 } END { print e v "-" r }' <<< "$info")
+  have=$(pacman -Q "$name" | awk '{ print $2 }')
+  [ "$(vercmp "$version" "$have")" -gt 0 ] || continue
+  echo "$name: $have -> $version (from end-4)"
+  # a failed build leaves the installed package as it is
+  (cd "$dir" && makepkg -si --needed --noconfirm) || { echo "sunshine-end4: $name did not build; $have stays installed" >&2; failed=1; }
+done
+exit $failed
