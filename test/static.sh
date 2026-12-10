@@ -76,8 +76,8 @@ echo "== boot parameters"
 for f in profile/grub/grub.cfg profile/grub/loopback.cfg profile/syslinux/archiso_sys-linux.cfg profile/efiboot/loader/entries/01-archiso-linux.conf; do grep -q cow_spacesize "$f" && ok "$f: cow_spacesize" || bad "$f: no cow_spacesize (the live overlay would be 256 MiB)"; done
 echo
 echo "== signing channels (keys, pins and addresses are the sunshine-keyring package; nothing here may carry its own copy)"
-: "${SUNSHINE_KEYRING_SRC:=$PWD/../newpkgs/sunshine-keyring}"
-: "${SUNSHINE_REPO_SRC:=$PWD/../scratch/repo}"
+: "${SUNSHINE_KEYRING_SRC:=$PWD/../sunshine-keyring}"
+: "${SUNSHINE_REPO_SRC:=$PWD/../sunshineos-repo}"
 if [ -x "$SUNSHINE_KEYRING_SRC/tests/run.sh" ] && [ -x "$SUNSHINE_REPO_SRC/scripts/check-channels.sh" ]; then
   out=$("$SUNSHINE_KEYRING_SRC/tests/run.sh" 2>&1) && ok "sunshine-keyring: pins, keyring and trust list agree" || bad "$out"
   out=$(SUNSHINE_KEYRING_SRC="$SUNSHINE_KEYRING_SRC" "$SUNSHINE_REPO_SRC/scripts/check-channels.sh" "$PWD" 2>&1) && ok "$out" || bad "$out"

@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-HANDOFF = Path(os.environ.get("SUNSHINE_HANDOFF_SRC", ROOT.parent / "newpkgs/sunshine-handoff"))
+HANDOFF = Path(os.environ.get("SUNSHINE_HANDOFF_SRC", ROOT.parent / "sunshine-handoff"))
 PIN = "2f2a376fdb2ad738bf55f693dd0b474b64bb0ab8"
 
 
