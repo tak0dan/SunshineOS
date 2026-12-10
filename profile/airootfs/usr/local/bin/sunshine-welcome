@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Sunshine Welcome: first-run window and everyday helper for Sunshine OS."""
+import fcntl
 import os
 import shutil
 import subprocess
@@ -160,8 +161,24 @@ class Welcome(QWidget):
         run(["xdg-open", "https://wiki.archlinux.org/"])
 
 
+def first_instance():
+    """True when no other Welcome window of this user is open: Hyprland starts one itself and may also run XDG autostart."""
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp", f"sunshine-welcome-{os.getuid()}.lock")
+    try:
+        lock = open(path, "a")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    except OSError:
+        return True
+    first_instance.lock = lock          # held until the process ends
+    return True
+
+
 def main():
     if "--autostart" in sys.argv and os.path.exists(NOSHOW):
+        return 0
+    if not first_instance() and "--autostart" in sys.argv:
         return 0
     app = QApplication(sys.argv)
     app.setDesktopFileName("sunshine-welcome")
