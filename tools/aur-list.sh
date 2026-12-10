@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 { cat profile/packages.x86_64 hyprland/packages.txt | sed 's/#.*//' | awk 'NF{print $1}'; } | sort -u > "${TMPDIR:-/tmp}/sunshine-all-pkgs.$$"
 trap 'rm -f "${TMPDIR:-/tmp}/sunshine-all-pkgs.$$"' EXIT
 {
-  docker run --rm -i sunshineos-builder bash -c '
+  docker run --rm -i "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c '
     pacman -Sy >/dev/null 2>&1
     mapfile -t all
     # one call finds everything not found as a package name; then drop groups and virtual provides

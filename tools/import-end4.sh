@@ -48,8 +48,8 @@ for f in repo/*.pkg.tar.zst; do
   grep -qx "$n" hyprland/packages.txt && cp "$f" "$PAY/repo/"
 done
 # the icon font is an official package, but the installer keeps a copy of the tested revision (see sunshine-doctor): ship it in the payload repo
-docker run --rm -v "$SUNSHINE_CACHE_DIR/pacman:/var/cache/pacman/pkg" -v "$PWD/$PAY/repo:/r" sunshineos-builder bash -c 'pacman -Sy >/dev/null 2>&1; pacman -Sw --noconfirm --needed ttf-material-symbols-variable && cp /var/cache/pacman/pkg/ttf-material-symbols-variable-*.pkg.tar.zst /r/'
-docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD/$PAY/repo:/r" sunshineos-builder bash -c 'cd /r && repo-add sunshine-hypr.db.tar.gz *.pkg.tar.zst >/dev/null 2>&1; chown -R "$HOST_UID:$HOST_GID" /r'
+docker run --rm -v "$SUNSHINE_CACHE_DIR/pacman:/var/cache/pacman/pkg" -v "$PWD/$PAY/repo:/r" "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c 'pacman -Sy >/dev/null 2>&1; pacman -Sw --noconfirm --needed ttf-material-symbols-variable && cp /var/cache/pacman/pkg/ttf-material-symbols-variable-*.pkg.tar.zst /r/'
+docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD/$PAY/repo:/r" "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c 'cd /r && repo-add sunshine-hypr.db.tar.gz *.pkg.tar.zst >/dev/null 2>&1; chown -R "$HOST_UID:$HOST_GID" /r'
 echo "payload repo: $(ls "$PAY/repo"/*.pkg.tar.zst | wc -l) packages, $(du -sh "$PAY/repo" | cut -f1)"
 
 # 3. Sunshine identity: wallpapers, logo, then the overlay (fish extras, prompt, mime, ...)

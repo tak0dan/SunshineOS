@@ -8,7 +8,7 @@ OUT=$PWD/profile/airootfs/usr/share/sunshine/hyprland/root/opt
 CACHE=${SUNSHINE_CACHE:-$PWD/cache}
 mkdir -p "$OUT" "$CACHE/pacman" "$CACHE/uv"
 chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true
-docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e UV_CACHE_DIR=/uvcache -v "$CACHE/uv:/uvcache" -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$REQ:/requirements.txt:ro" -v "$OUT:/out" sunshineos-builder bash -c '
+docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e UV_CACHE_DIR=/uvcache -v "$CACHE/uv:/uvcache" -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$REQ:/requirements.txt:ro" -v "$OUT:/out" "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c '
   set -e
   pacman -Sy --noconfirm --needed uv clang cairo gobject-introspection pkgconf >/dev/null
   rm -rf /out/uv-python /out/illogical-impulse-venv

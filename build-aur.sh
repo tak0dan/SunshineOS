@@ -35,7 +35,7 @@ fi
 echo "build-aur: $*"
 docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" -v "$PWD/build/pkgs-override:/pkgs-override:ro" -v "$PWD/tools:/tools:ro" \
-  sunshineos-builder bash -c '
+  "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c '
   # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
   chmod -R a+rX /repo; [ -f /repo/sunshine.db.tar.gz ] && ! grep -q "^\[sunshine\]" /etc/pacman.conf && printf "[sunshine]\\nSigLevel = Optional TrustAll\\nServer = file:///repo\\n" >> /etc/pacman.conf
   pacman -Sy --noconfirm >/dev/null 2>&1

@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 R=${1:-repo}; [ -d "$R" ] || { echo "no $R"; exit 1; }
-docker run --rm -v "$PWD/$R:/repo" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" sunshineos-builder bash -c '
+docker run --rm -v "$PWD/$R:/repo" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c '
   set -e; cd /repo; fixed=0
   for f in *.pkg.tar.zst; do
     case "$f" in *-debug-*) continue;; esac
