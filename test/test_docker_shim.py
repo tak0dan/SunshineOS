@@ -15,6 +15,8 @@ def calls():
     """(script, arguments of `docker run` up to and including the image) for every call in the scripts."""
     for name in SCRIPTS:
         text = (ROOT / name).read_text().replace("\\\n", " ")
+        # what bash makes of the two overrides when they are not set
+        text = text.replace("${SUNSHINE_DOCKER_ARGS:-}", "").replace('"${SUNSHINE_BUILDER:-sunshineos-builder}"', "sunshineos-builder")
         for m in re.finditer(r"\bdocker run (.*?\bsunshineos-builder)\b", text):
             yield name, shlex.split(m.group(1))
 

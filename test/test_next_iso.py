@@ -122,7 +122,8 @@ class BuildAur(Tmp):
     def test_fixed_version_follows_the_recipe(self):
         recipe = "pkgname=x\npkgver=1.2.0\npkgrel=1\n"
         self.assertTrue(self.build(recipe))
-        self.assertFalse(self.build(recipe, "1.2.0-1"))
+        self.assertFalse(self.build(recipe, "1.2.0-0.1"))   # a prepacked upstream package sorts below upstream's own
+        self.assertTrue(self.build(recipe, "1.2.0-1"))
         self.assertTrue(self.build(recipe, "1.1.0-1"))
 
     def test_git_version_follows_upstream(self):
