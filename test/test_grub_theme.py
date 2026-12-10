@@ -52,5 +52,14 @@ class GrubTheme(unittest.TestCase):
                 self.assertEqual(f.read_bytes(), (INSTALLED / f.relative_to(LIVE)).read_bytes(), f.name)
 
 
+class SyslinuxMenu(unittest.TestCase):
+    """BIOS boot: MENU ROWS 9 hid the tenth entry (Power Off) below the list."""
+    def test_all_entries_visible(self):
+        d = R / "profile/syslinux"
+        entries = sum(len(re.findall(r"(?m)^MENU LABEL ", (d / n).read_text())) for n in ("archiso_sys-linux.cfg", "archiso_tail.cfg"))
+        rows = int(re.search(r"(?m)^MENU ROWS (\d+)", (d / "archiso_head.cfg").read_text())[1])
+        self.assertGreaterEqual(rows, entries)
+
+
 if __name__ == "__main__":
     unittest.main()
