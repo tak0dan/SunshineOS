@@ -33,7 +33,7 @@ if [ -z "${FORCE:-}" ]; then   # skip what is already built
 fi
 [ $# -gt 0 ] || { echo "build-aur: nothing to build"; exit 0; }
 echo "build-aur: $*"
-docker run --rm --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$CACHE/aur-src:/srcdest" -v "$PWD/repo:/repo" -v "$PWD/aur:/aur" -v "$PWD/pkgs:/pkgs:ro" -v "$PWD/build/pkgs-override:/pkgs-override:ro" -v "$PWD/tools:/tools:ro" \
   "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c '
   # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
