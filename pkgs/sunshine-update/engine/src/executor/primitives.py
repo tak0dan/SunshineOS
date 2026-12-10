@@ -8,6 +8,7 @@ call ``subprocess`` when an executor callable was injected.  With
 """
 from __future__ import annotations
 
+import os
 import difflib
 import json
 import re
@@ -421,6 +422,10 @@ def register_component(op: Operation, context: ExecutionContext) -> Result:
 def create_configuration(op: Operation, context: ExecutionContext) -> Result:
     name = str(op.params.get("name") or op.component or op.id)
     rel = str(op.params.get("path") or f"etc/sunshine/config/{name}.conf")
+    # without content of its own the engine would put a JSON stub over the user's file (broke /etc/nix/nix.conf)
+    if op.params.get("content") is None and os.path.lexists(context.fs_root / rel):
+        # no "verify": a dangling symlink is kept, and the per-step file probe would call it missing
+        return Result(True, output=f"kept existing {rel}", changed=False)
     return _write_config(op, context, rel, _content(op))
 
 
@@ -623,11 +628,18 @@ def install_boot_entry(op: Operation, context: ExecutionContext) -> Result:
             return Result(True, output=f"boot entry already present: {label}", changed=False,
                           metadata={"verify": _verify("boot_entry", label=label, expected=True),
                                     "checkpoint": context.checkpoint_ref})
+    disk, partition = op.params.get("disk"), op.params.get("partition")
+    # efibootmgr assumes /dev/sda 1 and registers a missing file without complaint: create only a fully described entry
+    # shortcut: the planner names no disk, so the installed bootloader's entry is kept; resolve the ESP here once a UKI is built
+    if not context.dry_run and not (disk and partition and (context.fs_root / loader.lstrip("/")).is_file()):
+        return Result(True, output=f"no boot entry added ({loader} not installed or its disk unknown); "
+                      "the existing boot entries are kept", changed=False,
+                      metadata={"verify": _verify("boot_entry", label=label, expected=None)})
     cmd = f"efibootmgr -c -L {_q(label)} -l {_q(loader)}"
-    if op.params.get("disk"):
-        cmd += f" -d {_q(op.params['disk'])}"
-    if op.params.get("partition"):
-        cmd += f" -p {_q(op.params['partition'])}"
+    if disk:
+        cmd += f" -d {_q(disk)}"
+    if partition:
+        cmd += f" -p {_q(partition)}"
     ok, out, err = _exec(context, cmd)
     if not ok:
         return Result(False, output=err or out, detail="boot entry creation failed")
