@@ -16,7 +16,7 @@ strings:
   shortVersionedName: Sunshine 1.9
   bootloaderEntryName: Sunshine OS
   productUrl: https://github.com/tak0dan
-  supportUrl: https://wiki.archlinux.org/
+  supportUrl: https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md
   knownIssuesUrl: https://github.com/tak0dan
   releaseNotesUrl: https://github.com/tak0dan
 images:

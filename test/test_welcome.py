@@ -39,5 +39,39 @@ class Autostart(unittest.TestCase):
                 self.assertEqual(f.read_text(), after)
 
 
+class Help(unittest.TestCase):
+    def test_first_aid_in_the_users_language_with_english_fallback(self):
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "FIRST-AID.md").write_text("# english\n")
+            code = "g['first_aid'].__globals__['language'] = lambda: 'uk'\nprint(g['first_aid']())"
+            self.assertIn("english", python(code, SUNSHINE_HELP_DIR=d).stdout)
+            (pathlib.Path(d) / "FIRST-AID.uk.md").write_text("# українська\n")
+            self.assertIn("українська", python(code, SUNSHINE_HELP_DIR=d).stdout)
+            self.assertEqual(python("print(g['first_aid']())", SUNSHINE_HELP_DIR=d + "/missing").stdout.strip(), "None")
+
+    def test_the_window_and_the_help_sheet_render_offline(self):
+        r = python("""from PyQt6.QtWidgets import QApplication, QPushButton, QTextBrowser
+app = QApplication([])
+w = g['Welcome']()
+buttons = [b.text() for b in w.findChildren(QPushButton)]
+print(any('Support report' in b for b in buttons), any('Drivers' in b for b in buttons))
+w.tips()
+print('Something is wrong' in w.help.findChild(QTextBrowser).toPlainText())
+""", SUNSHINE_HELP_DIR=str(REPO / "docs"), LC_ALL="C.UTF-8", HOME="/nonexistent")
+        self.assertEqual(r.stdout.split(), ["True", "True", "True"], r.stderr)
+
+    def test_a_terminal_other_than_konsole_is_used(self):
+        r = python("""import shutil
+g['terminal'].__globals__['run'] = print
+g['shutil'].which = lambda n: '/usr/bin/xfce4-terminal' if n == 'xfce4-terminal' else None
+print(g['terminal']('true'))
+""")
+        self.assertEqual(r.stdout, "['xfce4-terminal', '-x', 'bash', '-c', 'true']\nTrue\n", r.stderr)
+
+    def test_the_sheets_are_shipped(self):
+        for name in ("FIRST-AID.md", "FIRST-AID.uk.md"):
+            self.assertEqual((REPO / "profile/airootfs/usr/share/sunshine/help" / name).read_text(), (REPO / "docs" / name).read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

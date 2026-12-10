@@ -342,3 +342,9 @@ Open the menu again with: sunshine-repair-mode	Відкрити меню зно�
 This can change the installed system on the disk. Continue? [y/N] 	Це може змінити встановлену систему на диску. Продовжити? [y/N] 
 shader cache left at the default size (less than 60 GiB free)	кеш шейдерів залишено стандартного розміру (вільно менше 60 ГіБ)
 shader cache may grow to 10 GiB (log out and in)	кеш шейдерів може зростати до 10 ГіБ (вийдіть із сеансу й увійдіть знову)
+A friendly start. Everything you need is one click away.	Приємний початок. Усе потрібне за один клік.
+🖥  Drivers\nSee what this computer needs	🖥  Драйвери\nЩо потрібно цьому комп’ютеру
+📋  Support report\nOne file for whoever helps you	📋  Звіт для підтримки\nОдин файл для того, хто допомагає
+Help	Допомога
+Make a support report	Створити звіт для підтримки
+Arch wiki (online)	Arch wiki (в інтернеті)
