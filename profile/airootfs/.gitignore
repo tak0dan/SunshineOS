@@ -297,6 +297,7 @@
 /usr/share/sunshine/migrations/0009-retired-splash.sh
 /usr/share/sunshine/migrations/0010-pastel-boot-colours.sh
 /usr/share/sunshine/migrations/0011-zram-marker.sh
+/usr/share/sunshine/migrations/0012-gaming-file-limit.sh
 /usr/share/sunshine/repos.toml
 /usr/share/sunshine/sessions/sunshine-hyprland.desktop
 /usr/share/sunshine/sessions/sunshine-steam-console.desktop

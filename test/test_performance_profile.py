@@ -86,5 +86,24 @@ class FirstBoot(Root):
         self.assertEqual(os.readlink(link), "/usr/lib/systemd/system/sunshine-performance-boot.service")
 
 
+class FileLimit(Root):
+    CONF = "etc/security/limits.d/90-sunshine-gaming.conf"
+    OURS = "* soft nofile 1048576\n* hard nofile 1048576\n"
+
+    def test_no_tool_raises_the_soft_limit_any_more(self):
+        for name in ("sunshine-gaming", "sunshine-performance"):
+            text = (BIN / name).read_text()
+            self.assertNotIn("nofile 1048576", text)
+            self.assertNotIn("DefaultLimitNOFILE=1048576", text)
+
+    def test_migration_removes_only_the_file_we_wrote(self):
+        self.file(self.CONF, self.OURS)
+        self.run_script(MIGRATIONS / "0012-gaming-file-limit.sh")
+        self.assertFalse(self.file(self.CONF).exists())
+        self.file(self.CONF, "* soft nofile 4096\n")
+        self.run_script(MIGRATIONS / "0012-gaming-file-limit.sh")
+        self.assertTrue(self.file(self.CONF).exists())
+
+
 if __name__ == "__main__":
     unittest.main()

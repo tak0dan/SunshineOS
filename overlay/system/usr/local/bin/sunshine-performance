@@ -84,7 +84,7 @@ EOF
   sec "System"
   mkdir -p "$(dirname "$F_JOURNAL")" "$(dirname "$F_TIMEOUT")" "$(dirname "$F_MAKEPKG")" "$(dirname "$F_CORE")" "$(dirname "$F_USER_TIMEOUT")"
   printf '[Journal]\nSystemMaxUse=300M\nRuntimeMaxUse=100M\n' > "$F_JOURNAL"
-  printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutStartSec=30s\nDefaultTimeoutAbortSec=10s\nDefaultLimitNOFILE=1048576\n' > "$F_TIMEOUT"
+  printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutStartSec=30s\nDefaultTimeoutAbortSec=10s\n' > "$F_TIMEOUT"
   printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutAbortSec=10s\n' > "$F_USER_TIMEOUT"
   printf '[Coredump]\nStorage=external\nMaxUse=500M\nKeepFree=2G\n' > "$F_CORE"
   # CachyOS drops coredumps older than three days.

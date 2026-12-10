@@ -37,7 +37,6 @@ tune() {
   sec "Tuning for games"
   printf '# Sunshine OS gaming\nvm.max_map_count = 2147483642\nkernel.split_lock_mitigate = 0\nfs.file-max = 2097152\n' > /etc/sysctl.d/98-sunshine-gaming.conf; sysctl --system >/dev/null 2>&1
   ok "$(loc "map count raised (needed by many Proton games), split-lock penalty off")"
-  mkdir -p /etc/security/limits.d; printf '* soft nofile 1048576\n* hard nofile 1048576\n' > /etc/security/limits.d/90-sunshine-gaming.conf
   if getent group gamemode >/dev/null && [ -n "$REAL_USER" ]; then usermod -aG gamemode "$REAL_USER" && ok "$REAL_USER $(loc "is in the gamemode group (log out and in)")"; fi
   if pacman -Qq ananicy-cpp >/dev/null 2>&1; then systemctl enable --now ananicy-cpp >/dev/null 2>&1 && ok "ananicy-cpp"; fi
   [ -x /usr/local/bin/sunshine-performance ] && echo "$(loc "More tuning: sunshine-performance on")"
