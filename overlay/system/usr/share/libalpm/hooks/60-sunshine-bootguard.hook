@@ -6,5 +6,5 @@ Target=*
 [Action]
 Description=Protecting the current Sunshine OS system before package changes
 When=PreTransaction
-Exec=/usr/bin/sunshine-bootguard arm
+Exec=/usr/local/bin/sunshine-bootguard arm
 AbortOnFail

@@ -94,6 +94,7 @@ commit() { # running from the copy: make it the system
 arm() {
   [ -x "$SNIPPET" ] || return 0                       # not switched on: say nothing
   [ ! -e "$R/run/archiso" ] || return 0
+  if [ -z "$R" ] && systemd-detect-virt --chroot --quiet; then say "inside a chroot: no copy is made"; return 0; fi   # repair or installer chroot: nothing is booted from here
   local r state kernel k f initrd= cmdline uuid
   r=$(why_not) || die "not protecting this update: $r"
   state=$(get sun_state)
@@ -156,7 +157,7 @@ grub_snippet() { # printed into grub.cfg by grub-mkconfig
   # never fail here: that would stop grub-mkconfig and leave an old boot menu after a kernel update (arm refuses an uncounted menu)
   [ -n "$esp" ] && [ -n "$root" ] || { echo "boot guard: not added to the boot menu (EFI partition not mounted?)" >&2; return 0; }
   cat <<GRUB
-### sunshine-bootguard: boot counting, see /usr/bin/sunshine-bootguard
+### sunshine-bootguard: boot counting, see /usr/local/bin/sunshine-bootguard
 insmod part_gpt
 insmod fat
 search --no-floppy --fs-uuid --set=sun_esp $esp
@@ -206,7 +207,7 @@ disable() {
 enable() {
   local r; r=$(why_not) || die "cannot be used here: $r"
   mkdir -p "$(dirname "$SNIPPET")" "$(dirname "$UNIT")" "$(dirname "$ENV")"
-  printf '#!/bin/sh\n[ -x /usr/bin/sunshine-bootguard ] || exit 0\nexec /usr/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
+  printf '#!/bin/sh\n[ -x /usr/local/bin/sunshine-bootguard ] || exit 0\nexec /usr/local/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
   cat > "$UNIT" <<'UNITFILE'
 [Unit]
 Description=Sunshine OS boot guard: this boot reached the desktop
@@ -218,7 +219,7 @@ ConditionPathExists=!/run/archiso
 Type=oneshot
 # a desktop that dies right after start must not count
 ExecStartPre=/usr/bin/sleep 45
-ExecStart=/usr/bin/sunshine-bootguard confirm
+ExecStart=/usr/local/bin/sunshine-bootguard confirm
 
 [Install]
 WantedBy=graphical.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

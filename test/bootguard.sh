@@ -69,7 +69,7 @@ reboot_as() { echo "$1" > "$R/proc/sys/kernel/random/boot_id"; echo "${2:-/@}" >
 new; run arm; check "off: arm is silent and does nothing" bash -c "[ ! -s $W/out ] && [ ! -e $T/@sunshine-rollback ]"
 run enable; check "enable" [ $? = 0 ]; check "enable: snippet in grub.cfg" grep -q 'function sunshine_count' "$R/boot/grub/grub.cfg"
 check "enable: health check gates boot completion" grep -q '^Before=boot-complete.target$' "$R/etc/systemd/system/sunshine-bootguard.service"
-check "enable: health check uses packaged executable" grep -q '^ExecStart=/usr/bin/sunshine-bootguard confirm$' "$R/etc/systemd/system/sunshine-bootguard.service"
+check "enable: health check uses packaged executable" grep -q '^ExecStart=/usr/local/bin/sunshine-bootguard confirm$' "$R/etc/systemd/system/sunshine-bootguard.service"
 run arm; check "arm" [ $? = 0 ]; check "arm: state" is armed; check "arm: copy made" grep -qx before "$T/@sunshine-rollback/etc/version"
 check "arm: kernel of the copy" [ "$(var sun_kernel)" = /@sunshine-rollback/boot/vmlinuz-linux ]
 check "arm: initrd with microcode first" [ "$(var sun_initrd)" = "/@sunshine-rollback/boot/amd-ucode.img /@sunshine-rollback/boot/initramfs-linux.img" ]
