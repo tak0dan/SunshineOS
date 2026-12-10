@@ -9,10 +9,14 @@
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
 REAL_USER=${SUDO_USER:-${PKEXEC_UID:+$(getent passwd "$PKEXEC_UID" | cut -d: -f1)}}
 gpus() { lspci -nn 2>/dev/null | grep -E 'VGA|3D|Display' ; }
+nvidia_pkgs() {   # userspace only, matching the driver that is installed: sunshine-drivers alone chooses kernel modules, a second choice conflicts
+  local utils; utils=$(pacman -Qq 2>/dev/null | grep -xE 'nvidia(-[0-9]+xx)?-utils' | head -1)
+  if [ -n "$utils" ]; then echo "$utils lib32-$utils ${utils%utils}settings"
+  else echo "mesa lib32-mesa vulkan-nouveau lib32-vulkan-nouveau"; fi   # no NVIDIA driver: the card runs on the open one
+}
 vendor_pkgs() {   # packages by graphics vendor (32-bit libraries are what Steam and Wine need); PCI vendor ids, not names
   local ids; ids=$(lspci -nn 2>/dev/null | grep -E 'VGA|3D|Display' | grep -oE '\[[0-9a-f]{4}:[0-9a-f]{4}\]' | tr -d '[]')
-  echo "$ids" | grep -q '^10de:' && {
-    if lspci -nn | grep -i 'nvidia' | grep -qE '\[10de:(2[0-9a-f]{3}|1[ef][0-9a-f]{2}|2[0-9a-f]{3})\]'; then echo "nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings"; else echo "nvidia-dkms nvidia-utils lib32-nvidia-utils nvidia-settings"; fi; }
+  echo "$ids" | grep -q '^10de:' && nvidia_pkgs
   echo "$ids" | grep -q '^1002:' && echo "mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon libva-mesa-driver"
   echo "$ids" | grep -q '^8086:' && echo "mesa lib32-mesa vulkan-intel lib32-vulkan-intel intel-media-driver"
   echo "$ids" | grep -qE '^(15ad|80ee|1af4|1b36|1234):' && echo "mesa lib32-mesa vulkan-mesa-layers"
@@ -56,6 +60,7 @@ case "${1:-status}" in
     multilib_on || { bad "$(loc "multilib could not be enabled in /etc/pacman.conf")"; exit 1; }
     ok "multilib"
     sec "Graphics drivers"
+    [ -x /usr/local/bin/sunshine-drivers ] && { /usr/local/bin/sunshine-drivers install || bad "$(loc "driver setup failed: run sunshine-drivers install")"; }
     pk=$(vendor_pkgs | tr '\n' ' '); [ -n "$pk" ] || pk="mesa lib32-mesa vulkan-icd-loader lib32-vulkan-icd-loader"
     install_list $pk vulkan-icd-loader lib32-vulkan-icd-loader
     sec "Games"

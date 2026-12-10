@@ -36,7 +36,7 @@ python3 -W ignore::ResourceWarning -m unittest -q test/test_installer_apps.py te
 echo "== boot menus and repair mode"
 python3 -m unittest -q test/test_boot_menus.py 2>/tmp/static.err && ok "live and installed menus, read-only system search on a fake root, NVIDIA load and cleanup" || bad "boot menu tests: $(tail -15 /tmp/static.err)"
 echo "== recovery tools"
-python3 -m unittest -q test/test_recovery_tools.py test/test_support_redaction.py 2>/tmp/static.err && ok "rescue keeps LUKS open between steps, factory reset keeps passwd and fstab, a failed sync stops the update, support reports carry nothing personal" || bad "recovery tests: $(tail -8 /tmp/static.err)"
+python3 -m unittest -q test/test_recovery_tools.py test/test_support_redaction.py test/test_gaming_drivers.py 2>/tmp/static.err && ok "rescue keeps LUKS open between steps, factory reset keeps passwd and fstab, a failed sync stops the update, support reports carry nothing personal" || bad "recovery tests: $(tail -8 /tmp/static.err)"
 echo "== disk swap and hibernation"
 python3 -m unittest -q test/test_swap.py 2>/tmp/static.err && ok "sizes from the RAM; fstab, initramfs hooks and resume= on fake roots" || bad "swap tests: $(tail -3 /tmp/static.err | tr '\n' ' ')"
 out=$(test/swap-page.sh 2>&1) && ok "$(printf '%s' "$out" | tail -1)" || bad "swap page: $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
