@@ -1,12 +1,12 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-edition-canopus
 pkgver=1.0.0
-pkgrel=5
-pkgdesc="Sunshine OS Canopus edition: sunshine-hack (builds, component swaps, VM on the unpacked filesystem), sunshine-devsync, repository list, build cache and makepkg ccache"
+pkgrel=6
+pkgdesc="Sunshine OS Canopus edition: sunshine-hack (builds, component swaps, VM on the unpacked filesystem), sunshine-devsync, sunshine-devvm (pull and boot the repository in a VM or container), repository list, build cache and makepkg ccache"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
 license=('GPL-3.0-or-later')
-depends=('sunshine-base' 'sunshine-edition-capella')
+depends=('sunshine-base' 'sunshine-edition-capella' 'sunshine-devvm')
 backup=('etc/makepkg.conf.d/50-sunshine-canopus-ccache.conf' 'etc/profile.d/sunshine-canopus.sh')
 # docker, qemu, virtiofsd, mkinitcpio, edk2-ovmf, wine, git, ccache ... come from the edition's package list, not from this package
 

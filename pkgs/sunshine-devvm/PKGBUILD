@@ -1,0 +1,30 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-devvm
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Pulls the SunshineOS repository and boots its filesystem in a QEMU VM or a Docker/Podman container (CLI, text interface and window); part of Canopus"
+arch=('any')
+url="https://github.com/tak0dan/sunshine-devvm"
+license=('GPL-3.0-or-later')
+depends=('python' 'git' 'openssh' 'python-pyqt6' 'edk2-ovmf')
+makedepends=('git')
+optdepends=('qemu-desktop: the VM target (Canopus lists it)' 'docker: assembling the filesystem, and the container target'
+            'podman: the container target without Docker')
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+check() {
+  cd "$srcdir/$pkgname"
+  tests/run.sh
+}
+
+package() {
+  cd "$srcdir/$pkgname"
+  install -d "$pkgdir/usr/lib/sunshine-devvm/sunshine_devvm"
+  install -m644 sunshine_devvm/*.py "$pkgdir/usr/lib/sunshine-devvm/sunshine_devvm/"
+  install -Dm755 bin/sunshine-devvm "$pkgdir/usr/bin/sunshine-devvm"
+  install -Dm755 bin/sunshine-devvm-gui "$pkgdir/usr/bin/sunshine-devvm-gui"
+  install -Dm644 data/sunshine-devvm-gui.desktop "$pkgdir/usr/share/applications/sunshine-devvm-gui.desktop"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

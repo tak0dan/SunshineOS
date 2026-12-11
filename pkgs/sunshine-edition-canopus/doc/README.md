@@ -33,6 +33,10 @@ The development loop: edit `overlay/system`, `sunshine-hack fs sync`, `sunshine-
 
 The packages of the development image (Docker, QEMU, virtiofsd, mkinitcpio, Wine, libvirt, squashfs-tools ...) come from `pkgs/sunshine-starmap/flavors/canopus.json`, not from this package.
 
+## sunshine-devvm
+
+Installed with this edition. Pulls the latest SunshineOS repository and boots its assembled filesystem in QEMU or a Docker/Podman container: `sunshine-devvm doctor|pull|build|boot vm|boot docker|shell|list|stop|clean`, `sunshine-devvm tui`, and the window `sunshine-devvm-gui`. See `docs/CANOPUS.md` and `/usr/share/doc/sunshine-devvm/README.md`.
+
 ## Docker group and sudo
 
 `sunshine-hack access` only reports. Normally `sudo usermod -aG docker $USER` (then log in again) is all that is needed; for KVM and libvirt it prints `sudo usermod -aG kvm,libvirt $USER`. `sunshine-hack vm` needs neither libvirt nor root. `/usr/share/sunshine/canopus/sudoers.example` explains how to create a sudoers drop-in with `visudo` if you really want one; nothing in this package edits sudoers.

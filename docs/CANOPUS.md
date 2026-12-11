@@ -186,6 +186,22 @@ sunshine-devsync --watch    # repeats when files change (polls every 2 s; the sh
 
 `sunshine-devsync` refuses to run outside a virtual machine unless you pass `--force`. The loop for a running VM is: edit on the host, run `sunshine-hack fs sync` (it also refreshes `build/live-overlay`, which the guest sees at once), then run `sunshine-devsync` in the guest. A changed file is copied over the one in the guest; files that exist only in the guest are left alone. With the overlay boot mode the copy lives in the guest's RAM and disappears at shutdown.
 
+### The latest repository in a VM or a container: sunshine-devvm
+
+`sunshine-hack vm` boots the checkout you already have. `sunshine-devvm` (package `sunshine-devvm`, repository `tak0dan/sunshine-devvm`) is for the other case: it pulls the latest SunshineOS from GitHub into its own cache, assembles the filesystem with the checkout's `tools/devvm build`, and boots it in QEMU or in a Docker/Podman container. It has a command line, a text interface (`sunshine-devvm tui`) and a window (`sunshine-devvm-gui`, "Sunshine DevVM" in the menu), all over one core.
+
+```
+sunshine-devvm doctor                     # what is installed, what is missing (installs nothing)
+sunshine-devvm pull                       # clone or fast-forward ~/.cache/sunshine-devvm/src; lists the new commits and files
+sunshine-devvm build [--pull]             # tools/devvm build from that checkout (needs Docker and the [sunshine] packages: --repo-dir or $SUNSHINE_REPO)
+sunshine-devvm boot vm --headless --wait 180      # QEMU: --firmware uefi|bios --memory 4G --cpus 4 --disk-size --keep --console
+sunshine-devvm boot docker --mode systemd         # container: systemd as PID 1, never --privileged unless --privileged; --mode shell for bash
+sunshine-devvm shell dev | sync dev | shot f.png dev | status | list | stop dev
+sunshine-devvm clean --dry-run            # removes only what it made (label org.sunshine-devvm=1, CACHE/vms)
+```
+
+Options for another source: `--url`, `--branch`, `--path DIR` (your own checkout, nothing pulled). A pull is fast-forward only and never discards local work. One instance per `--name` runs at a time (default ports: ssh 2223 for a VM, 2225 for a container; `tools/devvm` uses 2222). Full reference: `/usr/share/doc/sunshine-devvm/README.md`.
+
 ## 8. Tests
 
 ```

@@ -16,3 +16,7 @@ Needs Docker, QEMU, edk2-ovmf and about 40 GB. The packages of the `[sunshine]` 
 
 Build the ISO only when the change concerns the boot medium itself (boot menus, the initramfs of the live system) or
 as the last check before a release.
+
+`sunshine-devvm` (Canopus edition, CLI, text interface and window) wraps this script: it pulls the latest repository, runs `devvm build`
+from the pulled checkout (`DEVVM_DIR` is its cache, `DEVVM_VOLUME` names the Docker volume) and boots the result in QEMU or in a
+Docker/Podman container. See the section "sunshine-devvm" of `docs/CANOPUS.md`.

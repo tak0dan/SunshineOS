@@ -143,3 +143,9 @@ role = "pkgs/sunshine4 (the Sunshine Hyprland desktop layer)"
 name = "suspcheck"
 url = "https://github.com/tak0dan/suspcheck"
 role = "pkgs/suspcheck (AUR safety check in paru and yay)"
+
+[[repo]]
+name = "sunshine-devvm"
+url = "https://github.com/tak0dan/sunshine-devvm"
+role = "pkgs/sunshine-devvm (pull the repository and boot it in a VM or container)"
+

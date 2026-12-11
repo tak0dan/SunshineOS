@@ -13,13 +13,17 @@
 #
 # SUNSHINE_REPO=DIR  packages of the [sunshine] repository (default: ./repo, as made by make-iso.sh or downloaded)
 # DEVVM_DIR=DIR      images and caches (default: ~/.cache/sunshine-devvm)
+# DEVVM_VOLUME=NAME  the Docker volume the system is assembled in (default sunshine-devvm-root)
+#
+# `sunshine-devvm` (Canopus) wraps this script: it pulls the repository, runs `devvm build` from the pulled checkout and boots the
+# result in QEMU or a container, with a CLI, a TUI and a window. This script stays the one place that knows how the system is assembled.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 D=${DEVVM_DIR:-$HOME/.cache/sunshine-devvm}
 REPO=${SUNSHINE_REPO:-$ROOT/repo}
 OUT=$D/out
 PORT=${DEVVM_PORT:-2222}
-VOL=sunshine-devvm-root
+VOL=${DEVVM_VOLUME:-sunshine-devvm-root}
 die() { echo "devvm: $*" >&2; exit 1; }
 SSH=(ssh -i "$D/key" -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 root@127.0.0.1)
 alive() { [ -f "$D/qemu.pid" ] && kill -0 "$(cat "$D/qemu.pid")" 2>/dev/null; }
