@@ -304,6 +304,7 @@
 /usr/share/sunshine/migrations/0015-selfrepair-bootguard.sh
 /usr/share/sunshine/migrations/0016-selfrepair-fallback-initramfs.sh
 /usr/share/sunshine/migrations/0017-remove-top-bar.sh
+/usr/share/sunshine/migrations/0018-standard-launcher.sh
 /usr/share/sunshine/repos.toml
 /usr/share/sunshine/sessions/sunshine-hyprland.desktop
 /usr/share/sunshine/sessions/sunshine-steam-console.desktop
