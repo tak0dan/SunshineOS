@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Drive one QEMU test VM (UEFI by default): boot an ISO or the installed disk, click, type, take screenshots, ssh.
+
+  test/qvm.py iso FILE.iso [--bios]   a fresh 80 GB (sparse) target disk, boot the live medium
+  test/qvm.py disk [--bios]           boot the installed target disk
+  test/qvm.py shot FILE.png | click X Y | type TEXT | key COMBO... | ssh [CMD] | live-ssh | wait-ssh [SEC] | stop
+
+Coordinates are those of the screenshot. live-ssh opens a terminal in the live session and lets this host in over ssh.
+State lives in ~/.cache/sunshine-qvm (SUNSHINE_QVM overrides). QVM_MEM, QVM_PORT (2224).
+"""
+import http.server
+import json
+import os
+import pathlib
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+
+D = pathlib.Path(os.environ.get("SUNSHINE_QVM", pathlib.Path.home() / ".cache/sunshine-qvm"))
+PORT = os.environ.get("QVM_PORT", "2224")
+CODE = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
+VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
+SSH = ["ssh", "-i", str(D / "key"), "-p", PORT, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+       "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=5", "-o", "BatchMode=yes", "root@127.0.0.1"]
+PLAIN = {" ": "spc", "-": "minus", "=": "equal", "[": "bracket_left", "]": "bracket_right", ";": "semicolon", "'": "apostrophe",
+         "`": "grave_accent", "\\": "backslash", ",": "comma", ".": "dot", "/": "slash", "\n": "ret", "\t": "tab"}
+SHIFT = {"_": "minus", "+": "equal", "{": "bracket_left", "}": "bracket_right", ":": "semicolon", '"': "apostrophe",
+         "~": "grave_accent", "|": "backslash", "<": "comma", ">": "dot", "?": "slash", "!": "1", "@": "2", "#": "3", "$": "4",
+         "%": "5", "^": "6", "&": "7", "*": "8", "(": "9", ")": "0"}
+ALIAS = {"meta": "meta_l", "alt": "alt", "ctrl": "ctrl", "shift": "shift", "enter": "ret", "esc": "esc", "pgdn": "pgdn"}
+
+
+def qmp(*commands):
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(str(D / "qmp"))
+    f = s.makefile("rw")
+    f.readline()
+    out = []
+    for execute, arguments in (("qmp_capabilities", None),) + commands:
+        f.write(json.dumps({"execute": execute, **({"arguments": arguments} if arguments else {})}) + "\n")
+        f.flush()
+        while True:
+            reply = json.loads(f.readline())
+            if "return" in reply or "error" in reply:
+                break
+        if "error" in reply:
+            raise SystemExit(f"qvm: {execute}: {reply['error']['desc']}")
+        out.append(reply["return"])
+    s.close()
+    return out[1:]
+
+
+def send(keys):
+    qmp(("send-key", {"keys": [{"type": "qcode", "data": k} for k in keys], "hold-time": 40}))
+    time.sleep(0.06)
+
+
+def type_text(text):
+    for c in text:
+        if c.isascii() and c.isalnum():
+            send(["shift", c.lower()] if c.isupper() else [c])
+        elif c in PLAIN:
+            send([PLAIN[c]])
+        else:
+            send(["shift", SHIFT[c]])
+
+
+def screenshot(path):
+    path = os.path.abspath(path)
+    qmp(("screendump", {"filename": path, "format": "png"}))
+
+
+def size():
+    screenshot(D / "size.png")
+    return struct.unpack(">II", (D / "size.png").read_bytes()[16:24])
+
+
+def click(x, y):
+    w, h = size()
+    where = [{"type": "abs", "data": {"axis": a, "value": int(v * 32767 / m)}} for a, v, m in (("x", x, w), ("y", y, h))]
+    button = lambda down: ("input-send-event", {"events": [{"type": "btn", "data": {"button": "left", "down": down}}]})
+    qmp(("input-send-event", {"events": where}))
+    time.sleep(0.2)
+    qmp(button(True))
+    time.sleep(0.1)
+    qmp(button(False))
+
+
+def alive():
+    try:
+        os.kill(int((D / "pid").read_text()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def start(iso, bios):
+    if alive():
+        raise SystemExit("qvm: already running (test/qvm.py stop)")
+    D.mkdir(parents=True, exist_ok=True)
+    if not (D / "key").exists():
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "qvm", "-f", str(D / "key")], check=True)
+    if iso:
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(D / "target.qcow2"), "80G"], check=True)
+        (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
+    firmware = [] if bios else ["-drive", f"if=pflash,format=raw,readonly=on,file={CODE}", "-drive", f"if=pflash,format=raw,file={D}/vars.fd"]
+    media = ["-drive", f"file={os.path.abspath(iso)},media=cdrom,readonly=on", "-boot", "d"] if iso else []
+    subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
+                    'workspace = "9 silent", fullscreen = true })'], capture_output=True)
+    subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", "4",
+                    "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
+                    "-drive", f"file={D}/target.qcow2,if=virtio,discard=unmap", *media,
+                    "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n",
+                    "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", "gtk",
+                    "-serial", f"file:{D}/serial.log", "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"],
+                   check=True)
+
+
+def live_ssh():
+    """The live user has passwordless sudo: type one command into a terminal that fetches this host's key and starts sshd."""
+    public = (D / "key.pub").read_text().strip()
+    script = (f"install -d -m700 /root/.ssh; echo '{public}' >> /root/.ssh/authorized_keys; systemctl start sshd\n").encode()
+
+    class Once(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(script)
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Once)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    send(["meta_l"])
+    time.sleep(2)
+    type_text("konsole")
+    time.sleep(2)
+    send(["ret"])
+    time.sleep(6)
+    type_text("curl -s 10.0.2.2:8765 | sudo sh\n")
+    ok = wait_ssh(60)
+    server.shutdown()
+    if not ok:
+        raise SystemExit("qvm: no ssh; take a screenshot and look")
+
+
+def wait_ssh(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if subprocess.run(SSH + ["true"], capture_output=True).returncode == 0:
+            return True
+        time.sleep(5)
+    return False
+
+
+def main(argv):
+    command, args = (argv[0], argv[1:]) if argv else ("", [])
+    if command == "iso" and args:
+        start(args[0], "--bios" in args)
+    elif command == "disk":
+        start(None, "--bios" in args)
+    elif command == "shot" and args:
+        screenshot(args[0])
+    elif command == "click" and len(args) == 2:
+        click(int(args[0]), int(args[1]))
+    elif command == "type" and args:
+        type_text(args[0])
+    elif command == "key" and args:
+        for combo in args:
+            send([ALIAS.get(k, k) for k in combo.split("-")])
+            time.sleep(0.3)
+    elif command == "ssh":
+        os.execvp("ssh", SSH + args)
+    elif command == "live-ssh":
+        live_ssh()
+    elif command == "wait-ssh":
+        return 0 if wait_ssh(int(args[0]) if args else 300) else 1
+    elif command == "stop":
+        if alive():
+            os.kill(int((D / "pid").read_text()), 15)
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

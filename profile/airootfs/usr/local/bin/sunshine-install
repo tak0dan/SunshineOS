@@ -6,7 +6,8 @@
 #    SUNSHINE_KEYMAP=us SUNSHINE_FS=ext4|btrfs SUNSHINE_ENCRYPT=yes
 #    SUNSHINE_LUKS_PASS_FILE=/path/to/secret
 #    SUNSHINE_SWAP=swap|hibernate|none (default swap; none: zram only) SUNSHINE_SWAP_SIZE=ram|2xram (default ram)
-#    SUNSHINE_AUTOROTATE=yes|no (screen auto-rotation; default: yes on a Lenovo Yoga, no anywhere else)]
+#    SUNSHINE_AUTOROTATE=yes|no (screen auto-rotation; default: yes on a Lenovo Yoga, no anywhere else)
+#    SUNSHINE_FLAVOR=SUN SUNSHINE_MOONS=a,b (which sun, and its moons)]
 # Secrets are read from files, never from command-line arguments or environment values.
 set -uo pipefail
 
@@ -117,6 +118,7 @@ LOCALE=${SUNSHINE_LOCALE:-en_US.UTF-8}
 KEYMAP=${SUNSHINE_KEYMAP:-us}
 FS=${SUNSHINE_FS:-btrfs}
 FLAVOR=${SUNSHINE_FLAVOR:-sol}          # which star the system becomes: sunshine-flavor list
+MOONS=${SUNSHINE_MOONS:-}              # its moons, comma separated: sunshine-flavor moons SUN
 ENCRYPT=${SUNSHINE_ENCRYPT:-no}        # yes: LUKS-encrypt the system (passphrase asked at every boot)
 LUKSPASS=
 # disk swap, a file inside the root filesystem: swap | hibernate | none. An upgrade (prepared target) adds none unless asked.
@@ -175,8 +177,15 @@ if [ "$AUTO" != 1 ]; then
     KEYMAP=$(dialog --stdout --title "$TITLE" --no-tags --menu "All keyboard layouts:" 22 60 14 $(awk '{print $1, $1}' <<<"$allmaps")) || { cleanup; exit 130; }
   fi
   if command -v sunshine-flavor >/dev/null; then
-    FLAVOR=$(dialog --stdout --title "$TITLE" --default-item sol --menu "Choose your Sun (the flavor of the system):" 12 64 4 \
-      sol "Sol: the Sunshine system (default)" sirius "Sirius: Sol plus Nix, declared packages and services") || { cleanup; exit 130; }
+    items=()
+    while read -r id name rest; do items+=("$id" "$name: $rest"); done < <(sunshine-flavor list)
+    FLAVOR=$(dialog --stdout --title "$TITLE" --default-item "$FLAVOR" --menu "Choose your Sun (the flavor of the system):" 18 100 8 "${items[@]}") || { cleanup; exit 130; }
+    items=()
+    while read -r id name rest; do items+=("$id" "$name: $rest" off); done < <(sunshine-flavor moons "$FLAVOR")
+    if [ ${#items[@]} -gt 0 ]; then
+      MOONS=$(dialog --stdout --title "$TITLE" --separate-output --checklist "Moons of this Sun (any combination, none is fine):" 18 100 8 "${items[@]}") || { cleanup; exit 130; }
+      MOONS=$(paste -sd, - <<<"$MOONS")
+    fi
   fi
   FS=$(dialog --stdout --title "$TITLE" --menu "Filesystem:" 10 60 2 btrfs "btrfs (restore points, recommended)" ext4 "ext4 (simple, no restore points)") || { cleanup; exit 130; }
   if [ "$AUTOROTATE" = yes ]; then _def=; else _def=--defaultno; fi
@@ -456,7 +465,7 @@ SUN_SUCCESS_MSG=
 rm -f "$MNT/root/.sunshine-chroot.sh"
 # with the internet, the preinstalled packages come straight from their own sources (offline: at the first update)
 sun_run "Getting packages from their sources" /usr/local/bin/sunshine-sources-install "$MNT" || true
-/usr/local/bin/sunshine-flavor-install "$MNT" "$FLAVOR" || true
+/usr/local/bin/sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" || true
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
