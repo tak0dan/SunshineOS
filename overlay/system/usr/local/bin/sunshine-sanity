@@ -22,7 +22,7 @@ check_package_integrity() {
   fi
   # only lost or altered contents, and not what Sunshine OS or the installer change or leave out on purpose
   details=$(grep -E 'missing file|sha256sum mismatch' <<< "$details" | grep -v '^warning:' |
-    grep -vE "'/(etc|boot)/|'/boot/memtest86\+'|'/usr/lib/os-release'|'/usr/share/plasma/look-and-feel/|'/usr/lib/vlc/plugins/plugins\.dat'" | sort -u)
+    grep -vE "'/(etc|boot)/|'/boot/memtest86\+'|'/usr/lib/os-release'|'/usr/share/plasma/look-and-feel/|'/usr/lib/vlc/plugins/plugins\.dat'|/icon-theme\.cache'" | sort -u)
   if [ -z "$details" ]; then pass "installed package files match their recorded SHA-256 checksums"; return 0; fi
   fail "installed package files are missing or damaged (reinstall the packages named below)"
   while IFS= read -r line; do echo "    $line"; done <<< "$details"
@@ -63,7 +63,7 @@ else warn "$(loc "firewall and SSH settings were not checked (needs root)")"; fi
 if [ ! -r /etc/shadow ]; then warn "$(loc "accounts without a password were not checked (needs root)")"
 elif [ -z "$(awk -F: '$2==""{print $1}' /etc/shadow)" ]; then pass "$(loc "no account without a password hash entry")"
 else fail "$(loc "an account has an empty password")"; fi
-[ "$(stat -c %a /etc/shadow)" = 600 ] || [ "$(stat -c %a /etc/shadow)" = 640 ] || [ "$(stat -c %a /etc/shadow)" = 0 ] || fail "$(loc "/etc/shadow has unsafe permissions")"
+[ "$(stat -c %a /etc/shadow)" = 600 ] || [ "$(stat -c %a /etc/shadow)" = 640 ] || [ "$(stat -c %a /etc/shadow)" = 400 ] || [ "$(stat -c %a /etc/shadow)" = 0 ] || fail "$(loc "/etc/shadow has unsafe permissions")"
 [ "$(sysctl -n kernel.kptr_restrict 2>/dev/null)" -ge 1 ] 2>/dev/null && pass "$(loc "kernel pointers hidden")" || warn "$(loc "kernel.kptr_restrict is 0")"
 sun=$(/usr/local/bin/sunshine-readonly status 2>/dev/null); echo "  $sun"
 echo

@@ -2,7 +2,7 @@
 Type=Application
 Name=Update System
 Comment=Update Sunshine OS and your apps safely
-Exec=/usr/bin/sunshine-update
+Exec=/usr/bin/sunshine-update --window
 Terminal=true
 Icon=system-software-update
 Categories=System;

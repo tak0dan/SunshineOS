@@ -7,9 +7,12 @@
 sec "Secure Boot"
 if [ ! -d /sys/firmware/efi ]; then echo "$(loc "This computer started in BIOS (legacy) mode: Secure Boot does not apply.")"; exit 0; fi
 sb=unknown
+V=/sys/firmware/efi/efivars
 if command -v mokutil >/dev/null; then sb=$(mokutil --sb-state 2>/dev/null | head -1); fi
 sb=${sb:-unknown}   # mokutil failed: ask the firmware variable instead
-[ "$sb" = unknown ] && [ -r /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c ] && sb=$([ "$(od -An -t u1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')" = 1 ] && echo "SecureBoot enabled" || echo "SecureBoot disabled")
+[ "$sb" = unknown ] && [ -r "$V"/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c ] && sb=$([ "$(od -An -t u1 -j4 -N1 "$V"/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')" = 1 ] && echo "SecureBoot enabled" || echo "SecureBoot disabled")
+# firmware without Secure Boot has other EFI variables, but no SecureBoot one
+[ "$sb" = unknown ] && ! ls "$V"/SecureBoot-* >/dev/null 2>&1 && ls "$V"/BootOrder-* >/dev/null 2>&1 && sb="SecureBoot disabled (not supported by this firmware)"
 echo "  $sb"
 if command -v sbctl >/dev/null; then sbctl status 2>/dev/null | sed 's/^/  /'; fi
 case "$sb" in *enabled*) echo "$(loc "Secure Boot is ON in the firmware. Sunshine OS boot files are not signed by this system yet: if it does not start, switch Secure Boot off in the firmware settings (UEFI) or boot the live medium.")";;

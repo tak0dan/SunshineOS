@@ -17,4 +17,4 @@ if [ "$(findmnt -no FSTYPE /)" = btrfs ] && [ -e /etc/snapper/configs/root ]; th
 else row "Snapshots" "not available (needs btrfs)"; fi
 row "Last update" "$(grep -a 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -1 | sed 's/^\[\([^]]*\)\].*/\1/')"
 echo
-command -v inxi >/dev/null && inxi -Fzx --no-host
+command -v inxi >/dev/null && inxi -Fzx --no-host $([ -t 1 ] || echo "-c 0")   # piped, inxi would write IRC colour codes

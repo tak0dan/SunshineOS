@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Dedicated Sunshine OS update command.
 #
-# With no arguments this converges the machine to the current Sunshine OS by
-# handing control to the Evolution Engine (Stage A bootstrap when the signed
-# trust material is provisioned, Python Core otherwise). Explicit engine modes
-# (--check, --plan, --apply, --verify, --repair, --history) are passed through.
+# With no arguments this runs the full system update (sunshine-update-run:
+# checks, packages, AUR, Flatpak, migrations, doctor). The Evolution Engine
+# does it instead when the signed Stage A trust material is provisioned, when
+# sunshine-update-run is missing, or with SUNSHINE_UPDATE_ENGINE=1. Explicit
+# engine modes (--check, --plan, --apply, --verify, --repair, --history) are
+# always passed to the engine.
+#   --window   from a launcher: keep the terminal open at the end
 set -uo pipefail
 
 ENGINE=${SUNSHINE_ENGINE_DIR:-/usr/lib/sunshine/evolution-engine}
@@ -15,8 +18,21 @@ INDEX=/var/lib/sunshine/trust/index.json
 KEYRING=/usr/share/sunshine/trust/repository-root.gpg
 REPORT=/run/sunshine/stage-a.json
 RECEIPT=/run/sunshine/handoff-receipt.json
+RUNNER=${SUNSHINE_UPDATE_RUN:-/usr/bin/sunshine-update-run}
 
 die() { printf 'sunshine-update: %s\n' "$*" >&2; exit 1; }
+
+# The everyday update. Decided before sudo, which would drop the variables.
+if [ -x "$RUNNER" ] && [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ ! -e "$POLICY" ] && [ ! -e "$INDEX" ] && [ ! -e "$KEYRING" ]; then
+  if [ "$#" -eq 0 ]; then   # sudo drops the environment: the "stay in this terminal" flag is passed through it
+    if [ -t 0 ]; then
+      [ "$(id -u)" -eq 0 ] && exec env SUNSHINE_UPDATE_HERE=1 "$RUNNER"
+      command -v sudo >/dev/null 2>&1 && exec sudo SUNSHINE_UPDATE_HERE=1 "$RUNNER"
+    fi
+    exec "$RUNNER"
+  fi
+  [ "$*" != --window ] || exec "$RUNNER"
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
   if command -v sudo >/dev/null 2>&1; then exec sudo "$0" "$@"; fi
