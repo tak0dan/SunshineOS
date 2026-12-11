@@ -328,7 +328,7 @@ kdeconnect
 sshfs
 nix
 uni-pkg-git
-sunshine-store
+sunshine-store-git
 sunshine-icon-theme
 clang
 typescript-language-server

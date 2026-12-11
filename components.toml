@@ -59,10 +59,10 @@ kind = "package"
 default = "pkgs/sunshine-update"
 
 [[component]]
-id = "sunshine-store"
-description = "Package sunshine-store and uni-pkg: only an AUR recipe (aur/sunshine-store, fetched by build-aur.sh); an override folder replaces the recipe. `sunshine-hack store build --source DIR` makes one from a checkout"
+id = "sunshine-store-git"
+description = "Package sunshine-store-git: only an AUR recipe (aur/sunshine-store-git, needs uni-pkg-git; fetched by build-aur.sh); an override folder replaces the recipe. `sunshine-hack store build --source DIR` makes one from a checkout"
 kind = "package"
-default = "aur/sunshine-store"
+default = "aur/sunshine-store-git"
 
 [[component]]
 id = "sunshine-starmap"

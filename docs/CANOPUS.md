@@ -69,7 +69,7 @@ The command reports the tarball and prints the import command for Windows (Power
 
 ## 5. The sunshine-store package
 
-`sunshine-store` is not a folder of this repository: `build-aur.sh` takes its recipe from the AUR into `aur/sunshine-store` (a split recipe: `uni-pkg` and `sunshine-store`). The source is the repository `tak0dan/sunshine-store`, which `sunshine-hack setup --only sunshine-store` clones next to the hub.
+`sunshine-store-git` is not a folder of this repository: `build-aur.sh` takes its recipe from the AUR into `aur/sunshine-store-git` (package `sunshine-store-git`, which needs `uni-pkg-git`). The source is the repository `tak0dan/sunshine-store`, which `sunshine-hack setup --only sunshine-store` clones next to the hub.
 
 ```
 sunshine-hack store build                    # FORCE=1 ./build-aur.sh sunshine-store  -> repo/sunshine-store-*.pkg.tar.zst
