@@ -133,3 +133,13 @@ role = "pkgs/sunshine-toolbox"
 name = "sunshineos-wallpapers"
 url = "https://github.com/tak0dan/sunshineos-wallpapers"
 role = "pkgs/sunshine-art-collection (wallpapers)"
+
+[[repo]]
+name = "sunshine4"
+url = "https://github.com/tak0dan/sunshine4"
+role = "pkgs/sunshine4 (the Sunshine Hyprland desktop layer)"
+
+[[repo]]
+name = "suspcheck"
+url = "https://github.com/tak0dan/suspcheck"
+role = "pkgs/suspcheck (AUR safety check in paru and yay)"
