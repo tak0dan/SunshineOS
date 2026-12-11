@@ -1,0 +1,14 @@
+## Open as of 2026-12-11 (from the ISO 1.15 test run; verify each item before changing anything)
+- [ ] Boot guard cannot recover from an initramfs emergency shell (rollback worked only after three manual reboots); arm a watchdog or a failed-boot counter that the initramfs also sets.
+- [ ] Text installer: the disk-size check only counts the base system; a sun with moons needs far more (Betelgeuse with all seven moons: about 22 GiB, plan 35 GiB). Warn before installing.
+- [ ] Flavor packages that exist only in chaotic-aur (gamescope-session-steam-git, k3s-bin, zfs-utils, obfs4proxy): they are deferred to the first update. Decide: mirror them in the Sunshine repo, or drop them, and test that the first update really installs them.
+- [ ] sunshine-flavor: step timeout is 1800 s (too short for Betelgeuse with all moons on a slow link); `pacman -Sy` is used without -u in places (partial upgrade risk): audit.
+- [ ] Steam pulls an nvidia lib32 vulkan provider by default on non-nvidia machines; pick the right provider per detected GPU.
+- [ ] Installed system keeps the live-only packages and /etc/nix/nix.conf (belongs to Sirius only); the encrypt hook is set on unencrypted installs.
+- [ ] Installed systems need the Sunshine GUI installer retested for each sun (Sirius, Capella, Polaris, Canopus, Betelgeuse with 0 and 7 moons); BIOS install of Betelgeuse with all moons passed in a VM.
+- [ ] Not tested yet: rescue/rescue-boot from the live medium, suspend/hibernate, Plasma session GUI tools, edition tools in a real session, sunshine-health --transform on a real foreign Arch install.
+- [ ] sunshine-update: now runs the full sunshine-update-run; keep the Evolution Engine for explicit modes only; confirm behaviour with the owner, document it.
+- [ ] test/static.sh has failures (retired-key files, overlay drift until sync-overlay.sh): make it pass on a clean checkout.
+- [ ] Installer: accepts a one-character admin password; add a minimum and a clear message.
+- [ ] 'What's new' page, graphical updater and translated slideshow are not done.
+- [ ] Calamares is deliberately not in the signed repo channel (the release scripts exclude it); decide and document.
