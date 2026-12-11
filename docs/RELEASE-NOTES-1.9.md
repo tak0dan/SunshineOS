@@ -12,7 +12,7 @@ Changes since 1.8.
 - NVIDIA open driver on the ISO; removed from systems that do not run on it.
 
 ## System
-- `sunshine-bootguard` (off by default, `sudo sunshine-bootguard enable`): if an update does not reach the desktop three times, the system from before it is brought back.
+- `sunshine-bootguard` (off by default, `sudo sunshine-bootguard enable`): if an update does not reach the desktop three times, the system from before it is brought back. Every start from the boot menu counts, and nobody has to restart by hand: a start that stops in the initramfs emergency shell waits 120 seconds for Enter and then restarts by itself, an initramfs that makes no progress for 5 minutes (a passphrase prompt or fsck is not a hang) restarts, and a start that does not reach the desktop within 15 minutes restarts. Kernel panics restart too (`panic=30`, also on the kept copy). The initramfs part is only in an initramfs built while an update is pending, and stays there until the next rebuild. `sudo sunshine-bootguard status` and `/var/log/sunshine-bootguard.log` say why a start counted as bad. A hang inside the kernel itself still needs a manual restart. If the guard cannot protect an update, package installs now go on with a warning instead of being refused.
 - `spkg`: `pacman` output in the Sunshine style, on for new installations; `sudo spkg off` turns it off. Pipes and scripts see plain pacman.
 
 ## Testing

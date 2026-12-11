@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Sunshine OS boot guard: if a system update does not boot, go back to the system from before it, by itself.
-#   sunshine-bootguard enable | disable    switch the guard on or off (adds one GRUB script and one service)
+#   sunshine-bootguard enable | disable    switch the guard on or off (adds one GRUB script and two services)
 #   sunshine-bootguard status
 #   sunshine-bootguard arm                 keep a copy of the working system (done by sunshine-update before it installs anything)
 #   sunshine-bootguard confirm             this boot reached the desktop (done by the service); finishes a rollback
+#   sunshine-bootguard deadline            restart a try that never reaches the desktop (done by a service, early in every boot)
 #   sunshine-bootguard rollback            go back to the kept copy on purpose
 #   sunshine-bootguard disarm              stop watching the current update
 # Two slots on the existing btrfs layout: @ (the system) and @sunshine-rollback (writable copy of the last system that booted).
@@ -21,12 +22,20 @@ UNIT=$R/etc/systemd/system/sunshine-bootguard.service
 CFG=$R/boot/grub/grub.cfg
 TOP=$R/run/sunshine/btrfs-top
 MARK=$R/etc/sunshine/bootguard-restored    # inside a root: "this is the copy that is being made the system"
+PANIC_SECONDS=30                           # same value the installer puts on the command line
+IC_RUN=$R/etc/initcpio/hooks/sunshine-bootguard       # initramfs hook: the emergency shell restarts by itself
+IC_BUILD=$R/etc/initcpio/install/sunshine-bootguard
+IC_CONF=$R/etc/mkinitcpio.conf.d/zz-sunshine-bootguard.conf
+DUNIT=$R/etc/systemd/system/sunshine-bootguard-deadline.service   # restarts a start that never reaches the desktop
+REACHED=$R/run/sunshine-bootguard-reached
+LOG=$R/var/log/sunshine-bootguard.log      # outside the system subvolume: a rollback keeps it
 
 say() { echo "boot guard: $*"; }
 die() { echo "boot guard: $*" >&2; exit 1; }
 fsroot() { findmnt -no FSROOT / 2>/dev/null | head -1; }
 get() { [ -f "$ENV" ] && grub-editenv "$ENV" list 2>/dev/null | sed -n "s/^$1=//p"; }
 put() { grub-editenv "$ENV" set "$@" && sync "$ENV" || die "cannot write $ENV"; }
+logline() { { mkdir -p "$(dirname "$LOG")" && printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; } 2>/dev/null || true; }   # why the guard did what it did
 boot_id() { cat "$R/proc/sys/kernel/random/boot_id" 2>/dev/null; }
 good_boot() {
   local options kernel
@@ -84,6 +93,7 @@ finish_swap() {
   rm -f "$MARK"
   grub-editenv "$ENV" unset sun_kernel sun_initrd sun_cmdline sun_bootid
   put sun_state=rolledback
+  logline "rolledback: the update did not start three times; the system from before it is back, the replaced one is in $FAILED"
   say "the system from before the update is back. The replaced one is kept in the subvolume $FAILED."
 }
 commit() { # running from the copy: make it the system
@@ -122,6 +132,8 @@ arm() {
   [[ $initrd == *"initramfs-$k.img" ]] || die "not protecting this update: initramfs-$k.img is missing"
   cmdline=$(tr ' ' '\n' <<<"$cmdline" | grep -vE '^(BOOT_IMAGE=|initrd=|sunshine\.rollback|$)' | sed -E "/^rootflags=/s#subvol=/?@(,|\$)#subvol=$SLOT\\1#" | tr '\n' ' ')
   [[ $cmdline == *"subvol=$SLOT"* ]] || die "not protecting this update: the kernel command line has no rootflags=subvol=@"
+  # without panic=N a kernel panic waits forever, so nothing restarts the machine and GRUB never counts the next try
+  [[ " $cmdline" =~ [[:space:]]panic= ]] || cmdline+="panic=$PANIC_SECONDS "
   [[ $cmdline =~ ^[A-Za-z0-9\ =_.,:/@+-]+$ ]] || die "not protecting this update: the kernel command line has characters GRUB would change"
   mount_top
   mkdir -p "$(dirname "$ENV")" && rm -f "$ENV" && grub-editenv "$ENV" create || die "cannot create $ENV"   # first: no menu entry for a copy being replaced
@@ -130,10 +142,13 @@ arm() {
   rm -f "$TOP/$SLOT/var/lib/pacman/db.lck"   # arm runs inside a pacman transaction: a restored copy must not come back locked
   put sun_state=armed "sun_bootid=$(boot_id)" "sun_kernel=/$SLOT/boot/$kernel" "sun_initrd=$initrd" "sun_cmdline=${cmdline% } sunshine.rollback=1"
   say "the working system is kept: if the update does not boot three times, it comes back by itself"
+  grep -qE '(^| )panic=' "$R/proc/cmdline" || say "warning: this boot has no panic=N on its kernel command line: a kernel panic will wait instead of restarting, so the three tries need a manual restart each"
+  say "note: a boot that stops in the initramfs emergency shell or hangs there restarts by itself (after 120 s, Enter keeps the shell; 300 s without progress) in an initramfs built from now on; a hang in the kernel needs a manual restart"
+  logline "armed: the working system is kept"
 }
 
 confirm() {
-  local state; state=$(get sun_state)
+  local state reason; state=$(get sun_state)
   case "$state" in ''|good|rolledback) return 0 ;; esac
   if [ "$(fsroot)" = "/$SLOT" ]; then
     if [ "$state" = rollback ]; then commit; else say "you are running the kept copy; to stay on it: sudo sunshine-bootguard rollback"; fi
@@ -148,13 +163,32 @@ confirm() {
     case "$state" in try[123]) put sun_state=armed ;; esac    # GRUB counted a resume from hibernation: that was not a boot
     return 0
   fi
-  if ! (good_boot); then
+  if ! reason=$( (good_boot) 2>&1 ); then
+    echo "$reason" >&2
+    logline "$state: ${reason#boot guard: }"
     # a pending update that gives a broken system: restart by itself, so GRUB counts the next try and at last brings back the copy
     case "$state" in try[123]) shutdown -r +1 "Sunshine OS: the update did not start properly, restarting (cancel with: sudo shutdown -c)" || true ;; esac
     exit 1
   fi
   put sun_state=good
+  logline "good: the update booted"
   say "the update booted"
+}
+
+force_reboot() {
+  if [ -n "$R" ]; then mkdir -p "$R/run" && : > "$R/run/sunshine-forced-reboot"; return 0; fi   # test seam: a fake root is not restarted
+  sync; systemctl reboot --force 2>/dev/null; sleep 20; echo s > /proc/sysrq-trigger; echo b > /proc/sysrq-trigger
+}
+deadline() { # started early in every boot: a try that never reaches the desktop (a stuck service, a hung system) is restarted, so GRUB counts the next one
+  local limit=${SUNSHINE_BOOTGUARD_DEADLINE:-900} step=${SUNSHINE_BOOTGUARD_STEP:-5} waited=0
+  case "$(get sun_state)" in try[123]) ;; *) return 0 ;; esac
+  [ "$(fsroot)" = /@ ] && [ "$(get sun_bootid)" != "$(boot_id)" ] || return 0
+  while [ ! -e "$REACHED" ] && [ "$waited" -lt "$limit" ]; do sleep "$step"; waited=$((waited + step)); done
+  [ ! -e "$REACHED" ] || return 0
+  case "$(get sun_state)" in try[123]) ;; *) return 0 ;; esac
+  logline "$(get sun_state): the desktop was not reached within $limit seconds, restarting"
+  say "the desktop was not reached within $limit seconds: restarting"
+  force_reboot
 }
 
 rollback() {
@@ -206,6 +240,85 @@ fi
 GRUB
 }
 
+# an initramfs built while an update is pending restarts by itself when it ends in the emergency shell (the init of the
+# base/udev hooks waits there forever) or hangs, so GRUB, which already counted this try, counts the next one without the owner
+write_initcpio_hook() {
+  mkdir -p "$(dirname "$IC_RUN")" "$(dirname "$IC_BUILD")" "$(dirname "$IC_CONF")" || return 1
+  cat > "$IC_BUILD" <<'BUILDFILE' || return 1
+#!/bin/bash
+# Sunshine OS boot guard: only an initramfs made while an update is pending gets the restart (see sunshine-bootguard)
+build() {
+    local s
+    s=$(grub-editenv /boot/efi/sunshine/bootstate list 2>/dev/null | sed -n 's/^sun_state=//p')
+    case $s in armed|try1|try2|try3) add_runscript ;; esac
+}
+help() {
+    echo "Restarts by itself when the boot ends in the emergency shell or hangs, while a system update is being watched by the boot guard."
+}
+BUILDFILE
+  cat > "$IC_RUN" <<'RUNFILE' || return 1
+#!/usr/bin/ash
+# Sunshine OS boot guard: an initramfs that does not start the system restarts by itself, so the boot guard can count the next try.
+# Two cases: it stops in the emergency shell (run_emergencyhook), or it hangs without ever getting there (run_earlyhook watchdog).
+sb_busy() {                                  # a person types a passphrase, or fsck works: no hang
+    local c n
+    for c in /proc/[0-9]*/comm; do
+        read -r n <"$c" 2>/dev/null || continue
+        case $n in cryptsetup|plymouth|fsck|fsck.*|e2fsck) return 0 ;; esac
+    done
+    return 1
+}
+sb_restart() {
+    echo "Sunshine OS boot guard: restarting."
+    reboot -f 2>/dev/null
+    echo s > /proc/sysrq-trigger 2>/dev/null
+    echo b > /proc/sysrq-trigger 2>/dev/null
+    exit 1                                   # init ends: the kernel panics and panic=N restarts
+}
+sb_stop() {
+    [ -r /run/sunshine-bootguard.pid ] || return 0
+    kill "$(cat /run/sunshine-bootguard.pid)" 2>/dev/null
+    rm -f /run/sunshine-bootguard.pid
+}
+run_earlyhook() {
+    local limit=300 ttl=3600
+    [ -z "$(getarg break)" ] || return 0     # break= : someone asked for a shell on purpose
+    (
+        idle=0; age=0
+        while sleep 5; do
+            age=$((age + 5))
+            [ -e /hooks/sunshine-bootguard ] || exit 0       # the real system has taken over: this copy must never restart it
+            [ "$age" -lt "$ttl" ] || exit 0
+            if sb_busy; then idle=0; else idle=$((idle + 5)); fi
+            [ "$idle" -ge "$limit" ] || continue
+            echo "Sunshine OS boot guard: the start made no progress for $limit seconds."
+            sb_restart
+        done
+    ) >/dev/console 2>&1 </dev/null &
+    echo $! > /run/sunshine-bootguard.pid
+}
+run_cleanuphook() {
+    sb_stop                                  # just before the switch to the real system
+}
+# mkinitcpio runs run_emergencyhook just before it drops to the emergency shell (root not found or not mounted, no init, fsck failed).
+run_emergencyhook() {
+    local wait=120 start now rc
+    sb_stop
+    [ -z "$(getarg break)" ] || return 0     # break= : someone asked for this shell on purpose
+    echo "Sunshine OS boot guard: the system did not start. Restarting in $wait seconds; press Enter within that time to keep the shell."
+    start=$(cut -d. -f1 /proc/uptime)
+    read -t "$wait" _line </dev/console
+    rc=$?
+    now=$(cut -d. -f1 /proc/uptime)
+    [ "$rc" -ne 0 ] || return 0              # Enter pressed: the shell stays
+    # at once and not by timeout: no console to read from, so nobody is there; wait the same time
+    if [ "$rc" -le 128 ] && [ $((now - start)) -lt 2 ]; then sleep "$wait"; fi
+    sb_restart
+}
+RUNFILE
+  printf '%s\n' 'HOOKS+=(sunshine-bootguard)' > "$IC_CONF" || return 1
+}
+
 mkconfig() {
   grub-mkconfig -o "$CFG.bootguard" >/dev/null 2>&1 && grep -q menuentry "$CFG.bootguard" && grub-script-check "$CFG.bootguard" && mv -f "$CFG.bootguard" "$CFG" && return 0
   rm -f "$CFG.bootguard"; return 1
@@ -213,7 +326,8 @@ mkconfig() {
 disable() {
   rm -f "$SNIPPET" "$OLD_SNIPPET"
   systemctl disable sunshine-bootguard.service >/dev/null 2>&1
-  rm -f "$UNIT" "$ENV"
+  systemctl disable sunshine-bootguard-deadline.service >/dev/null 2>&1
+  rm -f "$UNIT" "$DUNIT" "$ENV" "$IC_RUN" "$IC_BUILD" "$IC_CONF"
   mkconfig || die "switched off, but the boot menu could not be rebuilt: run sudo grub-mkconfig -o /boot/grub/grub.cfg"
 }
 enable() {
@@ -230,6 +344,7 @@ ConditionPathExists=!/run/archiso
 
 [Service]
 Type=oneshot
+ExecStartPre=/usr/bin/touch /run/sunshine-bootguard-reached
 # a desktop that dies right after start must not count
 ExecStartPre=/usr/bin/sleep 45
 ExecStart=/usr/local/bin/sunshine-bootguard confirm
@@ -238,8 +353,25 @@ ExecStart=/usr/local/bin/sunshine-bootguard confirm
 WantedBy=graphical.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 RequiredBy=boot-complete.target
 UNITFILE
+  cat > "$DUNIT" <<'DUNITFILE'
+[Unit]
+Description=Sunshine OS boot guard: restart a start that never reaches the desktop
+DefaultDependencies=no
+After=local-fs.target
+Before=shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/sunshine-bootguard deadline
+
+[Install]
+WantedBy=sysinit.target
+DUNITFILE
   [ -f "$ENV" ] || grub-editenv "$ENV" create || die "cannot create $ENV"
-  if systemctl enable sunshine-bootguard.service >/dev/null && mkconfig && grep -q 'function sunshine_count' "$CFG"; then
+  write_initcpio_hook || { disable; die "could not be switched on; nothing was changed (cannot write the initramfs hook)"; }
+  if systemctl enable sunshine-bootguard.service sunshine-bootguard-deadline.service >/dev/null && mkconfig && grep -q 'function sunshine_count' "$CFG"; then
     say "on. The next package transaction is protected."
   else
     disable; die "could not be switched on; nothing was changed"
@@ -251,6 +383,7 @@ status() {
   if [ -x "$SNIPPET" ]; then echo "Boot guard: on"; else echo "Boot guard: off (sudo sunshine-bootguard enable)"; fi
   r=$(why_not) || echo "This system: $r"
   echo "State: $(get sun_state)"
+  [ ! -s "$LOG" ] || { echo "Last entries of $LOG:"; tail -n 5 "$LOG"; }
 }
 
 cmd=${1:-status}
@@ -261,8 +394,9 @@ case "$cmd" in
   status) status ;;
   arm) arm ;;
   confirm) confirm ;;
+  deadline) deadline ;;
   rollback) rollback ;;
   disarm) [ ! -f "$ENV" ] || put sun_state=good ;;
   grub-snippet) grub_snippet ;;
-  *) sed -n 2,13p "$0"; exit 2 ;;
+  *) sed -n 2,14p "$0"; exit 2 ;;
 esac

@@ -10,7 +10,7 @@ cat > "$R/usr/local/bin/sunshine-bootguard" <<'SH'
 printf '%s\n' "$*" >> "$SUNSHINE_ROOT/bootguard.calls"
 SH
 chmod +x "$R/usr/local/bin/sunshine-bootguard"
-SUNSHINE_ROOT=$R bash overlay/system/usr/share/sunshine/migrations/0012-selfrepair-bootguard.sh
+SUNSHINE_ROOT=$R bash overlay/system/usr/share/sunshine/migrations/0015-selfrepair-bootguard.sh
 grep -qx enable "$R/bootguard.calls"
 grep -q '^Type=Package$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
 grep -qx 'Operation=Install' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
