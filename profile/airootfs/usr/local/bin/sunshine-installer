@@ -2,6 +2,9 @@
 # Starts the graphical installer. When an installed Sunshine OS is found on this computer, the installer gets the "Upgrade" page after
 # the welcome page (upgrade in place, keeping the files); otherwise it stays the plain installation.
 [ "$(id -u)" -eq 0 ] || exec sudo -E "$0" "$@"
+# A gpg-agent that a failed installation left running inside the target keeps that disk busy, so it could not be partitioned again.
+# (The live system's own agent is started with --supervised and is not matched.)
+pkill -f '^gpg-agent --homedir /etc/pacman.d/gnupg --use-standard-socket --daemon' 2>/dev/null || true
 S=/etc/calamares/settings.conf
 [ -f "$S" ] || exec /usr/bin/calamares "$@"
 sed -i '/^  - sunshineupgrade$/d' "$S"
