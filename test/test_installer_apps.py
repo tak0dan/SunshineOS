@@ -70,11 +70,25 @@ class DesktopPruning(unittest.TestCase):
             catalogue.write_text('''[[app]]\nid="desktop-gnome"\npacman=["gnome-shell", "gtk3"]\n[[app]]\nid="desktop-xfce"\npacman=["xfce4-session", "gtk3"]\n[[app]]\nid="desktop-cosmic"\npacman=["cosmic-session"]\n[[app]]\nid="desktop-sway"\npacman=["sway"]\n''')
             with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
                 run.return_value.returncode = 0
+                run.return_value.stdout = "xfce4-session\ncosmic-session\ngtk3\ngnome-shell\n"   # sway is not on the ISO
                 job.prune_unselected_desktops(str(root), ["desktop-gnome"])
             cmd = run.call_args.args[0]
-            removed = set(cmd[cmd.index("-Rns") + 2:])
-            self.assertEqual(removed, {"xfce4-session", "cosmic-session", "sway"})
+            removed = set(cmd[cmd.index("-Rnsu") + 2:])
+            self.assertEqual(removed, {"xfce4-session", "cosmic-session"})
             self.assertNotIn("gtk3", removed)  # shared with the selected GNOME stack
+
+
+    def test_a_refused_removal_never_fails_the_installation(self):
+        with tempfile.TemporaryDirectory() as t:
+            catalogue = pathlib.Path(t) / "catalogue.toml"
+            catalogue.write_text('[[app]]\nid="desktop-sway"\npacman=["sway"]\n')
+            with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run, \
+                    mock.patch.object(job, "libcalamares") as lib:
+                run.return_value.returncode = 1
+                run.return_value.stdout = "sway\n"
+                run.side_effect = lambda cmd, **kw: mock.Mock(returncode=0 if "-Qq" in cmd else 1, stdout="sway\n")
+                job.prune_unselected_desktops(t, [])
+            self.assertIn("sway", lib.utils.warning.call_args.args[0])
 
 
 class DesktopProfiles(unittest.TestCase):

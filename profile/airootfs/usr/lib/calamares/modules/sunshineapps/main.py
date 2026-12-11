@@ -88,12 +88,19 @@ def prune_unselected_desktops(root, ids):
     remove = sorted({p for pkgs in bundles.values() for p in pkgs} - keep)
     if not remove:
         return
-    cmd = ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"),
-           "--config", os.path.join(root, "etc/pacman.conf"), "-Rns", "--noconfirm", *remove]
-    done = subprocess.run(cmd, capture_output=True, text=True)
-    if done.returncode:
-        detail = (done.stderr or done.stdout).strip()
-        raise RuntimeError("could not remove unselected desktop packages: " + detail)
+    pacman = ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"), "--config", os.path.join(root, "etc/pacman.conf")]
+    # The catalogue names more than the ISO carries, and pacman rejects a whole removal for one package that is not installed.
+    have = subprocess.run([*pacman, "-Qq"], capture_output=True, text=True)
+    remove = [p for p in remove if p in set(have.stdout.split())]
+    if not remove:
+        return
+    # --unneeded leaves whatever the rest of the system still depends on
+    if subprocess.run([*pacman, "-Rnsu", "--noconfirm", *remove], capture_output=True, text=True).returncode == 0:
+        return
+    # fallback: one at a time. Pruning only saves space, so nothing here may fail the installation.
+    kept = [p for p in remove if subprocess.run([*pacman, "-Rnsu", "--noconfirm", p], capture_output=True, text=True).returncode != 0]
+    if kept:
+        libcalamares.utils.warning("sunshineapps: kept desktop packages that could not be removed: " + " ".join(kept))
 
 
 def configure_desktops(root, ids):
