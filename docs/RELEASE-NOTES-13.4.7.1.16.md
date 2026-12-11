@@ -1,4 +1,11 @@
-# Sunshine OS 13.4.7.1.15
+# Sunshine OS 13.4.7.1.16
+
+## Boot guard and tools
+
+- The boot guard now restarts by itself when a boot stops in the initramfs emergency shell, stalls, or never reaches the desktop, so the rollback no longer needs manual reboots. Kernel panics restart after 30 s. Every failed try is logged in `/var/log/sunshine-bootguard.log`.
+- `sunshine-devvm` (Canopus): pulls the Sunshine OS repository and boots its filesystem in a VM or container, with CLI, TUI and GUI.
+- `suspcheck` 2.1.2: sanctioned sources and `.ru` source hosts are blocked; only an administrator password overrides them.
+- `sunshine-snapshot` 0.1.2, `uni-pkg-git` and `sunshine-store-git` replace `uni-pkg` and `sunshine-store`.
 
 ## Graphical installer
 

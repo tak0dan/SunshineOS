@@ -63,7 +63,7 @@ This repository is the hub for SunshineOS. The Store, UNI engine, system package
 
 Write the ISO to a USB stick and boot it. Nothing on your computer changes until you press **Install**.
 
-1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The file is named `SunshineOS_<version>_Release_<date>.iso` (several GB; current release: 13.4.7.1.15).
+1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The file is named `SunshineOS_<version>_Release_<date>.iso` (several GB; current release: 13.4.7.1.16).
 2. **Verify it** (optional, recommended): compare the SHA-256 shown on the website, or from the release's `.sha256` file.
 3. **Write it to a USB stick.** Any tool works. On Linux, with `dd`:
    ```sh
@@ -87,9 +87,9 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 **Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments. Disk swap: `SUNSHINE_SWAP=swap` (default) `|hibernate|none` and `SUNSHINE_SWAP_SIZE=ram` (default) `|2xram`; if the swap does not fit, the installer stops before erasing.
 
-The text installer also accepts `SUNSHINE_FLAVOR` and comma-separated `SUNSHINE_MOONS`; its menu offers every sun. The current release, 13.4.7.1.15, fixes three issues that stopped a default Calamares installation: removing unselected desktops, retrying after a failed attempt, and a missing final step. Installer pages scroll to keep **Install** reachable on small screens. The Summary page shows the EFI, system and swap partitions, and explains when BIOS mode has no EFI partition.
+The text installer also accepts `SUNSHINE_FLAVOR` and comma-separated `SUNSHINE_MOONS`; its menu offers every sun. The current release, 13.4.7.1.16, fixes three issues that stopped a default Calamares installation: removing unselected desktops, retrying after a failed attempt, and a missing final step. Installer pages scroll to keep **Install** reachable on small screens. The Summary page shows the EFI, system and swap partitions, and explains when BIOS mode has no EFI partition.
 
-What changed in this version: [release notes 13.4.7.1.15](docs/RELEASE-NOTES-13.4.7.1.15.md).
+What changed in this version: [release notes 13.4.7.1.16](docs/RELEASE-NOTES-13.4.7.1.16.md).
 
 ## Sunshine OS in WSL
 
