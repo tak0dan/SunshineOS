@@ -97,6 +97,8 @@ install_media() {
 run() {
   local display=(-display gtk) keep=0 a
   for a in "$@"; do case $a in --headless) display=(-display none);; --keep) keep=1;; *) die "unknown option $a";; esac; done
+  # a visible VM opens on workspace 9, fullscreen (Hyprland; elsewhere a normal window)
+  [ "${display[1]}" = none ] || hyprctl eval 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, workspace = "9 silent", fullscreen = true })' >/dev/null 2>&1 || true
   [ -f "$OUT/root.ext4" ] || die "no image: tools/devvm build"
   alive && die "already running (tools/devvm stop)"
   command -v qemu-system-x86_64 >/dev/null || die "qemu is not installed"

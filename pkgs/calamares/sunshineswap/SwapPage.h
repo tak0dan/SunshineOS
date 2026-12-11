@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "DiskBar.h"
+
 #include <QString>
 #include <QVariantMap>
 #include <QWidget>
 
-class DiskBar;
 class QGroupBox;
 class QLabel;
 class QRadioButton;
@@ -27,12 +28,15 @@ public:
     int sizeGiB() const;   // 0 without disk swap
     QVariantMap value() const;
     QString summary() const;
+    QWidget* createDiskPicture() const;  // for the Summary page: the bar of this page, null when the disk is unknown
 
 signals:
     void completeChanged();
 
 private:
     void update_();
+    QString biosNote() const;
+    QList< DiskBar::Part > diskParts() const;
 
     int m_ram;
     int m_target = 0;  // GiB of the chosen root partition, 0: unknown
@@ -46,5 +50,6 @@ private:
     QRadioButton* m_double;
     QLabel* m_note;
     QLabel* m_warning;
+    QLabel* m_bios;
     DiskBar* m_bar;
 };

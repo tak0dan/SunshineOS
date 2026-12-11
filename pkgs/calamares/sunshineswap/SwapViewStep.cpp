@@ -34,6 +34,7 @@ SwapViewStep::~SwapViewStep()
 QString SwapViewStep::prettyName() const { return tr( "Swap" ); }
 QString SwapViewStep::prettyStatus() const { return m_page->summary(); }
 QWidget* SwapViewStep::widget() { return m_page; }
+QWidget* SwapViewStep::createSummaryWidget() const { return m_page->createDiskPicture(); }
 bool SwapViewStep::isNextEnabled() const { return m_page->complete(); }
 bool SwapViewStep::isBackEnabled() const { return true; }
 bool SwapViewStep::isAtBeginning() const { return true; }

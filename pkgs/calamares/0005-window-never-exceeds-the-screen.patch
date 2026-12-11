@@ -1,0 +1,61 @@
+diff --color -ru a/src/calamares/CalamaresWindow.cpp b/src/calamares/CalamaresWindow.cpp
+--- a/src/calamares/CalamaresWindow.cpp	2026-12-11 12:52:54.976776984 +0100
++++ b/src/calamares/CalamaresWindow.cpp	2026-12-11 12:52:55.111755732 +0100
+@@ -447,6 +447,8 @@
+     QSize availableSize = desktopSize( this );
+     QSize minimumSize( qBound( windowMinimumWidth, availableSize.width(), windowPreferredWidth ),
+                        qBound( windowMinimumHeight, availableSize.height(), windowPreferredHeight ) );
++    // Sunshine: never ask for more than the screen has
++    minimumSize = minimumSize.boundedTo( availableSize );
+     setMinimumSize( minimumSize );
+ 
+     cDebug() << "Available desktop" << availableSize << "minimum size" << minimumSize;
+@@ -541,20 +543,8 @@
+ void
+ CalamaresWindow::ensureSize( QSize size )
+ {
+-    auto mainGeometry = this->geometry();
+-    QSize availableSize = desktopSize( this );
+-
+-    // We only care about vertical sizes that are big enough
+-    int embiggenment = qMax( 0, size.height() - m_viewManager->centralWidget()->size().height() );
+-    if ( embiggenment < 6 )
+-    {
+-        return;
+-    }
+-
+-    auto h = qBound( 0, mainGeometry.height() + embiggenment, availableSize.height() );
+-    auto w = this->size().width();
+-
+-    resize( w, h );
++    // Sunshine: the pages scroll; growing the window put the Install button below the screen
++    Q_UNUSED( size )
+ }
+ 
+ void
+diff --color -ru a/src/libcalamaresui/ViewManager.cpp b/src/libcalamaresui/ViewManager.cpp
+--- a/src/libcalamaresui/ViewManager.cpp	2026-12-11 12:52:54.962282733 +0100
++++ b/src/libcalamaresui/ViewManager.cpp	2026-12-11 12:52:55.111239651 +0100
+@@ -34,6 +34,7 @@
+ #include <QFile>
+ #include <QMessageBox>
+ #include <QMetaObject>
++#include <QScrollArea>
+ 
+ #define UPDATE_BUTTON_PROPERTY( name, value ) \
+     do \
+@@ -144,7 +145,13 @@
+             layout->setContentsMargins( margins.width(), margins.height(), margins.width(), margins.height() );
+         }
+ 
+-        m_stack->insertWidget( before, step->widget() );
++        // Sunshine: each page scrolls, so that the largest page cannot make the window bigger than the screen
++        auto* scroll = new QScrollArea;
++        scroll->setObjectName( "viewStepScroll" );
++        scroll->setFrameShape( QFrame::NoFrame );
++        scroll->setWidgetResizable( true );
++        scroll->setWidget( step->widget() );
++        m_stack->insertWidget( before, scroll );
+         m_stack->setCurrentIndex( 0 );
+         step->widget()->setFocus();
+     }

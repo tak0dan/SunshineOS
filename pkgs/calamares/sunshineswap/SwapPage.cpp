@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SwapPage.h"
 
-#include "DiskBar.h"
-
 #include <QGroupBox>
 #include <QLabel>
 #include <QRadioButton>
@@ -51,6 +49,10 @@ SwapPage::SwapPage( quint64 ramBytes, QWidget* parent )
     m_warning->setWordWrap( true );
     v->addWidget( m_note );
     v->addWidget( m_warning );
+    m_bios = new QLabel;
+    m_bios->setObjectName( QStringLiteral( "swapBios" ) );
+    m_bios->setWordWrap( true );
+    v->addWidget( m_bios );
     m_bar = new DiskBar;
     m_bar->setObjectName( QStringLiteral( "swapDisk" ) );
     v->addWidget( m_bar );
@@ -105,19 +107,13 @@ QString SwapPage::summary() const
         .arg( sizeGiB() );
 }
 
-void SwapPage::update_()
+QString SwapPage::biosNote() const
 {
-    m_sizes->setVisible( !m_none->isChecked() );
-    QString w;
-    if ( !complete() )
-    {
-        w = tr( "<b>This swap does not fit.</b> The system needs about %1 GiB and the swap %2 GiB, but the system partition has "
-                "%3 GiB. Choose \"No swap on the disk\" (or the RAM size, if you picked twice), or go back and pick a bigger disk or partition." )
-                .arg( m_required )
-                .arg( sizeGiB() )
-                .arg( m_target );
-    }
-    m_warning->setText( w );
+    return tr( "No EFI partition: this computer starts in BIOS (legacy) mode." );
+}
+
+QList< DiskBar::Part > SwapPage::diskParts() const
+{
     QList< DiskBar::Part > parts;
     if ( m_target > 0 && complete() )
     {
@@ -133,6 +129,47 @@ void SwapPage::update_()
                                      QColor( "#6aa8ff" ) };
         }
     }
-    m_bar->setParts( parts );
+    return parts;
+}
+
+QWidget* SwapPage::createDiskPicture() const
+{
+    const auto parts = diskParts();
+    if ( parts.isEmpty() )
+    {
+        return nullptr;
+    }
+    auto* w = new QWidget;
+    auto* v = new QVBoxLayout( w );
+    v->setContentsMargins( 0, 0, 0, 0 );
+    if ( m_efi <= 0 )
+    {
+        auto* bios = new QLabel( biosNote() );
+        bios->setWordWrap( true );
+        v->addWidget( bios );
+    }
+    auto* bar = new DiskBar;
+    bar->setObjectName( QStringLiteral( "summaryDisk" ) );
+    bar->setParts( parts );
+    v->addWidget( bar );
+    return w;
+}
+
+void SwapPage::update_()
+{
+    m_sizes->setVisible( !m_none->isChecked() );
+    QString w;
+    if ( !complete() )
+    {
+        w = tr( "<b>This swap does not fit.</b> The system needs about %1 GiB and the swap %2 GiB, but the system partition has "
+                "%3 GiB. Choose \"No swap on the disk\" (or the RAM size, if you picked twice), or go back and pick a bigger disk or partition." )
+                .arg( m_required )
+                .arg( sizeGiB() )
+                .arg( m_target );
+    }
+    m_warning->setText( w );
+    m_bios->setText( m_target > 0 && m_efi <= 0 ? biosNote() : QString() );
+    m_bios->setVisible( !m_bios->text().isEmpty() );
+    m_bar->setParts( diskParts() );
     emit completeChanged();
 }

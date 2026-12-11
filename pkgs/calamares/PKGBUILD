@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=13
+pkgrel=14
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -35,9 +35,11 @@ source+=("0002-partition-labels-use-theme-text-colour.patch")
 source+=("0003-partition-publish-root-size.patch")
 # Sunshine: the "erase disk" filesystem box showed ext4 while btrfs was used
 source+=("0004-erase-filesystem-box-shows-default.patch")
+# Sunshine: pages scroll and the window never grows past the screen (the Install button was out of reach)
+source+=("0005-window-never-exceeds-the-screen.patch")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
 source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.0")
-sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 # Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours
 prepare() {
@@ -45,6 +47,7 @@ prepare() {
   patch -Np1 -i "$srcdir/0002-partition-labels-use-theme-text-colour.patch"
   patch -Np1 -i "$srcdir/0003-partition-publish-root-size.patch"
   patch -Np1 -i "$srcdir/0004-erase-filesystem-box-shows-default.patch"
+  patch -Np1 -i "$srcdir/0005-window-never-exceeds-the-screen.patch"
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
   cp -r "$startdir/sunshinestars" src/modules/
   cp -r "$startdir/sunshinedbpass" src/modules/
