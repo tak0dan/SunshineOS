@@ -3,6 +3,7 @@
 
   test/qvm.py iso FILE.iso [--bios]   a fresh 80 GB (sparse) target disk, boot the live medium
   test/qvm.py disk [--bios]           boot the installed target disk
+  test/qvm.py user-ssh PASSWORD       the same on an installed system, after logging in
   test/qvm.py shot FILE.png | click X Y | type TEXT | key COMBO... | ssh [CMD] | live-ssh | wait-ssh [SEC] | stop
 
 Coordinates are those of the screenshot. live-ssh opens a terminal in the live session and lets this host in over ssh.
@@ -119,10 +120,11 @@ def start(iso, bios):
                    check=True)
 
 
-def live_ssh():
-    """The live user has passwordless sudo: type one command into a terminal that fetches this host's key and starts sshd."""
+def live_ssh(password=None):
+    """Type one command into a terminal that fetches this host's key and starts sshd. The live user has passwordless sudo;
+    on an installed system the logged-in user's sudo password is typed at the prompt."""
     public = (D / "key.pub").read_text().strip()
-    script = (f"install -d -m700 /root/.ssh; echo '{public}' >> /root/.ssh/authorized_keys; systemctl start sshd\n").encode()
+    script = (f"install -d -m700 /root/.ssh; echo '{public}' >> /root/.ssh/authorized_keys; systemctl start sshd; command -v ufw >/dev/null && ufw allow 22/tcp\n").encode()
 
     class Once(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -142,6 +144,9 @@ def live_ssh():
     send(["ret"])
     time.sleep(6)
     type_text("curl -s 10.0.2.2:8765 | sudo sh\n")
+    if password:
+        time.sleep(4)
+        type_text(password + "\n")
     ok = wait_ssh(60)
     server.shutdown()
     if not ok:
@@ -177,6 +182,8 @@ def main(argv):
         os.execvp("ssh", SSH + args)
     elif command == "live-ssh":
         live_ssh()
+    elif command == "user-ssh" and args:
+        live_ssh(args[0])
     elif command == "wait-ssh":
         return 0 if wait_ssh(int(args[0]) if args else 300) else 1
     elif command == "stop":
