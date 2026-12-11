@@ -8,7 +8,6 @@
 [options]
 enabled = true            # false: the tool does nothing (nothing is removed)
 prune_nix = true          # remove Nix packages in the Sunshine profile that are not listed below
-strict_services = false   # true: also disable the essential services that are listed under disable
 
 [packages]
 # installed with pacman if missing (never removed by this tool)

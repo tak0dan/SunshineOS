@@ -30,13 +30,14 @@ if [ -d /run/archiso ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ]; then
   [ -n "$kpkg" ] && HOLD_ARGS=(--ignore "$kpkg,$kpkg-headers")
   printf '\n%sThis is the live session.%s Updates here live in memory and are gone after a restart; to update for good, install Sunshine OS first.\n' "$Y$B" "$N"
   [ -n "$kpkg" ] && printf '  The running kernel (%s) is kept: upgrading it here would remove the drivers of the kernel that is running.\n' "$kpkg"
-  read -rp "Update the live session anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
+  # the script runs again under systemd-inhibit (below): ask and sync the tools only the first time
+  [ -n "${SUN_INHIBITED:-}" ] || { read -rp "Update the live session anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0; }
 fi
 
 say "Sunshine OS update"
 printf '%sGood to know:%s while the update runs you may see lines such as "WARNING: Possibly missing firmware for module: qat_6xxx" or "consolefont: no font found".\n  They come from building the boot image, are normal on Arch systems and mean only that this computer has no such device: you can ignore them.\n  Real problems are listed in a summary at the end, and the whole output is kept in /var/log/sunshine/update.log.\n' "$Y$B" "$N"
 # the newest Sunshine tools first (signed release from the tools repository): a repair tool fixed yesterday works today, without a new ISO
-if [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
+if [ -z "${SUN_INHIBITED:-}" ] && [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
 # Signed target-state updates (sunshine-state) are used once a release source is configured. An interrupted one is finished before anything
 # else touches packages; it never removes a lock on its own, so this comes before the stale-lock cleanup below.
 STATE_UPDATES=
@@ -47,8 +48,10 @@ if command -v sunshine-state >/dev/null && [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [
     sunshine-state resume || { bad "The earlier update is not finished. Follow the message above, or undo it: sudo sunshine-state rollback"; finish 1; }
   fi
 fi
+# libalpm keeps db.lck open while it works, whichever program uses it (pacman, paru, a store, PackageKit)
+lock_held() { pgrep -x pacman >/dev/null || [ -n "$(find /proc/[0-9]*/fd -lname /var/lib/pacman/db.lck -print -quit 2>/dev/null)" ]; }
 if [ -e /var/lib/pacman/db.lck ]; then
-  if pgrep -x pacman >/dev/null; then bad "Another update or install is running. Close it and try again."; finish 1; fi
+  if lock_held; then bad "Another update or install is running. Close it and try again."; finish 1; fi
   bad "A stale lock file was found (no package manager is running); removing it."
   rm -f /var/lib/pacman/db.lck
 fi
@@ -212,9 +215,9 @@ run_update() {
           case "$path" in
             /usr/lib/systemd/system/sunshine-rescue-boot.service|/usr/share/pacman/keyrings/sunshine-trusted|/usr/share/sunshine/rescue/sunshineos-rescue.iso|\
             /usr/share/sunshine/channels.conf|/usr/share/repo-keys/sunshine.pins|/usr/share/pacman/keyrings/sunshine-2026.gpg|/usr/share/pacman/keyrings/sunshine-2026-trusted)
-              extra+=(--overwrite "$path") ;;
+              extra+=(--overwrite "${path#/}") ;;   # pacman matches paths without the leading slash
             /usr/lib/python*/site-packages/*/__pycache__/*.pyc)
-              extra+=(--overwrite '/usr/lib/python*/site-packages/*/__pycache__/*.pyc') ;;
+              extra+=(--overwrite 'usr/lib/python*/site-packages/*/__pycache__/*.pyc') ;;
             *) unknown+="$path\n" ;;
           esac
         done <<< "$conflicts"
@@ -280,14 +283,14 @@ fi
 # migration records its result and is safe to re-run.
 if [ -x /usr/local/bin/sunshine-migrate ]; then
   say "Applying Sunshine system migrations"
-  /usr/local/bin/sunshine-migrate run || { bad "One or more Sunshine migrations need attention (see /var/log/sunshine/migrations.log)."; offer_report; finish 1; }
+  /usr/local/bin/sunshine-migrate run || { bad "One or more Sunshine migrations need attention (see /var/log/sunshine/migrations.log); the update continues."; offer_report; migrate_failed=1; }
 fi
 
 # Sirius (declarative): upgrade the Nix profiles, then make the system match /etc/sunshine/declarative.toml
-if [ -x /usr/bin/sunshine-declare ]; then
+if command -v sunshine-declare >/dev/null; then   # the flavor installs it under /usr/local
   say "Declarative setup (Sirius)"
   command -v nix >/dev/null && { nix profile upgrade --all --profile /nix/var/nix/profiles/sunshine >/dev/null 2>&1; nix-channel --update >/dev/null 2>&1; } && ok "Nix packages are up to date"
-  /usr/bin/sunshine-declare apply
+  sunshine-declare apply
 fi
 
 if command -v flatpak >/dev/null && flatpak remotes 2>/dev/null | grep -q .; then
@@ -329,4 +332,4 @@ if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; e
 # The logo animation ends with the tool-specific message (night: a blue/pink logo and a rest message).
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done
-finish 0
+finish "${migrate_failed:-0}"   # a failed migration did not stop the update, but the run did not fully succeed

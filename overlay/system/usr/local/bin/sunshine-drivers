@@ -16,7 +16,7 @@ cmd=${1:-detect}
 if command -v sunshine-hwdetect >/dev/null; then
   free=(); grep -qw 'driver=free' /proc/cmdline 2>/dev/null && free=(--free)   # a "free drivers" boot entry carries this into the installer
   case "$cmd" in
-    detect) exec sunshine-hwdetect detect "${free[@]}" ;;
+    detect) [ ${#free[@]} -eq 0 ] || exec sunshine-hwdetect plan "${free[@]}"; exec sunshine-hwdetect detect ;;   # only plan takes --free
     install) exec sunshine-hwdetect apply --yes --gpu "${free[@]}" ;;
     auto) exec sunshine-hwdetect apply --yes --gpu --quiet "${free[@]}" ;;
     update) exec sunshine-hwdetect apply --hook ;;

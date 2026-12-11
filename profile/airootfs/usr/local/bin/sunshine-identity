@@ -24,11 +24,11 @@ case "$mode" in
     exit $((drift>0)) ;;
   apply)
     [ "$(id -u)" -eq 0 ] || { echo "run as root (sudo sunshine-identity apply)"; exit 1; }
-    install -Dm644 $SRC/os-release /usr/lib/os-release
-    ln -sf ../usr/lib/os-release /etc/os-release
-    install -Dm644 $SRC/lsb-release /etc/lsb-release
-    install -Dm644 $SRC/issue /etc/issue
-    install -Dm644 $SRC/motd /etc/motd
+    install -Dm644 $SRC/os-release /usr/lib/os-release &&
+    ln -sf ../usr/lib/os-release /etc/os-release &&
+    install -Dm644 $SRC/lsb-release /etc/lsb-release &&
+    install -Dm644 $SRC/issue /etc/issue &&
+    install -Dm644 $SRC/motd /etc/motd || { echo "$(loc "Identity could not be restored")" >&2; exit 1; }
     say "Identity restored: Sunshine OS" ;;
   *) echo "usage: sunshine-identity check [--fix] | apply   [--quiet]"; exit 2 ;;
 esac

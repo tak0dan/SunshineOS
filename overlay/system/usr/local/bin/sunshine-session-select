@@ -5,11 +5,26 @@
 #   sunshine-session-select list       the sessions available
 # Add --now to log out immediately so the choice takes effect at once.
 set -u
-W=/usr/share/sunshine/wayland-sessions X=/usr/share/sunshine/xsessions STATE=/var/lib/sddm/state.conf
+R=${SUNSHINE_ROOT:-}
+W=$R/usr/share/sunshine/wayland-sessions X=$R/usr/share/sunshine/xsessions STATE=$R/var/lib/sddm/state.conf
+remember=${HOME:+$HOME/.local/state/sunshine/desktop-session}     # system services have no HOME
 now=0; [ "${2:-}" = --now ] && now=1
 list() { for f in $W/*.desktop $X/*.desktop; do [ -e "$f" ] && basename "$f" .desktop; done; }
+has() { list | grep -qxF -- "$1"; }
+current() { # the desktop in use: the running one, else (readable by root only) the one the login screen remembers
+  local s
+  for s in "${DESKTOP_SESSION:-}" "$(sed -n 's/^Session=//p' "$STATE" 2>/dev/null | head -1)"; do
+    s=${s##*/}; s=${s%.desktop}
+    [ -n "$s" ] && [ "$s" != sunshine-steam-console ] && has "$s" && { echo "$s"; return; }
+  done
+}
 set_session() { # $1 = session file name; the last-used session is what the login screen preselects
-  [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+  if [ "$(id -u)" -ne 0 ]; then
+    # only the write is elevated. The menu launchers have no terminal: polkit asks for the password there
+    local me; me=$(readlink -f "$0")
+    if [ -t 0 ] || ! command -v pkexec >/dev/null; then sudo "$me" set "$1"; else pkexec "$me" set "$1"; fi
+    return
+  fi
   local name=$1 dir=wayland-sessions; [ -e "$X/$name.desktop" ] && dir=xsessions
   mkdir -p "$(dirname $STATE)"; touch $STATE
   grep -q '^\[Last\]' $STATE || printf '[Last]\n' >> $STATE
@@ -18,12 +33,16 @@ set_session() { # $1 = session file name; the last-used session is what the logi
 }
 case "${1:-list}" in
   list) list ;;
+  set) has "${2:-}" || { echo "no such session: ${2:-}"; exit 1; }; set_session "$2" ;;   # used by the elevated copy
   steam) [ -e $W/sunshine-steam-console.desktop ] || { echo "Steam Console is not available: install steam and gamescope (sunshine-gaming install full)"; exit 1; }
-         mkdir -p "$HOME/.local/state/sunshine"; [ -n "${SUDO_USER:-}" ] || list | grep -vx sunshine-steam-console | head -1 > "$HOME/.local/state/sunshine/desktop-session"
-         set_session sunshine-steam-console ;;
-  desktop) back=$(cat "$HOME/.local/state/sunshine/desktop-session" 2>/dev/null); [ -n "$back" ] || back=$(list | grep -vx sunshine-steam-console | head -1)
+         if [ -n "$remember" ] && [ -z "${SUDO_USER:-}" ]; then
+           d=$(current); [ -n "$d" ] || [ -s "$remember" ] || d=$(list | grep -vx sunshine-steam-console | head -1)
+           [ -z "$d" ] || { mkdir -p "${remember%/*}" && echo "$d" > "$remember"; }
+         fi
+         set_session sunshine-steam-console || exit ;;
+  desktop) back=$(cat "$remember" 2>/dev/null); [ -n "$back" ] && has "$back" || back=$(list | grep -vx sunshine-steam-console | head -1)
            [ -n "$back" ] || { echo "no desktop session found"; exit 1; }
-           set_session "$back" ;;
+           set_session "$back" || exit ;;
   *) sed -n 2,6p "$0"; exit 2 ;;
 esac
 [ $now = 1 ] && { loginctl terminate-user "$(id -un "${SUDO_UID:-$(id -u)}")" 2>/dev/null; }

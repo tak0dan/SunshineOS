@@ -6,11 +6,11 @@
 FLAG=/etc/sunshine/readonly
 is_ro() { findmnt -no OPTIONS /usr 2>/dev/null | tr , '\n' | grep -qx ro; }
 lock()   { mountpoint -q /usr || mount --bind /usr /usr; mount -o remount,bind,ro /usr; }
-unlock() { mountpoint -q /usr && mount -o remount,bind,rw /usr; }
+unlock() { mountpoint -q /usr || return 0; mount -o remount,bind,rw /usr; }
 [ "${1:-status}" = status ] || [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 case "${1:-status}" in
   on)  mkdir -p /etc/sunshine; : > $FLAG; lock && ok "$(loc "/usr is now read-only (packages can still be installed)")" || bad "$(loc "could not remount /usr")" ;;
-  off) rm -f $FLAG; unlock; ok "$(loc "/usr is writable")" ;;
+  off) rm -f $FLAG; unlock && ok "$(loc "/usr is writable")" || { bad "$(loc "could not remount /usr")"; exit 1; } ;;
   open)  [ -e $FLAG ] && unlock; exit 0 ;;     # used by the pacman hooks
   close) [ -e $FLAG ] && lock; exit 0 ;;
   restore) [ -e $FLAG ] && lock; exit 0 ;;     # used at boot

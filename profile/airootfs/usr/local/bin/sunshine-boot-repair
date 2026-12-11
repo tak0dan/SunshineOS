@@ -22,7 +22,7 @@ if [ -d /sys/firmware/efi ]; then
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck >/tmp/sunshine-grub.log 2>&1 || echo "NVRAM entry could not be written (continuing with the removable path)"
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >>/tmp/sunshine-grub.log 2>&1 || { echo "${R}grub-install failed:${N}"; tail -3 /tmp/sunshine-grub.log; exit 1; }
 else
-  src=$(findmnt -no SOURCE / | sed 's/\[.*//'); disk=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)
+  src=$(findmnt -no SOURCE / | sed 's/\[.*//'); disk=$(lsblk -nrso NAME,TYPE "$src" 2>/dev/null | awk '$2=="disk"{print $1; exit}')   # walks down LUKS and LVM to the disk
   [ -n "$disk" ] || { echo "${R}cannot find the boot disk${N}"; exit 1; }
   grub-install --target=i386-pc --recheck "/dev/$disk" >/tmp/sunshine-grub.log 2>&1 || { echo "${R}grub-install failed:${N}"; tail -3 /tmp/sunshine-grub.log; exit 1; }
 fi

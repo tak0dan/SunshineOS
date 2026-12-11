@@ -11,7 +11,8 @@ fail() { fails=$((fails + 1)); bad "$*"; }
 
 sec "$(t repair_lock 'Lock file')"
 if [ -e /var/lib/pacman/db.lck ]; then
-  if pgrep -x pacman >/dev/null; then fail "pacman is running right now; close it first."; exit 1; fi
+  # libalpm keeps db.lck open while it works, whichever program uses it (pacman, paru, a store, PackageKit)
+  if pgrep -x pacman >/dev/null || [ -n "$(find /proc/[0-9]*/fd -lname /var/lib/pacman/db.lck -print -quit 2>/dev/null)" ]; then fail "a package manager is running right now; close it first."; exit 1; fi
   rm -f /var/lib/pacman/db.lck && ok "stale lock removed" || fail "could not remove /var/lib/pacman/db.lck"
 else ok "no lock"; fi
 
@@ -23,8 +24,8 @@ else fail "core/extra are missing from /etc/pacman.conf and there is no packaged
 for r in community community-testing testing core-testing extra-testing multilib-testing staging kde-unstable gnome-unstable; do
   if grep -q "^\[$r\]" /etc/pacman.conf; then
     cp -n /etc/pacman.conf /etc/pacman.conf.sunshine-backup
-    sed -i "/^\[$r\]/,/^\[/{/^\[$r\]/d;/^\[/!d}" /etc/pacman.conf
-    sed -i '/^\[$/d' /etc/pacman.conf
+    # only the header and its options: comments such as the sunshine-repos markers around other blocks stay
+    sed -i "/^\[$r\]/,/^\[/{/^\[$r\]/d;/^[[:space:]]*\(Server\|CacheServer\|Include\|SigLevel\|Usage\)[[:space:]]*=/d}" /etc/pacman.conf
     ok "removed the obsolete or unstable repository [$r] (backup: pacman.conf.sunshine-backup)"
   fi
 done

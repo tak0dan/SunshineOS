@@ -30,6 +30,10 @@ HELP_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md
 TERMINALS = (["konsole", "--hide-menubar", "-e"], ["kgx", "-e"], ["gnome-terminal", "--"], ["xfce4-terminal", "-x"],
              ["cosmic-term", "-e"], ["foot"], ["kitty"], ["xterm", "-e"])
 
+SETTINGS = {"KDE": "systemsettings", "XFCE": "xfce4-settings-manager", "BUDGIE": "budgie-control-center",
+            "GNOME": "gnome-control-center", "COSMIC": "cosmic-settings", "X-CINNAMON": "cinnamon-settings",
+            "MATE": "mate-control-center", "LXQT": "lxqt-config"}
+
 STYLE = """
 QWidget { background: #1e1b2e; color: #f3eefc; font-size: 14px; }
 QLabel#title { font-size: 26px; font-weight: bold; color: #ffc43d; }
@@ -61,6 +65,23 @@ def terminal(script, title="Sunshine OS"):
             run(command + ["bash", "-c", script])
             return True
     return False
+
+
+def settings_command():
+    """The settings application of the running desktop, else any installed one."""
+    here = os.environ.get("XDG_CURRENT_DESKTOP", "").upper().split(":")
+    for command in [SETTINGS[d] for d in here if d in SETTINGS] + list(SETTINGS.values()):
+        if shutil.which(command):
+            return command
+    return None
+
+
+def settings():
+    command = settings_command()
+    if command:
+        run([command])
+    else:
+        terminal("echo 'No settings application is installed on this desktop.'; echo; read -rp 'Press Enter to close.'", "Settings")
 
 
 def first_aid():
@@ -153,7 +174,7 @@ class Welcome(QWidget):
             (tr("🛟  Restore points\nUndo a bad change (snapshots)"), self.snapshots),
             (tr("🎨  Restore visuals\nPull the latest themes and apply them (works offline too)"), lambda: terminal("sunshine-restore-visuals; echo; read -rp 'Press Enter to close.'", "Restore visuals")),
             (tr("🌐  Enable Flathub\nThousands more apps"), self.flathub),
-            (tr("⚙  Settings\nLook, keyboard, language, network"), lambda: run(["systemsettings"])),
+            (tr("⚙  Settings\nLook, keyboard, language, network"), settings),
             (tr("🧰  Toolbox\nHealth check, clean up, repair"), lambda: run(["sunshine-toolbox"])),
             (tr("📱  Phone\nPair a phone: files, notifications"), lambda: run(["kdeconnect-app"])),
             (tr("🎧  AirPods\nBattery and noise control"), lambda: run(["sunshine-pods"])),

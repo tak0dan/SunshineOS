@@ -40,7 +40,7 @@ if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
-mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$B/usr/lib/sunshine/"
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
 install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.toml"   # the optional repositories of sunshine-repos   # the Plasma theme and widgets are the sunshine-plasma-theme package
 cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
 # keys, pins, channel addresses and the key check are the sunshine-keyring package, never part of sunshine-base
@@ -68,6 +68,8 @@ ln -sf ../sunshine-wrapper-migration.service "$B/usr/lib/systemd/system/multi-us
 # the live-only pieces of the hook directory: none today; the rest refers to /usr/local/bin/sunshine-*
 grep -rlI '/usr/local/lib/sunshine/' "$B" 2>/dev/null | xargs -r sed -i 's#/usr/local/lib/sunshine/#/usr/lib/sunshine/#g'
 grep -rlI '/usr/local/bin/sunshine-' "$B" 2>/dev/null | grep -v '/usr/share/sunshine/sessions/' | xargs -r sed -i 's#/usr/local/bin/sunshine-#/usr/bin/sunshine-#g'
+# the Steam Console entry (left out above with the Hyprland one) runs a tool of this package
+sed -i 's#/usr/local/bin/sunshine-steam-session#/usr/bin/sunshine-steam-session#' "$B/usr/share/sunshine/sessions/sunshine-steam-console.desktop"
 # the Hyprland session wrapper comes with the payload under /usr/local: a rewritten path would drop Hyprland from the login screen
 if grep -rqI '/usr/bin/sunshine-hyprland-session' "$B"; then echo "sunshine-base: a reference to the Hyprland session wrapper was rewritten" >&2; grep -rlI '/usr/bin/sunshine-hyprland-session' "$B" >&2; exit 1; fi
 # every pacman hook, systemd unit and menu entry in the package must run a Sunshine program that is in the package too: a tool that is

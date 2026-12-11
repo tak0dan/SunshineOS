@@ -4,7 +4,7 @@
 # Note: pacman cannot resolve package GROUPS in depends=(), so xfce4/xfce4-goodies stay in the flavor JSON as well.
 pkgname=sunshine-edition-polaris
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Sunshine OS Polaris edition: privacy-hardened XFCE (default-deny firewall, Tor-routed traffic, bridges, lab mode)'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'

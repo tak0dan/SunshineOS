@@ -37,7 +37,8 @@ else bad "system identity was changed (an update replaced os-release/issue)"
 
 sec "Package manager"
 if [ -e /var/lib/pacman/db.lck ]; then
-  if pgrep -x pacman >/dev/null; then warn "a package operation is running right now"
+  # libalpm keeps db.lck open while it works, whichever program uses it (pacman, paru, a store, PackageKit)
+  if pgrep -x pacman >/dev/null || [ -n "$(find /proc/[0-9]*/fd -lname /var/lib/pacman/db.lck -print -quit 2>/dev/null)" ]; then warn "a package operation is running right now"
   else bad "stale lock file /var/lib/pacman/db.lck"; [ $FIX = 1 ] && rm -f /var/lib/pacman/db.lck && fx "lock removed"; fi
 else ok "no lock file"; fi
 if [ -d /etc/pacman.d/gnupg ] && pacman-key --list-keys 2>/dev/null | grep -qi 'Arch Linux'; then ok "package keyring present"
@@ -208,6 +209,9 @@ elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root d
 [ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running" ; }
 [ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it" ; }
 
+# the hooks mkinitcpio really uses: the main file, then the drop-ins (the installers put HOOKS in mkinitcpio.conf.d/sunshine.conf)
+mk_hooks() { ( . /etc/mkinitcpio.conf; for f in /etc/mkinitcpio.conf.d/*.conf; do [ -f "$f" ] && . "$f"; done; echo "${HOOKS[*]}" ) 2>/dev/null; }
+
 if [ $LIVE = 0 ]; then
   # lessons from other distributions' health tools and AI reviews: things that leave a system "booting but unusable"
   grep -q ' / .* ro[ ,]' /proc/mounts && bad "the root file system is mounted read-only (a disk error forced it): run sunshine-rescue fsck from the live session" || ok "root is writable"
@@ -216,18 +220,18 @@ if [ $LIVE = 0 ]; then
   else ok "DNS configuration present"; fi
   if [ -f /boot/grub/grub.cfg ]; then
     case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in GenuineIntel) u=intel-ucode;; AuthenticAMD) u=amd-ucode;; *) u=;; esac
-    if [ -n "$u" ] && pacman -Qq "$u" >/dev/null 2>&1 && grep -qE '^HOOKS=.*microcode' /etc/mkinitcpio.conf 2>/dev/null; then ok "microcode is built into the initramfs"
+    if [ -n "$u" ] && pacman -Qq "$u" >/dev/null 2>&1 && grep -qw microcode <<<"$(mk_hooks)"; then ok "microcode is built into the initramfs"
     elif [ -n "$u" ] && pacman -Qq "$u" >/dev/null 2>&1; then grep -q "$u" /boot/grub/grub.cfg && ok "microcode is in the boot menu" || { warn "$u is installed but the GRUB menu does not load it"; [ $FIX = 1 ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && fx "boot menu rebuilt (microcode added)"; }; fi
   fi
   # an encrypted root needs the encrypt hook in the initramfs, or the system cannot ask for the passphrase
   if grep -qE 'cryptdevice=|rd.luks' /proc/cmdline || [ "$(findmnt -no SOURCE / | cut -c1-12)" = /dev/mapper/ ]; then
-    if grep -qE '^HOOKS=.*(encrypt|sd-encrypt)' /etc/mkinitcpio.conf; then ok "initramfs can unlock the encrypted disk"
+    if grep -qwE 'encrypt|sd-encrypt' <<<"$(mk_hooks)"; then ok "initramfs can unlock the encrypted disk"
     else bad "the root is encrypted but mkinitcpio.conf has no encrypt hook: the next boot would stop at the passphrase"; fi
   fi
 fi
 
 if [ $LIVE = 0 ]; then
-  bad_hooks=$(. /etc/mkinitcpio.conf 2>/dev/null; for h in "${HOOKS[@]}"; do [ -e "/usr/lib/initcpio/install/$h" ] || [ -e "/etc/initcpio/install/$h" ] || printf '%s ' "$h"; done)
+  bad_hooks=$(for h in $(mk_hooks); do [ -e "/usr/lib/initcpio/install/$h" ] || [ -e "/etc/initcpio/install/$h" ] || printf '%s ' "$h"; done)
   [ -z "$bad_hooks" ] && ok "mkinitcpio hooks all exist" || { bad "mkinitcpio.conf names hooks that do not exist: $bad_hooks (the next kernel update would fail to build an initramfs)"; }
   for svc in $([ $WSL = 1 ] || echo NetworkManager sddm); do
     pacman -Qq "$([ $svc = sddm ] && echo sddm || echo networkmanager)" >/dev/null 2>&1 || continue
@@ -303,11 +307,11 @@ else
 fi
 fi
 
-if [ -x /usr/local/bin/sunshine-declare ]; then
+if command -v sunshine-declare >/dev/null; then
   sec "Declarative setup (Sirius)"
   if [ -f /etc/sunshine/declarative.toml ]; then
-    if /usr/local/bin/sunshine-declare status --quiet; then ok "system matches /etc/sunshine/declarative.toml"
-    else warn "the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)"; [ $FIX = 1 ] && /usr/local/bin/sunshine-declare apply --quiet && fx "declarative setup applied"; fi
+    if sunshine-declare status --quiet; then ok "system matches /etc/sunshine/declarative.toml"
+    else warn "the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)"; [ $FIX = 1 ] && sunshine-declare apply --quiet && fx "declarative setup applied"; fi
   else bad "/etc/sunshine/declarative.toml is missing"; fi
   command -v nix >/dev/null && { systemctl is-active --quiet nix-daemon.socket && ok "nix daemon socket active" || { warn "nix-daemon.socket is not active"; [ $FIX = 1 ] && systemctl enable --now nix-daemon.socket >/dev/null 2>&1 && fx "nix daemon socket enabled"; }; } || bad "nix is not installed"
 fi

@@ -142,10 +142,22 @@ def boot_menu(sun):
     return True
 
 
+def usr_read_only():
+    try:
+        return bool(os.statvfs(path("/usr")).f_flag & os.ST_RDONLY)
+    except OSError:
+        return False
+
+
 def system(sun, choice):
     """Dress the system in `sun`. `choice` is what to remember: the sun, or "" for the edition's own look."""
     failed = []
     override = choice and sun
+    # Betelgeuse: open the read-only /usr for these writes. Only when it is closed now: inside a pacman transaction it
+    # is already open and must stay so.
+    locked = usr_read_only() and shutil.which("sunshine-readonly")
+    if locked:
+        subprocess.run(["sunshine-readonly", "open"], capture_output=True)
     for name, step in (("terminal logo", lambda: terminal_logo(sun)), ("icons", lambda: icons(override)),
                        ("login screen", lambda: login_screen(override)), ("boot menu", lambda: boot_menu(override))):
         try:
@@ -160,6 +172,8 @@ def system(sun, choice):
         remove("/etc/sunshine/visuals")
     if ROOT == "/" and shutil.which("gtk-update-icon-cache"):
         subprocess.run(["gtk-update-icon-cache", "-qtf", "/usr/local/share/icons/hicolor"], capture_output=True)
+    if locked:
+        subprocess.run(["sunshine-readonly", "close"], capture_output=True)
     return 1 if failed else 0
 
 

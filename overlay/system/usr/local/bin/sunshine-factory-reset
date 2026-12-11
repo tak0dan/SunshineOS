@@ -7,36 +7,51 @@
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
 level=${1:-}; yes=0; [ "${2:-}" = --yes ] && yes=1
 case "$level" in settings|system|all) ;; *) sed -n 2,6p "$0"; exit 2;; esac
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+fails=0
+fail() { fails=$((fails+1)); bad "$*"; }
 confirm() { [ $yes = 1 ] && return 0; printf '%s\n' "$*"; printf 'Type "%s" to continue: ' "$level"; read -r a; [ "$a" = "$level" ]; }
 user_settings() {   # $1 user
-  local u=$1 h; h=$(getent passwd "$u" | cut -d: -f6); [ -d "$h" ] || return 0
-  local b=$h/.config-before-reset-$(date +%Y%m%d-%H%M%S); mkdir -p "$b"
+  local u=$1 h b d rc=0; h=$(getent passwd "$u" | cut -d: -f6); [ -d "$h" ] || return 0
+  as_user() { sudo -u "$u" env HOME="$h" "$@"; }   # everything in the user's home is done as the user, never as root
+  b=$h/.config-before-reset-$(date +%Y%m%d-%H%M%S); as_user mkdir -p "$b" || { bad "$u: $(loc "could not make the backup folder") $b"; return 1; }
   for d in .config/kdeglobals .config/plasma-org.kde.plasma.desktop-appletsrc .config/plasmashellrc .config/kwinrc .config/hypr .config/niri .config/xfce4 .config/gtk-3.0 .config/gtk-4.0 .config/cosmic; do
-    [ -e "$h/$d" ] && { mkdir -p "$b/$(dirname $d)"; mv "$h/$d" "$b/$d"; }
+    [ -e "$h/$d" ] || continue
+    as_user mkdir -p "$b/$(dirname "$d")" && as_user mv "$h/$d" "$b/$d" || { rc=1; continue; }
+    [ ! -e "/etc/skel/$d" ] || { as_user mkdir -p "$h/$(dirname "$d")" && as_user cp -a "/etc/skel/$d" "$h/$d"; } || rc=1
   done
-  sudo -u "$u" env HOME="$h" /usr/local/bin/sunshine-restore-visuals --offline >/dev/null 2>&1 && ok "$u: $(loc "settings restored, old ones in") $b" || bad "$u: $(loc "could not restore settings; old ones are in") $b"
+  as_user /usr/local/bin/sunshine-restore-visuals --offline >/dev/null 2>&1 || rc=1
+  # a compositor without its config starts an unconfigured session: when there is no Sunshine copy, the old one goes back
+  for d in .config/hypr .config/niri; do
+    [ -e "$b/$d" ] && [ ! -e "$h/$d" ] && as_user cp -a "$b/$d" "$h/$d" && echo "$u: $(loc "no Sunshine copy of this was found, yours is kept"): $d"
+  done
+  if [ $rc = 0 ]; then ok "$u: $(loc "settings restored, old ones in") $b"; else bad "$u: $(loc "could not restore settings; old ones are in") $b"; fi
+  return $rc
 }
 if [ "$level" = settings ]; then
   u=${SUDO_USER:-$(logname 2>/dev/null)}; [ -n "$u" ] || { echo "run this as your normal user with sudo"; exit 1; }
   confirm "Reset the desktop settings of $u to the Sunshine defaults (the old ones are kept)." || exit 1
-  user_settings "$u"; exit 0
+  user_settings "$u"; exit $?
 fi
 confirm "Reinstall the base system and Sunshine packages, restore system settings. Your files in /home and your installed apps are kept." || exit 1
 sec "$(loc "Refreshing the package database and keyring")"
 [ -x /usr/local/bin/sunshine-fix-pacman ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1
 pacman -Sy --noconfirm archlinux-keyring >/dev/null 2>&1
 sec "$(loc "Reinstalling the base system")"
-base=$(pacman -Qqe | grep -E '^(base|linux.*|sunshine-.*|systemd|pacman|grub|sudo)$' | grep -vE -- '-headers$')
+# only packages from the repositories: one foreign linux* or sunshine-* package would abort the whole reinstall
+base=$(pacman -Qqen | grep -E '^(base|linux.*|sunshine-.*|systemd|pacman|grub|sudo)$' | grep -vE -- '-headers$')
 # shellcheck disable=SC2086
-pacman -S --noconfirm $base && ok "$(loc "base system reinstalled")" || bad "$(loc "reinstall had errors; see above")"
+pacman -Syu --noconfirm $base && ok "$(loc "base system reinstalled")" || fail "$(loc "reinstall had errors; see above")"   # with -u: never a partial upgrade
 sec "$(loc "Restoring system settings")"
 # never move every .pacnew over the live file: the shipped passwd, shadow, fstab or mirrorlist would replace yours and
 # the system would not boot or let you in. Only the cases sunshine-pacnew can prove are safe are applied; the rest are listed.
-/usr/local/bin/sunshine-pacnew auto || bad "$(loc "pending config updates could not be applied; run: sunshine-pacnew review")"
-command -v mkinitcpio >/dev/null && mkinitcpio -P >/dev/null 2>&1 && ok "initramfs"
-[ -d /boot/grub ] && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && ok "GRUB"
+/usr/local/bin/sunshine-pacnew auto || fail "$(loc "pending config updates could not be applied; run: sunshine-pacnew review")"
+if command -v mkinitcpio >/dev/null; then mkinitcpio -P >/dev/null 2>&1 && ok "initramfs" || fail "mkinitcpio -P"; fi
+if [ -d /boot/grub ]; then grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && ok "GRUB" || fail "grub-mkconfig"; fi
 [ -x /usr/local/bin/sunshine-sessions ] && /usr/local/bin/sunshine-sessions sync
 if [ "$level" = all ]; then
-  for u in $(awk -F: '$3>=1000 && $3<60000 {print $1}' /etc/passwd); do user_settings "$u"; done
+  for u in $(awk -F: '$3>=1000 && $3<60000 {print $1}' /etc/passwd); do user_settings "$u" || fails=$((fails+1)); done
 fi
-echo; echo "$(loc "Done. Run sunshine-sanity to check the result. Reboot to finish.")"
+echo
+[ $fails = 0 ] || { bad "$fails $(loc "step(s) failed; see above")"; exit 1; }
+echo "$(loc "Done. Run sunshine-sanity to check the result. Reboot to finish.")"

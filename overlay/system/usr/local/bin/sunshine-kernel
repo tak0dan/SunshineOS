@@ -12,7 +12,21 @@
 [ -d /run/archiso ] && { bad "$(loc "Run this on the installed system (kernels of the live session are not managed).")"; exit 1; }
 KRE='^linux(-(lts|zen|hardened|rt|rt-lts|cachyos|cachyos-lts|cachyos-bore|cachyos-rc|xanmod|mainline|clear|tkg-[a-z0-9]+))?$'
 installed() { pacman -Qq 2>/dev/null | grep -E "$KRE"; }
-running_pkg() { local b; b=$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null); echo "${b:-linux}"; }
+running_pkg() {   # empty when it cannot be told
+  local b r p
+  b=$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null)
+  # after a kernel update the running kernel's modules are gone: the image name the boot loader passed, else the release name
+  [ -n "$b" ] || b=$(sed -n 's/.*BOOT_IMAGE=[^ ]*vmlinuz-\([^ ]*\).*/\1/p' /proc/cmdline 2>/dev/null)
+  if [ -z "$b" ]; then
+    r=$(uname -r)
+    for p in $(installed); do
+      [ "$p" = linux ] && continue
+      case "$r" in *-"${p#linux-}") [ ${#p} -gt ${#b} ] && b=$p ;; esac
+    done
+    [ -n "$b" ] || case "$r" in *-arch*) b=linux ;; esac
+  fi
+  echo "$b"
+}
 regen_menu() {
   [ -x /usr/bin/grub-mkconfig ] || { echo "$(loc "no GRUB here: the boot loader menu was not rebuilt")"; return 0; }
   grep -q '^GRUB_DISABLE_SUBMENU=y' /etc/default/grub || { grep -q '^#\?GRUB_DISABLE_SUBMENU' /etc/default/grub && sed -i 's/^#\?GRUB_DISABLE_SUBMENU.*/GRUB_DISABLE_SUBMENU=y/' /etc/default/grub || echo 'GRUB_DISABLE_SUBMENU=y' >> /etc/default/grub; }   # flat menu: every kernel is one entry
@@ -44,8 +58,11 @@ case "$cmd" in
     regen_menu; ok "$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k" ;;
   remove)
     [ -n "$k" ] || { echo "usage: sunshine-kernel remove NAME"; exit 2; }
+    echo "$k" | grep -Eq "$KRE" || { bad "$k: $(loc "is not a kernel package name this tool manages")"; exit 2; }
     pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
-    [ "$k" = "$(running_pkg)" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
+    run=$(running_pkg)
+    [ -n "$run" ] || { bad "$(loc "cannot tell which kernel is running: restart the computer first")"; exit 1; }
+    [ "$k" = "$run" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
     [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
     # shellcheck disable=SC2046 # intentionally empty when the headers package is not installed
     pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Apply the complete Sunshine Global Theme, including its wallpaper and panels.
 set -u
+# Runs at every Plasma login: the theme is applied once, later choices are the user's. --reapply applies it again.
+mark=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/plasma-theme-done
+[ "${1:-}" = --reapply ] || [ ! -e "$mark" ] || exit 0
 
 for _ in $(seq 1 60); do
   pgrep -x plasmashell >/dev/null 2>&1 && break
@@ -9,5 +12,6 @@ done
 pgrep -x plasmashell >/dev/null 2>&1 || exit 0
 
 if command -v lookandfeeltool >/dev/null 2>&1; then
-  lookandfeeltool --apply com.sunshineos.sunshine
+  lookandfeeltool --apply com.sunshineos.sunshine || exit 1
+  mkdir -p "${mark%/*}" && : > "$mark"
 fi

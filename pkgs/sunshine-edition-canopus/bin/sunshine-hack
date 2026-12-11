@@ -269,12 +269,12 @@ def live_share(a, p):
     """stage the effective overlay (overlay/system and overlay/skel after the components are applied) and return the qemu -virtfs arguments"""
     stage = refresh_live(p, a.dry_run)
     say("hot changes into the RUNNING VM: edit on the host, then in the guest terminal run   sunshine-devsync   (or sunshine-devsync --watch).")
-    say("  without the helper:  sudo mount -t 9p -o trans=virtio,version=9p2000.L sunshine_overlay /mnt && sudo rsync -a /mnt/ /")
+    say("  without the helper:  sudo mount -t 9p -o trans=virtio,version=9p2000.L sunshine_overlay /mnt && sudo rsync -a --no-owner --no-group /mnt/ /")
     return ["-virtfs", f"local,path={stage},mount_tag=sunshine_overlay,security_model=none,readonly=on,id=ovl"]
 
 
 def cmd_vm(a):
-    p = find_project(a) if not (a.iso and a.iso != "") else None
+    p = find_project(a) if not a.iso or a.live else None
     if a.iso is not None:
         return vm_iso(a, p)
     return vm_rootfs(a, p)
@@ -311,6 +311,8 @@ def vm_iso(a, p):
     cmd += (["-snapshot"] if a.snapshot else []) + vm_display(a) + vm_net(a)
     if a.live and p:
         cmd += live_share(a, p)
+    elif a.live:
+        err("--live needs the SunshineOS checkout: the VM starts without the live share")
     say("(booting the ISO; the quick way to test a change is `sunshine-hack vm` without --iso, which boots the unpacked filesystem)")
     return run(cmd, dry=a.dry_run)
 

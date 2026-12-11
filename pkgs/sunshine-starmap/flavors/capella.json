@@ -56,7 +56,7 @@
   "valgrind",
   "strace",
   "perf",
-  "rustup",
+  "rust",
   "go",
   "nodejs",
   "npm",

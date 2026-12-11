@@ -95,7 +95,7 @@
     "docker-compose",
     "distrobox",
     "podman",
-    "rustup",
+    "rust",
     "go",
     "nodejs",
     "npm",

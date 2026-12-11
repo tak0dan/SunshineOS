@@ -2,6 +2,11 @@
 # Switch the terminal prompt style: sunshine-prompt tokyo | pastel   (both in Sunshine colours)
 D="${XDG_CONFIG_HOME:-$HOME/.config}"
 case "${1:-}" in
-  tokyo|pastel) cp "$D/sunshine/prompts/$1.toml" "$D/starship.toml" && echo "Prompt style: $1 (open a new terminal)";;
+  tokyo|pastel)
+    # an account made before the styles existed has no copy of its own: fall back to the one new accounts get
+    f="$D/sunshine/prompts/$1.toml"
+    [ -f "$f" ] || f="${SUNSHINE_ROOT:-}/etc/skel/.config/sunshine/prompts/$1.toml"
+    [ -f "$f" ] || { echo "sunshine-prompt: the '$1' style is not on this system" >&2; exit 1; }
+    mkdir -p "$D" && cp "$f" "$D/starship.toml" && echo "Prompt style: $1 (open a new terminal)";;
   *) echo "usage: sunshine-prompt tokyo|pastel"; exit 2;;
 esac

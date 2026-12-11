@@ -128,3 +128,8 @@ role = "pkgs/sunshine-starmap (editions and moons)"
 name = "sunshine-toolbox-qt"
 url = "https://github.com/tak0dan/sunshine-toolbox-qt"
 role = "pkgs/sunshine-toolbox"
+
+[[repo]]
+name = "sunshineos-wallpapers"
+url = "https://github.com/tak0dan/sunshineos-wallpapers"
+role = "pkgs/sunshine-art-collection (wallpapers)"

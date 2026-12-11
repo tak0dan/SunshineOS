@@ -29,6 +29,12 @@ check_package_integrity() {
   return 2
 }
 if [ "${1:-}" = --package-integrity ]; then check_package_integrity; exit $?; fi
+# without root the password, SSH and firewall checks cannot read what they check: run as root when that is possible
+root=1
+if [ "$(id -u)" -ne 0 ]; then
+  root=0
+  if command -v sudo >/dev/null && { [ -t 0 ] || sudo -n true 2>/dev/null; }; then exec sudo "$0" "$@"; fi
+fi
 sec "$(loc "Packages")"
 if pacman -Dk >/dev/null 2>&1; then pass "$(loc "package database is consistent")"; else fail "$(loc "package database has broken dependencies (pacman -Dk)")"; fi
 check_package_integrity || true
@@ -48,15 +54,19 @@ sec "$(loc "Services")"
 f=$(systemctl --failed --no-legend 2>/dev/null | wc -l); [ "$f" -eq 0 ] && pass "$(loc "no failed services")" || warn "$f $(loc "failed service(s): systemctl --failed")"
 timedatectl show -p NTPSynchronized --value 2>/dev/null | grep -q yes && pass "$(loc "clock is synchronised")" || warn "$(loc "clock is not synchronised (breaks package signatures when far off)")"
 sec "$(loc "Security")"
+if [ $root = 1 ]; then
 if command -v ufw >/dev/null; then ufw status 2>/dev/null | grep -q 'Status: active' && pass "$(loc "firewall is on")" || warn "$(loc "firewall is off (sudo ufw enable)")"; else warn "$(loc "no firewall installed")"; fi
 [ -r /etc/ssh/sshd_config ] && sshd -T 2>/dev/null | grep -qE '^permitrootlogin yes' && fail "$(loc "SSH allows root login")"
 sshd -T 2>/dev/null | grep -qE '^passwordauthentication yes' && systemctl is-active --quiet sshd && warn "$(loc "SSH accepts passwords (keys are safer)")"
+else warn "$(loc "firewall and SSH settings were not checked (needs root)")"; fi
 [ "$(awk -F: '$3==0 && $1!="root"' /etc/passwd | wc -l)" -eq 0 ] && pass "$(loc "root is the only uid 0 account")" || fail "$(loc "another account has uid 0")"
-[ -z "$(awk -F: '$2==""{print $1}' /etc/shadow 2>/dev/null)" ] && pass "$(loc "no account without a password hash entry")" || fail "$(loc "an account has an empty password")"
+if [ ! -r /etc/shadow ]; then warn "$(loc "accounts without a password were not checked (needs root)")"
+elif [ -z "$(awk -F: '$2==""{print $1}' /etc/shadow)" ]; then pass "$(loc "no account without a password hash entry")"
+else fail "$(loc "an account has an empty password")"; fi
 [ "$(stat -c %a /etc/shadow)" = 600 ] || [ "$(stat -c %a /etc/shadow)" = 640 ] || [ "$(stat -c %a /etc/shadow)" = 0 ] || fail "$(loc "/etc/shadow has unsafe permissions")"
 [ "$(sysctl -n kernel.kptr_restrict 2>/dev/null)" -ge 1 ] 2>/dev/null && pass "$(loc "kernel pointers hidden")" || warn "$(loc "kernel.kptr_restrict is 0")"
 sun=$(/usr/local/bin/sunshine-readonly status 2>/dev/null); echo "  $sun"
 echo
-if [ $bad_n -gt 0 ]; then echo "$bad_n $(loc "problem(s)"), $warn_n $(loc "warning(s)"). $(loc "Repair with: sunshine-fix")"; [ "${1:-}" = --fix ] && [ -x /usr/local/bin/sunshine-fix ] && exec /usr/local/bin/sunshine-fix; exit 2
+if [ $bad_n -gt 0 ]; then echo "$bad_n $(loc "problem(s)"), $warn_n $(loc "warning(s)"). $(loc "Repair with: sunshine-fix")"; [ "${1:-}" = --fix ] && [ -x /usr/local/bin/sunshine-fix ] && exec /usr/local/bin/sunshine-fix all; exit 2
 elif [ $warn_n -gt 0 ]; then echo "$warn_n $(loc "warning(s)"), $(loc "no problems")."; exit 1
 else echo "$(loc "Everything is in order.")"; fi

@@ -63,6 +63,8 @@ case "$cmd" in
   pending) ls "$PEND" 2>/dev/null | sed 's/^/  queued: /'; [ -n "$(ls "$PEND" 2>/dev/null)" ] || echo "nothing queued" ;;
   apply)
     u=$(target_user); [ -n "$u" ] || { log "no user account yet: nothing applied"; exit 0; }; home=$(getent passwd "$u" | cut -d: -f6)
+    # without a readable catalogue every queued id would look unknown and be dropped
+    [ -z "$(ls -A "$PEND" 2>/dev/null)" ] || python3 -c 'import sys,tomllib; tomllib.load(open(sys.argv[1],"rb"))["app"]' "$CATALOGUE" 2>>"$LOG" || { log "cannot read $CATALOGUE: the queue is kept"; exit 1; }
     for f in "$PEND"/*; do
       [ -e "$f" ] || break; id=$(basename "$f"); [ -n "$(field "$id" id)" ] || { rm -f "$f"; continue; }
       missing=0; for p in $(field $id pkgs); do pacman -Qq "$p" >/dev/null 2>&1 || missing=1; done
@@ -72,6 +74,8 @@ case "$cmd" in
         h=$(aur_helper)
         if [ -z "$h" ]; then log "$id: no AUR helper installed (paru/yay): kept in the queue"; ok=0
         elif ! online; then log "$id: offline: AUR packages wait for the internet"; ok=0
+        elif [ ! -t 0 ] && ! sudo -u "$u" sudo -n true 2>/dev/null; then   # at boot nobody can type the password: do not build in vain
+          log "$id: AUR packages wait (run 'sudo sunshine-apps apply' in a terminal to give the password)"; ok=0
         else
           log "$id: installing from the AUR: $aur (live progress; full log $LOG)"
           # Stream paru/yay progress into the update terminal *and* the log. Piping through tail here

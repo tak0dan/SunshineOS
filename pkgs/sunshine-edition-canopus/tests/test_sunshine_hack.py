@@ -207,7 +207,7 @@ class Tests(unittest.TestCase):
         r = e.run("vm", "--live", cwd=p, extra=self.vfsd(e)); self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(f"-virtfs local,path={p}/build/live-overlay,mount_tag=sunshine_overlay,security_model=none,readonly=on", e.calls())
         self.assertEqual((p / "build/live-overlay/etc/a").read_text(), "mine"); self.assertEqual((p / "build/live-overlay/etc/skel/.rc").read_text(), "s")
-        self.assertIn("sudo mount -t 9p -o trans=virtio,version=9p2000.L sunshine_overlay /mnt && sudo rsync -a /mnt/ /", r.stdout)
+        self.assertIn("sudo mount -t 9p -o trans=virtio,version=9p2000.L sunshine_overlay /mnt && sudo rsync -a --no-owner --no-group /mnt/ /", r.stdout)
 
     def test_fs_sync_exclusive_and_override(self):
         e = Env(); self.rootfs(e); (e.bin / "rsync").symlink_to("/usr/bin/rsync"); p = e.proj
@@ -246,7 +246,8 @@ class Tests(unittest.TestCase):
         e = Env(); self.rootfs(e, kernel=False)
         r = e.run("fs", "initramfs", cwd=e.proj, extra={}); self.assertEqual(r.returncode, 0, r.stderr)
         c = e.calls()
-        self.assertIn("mkinitcpio -r /rootfs -k 6.9.1-arch1 -c /devroot/mkinitcpio-devroot.conf -D /devroot/initcpio -g /out/initramfs.img", c)
+        self.assertIn("mkinitcpio -r /rootfs -k 6.9.1-arch1 -c /devroot/mkinitcpio-devroot.conf -g /out/initramfs.img", c)
+        self.assertIn("cp -r /devroot/initcpio/. /usr/lib/initcpio/", c)
         self.assertIn(f"{e.proj}/out/rootfs:/rootfs:ro", c); self.assertIn(f"{e.proj}/out/rootfs-boot:/out", c); self.assertIn(f"{DATA}:/devroot:ro", c)
         self.assertEqual((e.proj / "out/rootfs-boot/vmlinuz").read_text(), "K")
 
@@ -262,6 +263,19 @@ class Tests(unittest.TestCase):
         e = Env(tools=()); (e.bin / "systemd-detect-virt").write_text("#!/bin/sh\necho none\nexit 1\n"); (e.bin / "systemd-detect-virt").chmod(0o755)
         r = subprocess.run(["bash", str(SRC / "bin/sunshine-devsync")], capture_output=True, text=True, env={"PATH": f"{e.bin}:/usr/bin"})
         self.assertEqual(r.returncode, 1); self.assertIn("not a virtual machine", r.stderr)
+
+    def test_devsync_keeps_guest_ownership(self):
+        self.assertIn("rsync -a --no-owner --no-group", (SRC / "bin/sunshine-devsync").read_text())
+
+    def test_iso_with_live_has_the_share_or_says_why(self):
+        e = Env(); iso = e.tmp / "a.iso"; iso.write_text("x")
+        (e.proj / "components.toml").write_text("".join(f'[[component]]\nid="{c}"\nkind="tree"\ndefault="{c}"\n' for c in ("overlay-system", "overlay-skel")))
+        for c in ("overlay-system", "overlay-skel"):
+            (e.proj / c).mkdir()
+        r = e.run("vm", "--iso", str(iso), "--bios", "--live", "--dry-run", cwd=e.proj)
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("sunshine_overlay", r.stdout)
+        r = e.run("vm", "--iso", str(iso), "--bios", "--live", "--dry-run", cwd=(e.proj / "make-iso.sh").unlink() or e.tmp)
+        self.assertIn("without the live share", r.stderr)
 
     def test_component_wraps_script(self):
         e = Env(); (e.proj / "tools").mkdir()

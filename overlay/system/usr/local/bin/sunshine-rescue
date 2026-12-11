@@ -8,7 +8,7 @@
 #   sunshine-rescue repair [DEV]      repair the system: file system, package database, kernel, initramfs, boot loader, fstab check, sunshine-doctor --fix
 #   sunshine-rescue bootloader [DEV]  only reinstall GRUB and rebuild its menu
 #   sunshine-rescue initramfs [DEV]   only rebuild the initramfs for every installed kernel
-#   sunshine-rescue passwd USER [DEV] set a new password for a user of the installed system
+#   sunshine-rescue passwd USER [DEV] set a new password for a user of the installed system (never asks for the old one, whatever the policy)
 #   sunshine-rescue policy [DEV]       require or disable installed-account verification for rescue actions
 #   sunshine-rescue fsck [DEV]        check the file system (while it is not mounted)
 #   sunshine-rescue chroot [DEV]      a shell inside the installed system
@@ -105,7 +105,7 @@ do_umount() {    # the final cleanup: unmount, then close the mappings this tool
     while read -r m; do
       [ -n "$m" ] || continue
       [ -e "/dev/mapper/$m" ] || continue
-      if findmnt -rno SOURCE 2>/dev/null | grep -Fq "/dev/mapper/$m"; then bad "$(loc "LUKS mapping is still mounted") $m"; rc=1; continue; fi
+      if findmnt -rno SOURCE 2>/dev/null | sed 's/\[.*//' | grep -Fxq "/dev/mapper/$m"; then bad "$(loc "LUKS mapping is still mounted") $m"; rc=1; continue; fi
       cryptsetup close "$m" 2>>"$LOG" || { bad "$(loc "could not close LUKS mapping") $m"; rc=1; }
     done < "$LUKS_STATE"
     rm -f "$LUKS_STATE"
@@ -120,6 +120,7 @@ do_mount() {     # do_mount "dev[:subvol]<TAB>fs<TAB>name"
   dev=$(printf '%s' "$line" | cut -f1); fs=$(printf '%s' "$line" | cut -f2); sub=
   case "$dev" in *:*) sub=${dev#*:}; dev=${dev%%:*};; esac
   CLEANED=0
+  trap do_umount EXIT   # a failed step (die) must not leave the system mounted read-write
   is_mounted && do_release
   mkdir -p "$M"
   if [ "$fs" = btrfs ]; then mount -o "subvol=${sub:-@}" "$dev" "$M" 2>>"$LOG" || mount "$dev" "$M" 2>>"$LOG" || die "$(loc "could not mount") $dev"
@@ -226,15 +227,17 @@ step_doctor() {
   if [ -x /usr/local/bin/sunshine-doctor ]; then
     install -m755 /usr/local/bin/sunshine-doctor "$M/root/.sunshine-doctor-rescue"
     inchroot /root/.sunshine-doctor-rescue --fix 2>&1 | sed 's/^/  /' | tail -60
+    [ "${PIPESTATUS[0]}" = 0 ] || fail "$(loc "sunshine-doctor found problems it could not repair (see above)")"
     rm -f "$M/root/.sunshine-doctor-rescue"
   elif [ -x "$M/usr/local/bin/sunshine-doctor" ] || [ -x "$M/usr/local/bin/sunshine-doctor" ]; then inchroot sunshine-doctor --fix 2>&1 | sed 's/^/  /' | tail -40
+    [ "${PIPESTATUS[0]}" = 0 ] || fail "$(loc "sunshine-doctor found problems it could not repair (see above)")"
   else echo "$(loc "sunshine-doctor is not installed in that system")"; fi
 }
 do_fsck() {
   local line=$1 dev fs rc
   dev=$(printf '%s' "$line" | cut -f1); dev=${dev%%:*}; fs=$(printf '%s' "$line" | cut -f2)
   is_mounted && do_release
-  if findmnt -rno SOURCE 2>/dev/null | grep -Fq "$dev"; then die "$(loc "file system is still mounted; unmount it before checking") $dev"; fi
+  if findmnt -rno SOURCE 2>/dev/null | sed 's/\[.*//' | grep -Fxq "$dev"; then die "$(loc "file system is still mounted; unmount it before checking") $dev"; fi
   sec "File system check ($fs)"
   case "$fs" in
     ext2|ext3|ext4)
@@ -309,7 +312,7 @@ cmd=${1:-menu}; shift 2>/dev/null || true
 case "$cmd" in
   list) l=$(scan); [ -n "$l" ] && printf '%s\n' "$l" | awk -F'\t' '{printf "%-24s %-6s %s\n",$1,$2,$3}' || echo "$(loc "No installed Linux system was found.")" ;;
   umount) do_umount && ok "$(loc "unmounted")" ;;
-  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line"; trap do_umount EXIT; target_auth; trap - EXIT; echo "$(loc "Left mounted. To unmount: sunshine-rescue umount")" ;;
+  mount) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; trap - EXIT; echo "$(loc "Left mounted. To unmount: sunshine-rescue umount")" ;;
   chroot) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; echo "$(loc "You are inside the installed system. Type exit to leave.")"; inchroot /bin/bash; do_umount ;;
   run) dev=; [ "${1:-}" != -- ] && [ -n "${1:-}" ] && { dev=$1; shift; }; [ "${1:-}" = -- ] && shift; line=$(pick "$dev") || exit 1; do_mount "$line"; target_auth; inchroot "$@"; rc=$?; do_umount; exit $rc ;;
   fsck) line=$(pick "${1:-}") || exit 1; do_mount "$line"; target_auth; do_release; do_fsck "$line"; do_umount; [ $fails = 0 ] ;;
@@ -321,6 +324,7 @@ case "$cmd" in
     [ "$current" = no ] && echo "$(loc "Passwordless recovery is currently enabled.")" || echo "$(loc "Recovery currently requires a password from the installed system.")"
     echo "  1) $(loc "Require an installed-system password (recommended)")"
     echo "  2) $(loc "Allow passwordless repair from physical console access")"
+    echo "$(loc "Setting a new password never asks for the old one, with either choice, so a forgotten password can always be recovered.")"
     read -rp "> " choice </dev/tty
     mkdir -p "$M/var/lib/sunshine"
     case "$choice" in

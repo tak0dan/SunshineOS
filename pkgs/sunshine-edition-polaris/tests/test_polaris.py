@@ -370,6 +370,28 @@ class CommandTests(Base):
         self.call("lab", "off")
         self.assertNotIn("192.168.0.0/16", rd(os.path.join(self.fake, "nft-table")))
 
+    def table(self):
+        return rd(os.path.join(self.fake, "nft-table"))
+
+    def test_lab_off_closes_the_live_table_of_a_session(self):
+        self.tor([100])
+        self.call("on", "--session", "--timeout", "5")
+        self.call("lab", "on", "--open")
+        self.assertIn("meta nfproto ipv4 accept", self.table())
+        rc, _, err = self.call("lab", "off", "--timeout", "5")
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn("meta nfproto ipv4 accept", self.table())
+
+    def test_lab_off_never_rolls_back_to_the_open_table(self):
+        self.call("lab", "on", "--open")
+        self.call("on", "--timeout", "1")            # open lab: tor is not started
+        self.tor([10])                               # and cannot bootstrap
+        rc, _, err = self.call("lab", "off", "--timeout", "1")
+        self.assertEqual(rc, 1)
+        self.assertIn("systemctl start tor.service", self.calls())
+        self.assertNotIn("meta nfproto ipv4 accept", self.table())
+        self.assertEqual(rd(os.path.join(self.conf, "lab")).strip(), "off")
+
     def test_lab_open_flag_only_with_on(self):
         rc, _, err = self.call("lab", "off", "--open")
         self.assertEqual(rc, 1)

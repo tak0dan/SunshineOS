@@ -31,7 +31,7 @@ StartupWMClass=sunshine-webapp-$id
 DESK
     echo "created: $name" ;;
   remove) id=${1:?id}; rm -f "$APPS/sunshine-webapp-$id.desktop" "$DATA/$id"; echo "removed: $id" ;;
-  list) for f in "$DATA"/*; do [ -f "$f" ] && printf '%s  %s\n' "$(basename "$f")" "$(sed -n 2p "$f")"; done ;;
+  list) for f in "$DATA"/*; do [ -f "$f" ] && printf '%s  %s\n' "$(basename "$f")" "$(sed -n 2p "$f")"; done; true ;;
   run)
     id=${1:?id}; f="$DATA/$id"; [ -f "$f" ] || f=/usr/share/sunshine/webapps/$id       # per user (add), or shipped by the sunshine-webapp-<id> package
     [ -f "$f" ] || { echo "unknown web app: $id" >&2; exit 1; }

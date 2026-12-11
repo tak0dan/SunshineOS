@@ -19,13 +19,14 @@ case "${1:-run}" in
   run)
     ran=0; failed=0
     # a named restore point before the first pending migration, so "before the migrations" is one boot-menu choice away
-    pending=0; for m in "$DIR"/*.sh; do [ -f "$m" ] || continue; n=$(basename "$m" .sh); [ "$(cat "$ST/$n" 2>/dev/null)" = ok ] || pending=$((pending+1)); done
+    pending=0; for m in "$DIR"/*.sh; do [ -f "$m" ] || continue; n=$(basename "$m" .sh); case "$(state "$n")" in ok|failed:3) ;; *) pending=$((pending+1));; esac; done
     if [ "$pending" -gt 0 ] && command -v sunshine-snapshot >/dev/null && sunshine-snapshot check >/dev/null 2>&1; then
       sunshine-snapshot create "before $pending Sunshine migration(s)" >/dev/null 2>&1 || echo "(restore point before migrations could not be made)"
     fi
     for f in "$DIR"/*.sh; do
       [ -f "$f" ] || continue; n=$(basename "$f" .sh); s=$(state "$n")
-      case "$s" in ok) continue;; failed:3) failed=$((failed+1)); continue;; esac       # done, or failed three times: leave it
+      # done, or failed three times: leave it (a warning only, so one broken migration does not fail every later update)
+      case "$s" in ok) continue;; failed:3) echo "! $n: $(loc "failed three times and is left alone; try again with: sunshine-migrate redo") $n"; continue;; esac
       out=$(bash "$f" 2>&1); rc=$?
       # NNNN-name.check beside a migration observes its result: "ok" is only written when the check agrees
       if [ $rc = 0 ] && [ -f "${f%.sh}.check" ]; then chk=$(bash "${f%.sh}.check" 2>&1) || { rc=70; out="$out; not verified: $chk"; }; fi

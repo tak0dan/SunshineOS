@@ -20,7 +20,7 @@ fi
 command -v rsync >/dev/null || { echo "sunshine-devsync: rsync is not installed" >&2; exit 1; }
 mountpoint -q "$MNT" || { mkdir -p "$MNT"; mount -t 9p -o trans=virtio,version=9p2000.L,ro "$TAG" "$MNT" \
   || { echo "sunshine-devsync: cannot mount the share '$TAG' (start the VM with: sunshine-hack vm --live)" >&2; exit 1; }; }
-sync_once() { local o; o=$(rsync -a -i "${dry[@]}" "$MNT"/ / | grep -v '^\.' || true); [ -z "$o" ] || { printf '%s\n' "$o"; echo "sunshine-devsync: updated at $(date +%T)"; }; }
+sync_once() { local o; o=$(rsync -a --no-owner --no-group -i "${dry[@]}" "$MNT"/ / | grep -v '^\.' || true); [ -z "$o" ] || { printf '%s\n' "$o"; echo "sunshine-devsync: updated at $(date +%T)"; }; }
 sync_once; echo "sunshine-devsync: in sync"
 [ $watch = 1 ] || exit 0
 if command -v inotifywait >/dev/null; then

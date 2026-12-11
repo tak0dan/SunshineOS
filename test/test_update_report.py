@@ -38,8 +38,11 @@ class Offer(unittest.TestCase):
             self.assertIn("END", out)
 
     def test_every_failed_transaction_offers_it(self):
-        for message in ("you can run the update again.", "migrations.log).", "then run the update again."):
+        for message in ("you can run the update again.", "then run the update again."):
             self.assertRegex(SCRIPT, re.escape(message) + r'"; offer_report; finish 1')
+        # a failed migration does not stop the later steps; the run still ends with an error
+        self.assertIn('the update continues."; offer_report; migrate_failed=1', SCRIPT)
+        self.assertIn('finish "${migrate_failed:-0}"', SCRIPT)
 
 
 if __name__ == "__main__":

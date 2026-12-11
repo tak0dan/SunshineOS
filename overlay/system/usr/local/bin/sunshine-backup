@@ -20,9 +20,11 @@ pw() {   # the password: from the keyring when there is one, else asked each tim
 need_repo() { [ -n "$REPO" ] || { bad "$(loc "no backup repository yet: sunshine-backup init /path")"; exit 1; }; }
 R() { RESTIC_PASSWORD=$(pw) restic -r "$REPO" "$@"; }
 EXC=(--exclude "$HOME/.cache" --exclude "$HOME/.local/share/Trash" --exclude "$HOME/.local/share/Steam/steamapps" --exclude "$HOME/.var/app/*/cache" --exclude "$HOME/Sunshine-Support" --exclude "$HOME/.config/sunshine-backup" --exclude '*.tmp' --exclude 'node_modules')
+case "$REPO" in "$HOME"/?*) EXC+=(--exclude "$REPO") ;; esac   # a repository inside the home folder must not back up itself
 case "${1:-}" in
   init)
     d=${2:?path}; mkdir -p "$d" || exit 1
+    d=$(realpath "$d")   # the timer and later runs start in another directory
     read -rsp "$(loc "Choose a backup password (you need it to restore; there is no way to recover it): ")" a </dev/tty; echo
     read -rsp "$(loc "Again: ")" b </dev/tty; echo; [ "$a" = "$b" ] && [ -n "$a" ] || { bad "$(loc "the passwords differ or are empty")"; exit 1; }
     RESTIC_PASSWORD=$a restic init -r "$d" >/dev/null && ok "$(loc "backup repository created at") $d" || exit 1
@@ -36,7 +38,9 @@ case "${1:-}" in
   schedule)
     u=$HOME/.config/systemd/user; mkdir -p "$u"
     case "${2:-}" in
-      on) printf '[Unit]\nDescription=Sunshine OS backup of the home folder\nConditionPathExists=%s\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/sunshine-backup run\nNice=19\nIOSchedulingClass=idle\n' "${REPO:-/nonexistent}" > "$u/sunshine-backup.service"
+      on) need_repo
+          [ -n "$(secret-tool lookup service sunshine-backup 2>/dev/null)" ] || { bad "$(loc "the password is not in your keyring, so a background backup cannot run (unlock the keyring, or run sunshine-backup init again)")"; exit 1; }
+          printf '[Unit]\nDescription=Sunshine OS backup of the home folder\nConditionPathExists=%s\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/sunshine-backup run\nNice=19\nIOSchedulingClass=idle\n' "${REPO:-/nonexistent}" > "$u/sunshine-backup.service"
           printf '[Unit]\nDescription=Daily Sunshine OS backup\n[Timer]\nOnCalendar=daily\nPersistent=true\nRandomizedDelaySec=1h\n[Install]\nWantedBy=timers.target\n' > "$u/sunshine-backup.timer"
           systemctl --user daemon-reload; systemctl --user enable --now sunshine-backup.timer && ok "$(loc "daily backup is on")";;
       off) systemctl --user disable --now sunshine-backup.timer 2>/dev/null; ok "$(loc "daily backup is off")";;

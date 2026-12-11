@@ -13,6 +13,8 @@ fi
 command -v checkupdates >/dev/null || exit 0
 /usr/local/bin/sunshine-update-check --quiet   # refreshes the state the taskbar update widget shows
 n=$(checkupdates 2>/dev/null | grep -c .)
+# the pet reads this: many waiting updates make it hungrier
+mkdir -p "$HOME/.cache/sunshine" && echo "${n:-0}" > "$HOME/.cache/sunshine/updates-count"
 [ "${n:-0}" -gt 0 ] || exit 0
 act=$(notify-send -a "Sunshine OS" -i system-software-update -A update="Update now" -A later="Later" \
       "Updates are available" "$n package(s) can be updated.")
