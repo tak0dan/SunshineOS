@@ -1,0 +1,16 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Takes the place of dracut-rebuild from garuda-dracut-support, Copyright (C) the Garuda Linux developers.
+pkgname=sunshine-boot-rebuild
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Put every kernel back into /boot and rebuild its initramfs'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('bash' 'coreutils')
+source=()
+
+package() {
+  install -Dm755 "$startdir/sunshine-boot-rebuild" "$pkgdir/usr/bin/sunshine-boot-rebuild"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$startdir/LICENSE"
+}

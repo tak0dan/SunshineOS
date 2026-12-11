@@ -1,0 +1,10 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = *
+
+[Action]
+Description = Recording whether the system is fully upgraded...
+When = PostTransaction
+Exec = /usr/lib/sunshine-health/sunshine-health-hook

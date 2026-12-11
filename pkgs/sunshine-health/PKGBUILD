@@ -1,0 +1,27 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Derived from garuda-health, Copyright (C) the Garuda Linux developers (GPL-3.0-or-later). See NOTICE.
+pkgname=sunshine-health
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Sunshine OS health checker and repair tool; converts Arch based systems to Sunshine OS'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+# deliberately small: it has to install on a plain Arch system that has nothing of Sunshine OS yet
+depends=('bash' 'pacman' 'diffutils' 'python' 'gnupg' 'curl' 'coreutils' 'findutils' 'tar')
+optdepends=('sunshine-boot-rebuild: repair kernel images and initramfs'
+            'sunshine-dkms-rebuild: rebuild DKMS modules'
+            'sunshine-snapper-tools: find old btrfs snapshots'
+            'smartmontools: SMART disk health checks'
+            'pacman-contrib: paccache for freeing space'
+            'sunshine-base: the Sunshine tools some checks and fixes use')
+source=()
+
+package() {
+  local s="$startdir"
+  install -Dm755 "$s/bin/sunshine-health" "$pkgdir/usr/bin/sunshine-health"
+  install -Dm755 "$s/bin/sunshine-health-hook" "$pkgdir/usr/lib/sunshine-health/sunshine-health-hook"
+  install -Dm644 -t "$pkgdir/usr/lib/sunshine-health/sunshine_health" "$s"/lib/sunshine_health/*.py
+  install -Dm644 "$s/hooks/97-sunshine-health-partial.hook" "$pkgdir/usr/share/libalpm/hooks/97-sunshine-health-partial.hook"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$s/NOTICE" "$s/LICENSE"
+}

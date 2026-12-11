@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Takes the place of dracut-rebuild (garuda-dracut-support, Copyright (C) the Garuda Linux developers) for Sunshine OS, which uses
+# mkinitcpio: puts every installed kernel back into /boot and rebuilds its initramfs with whatever generator is installed.
+# Images are built next to the old ones and swapped in only when complete; the boot loader itself is never reinstalled.
+set -u
+R=${SUNSHINE_ROOT:-}
+[ -n "$R" ] || [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+BOOT=$R/boot
+failed=0
+say() { echo "sunshine-boot-rebuild: $*"; }
+bad() { echo "sunshine-boot-rebuild: FAILED: $*" >&2; failed=1; }
+
+# fully allocated: GRUB cannot read a file with holes on btrfs
+copy_kernel() { cp --sparse=never --reflink=never "$1" "$2" || { rm -f "$2"; return 1; }; }
+build() {   # version image
+  rm -f "$2"
+  if command -v mkinitcpio >/dev/null; then
+    mkinitcpio -k "$1" -g "$2" || { rm -f "$2"; return 1; }
+  elif command -v dracut >/dev/null; then
+    dracut --force "$2" "$1" || { rm -f "$2"; return 1; }
+  elif command -v booster >/dev/null; then
+    booster build --force --kernel-version "$1" "$2" || { rm -f "$2"; return 1; }
+  else
+    echo "no initramfs generator (mkinitcpio, dracut or booster)" >&2; return 1
+  fi
+  [ -s "$2" ] && chmod 600 "$2"
+}
+pair() {   # directory version pkgbase: the old kernel and image stay until both new ones are complete
+  local kernel=$BOOT/vmlinuz-$3 image=$BOOT/initramfs-$3.img
+  build "$2" "$image.new" || { rm -f "$image.new"; bad "$3: initramfs"; return; }
+  copy_kernel "$1/vmlinuz" "$kernel.new" || { rm -f "$image.new"; bad "$3: cannot copy the kernel to /boot"; return; }
+  mv -f "$image.new" "$image" && mv -f "$kernel.new" "$kernel" && say "$3: kernel and initramfs rebuilt" || bad "$3: swap"
+}
+
+n=0
+unified=$(ls "$BOOT"/EFI/Linux/*.efi "$R"/efi/EFI/Linux/*.efi 2>/dev/null | head -1)
+for pkgbase in "$R"/usr/lib/modules/*/pkgbase; do
+  [ -f "$pkgbase" ] && [ -f "${pkgbase%/pkgbase}/vmlinuz" ] || continue
+  n=$((n+1))
+  dir=${pkgbase%/pkgbase}; version=${dir##*/}; base=$(cat "$pkgbase")
+  if [ -n "$unified" ] && [ ! -e "$BOOT/vmlinuz-$base" ]; then
+    # unified kernel images: the preset knows where they go
+    mkinitcpio -p "$base" && say "$base: unified image rebuilt" || bad "$base: mkinitcpio -p $base"
+    continue
+  fi
+  pair "$dir" "$version" "$base"
+done
+[ $n -gt 0 ] || bad "no installed kernel found"
+
+if [ -f "$BOOT/grub/grub.cfg" ] && command -v grub-mkconfig >/dev/null; then
+  if grub-mkconfig -o "$BOOT/grub/grub.cfg.new" && grep -q menuentry "$BOOT/grub/grub.cfg.new"; then
+    cp -f "$BOOT/grub/grub.cfg" "$BOOT/grub/grub.cfg.sunshine-previous"
+    mv -f "$BOOT/grub/grub.cfg.new" "$BOOT/grub/grub.cfg"
+    say "boot menu rebuilt"
+  else
+    rm -f "$BOOT/grub/grub.cfg.new"; bad "grub-mkconfig made no menu; the old one was kept"
+  fi
+fi
+[ $failed = 0 ] && rm -f "$R/var/lib/sunshine/initramfs_error"
+exit $failed

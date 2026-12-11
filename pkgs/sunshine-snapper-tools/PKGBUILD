@@ -1,0 +1,16 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Command line rules of snapper-tools, Copyright (C) the Garuda Linux developers.
+pkgname=sunshine-snapper-tools
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Find and delete forgotten btrfs snapshots and restore leftovers'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('python' 'snapper' 'btrfs-progs' 'util-linux')
+source=()
+
+package() {
+  install -Dm755 "$startdir/sunshine-snapper-tools" "$pkgdir/usr/bin/sunshine-snapper-tools"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$startdir/LICENSE"
+}

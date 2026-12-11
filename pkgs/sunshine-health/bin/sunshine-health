@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Derived from garuda-health, Copyright (C) the Garuda Linux developers. See NOTICE.
+# Starts sunshine-health, and repairs Python first when Python is the thing that is broken.
+here=$(dirname "$(readlink -f "$0")")
+lib=$here/../lib
+[ -d "$lib/sunshine_health" ] || lib=/usr/lib/sunshine-health
+changes=0
+for a in "$@"; do case "$a" in --fix|--transform|--rollback) changes=1;; esac; done
+for a in "$@"; do [ "$a" = --check ] && changes=0; done
+if [ $changes = 1 ] && [ "$(id -u)" -ne 0 ] && [ -z "${SUNSHINE_HEALTH_ROOT:-}" ]; then exec sudo "$0" "$@"; fi
+
+PY=${SUNSHINE_HEALTH_PYTHON:-python3}
+python_works() { "$PY" -I -c 'import json, subprocess, dataclasses, shutil, tempfile' >/dev/null 2>&1; }
+if ! python_works; then
+  if [ $changes != 1 ]; then echo "sunshine-health: python does not work; run: sudo sunshine-health --fix" >&2; exit 1; fi
+  echo "sunshine-health: python does not work, repairing it first" >&2
+  [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null && rm -f /var/lib/pacman/db.lck
+  pm=pacman; "$pm" -V >/dev/null 2>&1 || pm=pacman-static
+  "$pm" -Syu --noconfirm python || "$pm" -S --noconfirm --overwrite '*' python expat libffi mpdecimal sqlite
+  python_works || { echo "sunshine-health: python is still broken" >&2; exit 1; }
+fi
+exec "$PY" -I -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from sunshine_health.cli import main; sys.exit(main())' "$lib" "$@"

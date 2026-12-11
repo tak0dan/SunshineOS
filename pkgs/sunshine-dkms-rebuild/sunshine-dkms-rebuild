@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Adapted from dkms-rebuild of garuda-common-settings, Copyright (C) the Garuda Linux developers.
+# Rebuilds every DKMS module for every installed kernel. Unlike the original it does not wipe /var/lib/dkms first (a failing build
+# would leave no module at all): a module is removed only for the kernel it is then rebuilt for, and a failure exits non-zero.
+set -u
+R=${SUNSHINE_ROOT:-}
+[ -n "$R" ] || [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+command -v dkms >/dev/null || { echo "dkms is not installed" >&2; exit 1; }
+
+modules=()
+for conf in "$R"/usr/src/*/dkms.conf; do
+  [ -f "$conf" ] || continue
+  # the folder is named <name>-<version> by every Arch package; dkms.conf may compute these with shell, so ask it first
+  dir=${conf%/dkms.conf}; dir=${dir##*/}
+  name=$(sed -n 's/^PACKAGE_NAME=["'\'']\{0,1\}\([^"'\''$]*\)["'\'']\{0,1\}[[:space:]]*$/\1/p' "$conf" | head -1)
+  version=$(sed -n 's/^PACKAGE_VERSION=["'\'']\{0,1\}\([^"'\''$]*\)["'\'']\{0,1\}[[:space:]]*$/\1/p' "$conf" | head -1)
+  [ -n "$name" ] || name=${dir%-*}
+  [ -n "$version" ] || version=${dir##*-}
+  modules+=("$name/$version")
+done
+kernels=()
+for pkgbase in "$R"/usr/lib/modules/*/pkgbase; do
+  [ -f "$pkgbase" ] || continue
+  k=${pkgbase%/pkgbase}; kernels+=("${k##*/}")
+done
+[ ${#kernels[@]} -gt 0 ] || { echo "no installed kernel found" >&2; exit 1; }
+[ ${#modules[@]} -gt 0 ] || { echo "no DKMS module sources in /usr/src: nothing to build"; exit 0; }
+
+failed=0
+for k in "${kernels[@]}"; do
+  if [ ! -e "$R/usr/lib/modules/$k/build/Makefile" ]; then
+    echo "kernel $k has no headers installed" >&2; failed=1; continue
+  fi
+  for m in "${modules[@]}"; do
+    echo "building $m for $k"
+    dkms install "$m" -k "$k" --force && continue
+    dkms remove "$m" -k "$k" >/dev/null 2>&1
+    dkms install "$m" -k "$k" --force || { echo "FAILED: $m for $k (see /var/lib/dkms/${m%/*}/${m#*/}/build/make.log)" >&2; failed=1; }
+  done
+done
+exit $failed

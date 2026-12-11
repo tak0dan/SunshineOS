@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# pacman PostTransaction hook: remember a partial upgrade for sunshine-health.
+mark=/var/lib/sunshine/partial_upgrade
+mkdir -p /var/lib/sunshine
+if [ -z "$(pacman -Qu 2>/dev/null | grep -v '\[ignored\]$')" ]; then rm -f "$mark"
+else touch "$mark"; fi
+exit 0

@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Command line subset of snapper-tools, Copyright (C) the Garuda Linux developers; rewritten in Python with the same rules.
+"""sunshine-snapper-tools find-old | delete-old
+
+Old means: a snapper snapshot of / without a cleanup algorithm that is older than 14 days, or a subvolume left behind by a
+restore (@_backup_N, restore_backup_*_N) that is older than 10 days.
+find-old: exit 0 when something is old, 1 when nothing is, 2 on error. delete-old removes exactly what find-old lists.
+"""
+import calendar
+import datetime
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = os.environ.get("SUNSHINE_ROOT", "")
+SNAPSHOT_DAYS, VOLUME_DAYS, DAY = 14, 10, 86400
+LEFTOVER = re.compile(r"(^|/)(@_backup_[0-9]+|restore_backup_[^/]+_[0-9]+)$")
+
+
+def run(*argv):
+    r = subprocess.run(argv, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"{' '.join(argv)}: {r.stderr.strip() or r.returncode}")
+    return r.stdout
+
+
+def old_snapshots(now):
+    base = ROOT + "/.snapshots"
+    booted = ""
+    try:
+        m = re.search(r"/\.snapshots/(\d+)/snapshot", open(ROOT + "/proc/cmdline").read())
+        booted = m.group(1) if m else ""
+    except OSError:
+        pass
+    found = []
+    for number in sorted(os.listdir(base) if os.path.isdir(base) else [], key=lambda n: (len(n), n)):
+        if not number.isdigit() or number in ("0", booted):
+            continue
+        try:
+            xml = ET.parse(f"{base}/{number}/info.xml").getroot()
+            date = calendar.timegm(time.strptime(xml.findtext("date", ""), "%Y-%m-%d %H:%M:%S"))
+        except (OSError, ET.ParseError, ValueError):
+            continue            # unreadable: never delete what cannot be judged
+        if xml.find("cleanup") is None and now - date >= SNAPSHOT_DAYS * DAY:
+            found.append((number, xml.findtext("description", "")))
+    return found
+
+
+def with_top(function):
+    """Run function(directory of the btrfs top level), mounted for the time of the call."""
+    forced = os.environ.get("SUNSHINE_BTRFS_TOP")           # tests
+    if forced:
+        return function(forced)
+    source = run("findmnt", "-no", "SOURCE", "/").strip().split("[")[0]
+    with tempfile.TemporaryDirectory(prefix="sunshine-snapper-") as top:
+        run("mount", "-o", "subvolid=5", source, top)
+        try:
+            return function(top)
+        finally:
+            run("umount", top)
+
+
+def old_volumes(top, now):
+    found = []
+    default = run("btrfs", "subvolume", "get-default", top)
+    current = run("findmnt", "-no", "FSROOT", "/").strip().lstrip("/")
+    for line in run("btrfs", "subvolume", "list", top).splitlines():
+        path = line.split(" path ", 1)[-1].removeprefix("<FS_TREE>/")
+        if not LEFTOVER.search(path) or path == current or default.rstrip().endswith(" " + path):
+            continue
+        # the directory's own date is that of the subvolume it was copied from: ask btrfs when this one was made
+        made = re.search(r"Creation time:\s*(\S+ \S+ [+-]\d{4})", run("btrfs", "subvolume", "show", os.path.join(top, path)))
+        if made and now - datetime.datetime.strptime(made.group(1), "%Y-%m-%d %H:%M:%S %z").timestamp() >= VOLUME_DAYS * DAY:
+            found.append(path)
+    return found
+
+
+def main(argv):
+    if len(argv) != 1 or argv[0] not in ("find-old", "delete-old"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    if not ROOT and os.geteuid() != 0:
+        print("run as root", file=sys.stderr)
+        return 2
+    delete, now = argv[0] == "delete-old", time.time()
+    try:
+        snapshots = old_snapshots(now)
+        for number, description in snapshots:
+            print(f"snapshot {number}\t{description}")
+            if delete:
+                run("snapper", "-c", "root", "delete", number)
+
+        def volumes(top):
+            names = old_volumes(top, now)
+            for name in names:
+                print(f"restore leftover {name}")
+                if delete:
+                    run("btrfs", "subvolume", "delete", os.path.join(top, name))
+            return names
+        leftovers = with_top(volumes)
+    except (RuntimeError, OSError) as e:
+        print(f"sunshine-snapper-tools: {e}", file=sys.stderr)
+        return 2
+    return 0 if snapshots or leftovers else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,16 @@
+sunshine-health
+Copyright (C) 2026 tak0dan and the Sunshine OS contributors
+
+This program is a modified, derived work of garuda-health 1.12.0 and of the retry
+and recovery logic of garuda-update 5.8.4, from
+https://gitlab.com/garuda-linux/pkgbuilds
+Copyright (C) the Garuda Linux developers (garuda-health package maintainer: TNE).
+The old-snapshot rules used by sunshine-snapper-tools follow snapper-tools,
+https://gitlab.com/garuda-linux/applications/snapper-tools (GPL-3.0).
+
+Changes (December 2026): adapted to Sunshine OS repositories, packages and tools;
+verified fixes with fallbacks and a fixed-point loop; pacman recovery engine;
+conversion of Arch based systems with backup, resume and rollback.
+
+License: GNU General Public License version 3 or later (see LICENSE).
+This program comes with ABSOLUTELY NO WARRANTY.
