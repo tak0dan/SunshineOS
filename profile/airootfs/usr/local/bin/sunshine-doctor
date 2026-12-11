@@ -122,8 +122,10 @@ for kd in /usr/lib/modules/*/; do
   base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
   if [ -f "/boot/vmlinuz-$base" ] && ! cmp -s "$kd/vmlinuz" "/boot/vmlinuz-$base"; then bad "/boot/vmlinuz-$base differs from the installed kernel (damaged or half-copied)"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base rewritten"; fi
   [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
-  if [ -s "/boot/initramfs-$base.img" ]; then ok "initramfs present: $base"
-  else bad "/boot/initramfs-$base.img missing or empty"
+  # listing the image decompresses all of it: a corrupt or half-written one fails (unreadable without root: not judged)
+  img=/boot/initramfs-$base.img
+  if [ -s "$img" ] && { [ ! -r "$img" ] || ! command -v lsinitcpio >/dev/null || lsinitcpio "$img" >/dev/null 2>&1; }; then ok "initramfs present: $base"
+  else bad "$img missing, empty or damaged"
     if [ $FIX = 1 ]; then
       kv=$(basename "$kd"); tmp=$(mktemp /boot/.initramfs.XXXXXX)
       if mkinitcpio -k "$kv" -g "$tmp" >/tmp/sunshine-mkinitcpio.log 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "/boot/initramfs-$base.img" && chmod 600 "/boot/initramfs-$base.img" && fx "initramfs rebuilt: $base"

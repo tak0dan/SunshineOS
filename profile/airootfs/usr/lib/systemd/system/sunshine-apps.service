@@ -8,6 +8,7 @@ ConditionPathExists=!/run/archiso
 [Service]
 Type=oneshot
 TimeoutStartSec=infinity
+SuccessExitStatus=75
 ExecStart=/usr/local/bin/sunshine-apps apply
 
 [Install]
