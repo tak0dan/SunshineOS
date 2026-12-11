@@ -364,6 +364,7 @@ flatpak-kcm
 chaotic-keyring
 chaotic-mirrorlist
 repo-keys
+suspcheck
 sunshine-keyring
 sunshine-snapshot
 sunshine-pacman-guard

@@ -18,7 +18,7 @@ current() {
   [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
   if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
     expected_rel=0.1
-    case "$1" in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4) expected_rel= ;; esac
+    case "$1" in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck) expected_rel= ;; esac
     grep -qxF "$(bash -c '. "$1"; echo "$pkgver-${2:-$pkgrel}"' _ "$recipe" "$expected_rel")" <<<"$built"; return
   fi
   # version computed from git: an unpinned source must be built from upstream's newest commit (unreachable: keep what is there)
@@ -54,7 +54,7 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
       # Only local Sunshine-owned recipes retain normal release versions. Every
       # third-party prepacked copy keeps its name with a lower package release.
       if [ -d /pkgs/$p ] || [ -d /pkgs-override/$p ]; then
-        case $p in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4) flags+=(--native) ;; esac
+        case $p in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck) flags+=(--native) ;; esac
       fi
       BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) bash /tools/build-prepacked.sh \"\${flags[@]}\"
       for f in *.pkg.tar.zst; do
