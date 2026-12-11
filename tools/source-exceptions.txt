@@ -1,0 +1,3 @@
+# Packages that may be newer than their official source for now. Every line needs a reason and an owner decision; remove it when resolved.
+calamares   # patched build (3.4.2-14) vs the AUR's calamares 3.4.2-2, which is not ours: owner decides (own AUR name, or keep out of the AUR)
+sunshine-art-collection   # tag collection-1 is not a version number; compare by hand (pkgver 1.0.0 = collection-1)

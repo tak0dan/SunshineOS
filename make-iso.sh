@@ -9,6 +9,7 @@
 # Usage: ./make-iso.sh [--clean]     --clean rebuilds the image, the AUR packages and the payload
 set -uo pipefail
 cd "$(dirname "$0")"
+[ "${SUNSHINE_SKIP_SOURCE_CHECK:-0}" = 1 ] || tools/check-sources.sh || { echo "make-iso: a package is newer than its official source; commit/push (and AUR) it first (policy 2026-12-11)"; exit 1; }
 export SUNSHINE_CACHE=${SUNSHINE_CACHE:-$PWD/cache}
 LOG=${SUNSHINE_LOGS:-$PWD/logs}; mkdir -p "$LOG"
 TRIES=3
