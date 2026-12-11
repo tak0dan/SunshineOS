@@ -13,10 +13,10 @@ Packaging rule (see the upstream-first policy): a sun or moon never copies a pac
 |---|---|---|
 | **Sol** | The main edition | released |
 | **Sirius** | Sol plus the declarative setup (Nix, `sunshine-declare`) | built with `SUNSHINE_EDITION=Sirius` |
-| **Betelgeuse** | SteamOS-style base in the Sunshine look (read-only `/usr`, snapshot rollback, factory reset, Steam Console session), tailored with moons | built: `sunshine-edition-betelgeuse`, seven moons; unit-tested, not yet installed in a VM |
+| **Betelgeuse** | SteamOS-style base in the Sunshine look (read-only `/usr`, snapshot rollback, factory reset, Steam Console session), tailored with moons | installed with all seven moons in BIOS mode in a VM and booted |
 | **Capella** | A strong developer setup for users: editors with plugins, automation, app clusters, build optimisation | built: `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
 | **Polaris** | AthenaOS-style XFCE with the ASCII wallpapers and preloaded tools; default-deny firewall, Tor-routed traffic with bridges, kill switch | built: `sunshine-edition-polaris`; firewall, Tor routing, kill switch, lab mode and rollback tested against a real Tor in a container; bridges with real transports and the XFCE defaults not yet tested |
-| **Canopus** | The image for SunshineOS developers: Docker test rigs, ISO building scripts, the tool suite, a strong development setup | proposed |
+| **Canopus** | The image for SunshineOS developers: Docker test rigs, ISO building scripts, the tool suite, a strong development setup | available in the installer menu |
 
 Notes: Polaris must say "privacy-hardened", not "anonymous", and needs a lab mode that opens the firewall to the local network on purpose
 (pentest tools cannot scan through Tor). Touch and auto-rotation are part of every edition (the base system), not an edition.
