@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/.."
 bad=0
-declare -A AURNAME=([calamares]=calamares-sunshine)   # our patched build is published under its own AUR name
+declare -A SRCREPO=([calamares]=calamares-sunshine)   # Sunshine-repo-only package: its source is this tak0dan repo, tag v<pkgver>-<pkgrel>; not on the AUR
 pkgs=("$@"); [ ${#pkgs[@]} -gt 0 ] || mapfile -t pkgs < <(ls pkgs)
 for p in "${pkgs[@]}"; do
   f=pkgs/$p/PKGBUILD; [ -f "$f" ] || continue
@@ -24,7 +24,13 @@ for p in "${pkgs[@]}"; do
     elif [ -z "$tag" ]; then msg="no tag in tak0dan/$repo (push and tag it first)"
     elif [ "$(vercmp "$ver" "$tag")" -gt 0 ]; then msg="NEWER than its repository: pkgver $ver, latest tag $tag in tak0dan/$repo"; fi
   fi
-  aur=$(curl -fsS "https://aur.archlinux.org/rpc/v5/info?arg[]=${AURNAME[$p]:-$name}" 2>/dev/null | python3 -c 'import sys,json;r=json.load(sys.stdin)["results"];print(r[0]["Version"] if r else "")' 2>/dev/null)
+  if [ -n "${SRCREPO[$p]:-}" ]; then
+    git ls-remote --tags "https://github.com/tak0dan/${SRCREPO[$p]}.git" "refs/tags/v$ver-$rel" 2>/dev/null | grep -q . \
+      || msg="tag v$ver-$rel is missing in tak0dan/${SRCREPO[$p]} (push and tag it first)"
+    aur=""
+  else
+  aur=$(curl -fsS "https://aur.archlinux.org/rpc/v5/info?arg[]=$name" 2>/dev/null | python3 -c 'import sys,json;r=json.load(sys.stdin)["results"];print(r[0]["Version"] if r else "")' 2>/dev/null)
+  fi
   if [ -n "$aur" ] && [ "$(vercmp "$ver-$rel" "$aur")" -gt 0 ]; then msg="${msg:+$msg; }NEWER than the AUR: $ver-$rel here, $aur on the AUR (push to the AUR first)"; fi
   if [ -n "$msg" ]; then
     if grep -qE "^$p([[:space:]]|\$)" tools/source-exceptions.txt 2>/dev/null; then echo "EXCEPTION  $p: $msg (listed in tools/source-exceptions.txt)"
