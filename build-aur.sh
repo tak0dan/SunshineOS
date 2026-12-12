@@ -13,6 +13,7 @@ if [ $# -eq 0 ]; then mapfile -t pk < <(tools/aur-list.sh); set -- "${pk[@]}"; f
 current() {
   local built recipe=pkgs/$1/PKGBUILD url head expected_rel
   [ -d "build/pkgs-override/$1" ] && return 1        # a local component override is always rebuilt
+  grep -qx "$1" tools/ambiguous-aur.txt 2>/dev/null && return 0   # in the AUR and the SAUR: the AUR copy is used (FORCE=1 rebuilds it)
   built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+([.][0-9]+)?)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
   [ -n "$built" ] || return 1
   [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
@@ -46,14 +47,14 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
   for p in "$@"; do
     sudo -u builder bash -c "
       set -e; umask 022; mkdir -p /tmp/makepkg-build; cd /aur; rm -rf $p
-      if [ -d /pkgs-override/$p ]; then cp -r /pkgs-override/$p $p; elif [ -d /pkgs/$p ]; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
+      if [ -d /pkgs-override/$p ]; then cp -r /pkgs-override/$p $p; elif [ -d /pkgs/$p ] && ! grep -qx $p /tools/ambiguous-aur.txt 2>/dev/null; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
       cd $p
       # a package with a .nodeps file depends on a package that depends on it (sunshine-base <-> sunshine-update): its build tools are installed, its runtime dependencies are not checked
       flags=()
       if [ -f .nodeps ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi
       # Only local Sunshine-owned recipes retain normal release versions. Every
       # third-party prepacked copy keeps its name with a lower package release.
-      if [ -d /pkgs/$p ] || [ -d /pkgs-override/$p ]; then
+      if { [ -d /pkgs/$p ] && ! grep -qx $p /tools/ambiguous-aur.txt 2>/dev/null; } || [ -d /pkgs-override/$p ]; then
         case $p in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck) flags+=(--native) ;; esac
       fi
       BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) bash /tools/build-prepacked.sh \"\${flags[@]}\"

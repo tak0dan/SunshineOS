@@ -1,0 +1,4 @@
+# Packages that exist in the AUR (ours, maintained by tak0dan there) AND in the SAUR: an ISO build takes the AUR version (policy 2026-12-12).
+uni-pkg-git
+sunshine-store-git
+windfall
