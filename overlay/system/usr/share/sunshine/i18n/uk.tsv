@@ -351,3 +351,40 @@ Arch wiki (online)	Arch wiki (в інтернеті)
 A support report collects what a helper needs (personal data removed, nothing is uploaded): sunshine-support	Звіт для підтримки збирає все потрібне помічникові (особисті дані вилучено, нічого не надсилається): sunshine-support
 Make the report now?	Створити звіт зараз?
 The report could not be made; run sunshine-support yourself.	Не вдалося створити звіт; запустіть sunshine-support самі.
+Sunshine Visuals	Візуальний стиль Sunshine
+Terminal logo	Логотип терміналу
+Wallpaper	Шпалери
+Sun look	Вигляд Сонця
+The logo fastfetch shows in the terminal. Choose one that came with the system or add your own.	Логотип, який fastfetch показує в терміналі. Оберіть один із тих, що йдуть із системою, або додайте власний.
+Use this logo	Використати цей логотип
+Add my own...	Додати власний...
+Add my own logo from a file	Додати власний логотип із файлу
+This sun's logo	Логотип цього Сонця
+Get the shipped logos again from GitHub	Отримати стандартні логотипи знову з GitHub
+Download the logos that came with the system again	Завантажити логотипи, що йшли із системою, знову
+in use	використовується
+mine	мій
+This logo is missing. Use the button below to get it again.	Цього логотипа немає. Натисніть кнопку нижче, щоб отримати його знову.
+Done. Open a new terminal to see it.	Готово. Відкрийте новий термінал, щоб побачити.
+Not changed: 	Не змінено: 
+cancelled	скасовано
+Choose a logo	Оберіть логотип
+Logos and pictures	Логотипи та зображення
+All files	Усі файли
+Getting the logos from GitHub...	Отримання логотипів з GitHub...
+Done.	Готово.
+Could not get the logos.	Не вдалося отримати логотипи.
+Wallpapers of every sun. The Gate wallpaper of each sun comes first.	Шпалери кожного Сонця. Шпалери Брами кожного Сонця йдуть першими.
+Use this wallpaper	Використати ці шпалери
+Use my own picture...	Використати власне зображення...
+This sun's Gate wallpaper	Шпалери Брами цього Сонця
+Choose a picture	Оберіть зображення
+Pictures	Зображення
+Only the look changes: logo, login screen, boot menu and accent colour. Your edition stays the same.	Змінюється лише вигляд: логотип, екран входу, меню завантаження й акцентний колір. Ваша редакція лишається тією самою.
+Wear	Одягнути
+Wear the visuals of 	Одягнути вигляд Сонця 
+Change my wallpaper too (all of them stay available in the Wallpaper tab)	Змінити й мої шпалери (усі вони лишаються доступними у вкладці Шпалери)
+This edition's own look	Власний вигляд цієї редакції
+Applying... (the administrator password is asked once)	Застосування... (пароль адміністратора запитується один раз)
+Done. The login screen and boot menu change at the next start.	Готово. Екран входу й меню завантаження зміняться після наступного запуску.
+Not everything was applied: 	Застосовано не все: 

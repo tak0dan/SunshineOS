@@ -13,5 +13,7 @@ pgrep -x plasmashell >/dev/null 2>&1 || exit 0
 
 if command -v lookandfeeltool >/dev/null 2>&1; then
   lookandfeeltool --apply com.sunshineos.sunshine || exit 1
+  # the look sets the Sol wallpaper; the Gate wallpaper of this system's sun goes on top unless the person already chose one
+  command -v sunshine-visuals >/dev/null 2>&1 && sunshine-visuals apply-default-wallpaper >/dev/null 2>&1
   mkdir -p "${mark%/*}" && : > "$mark"
 fi

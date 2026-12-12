@@ -252,9 +252,77 @@ if [ "$PREPARED" = 1 ]; then
 else
 # ---------- partition ----------
 info "Partitioning $DISK ($BOOT)"
-swapoff -a 2>/dev/null
-umount -R "$MNT" 2>/dev/null
-for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do umount "$p" 2>/dev/null; done
+release_disk() {
+  sync
+  mountpoint -q "$MNT" && umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT" 2>/dev/null || true
+  for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do
+    umount -R "$p" 2>/dev/null || umount -Rl "$p" 2>/dev/null || true
+  done
+  while read -r source target rest; do
+    case "$source" in
+      "$DISK"*|/dev/mapper/*|/dev/dm-*)
+        umount -R "$target" 2>/dev/null || umount -Rl "$target" 2>/dev/null || true
+        ;;
+    esac
+  done < /proc/mounts
+  # Other installer/helper processes may retain private mount namespaces.
+  # Unmount the target through each namespace, otherwise the block device stays
+  # registered and mkfs reports "Device or resource busy".
+  for info in $(grep -l "$DISK" /proc/[0-9]*/mountinfo 2>/dev/null); do
+    pid=${info#/proc/}; pid=${pid%/mountinfo}
+    nsenter --target "$pid" --mount -- umount -R -l "$MNT" 2>/dev/null || true
+  done
+  for info in $(grep -l "$DISK" /proc/[0-9]*/mountinfo 2>/dev/null); do
+    pid=${info#/proc/}; pid=${pid%/mountinfo}
+    nsenter --target "$pid" --mount -- findmnt -rn -S "$DISK" >/dev/null 2>&1 &&
+      nsenter --target "$pid" --mount -- umount -R -l "$MNT" 2>/dev/null || true
+  done
+  swapoff -a 2>/dev/null || true
+
+  for m in $(dmsetup ls 2>/dev/null | awk '{print $1}'); do
+    [ -n "$m" ] || continue
+    cryptsetup status "$m" >/dev/null 2>&1 && cryptsetup close "$m" 2>/dev/null || true
+  done
+  [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null || true
+  if command -v dmsetup >/dev/null; then
+    while read -r dm_name dm_rest; do
+      [ -n "$dm_name" ] || continue
+      dmsetup deps "$dm_name" >/dev/null 2>&1 || continue
+      if dmsetup deps "$dm_name" 2>/dev/null | grep -Eq "(^|[[:space:],])${DISK#/dev/}([[:digit:]]+)?([[:space:],]|$)"; then
+        dmsetup remove --force --deferred "$dm_name" 2>/dev/null || dmsetup remove -f "$dm_name" 2>/dev/null || true
+      fi
+    done < <(dmsetup ls 2>/dev/null)
+  fi
+  for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do
+    command -v btrfs >/dev/null && btrfs device scan --forget "$p" >/dev/null 2>&1 || true
+  done
+  command -v btrfs >/dev/null && btrfs device scan --forget >/dev/null 2>&1 || true
+  command -v losetup >/dev/null && for loop in $(losetup -j "$DISK" 2>/dev/null | cut -d: -f1); do losetup -d "$loop" 2>/dev/null || true; done
+
+  for i in 1 2 3 4 5; do
+    for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do
+      fuser -mk "$p" >/dev/null 2>&1 || true
+      wipefs -a "$p" >/dev/null 2>&1 || true
+    done
+    fuser -mk "$DISK" >/dev/null 2>&1 || true
+    wipefs -a "$DISK" >/dev/null 2>&1 || true
+    blockdev --rereadpt "$DISK" 2>/dev/null || true
+    partprobe "$DISK" 2>/dev/null || true
+    command -v partx >/dev/null && partx -d "$DISK" >/dev/null 2>&1 || true
+    echo 1 > /sys/block/$(basename "$DISK")/device/rescan 2>/dev/null || true
+    udevadm settle --timeout=10 >/dev/null 2>&1 || true
+    sleep 1
+
+    if ! lsblk -lnpo MOUNTPOINTS "$DISK" | tail -n +2 | grep -q '[^[:space:]]'; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if ! release_disk; then
+  die "The disk is still held by mounted filesystems or device-mapper after cleanup: unmount and close its mappings, then retry. Target: $DISK"
+fi
 wipefs -af "$DISK" >/dev/null || die "wipefs failed"
 sgdisk --zap-all "$DISK" >/dev/null 2>&1
 if [ "$BOOT" = uefi ]; then
@@ -283,13 +351,17 @@ fmt() {
     "$@" >/dev/null && return 0
     echo "formatting failed (try $i of 3): releasing the device and retrying"
     umount -R "$MNT" 2>/dev/null; swapoff -a 2>/dev/null
+    for info in $(grep -l "$DISK" /proc/[0-9]*/mountinfo 2>/dev/null); do
+      pid=${info#/proc/}; pid=${pid%/mountinfo}
+      nsenter --target "$pid" --mount -- umount -R -l "$MNT" 2>/dev/null || true
+    done
     command -v btrfs >/dev/null && btrfs device scan --forget >/dev/null 2>&1
     wipefs -af "${@: -1}" >/dev/null 2>&1; blockdev --rereadpt "$DISK" 2>/dev/null; partprobe "$DISK" 2>/dev/null; udevadm settle; sleep 3
   done
   return 1
 }
 [ "$BOOT" = uefi ] && { fmt mkfs.fat -F32 -n SUNSHINEESP "$ESP" || die "mkfs.fat failed on $ESP"; }
-if [ "$FS" = btrfs ]; then fmt mkfs.btrfs -f -L sunshine "$ROOT" || die "mkfs.btrfs failed on $ROOT. The disk is still held by the kernel from an earlier attempt: reboot the live session and try again."; MOPT="noatime"
+if [ "$FS" = btrfs ]; then fmt mkfs.btrfs -f -L sunshine "$ROOT" || die "mkfs.btrfs failed on $ROOT after bounded disk release retries."; MOPT="noatime"
 else fmt mkfs.ext4 -F -L sunshine "$ROOT" || die "mkfs.ext4 failed on $ROOT"; MOPT="noatime"; fi
 
 mkdir -p "$MNT"
@@ -454,7 +526,8 @@ else
   echo "grub-install --target=i386-pc --recheck $DISK" >> "$MNT/root/.sunshine-chroot.sh"
 fi
 echo 'grub-mkconfig -o /boot/grub/grub.cfg' >> "$MNT/root/.sunshine-chroot.sh"
-echo '[ -x /usr/bin/sunshine-bootguard ] && /usr/bin/sunshine-bootguard enable || true' >> "$MNT/root/.sunshine-chroot.sh"
+# /usr/local/bin first: the sunshine-base package in /usr/bin is older and does not install the initramfs hook and the deadline service
+echo 'g=/usr/local/bin/sunshine-bootguard; [ -x $g ] || g=/usr/bin/sunshine-bootguard; [ -x $g ] && $g enable || true' >> "$MNT/root/.sunshine-chroot.sh"
 SUN_SUCCESS_MSG="Installation configured"
 sun_run "Configuring the installed system" chroot "$MNT" /bin/bash /root/.sunshine-chroot.sh || die "Configuration in chroot failed (see $LOG)"
 if [ "$AUTOROTATE" = yes ]; then   # the daemon runs only where this file exists

@@ -9,9 +9,18 @@ moons=${3:-}
 if [ -z "$moons" ] && [ -z "${2:-}" ]; then
   moons=$(sed -n 2p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,30}$' | paste -sd, -)
 fi
-command -v sunshine-flavor >/dev/null || exit 0
 [[ $flavor =~ ^[a-z0-9-]{1,40}$ ]] || flavor=sol
 [[ $moons =~ ^[a-z0-9-]{1,30}(,[a-z0-9-]{1,30})*$ ]] || moons=
 args=(); [ -n "$moons" ] && args=(--moons "$moons")
-sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$T/var/log/sunshine-flavor.log"
+log=$T/var/log/sunshine-flavor.log
+command -v sunshine-flavor >/dev/null && sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"
+[ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
+# The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
+# dress the login screen with the Gate wallpaper of that sun. Each step is independent and never fails the installation.
+if command -v sunshine-identity >/dev/null; then
+  sunshine-identity apply --quiet --root "$T" 2>&1 | tee -a "$log"
+fi
+if command -v sunshine-visuals >/dev/null; then
+  sunshine-visuals default --root "$T" 2>&1 | tee -a "$log"
+fi
 exit 0

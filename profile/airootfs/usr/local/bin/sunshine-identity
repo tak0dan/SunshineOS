@@ -1,34 +1,52 @@
 #!/usr/bin/env bash
 # Keeps the system identity (os-release, lsb-release, issue, motd) Sunshine OS. A plain Arch update of the
 # "filesystem" or "lsb-release" package would turn it back into "Arch Linux"; a pacman hook calls this afterwards.
-# usage: sunshine-identity check [--fix] | apply   [--quiet]     (check --fix repairs a changed identity)
-SRC=/usr/share/sunshine/identity
+# The sun of the installation (/var/lib/sunshine/flavor, written by the installer) is part of the identity: os-release says
+#   PRETTY_NAME="Sunshine OS x86_64 (Sirius)", VARIANT="Sirius", VARIANT_ID=sirius
+# so that fastfetch, hostnamectl and every other tool show it without any configuration of their own.
+# usage: sunshine-identity check [--fix] | apply   [--quiet] [--root DIR]     (check --fix repairs a changed identity)
+#        --root DIR works on an installed system mounted at DIR (the installer); SUNSHINE_IDENTITY_ROOT does the same
+R=${SUNSHINE_IDENTITY_ROOT:-}
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh 2>/dev/null || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
-mode=${1:-check}; quiet=0; fix=0
-for a in "$@"; do case "$a" in --quiet) quiet=1;; --fix) fix=1;; esac; done
+mode=${1:-check}; quiet=0; fix=0; skip=0
+for a in "$@"; do
+  if [ "$skip" = 1 ]; then R=${a%/}; skip=0; continue; fi
+  case "$a" in --quiet) quiet=1;; --fix) fix=1;; --root) skip=1;; esac
+done
+SRC=$R/usr/share/sunshine/identity
+[ -d "$SRC" ] || SRC=/usr/share/sunshine/identity
 say() { [ "$quiet" = 1 ] || echo "$(loc "$*")"; }
 drift=0
+sun_id() { # the sun of this system: Sol unless the installer recorded another one
+  local id; id=$(head -n1 "$R/var/lib/sunshine/flavor" 2>/dev/null | tr -d '[:space:]')
+  [[ $id =~ ^[a-z][a-z0-9-]{0,29}$ ]] || id=sol
+  echo "$id"; }
+render_os_release() { # the packaged os-release with this system's sun and architecture
+  local id name arch; id=$(sun_id); name=${id^}; arch=${SUNSHINE_IDENTITY_ARCH:-$(uname -m)}
+  grep -vE '^(PRETTY_NAME|VARIANT|VARIANT_ID)=' "$SRC/os-release"
+  printf 'PRETTY_NAME="Sunshine OS %s (%s)"\nVARIANT="%s"\nVARIANT_ID=%s\n' "$arch" "$name" "$name" "$id"; }
 chk() { # chk <wanted file> <installed path>
   if [ -e "$2" ] && cmp -s "$1" "$2"; then return 0; fi
   drift=$((drift+1)); say "  differs: $2"; }
 case "$mode" in
   check)
-    chk $SRC/os-release /usr/lib/os-release
-    [ "$(readlink -f /etc/os-release)" = "$(readlink -f /usr/lib/os-release)" ] || { drift=$((drift+1)); say "  /etc/os-release is not the link to /usr/lib/os-release"; }
-    chk $SRC/lsb-release /etc/lsb-release; chk $SRC/issue /etc/issue; chk $SRC/motd /etc/motd
+    render_os_release | cmp -s - "$R/usr/lib/os-release" || { drift=$((drift+1)); say "  differs: $R/usr/lib/os-release"; }
+    [ "$(readlink -f "$R/etc/os-release")" = "$(readlink -f "$R/usr/lib/os-release")" ] || { drift=$((drift+1)); say "  $R/etc/os-release is not the link to /usr/lib/os-release"; }
+    chk $SRC/lsb-release $R/etc/lsb-release; chk $SRC/issue $R/etc/issue; chk $SRC/motd $R/etc/motd
     if [ $drift -gt 0 ] && [ "$fix" = 1 ]; then
-      [ "$(id -u)" -eq 0 ] || exec sudo "$0" check --fix $([ "$quiet" = 1 ] && echo --quiet)
-      exec "$0" apply $([ "$quiet" = 1 ] && echo --quiet)
+      [ "$(id -u)" -eq 0 ] || exec sudo "$0" check --fix $([ "$quiet" = 1 ] && echo --quiet) ${R:+--root "$R"}
+      exec "$0" apply $([ "$quiet" = 1 ] && echo --quiet) ${R:+--root "$R"}
     fi
-    [ $drift -eq 0 ] && say "Identity OK: $(. /etc/os-release; echo "$PRETTY_NAME")"
+    [ $drift -eq 0 ] && say "Identity OK: $(. $R/etc/os-release; echo "$PRETTY_NAME")"
     exit $((drift>0)) ;;
   apply)
     [ "$(id -u)" -eq 0 ] || { echo "run as root (sudo sunshine-identity apply)"; exit 1; }
-    install -Dm644 $SRC/os-release /usr/lib/os-release &&
-    ln -sf ../usr/lib/os-release /etc/os-release &&
-    install -Dm644 $SRC/lsb-release /etc/lsb-release &&
-    install -Dm644 $SRC/issue /etc/issue &&
-    install -Dm644 $SRC/motd /etc/motd || { echo "$(loc "Identity could not be restored")" >&2; exit 1; }
+    osr=$(render_os_release) &&
+    install -Dm644 <(printf '%s\n' "$osr") $R/usr/lib/os-release &&
+    ln -sf ../usr/lib/os-release $R/etc/os-release &&
+    install -Dm644 $SRC/lsb-release $R/etc/lsb-release &&
+    install -Dm644 $SRC/issue $R/etc/issue &&
+    install -Dm644 $SRC/motd $R/etc/motd || { echo "$(loc "Identity could not be restored")" >&2; exit 1; }
     say "Identity restored: Sunshine OS" ;;
-  *) echo "usage: sunshine-identity check [--fix] | apply   [--quiet]"; exit 2 ;;
+  *) echo "usage: sunshine-identity check [--fix] | apply   [--quiet] [--root DIR]"; exit 2 ;;
 esac

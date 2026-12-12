@@ -1,6 +1,6 @@
 """System tools (update, repair, reset, check): a failure must be reported, and nothing may be left worse than before.
 Runs without root: each script (or one block of it) runs on a throw-away tree with stub commands."""
-import hashlib, json, os, pathlib, re, subprocess, tempfile, unittest
+import hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BIN = ROOT / "overlay/system/usr/local/bin"
@@ -301,6 +301,87 @@ class SmallTools(Case):
         run = self.sh(text("readonly").replace("/etc/sunshine", str(self.d / "etc")), "off")
         self.assertEqual(run.returncode, 1)
         self.assertNotIn("is writable", run.stdout)
+
+
+class Identity(Case):
+    """os-release carries the sun: PRETTY_NAME "Sunshine OS <arch> (<Sun>)", written for the chosen sun and kept by check/apply."""
+    SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus")
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.d / "target"
+        shutil.copytree(ROOT / "profile/airootfs/usr/share/sunshine/identity", self.root / "usr/share/sunshine/identity")
+        (self.root / "etc").mkdir(parents=True)
+        (self.root / "usr/lib").mkdir(parents=True)
+        (self.root / "usr/lib/os-release").write_text('NAME="Arch Linux"\nPRETTY_NAME="Arch Linux"\nID=arch\n')
+        (self.root / "etc/os-release").symlink_to("../usr/lib/os-release")
+        self.script = self.put("identity-tool", text("identity", ISO))
+        self.script.chmod(0o755)
+
+    def identity(self, *args):
+        return self.sh(f'exec "{self.script}" "$@"', *args, "--root", str(self.root), SUNSHINE_IDENTITY_ARCH="x86_64")
+
+    def choose(self, sun):
+        flavor = self.root / "var/lib/sunshine/flavor"
+        flavor.parent.mkdir(parents=True, exist_ok=True)
+        flavor.write_text(sun + "\n")
+
+    def os_release(self):
+        return dict(line.split("=", 1) for line in (self.root / "etc/os-release").read_text().splitlines() if "=" in line)
+
+    def test_every_sun_is_written_and_kept(self):
+        for sun in self.SUNS:
+            self.choose(sun)
+            self.assertEqual(self.identity("check").returncode, 1, sun)
+            run = self.identity("apply")
+            self.assertEqual(run.returncode, 0, run.stderr)
+            osr = self.os_release()
+            self.assertEqual(osr["PRETTY_NAME"], f'"Sunshine OS x86_64 ({sun.capitalize()})"')
+            self.assertEqual((osr["VARIANT"], osr["VARIANT_ID"], osr["ID"]), (f'"{sun.capitalize()}"', sun, "sunshineos"))
+            self.assertEqual(self.identity("check").returncode, 0, sun)
+            self.assertEqual(self.identity("apply").returncode, 0)
+            self.assertEqual(len([k for k in (self.root / "usr/lib/os-release").read_text().splitlines() if k.startswith("PRETTY_NAME=")]), 1)
+
+    def test_a_reverted_or_plain_name_is_detected_and_fixed(self):
+        self.choose("capella")
+        self.identity("apply")
+        plain = (self.root / "usr/lib/os-release").read_text().replace(" (Capella)", "")
+        (self.root / "usr/lib/os-release").write_text(plain)
+        self.assertEqual(self.identity("check", "--quiet").returncode, 1)
+        self.assertEqual(self.identity("check", "--fix", "--quiet").returncode, 0)
+        self.assertEqual(self.os_release()["PRETTY_NAME"], '"Sunshine OS x86_64 (Capella)"')
+        self.choose("sirius")
+        self.assertEqual(self.identity("check", "--quiet").returncode, 1)
+
+    def test_without_a_recorded_sun_the_system_is_sol(self):
+        self.identity("apply")
+        self.assertEqual(self.os_release()["VARIANT_ID"], "sol")
+        self.choose("../../etc")
+        self.identity("apply")
+        self.assertEqual(self.os_release()["VARIANT_ID"], "sol")
+
+    def test_fastfetch_shows_the_sun_from_os_release_alone(self):
+        if not shutil.which("fastfetch") or not shutil.which("unshare"):
+            self.skipTest("fastfetch or unshare missing")
+        self.choose("sirius")
+        self.identity("apply")
+        config = self.d / "config.jsonc"
+        config.write_text('{"logo": null, "modules": [{"type": "os", "key": "OS"}]}')
+        run = self.sh('unshare -rm sh -c \'mount --bind "$1" /etc/os-release && mount --bind "$1" /usr/lib/os-release && fastfetch -c "$2" --pipe\' sh "$1" "$2"',
+                      str(self.root / "usr/lib/os-release"), str(config))
+        if run.returncode != 0:
+            self.skipTest("no user namespaces: " + run.stderr.strip())
+        self.assertEqual(run.stdout.strip(), "OS: Sunshine OS x86_64 (Sirius)")
+        shipped = (ROOT / "profile/airootfs/etc/xdg/fastfetch/config.jsonc").read_text()
+        self.assertNotIn("Sirius", shipped)
+        self.assertNotIn("(", re.search(r'\{ "type": "os"[^}]*\}', shipped).group(0))
+
+    def test_both_installers_write_the_sun_name(self):
+        flavor_install = (ISO / "sunshine-flavor-install").read_text()
+        self.assertRegex(flavor_install, r"sunshine-identity apply .*--root")
+        self.assertRegex(flavor_install, r"sunshine-visuals default --root")
+        self.assertIn("sunshine-flavor-install", (ISO / "sunshine-install").read_text())
+        self.assertIn("sunshine-flavor-install", (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-flavor.conf").read_text())
 
 
 if __name__ == "__main__":

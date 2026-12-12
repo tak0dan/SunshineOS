@@ -6,6 +6,8 @@
   test/qvm.py user-ssh PASSWORD       the same on an installed system, after logging in
   test/qvm.py shot FILE.png | click X Y | type TEXT | key COMBO... | ssh [CMD] | live-ssh | wait-ssh [SEC] | stop
 
+Installed systems run no sshd: log in on the display first, then use user-ssh. live-ssh/user-ssh type keys, so never run them while GRUB
+or the login screen has the focus (the letter e in "konsole" opens GRUB's edit mode).
 Coordinates are those of the screenshot. live-ssh opens a terminal in the live session and lets this host in over ssh.
 State lives in ~/.cache/sunshine-qvm (SUNSHINE_QVM overrides). QVM_MEM, QVM_PORT (2224).
 """

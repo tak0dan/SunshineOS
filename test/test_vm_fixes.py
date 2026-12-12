@@ -58,6 +58,54 @@ class VMFixes(unittest.TestCase):
             timeout=30,
         )
 
+    def test_text_installer_releases_target_before_partitioning(self):
+        for script in (OVERLAY / "sunshine-install",
+                       PROFILE / "sunshine-install"):
+            text = script.read_text()
+            partition = text[text.index("# ---------- partition ----------"):text.index("if [ \"$ENCRYPT\" = yes ]", text.index("# ---------- partition ----------"))]
+            self.assertIn("release_disk()", partition)
+            self.assertIn("umount -R", partition)
+            self.assertIn("swapoff -a", partition)
+            self.assertIn("cryptsetup close", partition)
+            self.assertIn("dmsetup remove", partition)
+            self.assertIn("btrfs device scan --forget", partition)
+            self.assertIn("nsenter --target", partition)
+            self.assertIn("wipefs -a", partition)
+            self.assertIn("blockdev --rereadpt", partition)
+            self.assertIn("partx -d", partition)
+            self.assertIn("udevadm settle", partition)
+            self.assertNotIn("reboot the live session", text)
+
+    def test_installers_enable_the_current_boot_guard_not_the_packaged_one(self):
+        # /usr/bin/sunshine-bootguard (sunshine-base) is older: it does not write the initramfs hook or the deadline service
+        for script in (OVERLAY / "sunshine-install", PROFILE / "sunshine-install"):
+            line = next(l for l in script.read_text().splitlines() if "sunshine-bootguard" in l and "enable" in l)
+            self.assertLess(line.index("/usr/local/bin/sunshine-bootguard"), line.index("/usr/bin/sunshine-bootguard"))
+        conf = (REPO / "profile/airootfs/etc/calamares/modules/shellprocess-bootguard.conf").read_text()
+        self.assertLess(conf.index("/usr/local/bin/sunshine-bootguard"), conf.index("/usr/bin/sunshine-bootguard"))
+        self.assertNotIn("/usr/bin/sunshine-bootguard enable", conf)
+
+    def test_boot_guard_documents_that_it_is_btrfs_uefi_only(self):
+        tool_text = (OVERLAY / "sunshine-bootguard").read_text()
+        self.assertIn('"the system is not on btrfs"', tool_text)
+        self.assertIn('"it needs UEFI"', tool_text)
+        self.assertIn("UEFI and btrfs only", tool_text)
+        plan = (REPO / "docs/TEST-PLAN-1.16.md").read_text()
+        self.assertIn("ext4 and BIOS installs are refused by design", plan)
+
+    def test_calamares_releases_target_before_partitioning(self):
+        settings = (REPO / "profile/airootfs/etc/calamares/settings.conf").read_text()
+        conf = (REPO / "profile/airootfs/etc/calamares/modules/shellprocess-liveleftovers.conf").read_text()
+        self.assertIn("shellprocess@liveleftovers", settings)
+        exec_sequence = settings[settings.index("- exec:"):settings.index("- show:\n  - finished")]
+        self.assertLess(exec_sequence.index("shellprocess@liveleftovers"),
+                        exec_sequence.index("  - partition"))
+        self.assertIn("nsenter --target", conf)
+        self.assertIn("btrfs device scan --forget", conf)
+        self.assertIn("wipefs -a", conf)
+        self.assertIn("blockdev --rereadpt", conf)
+        self.assertIn("partx -d", conf)
+
     def test_update_defaults_to_full_runner_and_uses_engine_for_modes_trust_and_fallback(self):
         engine = self.d / "engine"
         core = engine / "src/engine.py"

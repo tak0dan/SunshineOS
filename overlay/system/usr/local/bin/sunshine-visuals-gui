@@ -1,20 +1,44 @@
 #!/usr/bin/env python3
-"""Sunshine visuals: pick the sun this system wears. A window over the sunshine-visuals command."""
+"""Sunshine Visuals: the logo of the terminal (fastfetch), the wallpaper and the look of the sun this system wears.
+A window over the sunshine-visuals command, which does all the work (and can be used without a screen)."""
+import html
+import json
 import os
+import re
 import subprocess
 import sys
 
-from PyQt6.QtCore import QProcess, Qt
-from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtCore import QProcess, QSize, Qt
+from PyQt6.QtGui import QIcon, QImageReader, QPixmap
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QListWidget,
+                             QListWidgetItem, QPushButton, QTabWidget, QTextEdit, QVBoxLayout, QWidget)
+
+sys.path.insert(0, "/usr/local/lib/sunshine/")
+try:
+    from i18n import tr
+except ImportError:
+    def tr(s):
+        return s
 
 TOOL = os.path.join(os.path.dirname(os.path.realpath(__file__)), "sunshine-visuals")
 ROOT = os.environ.get("SUNSHINE_VISUALS_ROOT", "/")
+SGR = re.compile(r"\x1b\[([0-9;]*)m")
 
 
 def under(p):
     return os.path.join(ROOT, p.lstrip("/"))
+
+
+def cli(*args, check_json=False):
+    """Run the command; returns (code, output, error)."""
+    done = subprocess.run([sys.executable, TOOL, *args], capture_output=True, text=True)
+    out = done.stdout
+    if check_json:
+        try:
+            out = json.loads(done.stdout or "[]")
+        except ValueError:
+            out = []
+    return done.returncode, out, done.stderr.strip()
 
 
 def preview(sun):
@@ -33,70 +57,279 @@ def picture(p, w, h):
     return label
 
 
+def thumbnail(p, w, h):
+    """A small picture of a big file without decoding all of it."""
+    reader = QImageReader(p)
+    reader.setAutoTransform(True)
+    size = reader.size()
+    if size.isValid():
+        reader.setScaledSize(size.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio))
+    image = reader.read()
+    return QIcon(QPixmap.fromImage(image)) if not image.isNull() else QIcon()
+
+
+def ansi_html(text):
+    """Terminal colour codes (the 24-bit and the 16 basic ones) as html, to show a logo as it will look."""
+    basic = ["#000", "#c33", "#3a3", "#cc3", "#36c", "#c3c", "#3cc", "#ccc"]
+    fg = bg = ""
+    out = []
+    pos = 0
+
+    def span(chunk):
+        style = (f"color:{fg};" if fg else "") + (f"background:{bg};" if bg else "")
+        out.append(f'<span style="{style}">{html.escape(chunk)}</span>' if style else html.escape(chunk))
+
+    for m in SGR.finditer(text):
+        if m.start() > pos:
+            span(text[pos:m.start()])
+        pos = m.end()
+        codes = [int(c) if c else 0 for c in m.group(1).split(";")]
+        i = 0
+        while i < len(codes):
+            c = codes[i]
+            if c == 0:
+                fg = bg = ""
+            elif c in (38, 48) and codes[i + 1:i + 5][:1] == [2] and len(codes) >= i + 5:
+                color = "#%02x%02x%02x" % tuple(codes[i + 2:i + 5])
+                fg, bg = (color, bg) if c == 38 else (fg, color)
+                i += 4
+            elif 30 <= c <= 37:
+                fg = basic[c - 30]
+            elif 40 <= c <= 47:
+                bg = basic[c - 40]
+            elif 90 <= c <= 97:
+                fg = basic[c - 90]
+            i += 1
+    span(text[pos:])
+    return '<pre style="font-family:monospace;font-size:9px;line-height:100%;margin:0">' + "".join(out) + "</pre>"
+
+
 class Chooser(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Sunshine visuals")
+        self.setWindowTitle(tr("Sunshine Visuals"))
+        self.resize(1000, 700)
         self.setStyleSheet("QWidget{background:#0b1020;color:#f4f0eb;font-size:14px}"
                            "QPushButton{border:1px solid #5b6377;border-radius:8px;padding:7px 14px}"
                            "QPushButton:hover,QPushButton:focus{border-color:#f5a442}"
-                           "QPushButton:disabled{color:#737c90}")
+                           "QPushButton:disabled{color:#737c90}"
+                           "QListWidget,QTextEdit{border:1px solid #2a3350}"
+                           "QTabBar::tab{padding:8px 16px}QTabBar::tab:selected{border-bottom:2px solid #f5a442}")
         self.process = None
+        self.busy = []
         layout = QVBoxLayout(self)
-        title = QLabel("Choose your Sun's visuals")
-        title.setStyleSheet("font-size:22px;font-weight:600")
-        layout.addWidget(title)
-        layout.addWidget(QLabel("Only the look changes: logo, login screen, boot menu and accent colour. "
-                                "Your edition stays the same."))
-        grid = QGridLayout()
-        grid.setSpacing(14)
-        layout.addLayout(grid)
-        self.buttons = []
-        listing = subprocess.run([sys.executable, TOOL, "list"], capture_output=True, text=True).stdout
-        for index, line in enumerate(listing.splitlines()):
-            sun, color, current = (line.split("\t") + [""])[:3]
-            card = QVBoxLayout()
-            card.addWidget(picture(preview(sun), 300, 169))
-            row = QHBoxLayout()
-            row.addWidget(picture(under(f"/usr/share/sunshine/editions/{sun}/logo.png"), 40, 40))
-            name = QLabel(sun.capitalize() + ("  ·  in use" if current else ""))
-            name.setStyleSheet(f"color:{color};font-weight:600")
-            row.addWidget(name, 1)
-            button = QPushButton("Wear")
-            button.setAccessibleName(f"Wear the visuals of {sun.capitalize()}")
-            button.clicked.connect(lambda _=False, s=sun: self.apply("set", s))
-            row.addWidget(button)
-            card.addLayout(row)
-            grid.addLayout(card, index // 3, index % 3)
-            self.buttons.append(button)
-        bottom = QHBoxLayout()
-        self.wallpaper = QCheckBox("Change my wallpaper too (all of them stay available in the desktop settings)")
-        self.wallpaper.setChecked(True)
-        bottom.addWidget(self.wallpaper, 1)
-        back = QPushButton("This edition's own look")
-        back.clicked.connect(lambda: self.apply("default"))
-        bottom.addWidget(back)
-        self.buttons.append(back)
-        layout.addLayout(bottom)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(self.logo_tab(), tr("Terminal logo"))
+        self.tabs.addTab(self.wallpaper_tab(), tr("Wallpaper"))
+        self.tabs.addTab(self.sun_tab(), tr("Sun look"))
+        layout.addWidget(self.tabs, 1)
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
-    def apply(self, *command):
-        for button in self.buttons:
-            button.setEnabled(False)
-        self.status.setText("Applying… (the administrator password is asked once)")
-        self.process = QProcess(self)
-        self.process.finished.connect(self.done)
-        extra = ["--wallpaper"] if self.wallpaper.isChecked() else []
-        self.process.start(sys.executable, [TOOL, *command, *extra])
+    # ---- terminal logo ----
+    def logo_tab(self):
+        page = QWidget()
+        layout = QHBoxLayout(page)
+        left = QVBoxLayout()
+        left.addWidget(QLabel(tr("The logo fastfetch shows in the terminal. Choose one that came with the system or add your own.")))
+        self.logos = QListWidget()
+        self.logos.currentItemChanged.connect(self.show_logo)
+        left.addWidget(self.logos, 1)
+        row = QHBoxLayout()
+        self.use_logo = QPushButton(tr("Use this logo"))
+        self.use_logo.clicked.connect(self.apply_logo)
+        upload = QPushButton(tr("Add my own..."))
+        upload.setAccessibleName(tr("Add my own logo from a file"))
+        upload.clicked.connect(self.upload_logo)
+        reset = QPushButton(tr("This sun's logo"))
+        reset.clicked.connect(lambda: self.logo_command("reset-logo"))
+        for b in (self.use_logo, upload, reset):
+            row.addWidget(b)
+            self.busy.append(b)
+        left.addLayout(row)
+        self.fetch = QPushButton(tr("Get the shipped logos again from GitHub"))
+        self.fetch.setAccessibleName(tr("Download the logos that came with the system again"))
+        self.fetch.clicked.connect(self.fetch_logos)
+        self.busy.append(self.fetch)
+        left.addWidget(self.fetch)
+        layout.addLayout(left, 1)
+        self.logo_view = QTextEdit()
+        self.logo_view.setReadOnly(True)
+        self.logo_view.setStyleSheet("QTextEdit{background:#000}")
+        layout.addWidget(self.logo_view, 1)
+        self.load_logos()
+        return page
 
-    def done(self, code, _status):
-        for button in self.buttons:
-            button.setEnabled(True)
-        error = bytes(self.process.readAllStandardError()).decode("utf-8", "replace").strip()
-        self.status.setText("Done. The login screen and boot menu change at the next start." if code == 0
-                            else f"Not everything was applied: {error or 'cancelled'}")
+    def load_logos(self, keep=None):
+        code, rows, _ = cli("list", "logos", "--json", check_json=True)
+        self.logos.clear()
+        now = ""
+        for row in rows if code == 0 else []:
+            mark = "   (" + tr("in use") + ")" if row.get("current") else ""
+            if row.get("current"):
+                now = row["id"]
+            kind = {"system": "", "user": "", "mine": " - " + tr("mine")}.get(row.get("origin"), "")
+            item = QListWidgetItem(row["id"] + kind + mark)
+            item.setData(Qt.ItemDataRole.UserRole, row)
+            self.logos.addItem(item)
+            if row["id"] == (keep or now):
+                self.logos.setCurrentItem(item)
+        if self.logos.currentItem() is None and self.logos.count():
+            self.logos.setCurrentRow(0)
+
+    def show_logo(self, item, _previous=None):
+        # the paths of the logos are real file names; those of the wallpapers are paths inside the system tree
+        row = item.data(Qt.ItemDataRole.UserRole) if item else None
+        self.use_logo.setEnabled(bool(row))
+        if not row:
+            self.logo_view.setHtml("")
+            return
+        if row.get("kind") == "image":
+            self.logo_view.setHtml(f'<img src="{html.escape(row["path"])}" width="260">')
+            return
+        try:
+            with open(row["path"], encoding="utf-8", errors="replace") as f:
+                self.logo_view.setHtml(ansi_html(f.read()))
+        except OSError:
+            self.logo_view.setPlainText(tr("This logo is missing. Use the button below to get it again."))
+
+    def logo_command(self, *args):
+        code, out, error = cli(*args)
+        self.status.setText(tr("Done. Open a new terminal to see it.") if code == 0 else tr("Not changed: ") + (error or tr("cancelled")))
+        self.load_logos()
+
+    def apply_logo(self):
+        item = self.logos.currentItem()
+        if item:
+            self.logo_command("set-logo", item.data(Qt.ItemDataRole.UserRole)["id"])
+
+    def upload_logo(self):
+        name, _ = QFileDialog.getOpenFileName(self, tr("Choose a logo"), os.path.expanduser("~"),
+                                              tr("Logos and pictures") + " (*.txt *.ans *.png *.jpg *.jpeg *.webp);;" + tr("All files") + " (*)")
+        if name:
+            self.logo_command("set-logo", "--file", name)
+
+    def fetch_logos(self):
+        self.run_in_background(["fetch-logos"], tr("Getting the logos from GitHub..."),
+                               lambda ok, text: (self.status.setText(text or (tr("Done.") if ok else tr("Could not get the logos."))), self.load_logos()))
+
+    # ---- wallpaper ----
+    def wallpaper_tab(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(QLabel(tr("Wallpapers of every sun. The Gate wallpaper of each sun comes first.")))
+        self.walls = QListWidget()
+        self.walls.setViewMode(QListWidget.ViewMode.IconMode)
+        self.walls.setIconSize(QSize(240, 135))
+        self.walls.setResizeMode(QListWidget.ResizeMode.Adjust)
+        self.walls.setMovement(QListWidget.Movement.Static)
+        self.walls.setSpacing(8)
+        self.walls.itemDoubleClicked.connect(lambda _item: self.apply_wallpaper())
+        layout.addWidget(self.walls, 1)
+        row = QHBoxLayout()
+        self.use_wall = QPushButton(tr("Use this wallpaper"))
+        self.use_wall.clicked.connect(self.apply_wallpaper)
+        mine = QPushButton(tr("Use my own picture..."))
+        mine.clicked.connect(self.upload_wallpaper)
+        gate = QPushButton(tr("This sun's Gate wallpaper"))
+        gate.clicked.connect(lambda: self.wallpaper_command("apply-default-wallpaper", force=True))
+        for b in (self.use_wall, mine, gate):
+            row.addWidget(b)
+            self.busy.append(b)
+        layout.addLayout(row)
+        self.load_wallpapers()
+        return page
+
+    def load_wallpapers(self):
+        code, rows, _ = cli("list", "wallpapers", "--json", check_json=True)
+        self.walls.clear()
+        for row in rows if code == 0 else []:
+            item = QListWidgetItem(thumbnail(under(row["path"]), 240, 135), row["label"] + ("  *" if row.get("current") else ""))
+            item.setData(Qt.ItemDataRole.UserRole, row)
+            self.walls.addItem(item)
+
+    def wallpaper_command(self, *args, force=False):
+        if force:
+            try:
+                os.remove(os.path.expanduser("~/.config/sunshine/wallpaper"))
+            except OSError:
+                pass
+        code, out, error = cli(*args)
+        self.status.setText(out.strip() or tr("Done.") if code == 0 else tr("Not changed: ") + (error or tr("cancelled")))
+        self.load_wallpapers()
+
+    def apply_wallpaper(self):
+        item = self.walls.currentItem()
+        if item:
+            self.wallpaper_command("set-wallpaper", item.data(Qt.ItemDataRole.UserRole)["id"])
+
+    def upload_wallpaper(self):
+        name, _ = QFileDialog.getOpenFileName(self, tr("Choose a picture"), os.path.expanduser("~"),
+                                              tr("Pictures") + " (*.png *.jpg *.jpeg *.webp)")
+        if name:
+            self.wallpaper_command("set-wallpaper", "--file", name)
+
+    # ---- the look of the system ----
+    def sun_tab(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addWidget(QLabel(tr("Only the look changes: logo, login screen, boot menu and accent colour. "
+                                   "Your edition stays the same.")))
+        grid = QGridLayout()
+        grid.setSpacing(14)
+        layout.addLayout(grid)
+        listing = cli("list")[1]
+        for index, line in enumerate(listing.splitlines()):
+            sun, color, current = (line.split("\t") + [""])[:3]
+            card = QVBoxLayout()
+            card.addWidget(picture(preview(sun), 270, 152))
+            row = QHBoxLayout()
+            row.addWidget(picture(under(f"/usr/share/sunshine/editions/{sun}/logo.png"), 36, 36))
+            name = QLabel(sun.capitalize() + ("  -  " + tr("in use") if current else ""))
+            name.setStyleSheet(f"color:{color};font-weight:600")
+            row.addWidget(name, 1)
+            button = QPushButton(tr("Wear"))
+            button.setAccessibleName(tr("Wear the visuals of ") + sun.capitalize())
+            button.clicked.connect(lambda _=False, s=sun: self.apply("set", s))
+            row.addWidget(button)
+            card.addLayout(row)
+            grid.addLayout(card, index // 3, index % 3)
+            self.busy.append(button)
+        bottom = QHBoxLayout()
+        self.wallpaper = QCheckBox(tr("Change my wallpaper too (all of them stay available in the Wallpaper tab)"))
+        self.wallpaper.setChecked(True)
+        bottom.addWidget(self.wallpaper, 1)
+        back = QPushButton(tr("This edition's own look"))
+        back.clicked.connect(lambda: self.apply("default"))
+        bottom.addWidget(back)
+        self.busy.append(back)
+        layout.addLayout(bottom)
+        layout.addStretch(1)
+        return page
+
+    def apply(self, *command):
+        extra = ["--wallpaper"] if self.wallpaper.isChecked() else []
+        self.run_in_background([*command, *extra], tr("Applying... (the administrator password is asked once)"),
+                               lambda ok, text: self.status.setText(
+                                   tr("Done. The login screen and boot menu change at the next start.") if ok
+                                   else tr("Not everything was applied: ") + (text or tr("cancelled"))))
+
+    def run_in_background(self, args, message, finished):
+        for button in self.busy:
+            button.setEnabled(False)
+        self.status.setText(message)
+        self.process = QProcess(self)
+
+        def done(code, _status):
+            for button in self.busy:
+                button.setEnabled(True)
+            error = bytes(self.process.readAllStandardError()).decode("utf-8", "replace").strip()
+            out = bytes(self.process.readAllStandardOutput()).decode("utf-8", "replace").strip()
+            finished(code == 0, error or (out if code == 0 else ""))
+
+        self.process.finished.connect(done)
+        self.process.start(sys.executable, [TOOL, *args])
 
 
 if __name__ == "__main__":

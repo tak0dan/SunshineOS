@@ -20,8 +20,8 @@ grep -q '^When=PreTransaction$' overlay/system/usr/share/libalpm/hooks/60-sunshi
 grep -q '^Exec=/usr/local/bin/sunshine-bootguard arm$' overlay/system/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
 grep -q '"$A/usr/share/libalpm/hooks"' tools/stage-base.sh
 sed -n '/  - bootloader/{n;p;}' profile/airootfs/etc/calamares/settings.conf | grep -q 'shellprocess@bootguard'
-grep -q 'chroot \${ROOT} /usr/bin/sunshine-bootguard enable' profile/airootfs/etc/calamares/modules/shellprocess-bootguard.conf
+grep -q 'g=/usr/local/bin/sunshine-bootguard; \[ -x \$g \] || g=/usr/bin/sunshine-bootguard' profile/airootfs/etc/calamares/modules/shellprocess-bootguard.conf
 grep -q 'grub-install --target=x86_64-efi' overlay/system/usr/local/bin/sunshine-bootguard
 grep -q 'grub-mkconfig -o /boot/grub/grub.cfg' overlay/system/usr/local/bin/sunshine-bootguard
-grep -q 'sunshine-bootguard enable' profile/airootfs/usr/local/bin/sunshine-install
+grep -q 'g=/usr/local/bin/sunshine-bootguard; \[ -x \$g \] || g=/usr/bin/sunshine-bootguard' profile/airootfs/usr/local/bin/sunshine-install
 printf 'selfrepair stage 2: migration, pacman hook packaging, and rollback bootloader refresh passed\n'

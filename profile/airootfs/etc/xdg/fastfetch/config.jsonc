@@ -1,11 +1,14 @@
 // Sunshine OS fastfetch look: the pixel-art sun as logo and the Sunshine palette. System-wide (/etc/xdg), so it applies to the live session,
 // to installed systems and to converted Arch systems alike; a user's own ~/.config/fastfetch/config.jsonc still wins.
+// The logo is the file ~/.config/fastfetch/logo/current: by default a link to this sun's own logo (/etc/sunshine/edition-logo.txt);
+// Sunshine Visuals (sunshine-visuals set-logo) points it at another shipped logo or at the user's own.
+// The OS line ("Sunshine OS x86_64 (<sun>)") is read from /etc/os-release, which sunshine-identity writes; nothing is added here.
 // Palette: accent #ff9654, light #ffe8c2, text #efe5d0, muted #8a7a62 (same as the prompt and the Plasma colour scheme).
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
     "type": "file-raw",
-    "source": "/etc/sunshine/edition-logo.txt",
+    "source": "~/.config/fastfetch/logo/current",
     "padding": { "top": 1, "right": 3 }
   },
   "display": {

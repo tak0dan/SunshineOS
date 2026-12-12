@@ -7,6 +7,8 @@
 #   sunshine-bootguard deadline            restart a try that never reaches the desktop (done by a service, early in every boot)
 #   sunshine-bootguard rollback            go back to the kept copy on purpose
 #   sunshine-bootguard disarm              stop watching the current update
+# Works on UEFI and btrfs only (design): ext4 and BIOS systems are refused ("enable" says why) and keep the GRUB fallback initramfs entry,
+# the repair-mode entry and the live medium's "Repair an installed system" instead.
 # Two slots on the existing btrfs layout: @ (the system) and @sunshine-rollback (writable copy of the last system that booted).
 # State lives in a GRUB environment block on the EFI partition, because GRUB cannot write to btrfs:
 #   armed -> try1 -> try2 -> try3 (counted by GRUB for every Linux boot) -> rollback (GRUB boots the copy) -> swapping -> rolledback

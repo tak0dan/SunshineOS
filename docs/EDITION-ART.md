@@ -24,3 +24,22 @@ Use: package `sunshine-art-<sun>` installs `/usr/share/sunshine/editions/<sun>/`
 and `/usr/share/backgrounds/sunshine-<sun>/`. The flavor of the sun links `/etc/sunshine/edition-logo.txt` (read by the default fastfetch
 config) and `edition-logo.png` to it; Sol uses the default `/etc/sunshine/edition-logo.txt` from `overlay/system`.
 The images are under `LicenseRef-SunshineOS-Images` (`branding/IMAGES-LICENSE`).
+
+## Sunshine Visuals: the logo of the terminal, the wallpaper and the Gate
+
+- **Gate wallpaper**: scene 2 of every painted set (`sunshine-<sun>-2-3840x2160.jpg`: the arch). Sol's Gate is the original Gate Dawn art,
+  `/usr/share/sunshine/wallpaper.png`. The wallpapers of all suns are installed for every user (`sunshine-base` depends on every
+  `sunshine-art-*`); only the Gate of the sun the system was installed with is *set*: the default desktop wallpaper at the first login
+  (`sunshine-visuals apply-default-wallpaper`, called by `sunshine-plasma-setup` and `sunshine-xfce-setup`) and the SDDM background
+  (`sunshine-visuals default`, run for the target by `sunshine-flavor-install` in both installers). Hyprland dots keep their own wallpaper handling.
+- **Terminal logo**: the system fastfetch config (`/etc/xdg/fastfetch/config.jsonc`) reads `~/.config/fastfetch/logo/current`, a link that new
+  users get from `/etc/skel` and older accounts from `/etc/profile.d/sunshine-fastfetch-logo.sh` (fish: `conf.d`). By default it points to
+  `/etc/sunshine/edition-logo.txt`, the logo of the sun. `sunshine-visuals set-logo ID` re-points it; `set-logo --file PATH` copies your own
+  text/ANSI file or converts a picture (half blocks) into `~/.config/fastfetch/logo/custom/`.
+- **Shipped logos**: `/usr/share/sunshine/logos/` (`fastfetch/<sun>.txt` for the six suns, plus the pictures `*.png`), with a `MANIFEST`
+  (`sha256sum` format). If they were deleted, `sunshine-visuals fetch-logos` (or the GUI button) downloads the missing ones from
+  `tak0dan/SunshineOS` (raw GitHub, 15 s timeout, checksums verified, files validated) into `~/.local/share/sunshine/logos`; `--system` as root
+  restores the system directory. After editing a logo run `cd overlay/system/usr/share/sunshine/logos && sha256sum fastfetch/*.txt *.png > MANIFEST`.
+- **OS line**: `OS: Sunshine OS x86_64 (Sirius)` comes from os-release (`PRETTY_NAME`, `VARIANT`, `VARIANT_ID`), written by `sunshine-identity apply`
+  from `/var/lib/sunshine/flavor`; nothing is added in the fastfetch config. fastfetch always prints the variant before the architecture
+  when it builds the name itself, so the exact text needs the architecture inside `PRETTY_NAME` (written from `uname -m`).
