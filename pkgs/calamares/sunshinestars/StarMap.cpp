@@ -14,6 +14,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPixmap>
 #include <QRandomGenerator>
 #include <QRadialGradient>
 #include <QRegularExpression>
@@ -409,6 +410,11 @@ StarMapPage::StarMapPage( QWidget* parent )
     m_scroll->setWidget( scrolled );
 
     inside->addWidget( m_name );
+    m_logo = new QLabel;
+    m_logo->setAlignment( Qt::AlignCenter );
+    m_logo->setFixedSize( 96, 96 );
+    m_logo->setStyleSheet( "background: transparent;" );
+    inside->insertWidget( 0, m_logo, 0, Qt::AlignHCenter );
     inside->addWidget( m_tagline );
     inside->addWidget( m_scroll, 1 );
     inside->addWidget( m_state );
@@ -515,6 +521,9 @@ void StarMapPage::describe( int index )
     const bool mine = shown == m_map->chosenIndex();
     const bool hasMoons = !f->moons.isEmpty();
     m_name->setText( QStringLiteral( "<span style='font-size:20pt; font-weight:700; color:%1'>%2</span>" ).arg( f->color.name(), f->name.toHtmlEscaped() ) );
+    const QPixmap logo( f->logoPath );
+    m_logo->setPixmap( logo.isNull() ? QPixmap() : logo.scaled( 88, 88, Qt::KeepAspectRatio, Qt::SmoothTransformation ) );
+    m_logo->setVisible( !logo.isNull() );
     m_tagline->setText( QStringLiteral( "<i>%1</i>" ).arg( f->tagline.toHtmlEscaped() ) );
     m_description->setText( f->description.toHtmlEscaped() );
     QString list;
@@ -566,6 +575,7 @@ void StarMapPage::load( const QString& folder )
         }
         Flavor f;
         f.id = o.value( "id" ).toString();
+        f.logoPath = dir.filePath( f.id + QStringLiteral( "/logo.png" ) );
         f.name = o.value( "name" ).toString( f.id );
         f.tagline = o.value( "tagline" ).toString();
         f.description = o.value( "description" ).toString();

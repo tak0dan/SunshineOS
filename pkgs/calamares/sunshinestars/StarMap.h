@@ -21,7 +21,7 @@ struct Moon
 
 struct Flavor
 {
-    QString id, name, tagline, description, note;
+    QString id, name, tagline, description, note, logoPath;
     QStringList features;
     QVector< Moon > moons;
     QColor color;
@@ -109,6 +109,7 @@ private:
     QVector< QWidget* > m_panels;  // one per flavor; null for a Sun without moons
     QVector< QVector< QCheckBox* > > m_boxes;
     QLabel* m_name;
+    QLabel* m_logo;
     QLabel* m_tagline;
     QLabel* m_description;
     QLabel* m_features;
