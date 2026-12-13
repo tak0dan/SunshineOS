@@ -87,6 +87,22 @@ def test_text_installer_never_installs_eirwen_as_arch():
     assert "no disk changes have been made" in installer[reject:partition]
 
 
+def test_eirwen_skips_the_arch_btrfs_bootguard(tmp_path):
+    target = tmp_path / "target"
+    (target / "usr/local/bin").mkdir(parents=True)
+    (target / "usr/local/bin/sunshine-bootguard").write_text("#!/bin/sh\nexit 1\n")
+    (target / "usr/local/bin/sunshine-bootguard").chmod(0o755)
+    choice = tmp_path / "flavor"
+    choice.write_text("eirwen\n")
+    subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-calamares-bootguard"), str(target)],
+        check=True,
+        env=dict(os.environ, SUNSHINE_FLAVOR_FILE=str(choice)),
+        capture_output=True,
+        text=True,
+    )
+
+
 @pytest.mark.parametrize("flavor,keep_nix", [("sol", False), ("eliz", False), ("sirius", True), ("eirwen", True)])
 def test_nix_only_remains_in_nixos_flavors(tmp_path, flavor, keep_nix):
     target = tmp_path / "target"

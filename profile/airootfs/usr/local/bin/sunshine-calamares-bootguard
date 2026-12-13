@@ -2,6 +2,11 @@
 # Enable the live image's current boot guard in the installed Arch system.
 set -euo pipefail
 target=${1:?usage: sunshine-calamares-bootguard TARGET_ROOT}
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+if [ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ]; then
+  echo "Eirwen uses NixOS generations; the Arch btrfs boot guard does not apply"
+  exit 0
+fi
 if [ -x "$target/usr/local/bin/sunshine-bootguard" ]; then
   chroot "$target" /usr/local/bin/sunshine-bootguard enable
 elif [ -x "$target/usr/bin/sunshine-bootguard" ]; then
