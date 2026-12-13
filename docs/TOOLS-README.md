@@ -25,7 +25,7 @@ This repository is generated: change this text in `docs/TOOLS-README.md` of the 
 
 `tools/publish-tools.sh` in the Sunshine OS repository collects the files, writes `manifest.json` (version + SHA-256 and mode of every file)
 and signs the manifest and the archive (`--build`, with the key directory given as a parameter); `--publish` replaces the assets of the release
-`tools-2026`. `sunshine-toolsync update` downloads the manifest, verifies the signature with `repo-keys` against the keys this system trusts
+`tools-2026d`. `sunshine-toolsync update` downloads the manifest, verifies the signature with `repo-keys` against the keys this system trusts
 now (pins of the `sunshine-keyring` package and accepted key statements), and installs a file
 only if its SHA-256 matches the signed manifest **and** its path is one of the Sunshine paths. Changed files are backed up
 (`/var/lib/sunshine/tools-backup`) so `sunshine-toolsync rollback` puts the previous ones back.

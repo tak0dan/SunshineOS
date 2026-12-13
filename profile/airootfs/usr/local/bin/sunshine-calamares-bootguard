@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Enable the live image's current boot guard in the installed Arch system.
+set -euo pipefail
+target=${1:?usage: sunshine-calamares-bootguard TARGET_ROOT}
+if [ -x "$target/usr/local/bin/sunshine-bootguard" ]; then
+  chroot "$target" /usr/local/bin/sunshine-bootguard enable
+elif [ -x "$target/usr/bin/sunshine-bootguard" ]; then
+  chroot "$target" /usr/bin/sunshine-bootguard enable
+fi

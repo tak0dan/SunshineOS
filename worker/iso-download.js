@@ -9,13 +9,15 @@
 const RELEASES = "https://tak0dan.github.io/sunshineos-site/release.json";
 // The default is the main edition (Sol), newest Release. Other editions are asked for explicitly:  ?edition=Sirius&channel=Testing
 // (names are letters only; an entry without "edition" belongs to Sol). The main download button never carries these parameters.
-async function newest(ctx, edition, channel) {
+async function newest(ctx, edition, channel, compression) {
   const r = await fetch(RELEASES, { cf: { cacheTtl: 120, cacheEverything: true } });
   if (!r.ok) throw new Error("release.json: HTTP " + r.status);
   const list = ((await r.json()).releases || []).filter(x => (x.parts || []).length && /\.iso$/.test(x.file || "") &&
-    (x.edition || "Sol") === edition && x.channel === channel);
+    (x.edition || "Sol") === edition && x.channel === channel &&
+    (!compression || (x.compression || "standard") === compression));
   list.sort((a, b) => String(b.date).localeCompare(String(a.date)) ||
-    String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
+    String(b.version).localeCompare(String(a.version), undefined, { numeric: true }) ||
+    ((a.compression || "standard") === "standard" ? -1 : 0) - ((b.compression || "standard") === "standard" ? -1 : 0));
   if (!list.length) throw new Error("no release with parts");
   return list[0];
 }
@@ -50,10 +52,30 @@ export default {
     // never stream the ISO into a frame (the Cloudflare dashboard preview does that and freezes the editor)
     if (request.headers.get("Sec-Fetch-Dest") === "iframe") return new Response("Sunshine OS download endpoint: open this address directly to download the ISO.\n", { status: 200 });
     const q = new URL(request.url).searchParams;
-    const edition = q.get("edition") || "Sol", channel = q.get("channel") || "Release";
-    if (!/^[A-Za-z]{1,20}$/.test(edition) || !/^(Release|Beta|Testing)$/.test(channel)) return new Response("Unknown edition or channel", { status: 400 });
+    const edition = q.get("edition") || "Sol", channel = q.get("channel") || "Release", compression = q.get("compression");
+    if (!/^[A-Za-z]{1,20}$/.test(edition) || !/^(Release|Beta|Testing)$/.test(channel) || (compression && !/^(standard|compact|performance|alpha)$/.test(compression))) return new Response("Unknown edition, channel or compression profile", { status: 400 });
     let rel;
-    try { rel = await newest(ctx, edition, channel); } catch (e) { return new Response("No ISO is published yet (" + e.message + ")", { status: 503 }); }
+    try { rel = await newest(ctx, edition, channel, compression); } catch (e) { return new Response("No ISO is published yet (" + e.message + ")", { status: 503 }); }
+    const partArg = q.get("part");
+    if (partArg !== null) {
+      const index = Number(partArg) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= rel.parts.length) return new Response("Unknown ISO part", { status: 404 });
+      const p = rel.parts[index], headers = {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(p.size),
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": "*",
+      };
+      if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+      const failed = message => new Response(message, { status: 502, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
+      try {
+        const upstream = await fetch(p.url, { redirect: "follow" });
+        if (!upstream.ok || !upstream.body) return failed("Part host returned HTTP " + upstream.status);
+        const upstreamLength = Number(upstream.headers.get("content-length"));
+        if (upstreamLength && upstreamLength !== p.size) return failed("Part size does not match release metadata");
+        return new Response(upstream.body, { status: 200, headers });
+      } catch (e) { return failed("Part download failed"); }
+    }
     const total = rel.parts.reduce((n, p) => n + p.size, 0);
     const headers = {
       "Content-Type": "application/octet-stream",

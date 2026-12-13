@@ -15,8 +15,8 @@ from .engine import ask, check_all, fix_all, print_outcome, print_report
 from .pacman import move
 
 BASE = f"{STATE}/health/transform"
-REPO_KEY = "3C3DAF1291CF343D16E2C11C606C659613D69B87"      # as pinned by sunshine-keyring and sunshine-converge
-DEFAULT_URL = "https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026c"
+REPO_KEY = "D529E172B85954614BE625CDA74372511A583EBA"      # as pinned by sunshine-keyring and sunshine-converge
+DEFAULT_URL = "https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026d"
 SUPPORTED = ("arch", "endeavouros", "cachyos", "manjaro", "garuda", "sunshine", "sunshineos")
 MARK_IMAGE = "/etc/sunshine/.image-build"                  # sunshine-migrate does nothing while this exists
 # configuration that a rollback puts back

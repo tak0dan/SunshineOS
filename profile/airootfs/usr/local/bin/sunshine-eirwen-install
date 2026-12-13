@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Replace the temporary Arch install with Eirwen's NixOS system when selected.
+set -euo pipefail
+target=${1:?usage: sunshine-eirwen-install TARGET_ROOT}
+choice=/run/sunshine-flavor
+[ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ] || exit 0
+[ -d "$target/etc" ] && [ -d "$target/boot/efi" ] || { echo "Eirwen: Calamares target or EFI mount is missing" >&2; exit 1; }
+command -v nix >/dev/null || { echo "Eirwen needs the Nix package manager in the live environment" >&2; exit 1; }
+command -v systemctl >/dev/null && systemctl start nix-daemon.socket 2>/dev/null || true
+users_file="$target/etc/passwd"
+username=$(awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {sub("/home/", "", $6); print $6; exit}' "$users_file")
+[ -n "$username" ] || { echo "Eirwen: Calamares did not create an ordinary user" >&2; exit 1; }
+password_hash=$(awk -F: -v u="$username" '$1 == u {print $2}' "$target/etc/shadow")
+case "$password_hash" in ''|'!'|'!!'|'*') echo "Eirwen: no usable user password hash was installed" >&2; exit 1;; esac
+
+nixos="$target/etc/nixos"
+install -d -m755 "$nixos" "$target/etc/sunshine"
+cp -a /usr/share/sunshine/nixos/eirwen/. "$nixos/"
+printf '%s\n' "$password_hash" > "$target/etc/sunshine/user-hash"
+chmod 600 "$target/etc/sunshine/user-hash"
+python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username"
+
+echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a working internet connection."
+export NIX_CONFIG="experimental-features = nix-command flakes"
+NIXPKGS_REV=$(python3 - "$nixos/flake.lock" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1]))["nodes"]["nixpkgs"]["locked"]["rev"])
+PY
+)
+nix shell "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools" \
+  --command nixos-install --root "$target" --flake "$nixos#eirwen" --no-root-passwd
+
+test -e "$target/nix/var/nix/profiles/system/sw/bin/systemd" ||
+  { echo "Eirwen: NixOS system closure was not installed" >&2; exit 1; }
+echo "Eirwen NixOS installation complete for $username"

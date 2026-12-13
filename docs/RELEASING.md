@@ -14,10 +14,10 @@ build ISO ─► tools/release-github.sh ─► GitHub Release (parts + .sha256)
 
 1. Bump the counter: `VERSION` for Sol (`VERSION.sirius` for Sirius, and so on). The file name follows from it:
    `SunshineOS_<D>.<M>.<months>.<big>.<small>_<Release|Beta|Testing>_<date>.iso` for Sol (`<D>.<M>` and `<months>` come from the local, git-ignored `ANCHOR` file), `SunshineOS-<Edition>_<version>_<channel>_<date>.iso` for other editions.
-2. Build: `ZSTD_LEVEL=15 ./make-iso.sh` (add `FAST=1 ./build.sh` + `test/smoke.sh` for a quick trial first).
+2. Build the Standard ISO with `ZSTD_LEVEL=15 ./make-iso.sh`. The site also lists Compact (`ZSTD_LEVEL=22`), Performance (`ZSTD_LEVEL=11`) and Alpha (`ZSTD_LEVEL=1`). Publish each with `SUNSHINE_COMPRESSION_PROFILE=standard|compact|performance|alpha`; Alpha defaults to the Testing channel. Give Alpha the same full version as the Standard build with `SUNSHINE_VERSION=<full-release-version>` so the site groups all four together. For a quick trial first, use `FAST=1 ./build.sh` + `test/smoke.sh`.
    `sunshine-base` and `sunshine-update` are built in this step with all the other packages (`tools/stage-base.sh` stages them from the checkout; the converter scripts come from `SUNSHINE_REPO_SRC`, default `../sunshineos-repo`). The suns Betelgeuse, Capella, Polaris and Canopus are not separate ISOs: they are chosen on the installer's star map (see `docs/EDITIONS.md`), so one ISO carries all of them.
 3. Check the ISO in a VM (boot, installer, tools) and write the build report in `docs/team/reports/`.
-4. Publish: `ISO=out/<file>.iso tools/release-github.sh` (`SUNSHINE_EDITION=Sirius SUNSHINE_CHANNEL=Testing` for other editions; `DRY=1` only prints what would happen).
+4. Publish each image: `ISO=out/<file>.iso SUNSHINE_COMPRESSION_PROFILE=<profile> tools/release-github.sh` (`SUNSHINE_EDITION=Sirius SUNSHINE_CHANNEL=Testing` for other editions; `DRY=1` only prints what would happen). Release titles and tags record the profile; the site groups the variants by version and date.
 5. Done. The script starts the site workflow; the page and the download button show the new release a minute or two later. Without that trigger the scheduled run finds it within 15 minutes.
 
 Which release the button serves: the newest **Sol / Release** (by date, then version). Other editions and channels are reachable with `?edition=Sirius&channel=Testing` on the Worker address. Deleting a GitHub release removes it from the site at the next run.
@@ -72,4 +72,4 @@ google-chrome-stable --headless=new --virtual-time-budget=12000 --dump-dom https
 | Download starts but is cut off | The Worker streams the parts from GitHub; look at the Worker log in Cloudflare. Part sizes in `release.json` must be exact (they are read from the real files). |
 | API rate limit in a local run of the generator | Set `GITHUB_TOKEN` (for example `GITHUB_TOKEN=$(gh auth token)`); the workflow always has one. |
 
-The Worker (`worker/iso-download.js`) is deployed by hand in the Cloudflare dashboard and only changes when its own code does; a new release never needs a Worker change.
+The Worker (`worker/iso-download.js`) is deployed by hand in the Cloudflare dashboard. Deploy it when its code changes: the site’s in-page downloader uses the `compression` and `part` query parameters to stream each part into a local file. The primary button continues to use the Worker’s combined ISO stream.

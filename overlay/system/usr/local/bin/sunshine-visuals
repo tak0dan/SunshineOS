@@ -11,10 +11,10 @@ sunshine-visuals reapply                  put the chosen visuals back after an u
 
 Per user (no password), for the terminal logo that fastfetch shows. fastfetch reads ~/.config/fastfetch/logo/current,
 a link to the logo file in use; the logo shipped with the sun of this system is the default:
-sunshine-visuals list logos [--json]      the logos: "default" (this sun), the shipped ones, your own (my-NAME), pictures (img-NAME)
+sunshine-visuals list logos [--json]      the logos: "default" (this sun), the edition PNGs, shipped pictures and your own (my-NAME)
 sunshine-visuals current-logo             the id of the logo in use
 sunshine-visuals set-logo ID              use that logo
-sunshine-visuals set-logo --file PATH [--name NAME]   use your own logo: a text/ANSI file, or a picture (png, jpg, webp) that is converted
+sunshine-visuals set-logo --file PATH [--name NAME]   use your own picture (png, jpg, webp)
 sunshine-visuals reset-logo               back to the logo of this sun
 sunshine-visuals fetch-logos [--force] [--system]   get the shipped logos again from GitHub (tak0dan/SunshineOS) into
                                           ~/.local/share/sunshine/logos, or with --system (as root) into /usr/share/sunshine/logos
@@ -39,15 +39,16 @@ import subprocess
 import sys
 
 ROOT = os.environ.get("SUNSHINE_VISUALS_ROOT", "/")
-SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus")
+SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz")
 COLORS = {"sol": "#ffc46b", "sirius": "#4d8bff", "betelgeuse": "#4cc94c", "capella": "#ffd83d",
-          "polaris": "#f4f6ff", "canopus": "#a566ff"}
+          "polaris": "#f4f6ff", "canopus": "#a566ff", "eirwen": "#39cbed", "eliz": "#f06fbd"}
 ICONS = ("sunshineos", "start-here")
 SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 GRUB_THEME = "/usr/share/grub/themes/sunshine"
 GRUB_COPY = "/usr/share/grub/themes/sunshine-visuals"
 LOGO_DIR = "/usr/share/sunshine/logos"
-EDITION_LOGO = "/etc/sunshine/edition-logo.txt"
+EDITION_LOGO = "/etc/sunshine/edition-logo.png"
+EDITION_LOGO_TEXT = "/etc/sunshine/edition-logo.txt"
 REPO = "tak0dan/SunshineOS"
 REPO_LOGOS = "overlay/system/usr/share/sunshine/logos"
 FETCH_BASE = os.environ.get("SUNSHINE_VISUALS_FETCH_BASE", f"https://raw.githubusercontent.com/{REPO}/main")
@@ -69,7 +70,7 @@ def art(sun, name):
 
 
 def installed():
-    return [s for s in SUNS if os.path.isfile(path(art(s, "logo.png"))) and os.path.isfile(path(art(s, "fastfetch.txt")))]
+    return [s for s in SUNS if os.path.isfile(path(art(s, "logo.png")))]
 
 
 def wallpaper(sun):
@@ -116,14 +117,14 @@ def chosen():
 
 
 def terminal_logo(sun):
-    """/etc/sunshine/edition-logo.{txt,png} are what fastfetch and the tools read."""
-    for link, name in (("/etc/sunshine/edition-logo.txt", "fastfetch.txt"), ("/etc/sunshine/edition-logo.png", "logo.png")):
-        remove(link)
-        os.makedirs(os.path.dirname(path(link)), exist_ok=True)
-        if sun == "sol" and name == "fastfetch.txt":       # Sol ships this one as a real file, not as a link
-            shutil.copyfile(path(art("sol", name)), path(link))
-        elif sun != "sol" or os.path.isfile(path(art(sun, name))):
-            os.symlink(art(sun, name), path(link))
+    """Fastfetch follows this link to the edition's PNG; Sol alone keeps its text logo as a fallback."""
+    remove(EDITION_LOGO_TEXT)
+    remove(EDITION_LOGO)
+    os.makedirs(os.path.dirname(path(EDITION_LOGO)), exist_ok=True)
+    if os.path.isfile(path(art(sun, "logo.png"))):
+        os.symlink(art(sun, "logo.png"), path(EDITION_LOGO))
+    if sun == "sol" and os.path.isfile(path(art("sol", "fastfetch.txt"))):
+        shutil.copyfile(path(art("sol", "fastfetch.txt")), path(EDITION_LOGO_TEXT))
 
 
 def icons(sun):
@@ -239,21 +240,20 @@ def valid_logo_text(data):
 
 
 def logo_entries():
-    """Every logo that can be chosen: id, kind (text or image), where it lives and the file."""
-    out = {"default": {"id": "default", "kind": "text", "origin": "system", "path": path(EDITION_LOGO)}}
+    """Every logo that can be chosen: edition and custom logos are PNG images."""
+    out = {"default": {"id": "default", "kind": "image", "origin": "system", "path": path(EDITION_LOGO)}}
+    for sun in SUNS:
+        file = path(art(sun, "logo.png"))
+        out[sun] = {"id": sun, "kind": "image", "origin": "edition", "path": file}
     for origin, base in shipped_dirs():
-        for file in sorted(glob.glob(os.path.join(base, "fastfetch", "*.txt"))):
-            ident = os.path.basename(file)[:-4]
-            if NAME.fullmatch(ident) and ident != "default":
-                out.setdefault(ident, {"id": ident, "kind": "text", "origin": origin, "path": file})
         for file in sorted(f for f in glob.glob(os.path.join(base, "*")) if f.lower().endswith(IMAGE_EXT)):
             ident = "img-" + os.path.splitext(os.path.basename(file))[0]
             if NAME.fullmatch(ident):
                 out.setdefault(ident, {"id": ident, "kind": "image", "origin": origin, "path": file})
-    for file in sorted(glob.glob(os.path.join(logo_home(), "custom", "*.txt"))):
-        ident = "my-" + os.path.basename(file)[:-4]
+    for file in sorted(f for f in glob.glob(os.path.join(logo_home(), "custom", "*")) if f.lower().endswith(IMAGE_EXT)):
+        ident = "my-" + os.path.splitext(os.path.basename(file))[0]
         if NAME.fullmatch(ident):
-            out[ident] = {"id": ident, "kind": "text", "origin": "mine", "path": file}
+            out[ident] = {"id": ident, "kind": "image", "origin": "mine", "path": file}
     return out
 
 
@@ -286,33 +286,18 @@ def point_current(target):
     os.replace(tmp, link)
 
 
-def image_to_text(source, destination, columns=34, rows=30):
-    """A picture as terminal art: two pixels per character (half blocks), 24-bit colour, transparent where the picture is."""
+def copy_user_image(source, destination):
+    """Keep the source PNG/JPEG/WebP intact for Fastfetch's terminal image renderer."""
+    if os.path.getsize(source) > FETCH_LIMIT:
+        raise ValueError(f"image is larger than {FETCH_LIMIT // (1024 * 1024)} MiB")
     from PIL import Image
-    with Image.open(source) as opened:
-        im = opened.convert("RGBA")
-    im.thumbnail((columns, rows), Image.LANCZOS)
-    if im.height % 2:
-        padded = Image.new("RGBA", (im.width, im.height + 1), (0, 0, 0, 0))
-        padded.paste(im, (0, 0))
-        im = padded
-    px = im.load()
-    lines = []
-    for y in range(0, im.height, 2):
-        line = []
-        for x in range(im.width):
-            top, bottom = px[x, y], px[x, y + 1]
-            top_on, bottom_on = top[3] >= 64, bottom[3] >= 64
-            if top_on and bottom_on:
-                line.append("\x1b[38;2;%d;%d;%dm\x1b[48;2;%d;%d;%dm\u2580\x1b[0m" % (top[:3] + bottom[:3]))
-            elif top_on:
-                line.append("\x1b[38;2;%d;%d;%dm\u2580\x1b[0m" % top[:3])
-            elif bottom_on:
-                line.append("\x1b[38;2;%d;%d;%dm\u2584\x1b[0m" % bottom[:3])
-            else:
-                line.append(" ")
-        lines.append("".join(line).rstrip(" "))
-    write_user_file(destination, "\n".join(lines) + "\n")
+    with Image.open(source) as image:
+        image.verify()
+    os.makedirs(os.path.dirname(destination), exist_ok=True)
+    temporary = destination + ".new"
+    shutil.copyfile(source, temporary)
+    os.chmod(temporary, 0o644)
+    os.replace(temporary, destination)
 
 
 def write_user_file(destination, text):
@@ -322,8 +307,8 @@ def write_user_file(destination, text):
     os.replace(destination + ".new", destination)
 
 
-def custom_file(name):
-    return os.path.join(logo_home(), "custom", name + ".txt")
+def custom_file(name, extension):
+    return os.path.join(logo_home(), "custom", name + extension.lower())
 
 
 def set_logo(ident=None, file=None, name=None):
@@ -334,18 +319,13 @@ def set_logo(ident=None, file=None, name=None):
             return None
         base = os.path.splitext(os.path.basename(file))[0]
         name = re.sub(r"[^A-Za-z0-9._-]+", "-", name or base).strip("-._")[:40] or "logo"
-        target = custom_file(name)
+        extension = os.path.splitext(file)[1].lower()
+        if extension not in IMAGE_EXT:
+            print(f"sunshine-visuals: {file}: choose a PNG, JPEG or WebP image", file=sys.stderr)
+            return None
+        target = custom_file(name, extension)
         try:
-            if file.lower().endswith(IMAGE_EXT):
-                image_to_text(file, target)
-            else:
-                with open(file, "rb") as f:
-                    data = f.read(LOGO_BYTES + 1)
-                if not valid_logo_text(data):
-                    print(f"sunshine-visuals: {file} is not a terminal logo (text with colour codes, up to {LOGO_BYTES // 1024} KiB), "
-                          "and it is not a picture (png, jpg, webp)", file=sys.stderr)
-                    return None
-                write_user_file(target, data.decode("utf-8"))
+            copy_user_image(file, target)
         except (OSError, ImportError, ValueError) as error:
             print(f"sunshine-visuals: {file}: {error}", file=sys.stderr)
             return None
@@ -357,16 +337,12 @@ def set_logo(ident=None, file=None, name=None):
         return None
     entry = entries[ident]
     if not os.path.isfile(entry["path"]):
-        print(f"sunshine-visuals: the logo {ident!r} is missing; get it again with: sunshine-visuals fetch-logos", file=sys.stderr)
+        if entry.get("origin") == "edition":
+            print(f"sunshine-visuals: the {ident} logo is missing; reinstall sunshine-art-{ident}", file=sys.stderr)
+        else:
+            print(f"sunshine-visuals: the logo {ident!r} is missing; get it again with: sunshine-visuals fetch-logos", file=sys.stderr)
         return None
     target = entry["path"]
-    if entry["kind"] == "image":
-        target = custom_file(ident)
-        try:
-            image_to_text(entry["path"], target)
-        except (OSError, ImportError, ValueError) as error:
-            print(f"sunshine-visuals: {ident}: {error}", file=sys.stderr)
-            return None
     point_current(target)
     return ident
 
@@ -406,7 +382,7 @@ def manifest_entries(text):
         if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
             continue
         rel = parts[1]
-        if re.fullmatch(r"fastfetch/[A-Za-z0-9][A-Za-z0-9._-]*\.txt|[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpg|webp)", rel):
+        if rel == "fastfetch/sol.txt" or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpg|webp)", rel):
             out.append((parts[0], rel))
     return out
 

@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""make-edition-art.py: procedural logos, fastfetch pixel logos and wallpapers for the Sunshine OS suns (editions).
+"""make-edition-art.py: procedural edition logos and wallpaper sets for the Sunshine OS suns.
 
-Usage:   tools/make-edition-art.py [--sun sirius|betelgeuse|capella|polaris|canopus|all] [--out DIR] [--pack] [--only logo|fastfetch|wallpapers]
+Usage:   tools/make-edition-art.py [--sun sirius|betelgeuse|capella|polaris|canopus|eirwen|eliz|all] [--out DIR] [--pack] [--only logo|wallpapers]
 Default: --sun all --out branding/editions   (writes <out>/<sun>/...; see docs/EDITION-ART.md)
 
 Needs Python with Pillow and numpy. Fully deterministic: every random number comes from a per-sun, per-picture seed.
-Per sun: logo.png (512), logo-256.png, logo-mono.png, fastfetch.txt, wallpaper-<n>-3840x2160.jpg and -1920x1080.jpg.
-The logo is branding/logo.png colour-graded with the colour of the sun (pkgs/sunshine-starmap/flavors/<sun>.json) plus one motif;
-the fastfetch logo is the recoloured pixel sun of sunshine_os.txt plus a motif in the corners.
+Per sun: logo.png (512), logo-256.png, logo-mono.png and five 4K/1080p wallpapers. Fastfetch uses each edition's PNG logo;
+the Sol text logo remains the generic fallback. The logo is branding/logo.png colour-graded with the sun's colour plus a motif.
 """
 import argparse, colorsys, json, math, os, re, shutil, sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-SUNS = ["sirius", "betelgeuse", "capella", "polaris", "canopus"]
+SUNS = ["sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"]
 BG = (0x1d, 0x15, 0x26)
 FF_ORIG = f"{ROOT}/profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt"
 
@@ -133,6 +132,25 @@ def motif_logo(sun, c, size=512):
                 d.line([((cx + r1 * math.cos(a)) * ss, (cy + r1 * math.sin(a)) * ss), ((cx + 96 * math.cos(a)) * ss, (cy + 96 * math.sin(a)) * ss)], fill=light + (190,), width=int(2 * ss))
             star4(d, ss, 256, 58, 34, (255, 255, 255, 255), 0.13)  # the pole star above the arch
         above = aa_layer(size, f)
+    elif sun == "eirwen":
+        below = glow_layer(size, cx, cy, 190, (235, 252, 255), 0.48)
+        def f(d, ss):
+            # A crystalline halo and a northern-star diamond around the Sunshine arch.
+            pts = []
+            for k, r in enumerate((118, 94, 118, 94, 118, 94, 118, 94)):
+                a = math.radians(-90 + 45 * k)
+                pts.append(((cx + r * math.cos(a)) * ss, (cy + r * math.sin(a)) * ss))
+            d.line(pts + [pts[0]], fill=(229, 250, 255, 190), width=2 * ss, joint="curve")
+            star4(d, ss, 338, 254, 24, (255, 255, 255, 255), 0.12)
+        above = aa_layer(size, f)
+    elif sun == "eliz":
+        gold = (255, 221, 100)
+        below = Image.alpha_composite(glow_layer(size, cx, cy, 185, mid, 0.30), glow_layer(size, 338, 250, 85, gold, 0.42))
+        def f(d, ss):
+            d.ellipse([140 * ss, 176 * ss, 372 * ss, 408 * ss], outline=gold + (165,), width=2 * ss)
+            star4(d, ss, 338, 250, 26, gold + (255,), 0.15)
+            star4(d, ss, 179, 300, 10, (255, 240, 205, 235), 0.16)
+        above = aa_layer(size, f)
     else:  # canopus
         below = glow_layer(size, cx, cy, 150, mid, 0.25)
 
@@ -248,6 +266,16 @@ def ff_motif(sun, grid, c):
             put(grid, cx + dx, cy + dy, (255, 255, 255) if (dx, dy) == (0, 0) else light if max(abs(dx), abs(dy)) == 1 else dim)
         for x, y in ((1, h // 2), (w - 2, h // 2), (w // 2, h - 1)):
             put(grid, x, y, dim)
+    elif sun == "eirwen":  # crystalline blue-white star
+        cx, cy = w - 5, 4
+        for dx, dy in ((0, -2), (-1, -1), (0, -1), (1, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2)):
+            put(grid, cx + dx, cy + dy, (255, 255, 255) if (dx, dy) == (0, 0) else light)
+        put(grid, 3, h - 5, c); put(grid, 4, h - 6, light)
+    elif sun == "eliz":  # pink star with a warm gold companion
+        cx, cy = w - 5, 4
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+            put(grid, cx + dx, cy + dy, (255, 224, 120) if (dx, dy) == (0, 0) else light if max(abs(dx), abs(dy)) == 1 else c)
+        put(grid, 3, h - 5, (255, 224, 120)); put(grid, 4, h - 5, c)
     else:  # canopus: gear teeth in the four corners
         for sx, sy in ((2, 3), (w - 3, 3), (2, h - 4), (w - 3, h - 4)):
             for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, -1)):
@@ -295,8 +323,9 @@ class Pal:
     def __init__(self, sun, c):
         self.c = np.array(c, np.float32) / 255
         h, s, v = colorsys.rgb_to_hsv(*self.c)
-        night = {"sirius": 0.62, "betelgeuse": 0.99, "capella": 0.09, "polaris": 0.64, "canopus": 0.66}[sun]
-        warm = sun in ("betelgeuse", "capella")
+        night = {"sirius": 0.62, "betelgeuse": 0.99, "capella": 0.09, "polaris": 0.64, "canopus": 0.66,
+                 "eirwen": 0.54, "eliz": 0.91}[sun]
+        warm = sun in ("betelgeuse", "capella", "eliz")
         hh = h if warm else night
         purple = np.array(BG, np.float32) / 255
         self.top = 0.7 * np.array(hsv(hh, 0.55, 0.07)) / 255 + 0.3 * purple * 0.45
@@ -304,8 +333,12 @@ class Pal:
         self.low = np.array(hsv(h if warm else (h + night) / 2 if sun == "canopus" else night, 0.7, 0.55 if warm else 0.62), np.float32) / 255
         self.glow = self.c
         self.hot = mix(self.c, (1, 1, 1), 0.8)
+        if sun == "eliz":
+            self.hot = np.array([1.0, 0.83, 0.34], np.float32)
         self.hot = np.array(self.hot, np.float32)
         self.ice = np.array(hsv(night, 0.35, 1.0), np.float32) / 255
+        if sun == "eirwen":
+            self.ice = np.array([0.92, 0.99, 1.0], np.float32)
 
 
 def smooth(a, b, x):
@@ -453,6 +486,15 @@ def sun_motif(sun, cv, pal, cx, cy, size, rotate=0.0, scale=1.0):
         for k, rr in enumerate((1.6, 2.2)):
             cv.ring(cx, cy, s * rr, 1.8, pal.ice, 0.35 - 0.1 * k)
         cv.spikes(cx, cy, s * 2.6, pal.ice, 0.35, 0.0012)
+    elif sun == "eirwen":
+        cv.ring(cx, cy, s * 2.7, 1.4, pal.ice, 0.32)
+        cv.spikes(cx, cy, s * 2.5, pal.ice, 0.45, 0.001)
+        cv.disc(cx + s * 1.8, cy - s * 1.3, s * 0.08, (1, 1, 1))
+    elif sun == "eliz":
+        gold = np.array([1.0, 0.82, 0.32], np.float32)
+        cv.ring(cx, cy, s * 2.5, 1.7, gold, 0.38, 1.0, 0.72)
+        cv.glow(cx + s * 1.7, cy - s * 1.1, s * 0.7, gold, 0.5)
+        cv.disc(cx + s * 1.7, cy - s * 1.1, s * 0.075, gold)
     else:  # canopus: gear-like ring
         cv.ring(cx, cy, s * 1.8, 2.0, pal.hot, 0.35)
         cv.ring(cx, cy, s * 2.1, 1.4, pal.glow, 0.25)
@@ -656,7 +698,7 @@ def main():
     ap.add_argument("--sun", default="all")
     ap.add_argument("--out", default=f"{ROOT}/branding/editions")
     ap.add_argument("--pack", action="store_true", help="after generating, copy <out>/<sun> to pkgs/sunshine-art-<sun>/art")
-    ap.add_argument("--only", choices=["logo", "fastfetch", "wallpapers"])
+    ap.add_argument("--only", choices=["logo", "wallpapers"])
     a = ap.parse_args()
     suns = SUNS if a.sun == "all" else [a.sun]
     for s in suns:
@@ -667,13 +709,11 @@ def main():
         os.makedirs(out, exist_ok=True)
         c = sun_color(s)
         print(s, flush=True)
-        # the logo and wallpapers in use are painted art; this script only (re)makes the classic presets and the terminal logo
+        # Generate the native PNG logo and wallpaper artwork; the Sol text logo is the only Fastfetch text fallback.
         classic = os.path.join(out, "classic")
         os.makedirs(classic, exist_ok=True)
         if a.only in (None, "logo"):
             make_logo(s, c, classic)
-        if a.only in (None, "fastfetch"):
-            make_fastfetch(s, c, out)
         if a.only in (None, "wallpapers"):
             make_wallpapers(s, c, classic)
         if a.pack:

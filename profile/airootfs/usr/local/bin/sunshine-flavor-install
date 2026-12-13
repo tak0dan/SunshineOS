@@ -14,6 +14,14 @@ fi
 args=(); [ -n "$moons" ] && args=(--moons "$moons")
 log=$T/var/log/sunshine-flavor.log
 command -v sunshine-flavor >/dev/null && sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"
+# Nix is present in the shared live image so the Calamares Eirwen flow can
+# install NixOS. Keep it in the installed system only for the Nix editions.
+if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
+  chroot "$T" pacman -R --noconfirm nix >>"$log" 2>&1 || true
+  rm -f "$T/etc/systemd/system/multi-user.target.wants/nix-daemon.service" \
+        "$T/etc/systemd/system/sockets.target.wants/nix-daemon.socket"
+  mountpoint -q "$T/nix" || rm -rf "$T/nix"
+fi
 [ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
 # The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
 # dress the login screen with the Gate wallpaper of that sun. Each step is independent and never fails the installation.

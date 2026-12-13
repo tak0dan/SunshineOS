@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Eliz Restore Points
+GenericName=System restore points
+Comment=List restore points and recover the system from a previous snapshot
+Exec=konsole -e sunshine-snapshot list
+Icon=document-revert
+Terminal=false
+Type=Application
+Categories=System;Settings;
+Keywords=Eliz;restore;rollback;snapshot;backup;

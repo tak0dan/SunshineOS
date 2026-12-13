@@ -1,0 +1,27 @@
+{
+ "id": "eirwen",
+ "name": "Eirwen · WISE J085510.83",
+ "tagline": "A NixOS system for the Sunshine family",
+ "available": true,
+ "order": 7,
+ "color": "#39cbed",
+ "x": 0.79,
+ "y": 0.62,
+ "magnitude": 0.82,
+ "description": "Selecting Eirwen installs NixOS as the primary system. Its readable, declarative configuration is a manifesto, edited through a graphical NixOS configuration editor. The live SunshineOS installer needs an internet connection to fetch NixOS.",
+ "features": [
+  "NixOS installed as the primary system, informed by a rewrite of Tak_OS",
+  "Graphical editor for the NixOS system configuration",
+  "Declarative packages, services and desktop choices",
+  "NixOS generation rollback and recovery",
+  "Five blue-cyan wallpapers and a unique Eirwen logo"
+ ],
+ "sunshine": [
+  "sunshine-art-eirwen"
+ ],
+ "packages": [
+  "nix",
+  "git"
+ ],
+ "needs_network": "The NixOS system closure and package inputs are downloaded during installation; the installer must be online."
+}

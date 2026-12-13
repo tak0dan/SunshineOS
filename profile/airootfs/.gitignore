@@ -20,6 +20,7 @@
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
+/usr/local/bin/__pycache__/sunshine-reposcpython-314.pyc
 /usr/local/bin/sunshine-autorotate
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard
@@ -63,6 +64,7 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
+/usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
 /usr/local/lib/sunshine/i18n.py
 /usr/local/lib/sunshine/ui.sh
 /usr/share/Kvantum/Sunshine/Sunshine.kvconfig
@@ -258,6 +260,7 @@
 /usr/share/sunshine/editions/sol/logo.png
 /usr/share/sunshine/i18n/uk.tsv
 /usr/share/sunshine/login.png
+/usr/share/sunshine/logos/MANIFEST
 /usr/share/sunshine/logos/chatgpt-r1-1.png
 /usr/share/sunshine/logos/chatgpt-r1-2.png
 /usr/share/sunshine/logos/chatgpt-r1-3.png
@@ -276,6 +279,7 @@
 /usr/share/sunshine/logos/chatgpt-r3-4.png
 /usr/share/sunshine/logos/chatgpt-r3-5.png
 /usr/share/sunshine/logos/chatgpt-r3-6.png
+/usr/share/sunshine/logos/fastfetch/sol.txt
 /usr/share/sunshine/logos/grok-r1-1.png
 /usr/share/sunshine/logos/grok-r1-2.png
 /usr/share/sunshine/logos/grok-r1-3.png

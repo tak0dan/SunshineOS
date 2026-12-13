@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Check Eirwen's network and Nix tooling before Calamares partitions the disk.
+set -euo pipefail
+[ "$(head -n1 /run/sunshine-flavor 2>/dev/null || true)" = eirwen ] || exit 0
+command -v nix >/dev/null || { echo "Eirwen requires Nix in the live installer" >&2; exit 1; }
+systemctl start nix-daemon.socket || { echo "Eirwen could not start the Nix daemon" >&2; exit 1; }
+curl -fsS --max-time 15 https://cache.nixos.org/nix-cache-info >/dev/null || {
+  echo "Eirwen installs NixOS over the network. Connect to the internet before continuing; the selected disk has not been changed." >&2
+  exit 1
+}
+NIXPKGS_REV=$(python3 -c 'import json; print(json.load(open("/usr/share/sunshine/nixos/eirwen/flake.lock"))["nodes"]["nixpkgs"]["locked"]["rev"])')
+NIX_CONFIG="experimental-features = nix-command flakes" nix flake metadata --json "github:NixOS/nixpkgs/$NIXPKGS_REV" >/dev/null || {
+  echo "Eirwen could not resolve its pinned Nixpkgs revision; the selected disk has not been changed." >&2
+  exit 1
+}
+echo "Eirwen preflight passed: pinned Nixpkgs is reachable."

@@ -55,10 +55,10 @@ class Visuals(unittest.TestCase):
 
     def test_choice_comes_back_after_an_update(self):
         self.run_tool("set", "canopus")
-        (self.root / "etc/sunshine/edition-logo.txt").unlink()
-        (self.root / "etc/sunshine/edition-logo.txt").write_text("packaged Sol logo")
+        (self.root / "etc/sunshine/edition-logo.png").unlink()
+        (self.root / "etc/sunshine/edition-logo.png").write_text("packaged default logo")
         self.run_tool("reapply")
-        self.assertEqual(os.readlink(self.root / "etc/sunshine/edition-logo.txt"), "/usr/share/sunshine/editions/canopus/fastfetch.txt")
+        self.assertEqual(os.readlink(self.root / "etc/sunshine/edition-logo.png"), "/usr/share/sunshine/editions/canopus/logo.png")
 
     def test_someone_elses_boot_theme_is_left_alone(self):
         (self.root / "etc/default/grub").write_text('GRUB_THEME="/boot/mine/theme.txt"\n')
@@ -81,7 +81,13 @@ class PerUser(unittest.TestCase):
         self.home.mkdir()
         shutil.copytree(REPO / "overlay/system/usr/share/sunshine/logos", self.root / "usr/share/sunshine/logos")
         (self.root / "etc/sunshine").mkdir(parents=True)
-        shutil.copy(REPO / "branding/editions/sirius/fastfetch.txt", self.root / "etc/sunshine/edition-logo.txt")
+        shutil.copy(REPO / "overlay/system/usr/share/sunshine/editions/sol/logo.png", self.root / "etc/sunshine/edition-logo.png")
+        editions = self.root / "usr/share/sunshine/editions"
+        shutil.copytree(REPO / "overlay/system/usr/share/sunshine/editions/sol", editions / "sol")
+        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus"):
+            folder = editions / sun
+            folder.mkdir(parents=True)
+            shutil.copy(REPO / f"branding/editions/{sun}/logo.png", folder / "logo.png")
         wall = self.root / "usr/share/sunshine"
         (wall / "wallpaper.png").write_bytes(b"png")
         for sun in ("sirius", "canopus"):
@@ -115,7 +121,7 @@ class PerUser(unittest.TestCase):
         ids = {row["id"]: row for row in json.loads(self.run_tool("list", "logos", "--json")[0])}
         for sun in suns:
             self.assertIn(sun, ids)
-            self.assertTrue((self.root / "usr/share/sunshine/logos/fastfetch" / f"{sun}.txt").stat().st_size > 100)
+            self.assertTrue((self.root / "usr/share/sunshine/editions" / sun / "logo.png").stat().st_size > 100)
         self.assertIn("default", ids)
         self.assertIn("img-main", ids)
 
@@ -123,7 +129,7 @@ class PerUser(unittest.TestCase):
         self.assertEqual(self.run_tool("current-logo")[0].strip(), "none")
         self.run_tool("set-logo", "canopus")
         self.assertEqual(self.run_tool("current-logo")[0].strip(), "canopus")
-        self.assertEqual(os.path.realpath(self.link()), str(self.root / "usr/share/sunshine/logos/fastfetch/canopus.txt"))
+        self.assertEqual(os.path.realpath(self.link()), str(self.root / "usr/share/sunshine/editions/canopus/logo.png"))
         self.assertTrue(self.link().is_symlink())
         self.run_tool("reset-logo")
         self.assertEqual(self.run_tool("current-logo")[0].strip(), "default")
@@ -136,29 +142,24 @@ class PerUser(unittest.TestCase):
         self.run_tool("set-logo", "sol")
         self.assertEqual((self.link().parent / "current.bak").read_text(), "mine")
 
-    def test_upload_text_picture_and_garbage(self):
-        art = self.root / "own.txt"
-        art.write_text("\x1b[38;2;255;0;0mred\x1b[0m\n")
-        self.run_tool("set-logo", "--file", str(art), "--name", "Red One")
-        self.assertEqual(self.run_tool("current-logo")[0].strip(), "my-Red-One")
-        self.assertEqual(self.link().read_text(), art.read_text())
+    def test_upload_png_and_reject_text_and_garbage(self):
         picture = REPO / "overlay/system/usr/share/sunshine/logos/main.png"
         self.run_tool("set-logo", "--file", str(picture))
-        converted = self.link().read_text()
-        self.assertIn("\u2580", converted)
-        self.assertLessEqual(max(len(line) for line in converted.splitlines()), 34 * 45)
+        custom = self.home / ".config/fastfetch/logo/custom/main.png"
+        self.assertEqual(self.link().resolve(), custom.resolve())
+        self.assertEqual(custom.read_bytes(), picture.read_bytes())
+        art = self.root / "own.txt"
+        art.write_text("\x1b[38;2;255;0;0mred\x1b[0m\n")
+        self.run_tool("set-logo", "--file", str(art), "--name", "Red One", code=1)
         bad = self.root / "bad.txt"
         bad.write_bytes(b"title\x1b]0;x\x07\n")
         self.run_tool("set-logo", "--file", str(bad), code=1)
-        big = self.root / "big.txt"
-        big.write_text("a" * 300000)
-        self.run_tool("set-logo", "--file", str(big), code=1)
-        self.assertEqual(self.link().read_text(), converted)
+        self.assertEqual(self.link().resolve(), custom.resolve())
 
     def test_a_missing_logo_is_said_clearly(self):
-        (self.root / "usr/share/sunshine/logos/fastfetch/capella.txt").unlink()
+        (self.root / "usr/share/sunshine/editions/capella/logo.png").unlink()
         out, err = self.run_tool("set-logo", "capella", code=1)
-        self.assertIn("fetch-logos", err)
+        self.assertIn("sunshine-art-capella", err)
 
     def test_gate_wallpapers(self):
         self.assertTrue(self.run_tool("gate-wallpaper", "canopus")[0].strip().endswith("sunshine-canopus-2-3840x2160.jpg"))
@@ -186,8 +187,8 @@ class PerUser(unittest.TestCase):
         theme = self.root / "usr/share/sddm/themes/sunshine-sunrise"
         theme.mkdir(parents=True)
         editions = self.root / "usr/share/sunshine/editions"
-        shutil.copytree(REPO / "overlay/system/usr/share/sunshine/editions/sol", editions / "sol")
-        shutil.copytree(REPO / "branding/editions/sirius", editions / "sirius", ignore=shutil.ignore_patterns("wallpaper*", "classic"))
+        shutil.copytree(REPO / "branding/editions/sirius", editions / "sirius", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("wallpaper*", "classic"))
         self.run_tool("default")
         user = (theme / "theme.conf.user").read_text()
         self.assertIn("background=/usr/share/backgrounds/sunshine-sirius/sunshine-sirius-2-3840x2160.jpg", user)
@@ -206,8 +207,8 @@ class PerUser(unittest.TestCase):
         shutil.rmtree(self.root / "usr/share/sunshine/logos/fastfetch")
         out, _ = self.run_tool("fetch-logos", base=base)
         fetched = self.home / ".local/share/sunshine/logos/fastfetch"
-        self.assertEqual(sorted(f.name for f in fetched.iterdir()), sorted(f.name for f in (REPO / "overlay/system/usr/share/sunshine/logos/fastfetch").iterdir()))
-        self.assertEqual(stat.S_IMODE((fetched / "sirius.txt").stat().st_mode), 0o644)
+        self.assertEqual(sorted(f.name for f in fetched.iterdir()), ["sol.txt"])
+        self.assertEqual(stat.S_IMODE((fetched / "sol.txt").stat().st_mode), 0o644)
         self.run_tool("set-logo", "sirius", base=base)
         self.assertEqual(self.run_tool("current-logo")[0].strip(), "sirius")
         self.assertIn("nothing to fetch", self.run_tool("fetch-logos", base=base)[0])
@@ -219,7 +220,7 @@ class PerUser(unittest.TestCase):
         out, err = self.run_tool("fetch-logos", base=base, code=1)
         self.assertIn("checksum", err)
         self.assertFalse((self.home / ".local/share/sunshine/logos/fastfetch/sol.txt").exists())
-        self.assertTrue((self.home / ".local/share/sunshine/logos/fastfetch/sirius.txt").exists())
+        self.assertFalse((self.home / ".local/share/sunshine/logos/fastfetch/sirius.txt").exists())
         out, err = self.run_tool("fetch-logos", base="file://" + str(self.root / "nowhere"), code=1)
         self.assertIn("internet connection", err)
 
@@ -232,15 +233,15 @@ class PerUser(unittest.TestCase):
             self.assertEqual(hashlib.sha256((logos / name).read_bytes()).hexdigest(), digest, name)
         for file in list(logos.glob("*.png")) + list(logos.glob("fastfetch/*.txt")):
             self.assertIn(str(file.relative_to(logos)), listed)
-        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus"):
-            self.assertEqual((logos / f"fastfetch/{sun}.txt").read_bytes(), (REPO / f"branding/editions/{sun}/fastfetch.txt").read_bytes())
+        self.assertEqual({name for name in listed if name.startswith("fastfetch/")}, {"fastfetch/sol.txt"})
         self.assertEqual((logos / "fastfetch/sol.txt").read_bytes(), (REPO / "overlay/system/usr/share/sunshine/editions/sol/fastfetch.txt").read_bytes())
 
     def test_the_system_config_reads_the_logo_the_tool_sets(self):
         config = (REPO / "profile/airootfs/etc/xdg/fastfetch/config.jsonc").read_text()
+        self.assertIn('"type": "auto"', config)
         self.assertIn('"source": "~/.config/fastfetch/logo/current"', config)
         skel = REPO / "overlay/skel/.config/fastfetch/logo/current"
-        self.assertEqual(os.readlink(skel), "/etc/sunshine/edition-logo.txt")
+        self.assertEqual(os.readlink(skel), "/etc/sunshine/edition-logo.png")
 
 
 if __name__ == "__main__":

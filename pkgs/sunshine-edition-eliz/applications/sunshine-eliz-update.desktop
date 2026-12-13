@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Eliz Update Center
+GenericName=System updates
+Comment=Update Sunshine OS with the built-in recovery tools
+Exec=sunshine-update --window
+Icon=system-software-update
+Terminal=false
+Type=Application
+Categories=System;Settings;
+Keywords=Eliz;update;upgrade;recovery;

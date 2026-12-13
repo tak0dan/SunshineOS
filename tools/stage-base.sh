@@ -32,7 +32,7 @@ strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
 # ---- sunshine-base
 B=$T/base; mkdir -p "$B/usr/bin" "$B/usr/share" "$B/usr/lib/systemd/user" "$B/etc/grub.d"
 for s in doctor identity info update-notifier update-run welcome pet pods term prompt session session-notice set-shell \
-         cleanup boot-repair fix-pacman hyprland-install plasma-setup nixos-grub crypt-setup repo repos apps webapp update-check rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4; do
+         cleanup boot-repair fix-pacman hyprland-install plasma-setup nixos-grub eirwen-install crypt-setup repo repos apps webapp update-check rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4; do
   [ -f "$A/usr/local/bin/sunshine-$s" ] && install -m755 "$A/usr/local/bin/sunshine-$s" "$B/usr/bin/sunshine-$s" || echo "note: sunshine-$s not in the checkout"
 done
 mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
@@ -43,6 +43,18 @@ cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2
 mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
 install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.toml"   # the optional repositories of sunshine-repos   # the Plasma theme and widgets are the sunshine-plasma-theme package
 cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
+# The installed system is assembled from the package tree, not copied from the live root. Keep the system fastfetch default,
+# first-user logo link and login-session defaults in sunshine-base along with the tools and assets that consume them.
+for f in etc/xdg/fastfetch/config.jsonc etc/profile.d/sunshine-fastfetch-logo.sh \
+         etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
+         etc/sddm.conf.d/20-sunshine-sessions.conf; do
+  [ -f "$A/$f" ] || { echo "sunshine-base: required installed-system file is missing: $f" >&2; exit 1; }
+  install -Dm644 "$A/$f" "$B/$f"
+done
+skel_logo=$ROOT/overlay/skel/.config/fastfetch/logo/current
+[ -L "$skel_logo" ] || { echo "sunshine-base: required fastfetch skeleton link is missing: $skel_logo" >&2; exit 1; }
+mkdir -p "$B/etc/skel/.config/fastfetch/logo"
+cp -a "$skel_logo" "$B/etc/skel/.config/fastfetch/logo/current"
 # keys, pins, channel addresses and the key check are the sunshine-keyring package, never part of sunshine-base
 install -m755 "$A/etc/grub.d/42_nixos" "$B/etc/grub.d/42_nixos"
 for d in libalpm aurorae color-schemes icons pixmaps plasma sddm wallpapers; do [ -d "$A/usr/share/$d" ] && cp -a "$A/usr/share/$d" "$B/usr/share/"; done
@@ -54,6 +66,11 @@ mkdir -p "$B/usr/share/applications" "$B/usr/share/grub"
 cp -a "$A"/usr/share/applications/sunshine-*.desktop "$B/usr/share/applications/"; rm -f "$B/usr/share/applications/sunshine-install.desktop" "$B/usr/share/applications/sunshine-update.desktop"
 cp -a "$A/usr/share/grub/themes" "$B/usr/share/grub/"
 rsync -a --exclude=/hyprland --exclude=/rescue --exclude=/pkgs --exclude=/preinstalled.toml "$A/usr/share/sunshine/" "$B/usr/share/sunshine/"   # includes apps-setup/, catalogue.toml
+# Old profile trees can retain edition text logos after the source overlay drops them.
+# PNGs are the edition logos; Sol's text file is the sole Fastfetch text fallback.
+for sun in sirius betelgeuse capella polaris canopus; do
+  rm -f "$B/usr/share/sunshine/logos/fastfetch/$sun.txt"
+done
 mkdir -p "$B/usr/share/sunshine/package-lists"; cp "$LISTS"/*.txt "$B/usr/share/sunshine/package-lists/"
 install -m755 "$REPO_SRC"/overlay/usr/bin/sunshine-converge "$REPO_SRC"/overlay/usr/bin/sunshine-payload-apply "$B/usr/bin/"
 # The shared wrapper migration runs outside pacman's lock: updater preflight or a

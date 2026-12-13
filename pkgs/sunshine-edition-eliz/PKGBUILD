@@ -1,0 +1,15 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-edition-eliz
+pkgver=1.0.0
+pkgrel=2
+pkgdesc='Sunshine OS Eliz: guided health repair, updates, recovery and everyday tools'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'sunshine-toolbox' 'sunshine-snapshot' 'sunshine-update')
+
+package() {
+  cd "$startdir"
+  install -Dm644 -t "$pkgdir/usr/share/applications" applications/*.desktop
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

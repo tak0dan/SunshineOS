@@ -19,7 +19,7 @@ done
 echo "== the store comes from its package"
 copy=$(ls -d {profile/airootfs,overlay/system}/usr/{bin/sunshine-store*,lib/sunshine-store,share/applications/sunshine-store.desktop,share/icons/hicolor/256x256/apps/sunshine-store.png} 2>/dev/null)
 [ -z "$copy" ] && ok "the image tree carries no file of the sunshine-store package" || bad "files the sunshine-store package owns: $(echo $copy)"
-grep -qx sunshine-store profile/packages.x86_64 && ok "the image installs sunshine-store" || bad "sunshine-store is not in profile/packages.x86_64"
+grep -Eq '^sunshine-store(-git)?$' profile/packages.x86_64 && ok "the image installs sunshine-store" || bad "sunshine-store is not in profile/packages.x86_64"
 for f in $(git ls-files 'overlay/**/*.py' 'profile/airootfs/**/*.py' 'tools/*.py'); do python3 -m py_compile "$f" 2>/tmp/static.err && ok "$f" || bad "$f: $(tail -1 /tmp/static.err)"; done
 echo "== the shell library must not shadow system commands"
 shadow=$(bash -c '. overlay/system/usr/local/lib/sunshine/ui.sh; for f in $(declare -F | cut -d" " -f3); do p=$(type -P "$f"); [ -n "$p" ] && echo "$f"; done' 2>/dev/null)

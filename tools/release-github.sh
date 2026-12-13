@@ -22,9 +22,12 @@ name=$(basename "$iso"); ver=$(sed -E 's/^sunshineos-([0-9.]+)-.*/\1/' <<<"$name
 # Edition: Sol is the main distribution (default, no tag in the file name); other editions are branches such as Sirius (declarative).
 # Each edition has its own version counter: VERSION for Sol, VERSION.<edition in lower case> for the others (or SUNSHINE_VERSION).
 edition=${SUNSHINE_EDITION:-Sol}; [[ "$edition" =~ ^[A-Za-z]+$ ]] || { echo "SUNSHINE_EDITION must be letters only (Sol, Sirius, ...)"; exit 1; }
+profile=${SUNSHINE_COMPRESSION_PROFILE:-standard}; case "$profile" in standard|compact|performance|alpha) ;; *) echo "SUNSHINE_COMPRESSION_PROFILE must be standard, compact, performance or alpha"; exit 1;; esac
+case "$profile" in standard) profile_title="Standard · Zstd 15";; compact) profile_title="Compact · Zstd 22";; performance) profile_title="Performance · Zstd 11";; alpha) profile_title="Alpha · Zstd 1";; esac
 vfile=VERSION; [ "$edition" = Sol ] || vfile="VERSION.${edition,,}"
 gen=${SUNSHINE_VERSION:-$(tr -d '[:space:]' < "$vfile")}
-channel=${SUNSHINE_CHANNEL:-Release}; case "$channel" in Release|Beta|Testing) ;; *) echo "SUNSHINE_CHANNEL must be Release, Beta or Testing"; exit 1;; esac
+default_channel=Release; [ "$profile" != alpha ] || default_channel=Testing
+channel=${SUNSHINE_CHANNEL:-$default_channel}; case "$channel" in Release|Beta|Testing) ;; *) echo "SUNSHINE_CHANNEL must be Release, Beta or Testing"; exit 1;; esac
 day=${RELEASE_DATE:-$(date +%F)}
 anchor=${SUNSHINE_ANCHOR:-$(tr -d '[:space:]' < ANCHOR 2>/dev/null || true)}
 [ "$channel" != Release ] || [ "$edition" != Sol ] || [ -n "$anchor" ] || { echo "no numbering anchor: put a date (YYYY-MM-DD) in the ANCHOR file or set SUNSHINE_ANCHOR"; exit 1; }
@@ -38,6 +41,7 @@ print("%d.%d.%d.%s"%(a.day,a.month,m,gen))
 PY
 ) || exit 1; fi
 if [ "$edition" = Sol ]; then prefix=SunshineOS; tag="v${rel}-${channel,,}-${day}"; else prefix="SunshineOS-${edition}"; tag="v${rel}-${edition,,}-${channel,,}-${day}"; fi
+if [ "$profile" != standard ]; then tag+="-${profile}"; fi
 pub="${prefix}_${rel}_${channel}_${day}.iso"
 run() { if [ -n "${DRY:-}" ]; then echo "DRY: $*"; else "$@"; fi; }
 
@@ -48,7 +52,7 @@ if [ -z "${JSON_ONLY:-}" ]; then
   split -b "${PART_MIB}M" -d -a 2 --numeric-suffixes=1 "$iso" "$work/$pub.part"
   echo "$(sha256sum < "$iso" | cut -d' ' -f1)  $pub" > "$work/$pub.sha256"
   ls -l "$work" | tail -n +2
-  run gh release create "$tag" "$work"/* --repo "$REPO" $([ "$channel" = Release ] || echo --prerelease) --title "Sunshine OS $([ "$edition" = Sol ] || echo "$edition ")$rel ($channel, $day)" \
+  run gh release create "$tag" "$work"/* --repo "$REPO" $([ "$channel" = Release ] || echo --prerelease) --title "Sunshine OS $([ "$edition" = Sol ] || echo "$edition ")$rel ($channel, $day) · $profile_title" \
     --notes "Sunshine OS $rel ($channel), released $day. Download it from https://tak0dan.github.io/sunshineos-site/ . The ISO is stored here in parts (GitHub's 2 GiB file limit) and served as one file \`$pub\`; to join the parts by hand: \`cat $pub.part* > $pub\` and check it with \`sha256sum -c $pub.sha256\`."
 fi
 

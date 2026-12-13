@@ -7,9 +7,9 @@ set -u
 cd "$(dirname "$0")/.."
 bad=0
 declare -A SRCREPO=([calamares]=calamares-sunshine)   # Sunshine-repo-only package: its source is this tak0dan repo, tag v<pkgver>-<pkgrel>; not on the AUR
-# SAUR = the Sunshine package repository (channel repo-2026c on tak0dan/sunshineos-repo): the official source of Sunshine-only packages.
+# SAUR = the Sunshine package repository (channel repo-2026d on tak0dan/sunshineos-repo): the official source of Sunshine-only packages.
 # A package in the ISO may never be newer than its SAUR version; it need not be on the AUR (calamares, suspcheck ... are SAUR-only).
-SAUR_DB=${SAUR_DB:-https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026c/sunshine.db}
+SAUR_DB=${SAUR_DB:-https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026d/sunshine.db}
 declare -A SAUR=()
 saur_tmp=$(mktemp); if curl -fsSL "$SAUR_DB" -o "$saur_tmp" 2>/dev/null; then
   while read -r entry; do n=${entry%/}; SAUR[${n%-*-*}]=${n#${n%-*-*}-}; done < <(bsdtar -tf "$saur_tmp" 2>/dev/null | grep '/$')

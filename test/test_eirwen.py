@@ -1,0 +1,97 @@
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def make_command(folder, name, body):
+    path = folder / name
+    path.write_text("#!/bin/sh\n" + body)
+    path.chmod(0o755)
+
+
+@pytest.mark.parametrize("efi,encrypted", [(True, False), (False, False), (True, True)])
+def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "boot/efi").mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    root = "/dev/mapper/cryptroot" if encrypted else "/dev/vda2"
+    make_command(
+        fakebin,
+        "findmnt",
+        'case "$*" in *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo ' + ('/dev/vda1' if efi else root) + ';; *FSTYPE*boot/efi*) echo ' + ('vfat' if efi else 'ext4') + ';; *SOURCE*) echo ' + root + ';; *FSTYPE*) echo ext4;; esac\n',
+    )
+    make_command(fakebin, "blkid", 'case "$*" in *vda1*) echo ESP-UUID;; *) echo ROOT-UUID;; esac\n')
+    if encrypted:
+        make_command(fakebin, "cryptsetup", 'echo "  device: /dev/vda2"\n')
+    else:
+        make_command(fakebin, "cryptsetup", "exit 1\n")
+    make_command(fakebin, "lsblk", 'echo vda\n')
+    env = dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin")
+    subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user"],
+        check=True,
+        env=env,
+    )
+    hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    assert 'fileSystems."/"' in hardware and "ROOT-UUID" in hardware
+    if efi:
+        assert "ESP-UUID" in hardware
+        assert 'boot.loader.grub.efiSupport = true;' in hardware
+    else:
+        assert 'boot.loader.grub.device = "/dev/vda";' in hardware
+        assert "efiSupport = true" not in hardware
+    if encrypted:
+        assert "boot.initrd.luks.devices.cryptroot.device" in hardware
+    user = (target / "etc/nixos/sunshine-user.nix").read_text()
+    assert "users.users.demo_user" in user
+    assert 'hashedPasswordFile = "/etc/sunshine/user-hash"' in user
+
+
+def test_eirwen_flavor_has_nixos_and_five_artworks():
+    flavor = json.loads((ROOT / "pkgs/sunshine-starmap/flavors/eirwen.json").read_text())
+    assert flavor["available"] is True
+    assert "primary system" in flavor["description"]
+    assert "sunshine-art-eirwen" in flavor["sunshine"]
+    for n in range(1, 6):
+        assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-3840x2160.jpg").is_file()
+        assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-1920x1080.jpg").is_file()
+    assert (ROOT / "nixos/eirwen/assets/logo.png").is_file()
+
+
+def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
+    settings = (ROOT / "profile/airootfs/etc/calamares/settings.conf").read_text()
+    sequence = settings.split("sequence:", 1)[1].split("- exec:\n", 1)[1]
+    assert sequence.index("shellprocess@eirwen-preflight") < sequence.index("  - partition")
+    assert sequence.index("  - bootloader") < sequence.index("  - shellprocess@eirwen\n") < sequence.index("  - umount")
+    assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen-preflight.conf").is_file()
+    assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen.conf").is_file()
+
+
+@pytest.mark.parametrize("flavor,keep_nix", [("sol", False), ("eliz", False), ("sirius", True), ("eirwen", True)])
+def test_nix_only_remains_in_nixos_flavors(tmp_path, flavor, keep_nix):
+    target = tmp_path / "target"
+    (target / "nix/store").mkdir(parents=True)
+    (target / "var/log").mkdir(parents=True)
+    wants = target / "etc/systemd/system/multi-user.target.wants"
+    wants.mkdir(parents=True)
+    (wants / "nix-daemon.service").symlink_to("/usr/lib/systemd/system/nix-daemon.service")
+    socket_wants = target / "etc/systemd/system/sockets.target.wants"
+    socket_wants.mkdir(parents=True)
+    (socket_wants / "nix-daemon.socket").symlink_to("/usr/lib/systemd/system/nix-daemon.socket")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "chroot", "exit 0\n")
+    make_command(fakebin, "sunshine-flavor", "exit 0\n")
+    env = dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin")
+    subprocess.run([str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), flavor], check=True, env=env)
+    assert (target / "nix").exists() is keep_nix
+    assert (wants / "nix-daemon.service").is_symlink() is keep_nix
+    assert (socket_wants / "nix-daemon.socket").is_symlink() is keep_nix
