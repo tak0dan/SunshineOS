@@ -21,6 +21,10 @@ chmod 600 "$target/etc/sunshine/user-hash"
 python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username"
 
 echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a working internet connection."
+# Calamares has already used the daemon for its preflight. Restart it before
+# pulling NixOS closures: a stale daemon can fail while opening its PTY when it
+# copies a store path from cache.nixos.org.
+systemctl restart nix-daemon.service
 export NIX_CONFIG="experimental-features = nix-command flakes
 http2 = false"
 NIXPKGS_REV=$(python3 - "$nixos/flake.lock" <<'PY'
