@@ -77,6 +77,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install").read_text()
     assert "http2 = false" in preflight
     assert "http2 = false" in installer
+    assert "sandbox = false" in installer
     assert "systemctl restart nix-daemon.service" in installer
     assert 'mktemp -d /var/lib/sunshine/eirwen-flake.XXXXXX' in installer
     assert '"$nixos_tools/bin/nixos-install" --root "$target" --flake "$flake_root#eirwen"' in installer

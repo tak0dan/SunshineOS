@@ -26,7 +26,8 @@ echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a wo
 # copies a store path from cache.nixos.org.
 systemctl restart nix-daemon.service
 export NIX_CONFIG="experimental-features = nix-command flakes
-http2 = false"
+http2 = false
+sandbox = false"
 install -d -m700 /var/lib/sunshine
 flake_root=$(mktemp -d /var/lib/sunshine/eirwen-flake.XXXXXX)
 trap 'rm -rf -- "$flake_root"' EXIT
