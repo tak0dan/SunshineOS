@@ -1,2 +1,5 @@
 # Packages that may be newer than their official source for now. Every line needs a reason and an owner decision; remove it when resolved.
 sunshine-art-collection   # tag collection-1 is not a version number; compare by hand (pkgver 1.0.0 = collection-1)
+illogical-impulse-bibata-modern-classic-bin # prepacked ISO copy intentionally uses pkgrel 0.1; build-prepacked.sh keeps AUR's newer release above it
+illogical-impulse-microtex-git             # prepacked ISO copy intentionally uses pkgrel 0.1; build-prepacked.sh keeps AUR's newer release above it
+illogical-impulse-quickshell-git           # prepacked ISO copy intentionally uses pkgrel 0.1; build-prepacked.sh keeps AUR's newer release above it
