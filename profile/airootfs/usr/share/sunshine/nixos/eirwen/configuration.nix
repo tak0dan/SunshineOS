@@ -74,6 +74,9 @@ in
             WAYLAND_DISPLAY="''${WAYLAND_DISPLAY:-}" XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-}" \
             DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-}" "$0" "$@"
         fi
+        # Nix-GUI defaults to saving into a private copy under ~/.config. Eirwen
+        # runs it elevated so its Save action edits the actual system manifesto.
+        export NIXGUI_CONFIGURATION_PATH_CAN_BE_CORRUPTED=true
         exec nix run --accept-flake-config \
           github:nix-gui/nix-gui/f463b3e9683e3f3341bb0778c8f215de45441a92 \
           -- --config-path /etc/nixos/configuration.nix "$@"
