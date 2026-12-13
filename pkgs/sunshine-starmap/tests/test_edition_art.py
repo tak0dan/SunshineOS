@@ -26,7 +26,9 @@ class EditionArt(unittest.TestCase):
         with open(f"{REPO}/overlay/system/etc/sunshine/edition-logo.txt", "rb") as a, open(f"{REPO}/profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt", "rb") as b:
             self.assertEqual(a.read(), b.read())
         with open(f"{REPO}/profile/airootfs/etc/xdg/fastfetch/config.jsonc") as f:
-            self.assertIn('"source": "~/.config/fastfetch/logo/current"', f.read())
+            config = f.read()
+        self.assertIn('"source": "~/.config/fastfetch/logo/current"', config)
+        self.assertEqual(os.readlink(f"{REPO}/overlay/skel/.config/fastfetch/logo/current"), "/etc/sunshine/edition-logo.txt")
         for path in ("etc/profile.d/sunshine-fastfetch-logo.sh", "etc/fish/conf.d/sunshine-fastfetch-logo.fish"):
             with open(f"{REPO}/profile/airootfs/{path}") as f:
                 script = f.read()

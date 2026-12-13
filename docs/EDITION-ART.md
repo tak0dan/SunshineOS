@@ -34,7 +34,8 @@ The images are under `LicenseRef-SunshineOS-Images` (`branding/IMAGES-LICENSE`).
   (`sunshine-visuals default`, run for the target by `sunshine-flavor-install` in both installers). Hyprland dots keep their own wallpaper handling.
 - **Terminal logo**: the system fastfetch config (`/etc/xdg/fastfetch/config.jsonc`) reads `~/.config/fastfetch/logo/current`, a link that new
   users get from `/etc/skel` and older accounts from `/etc/profile.d/sunshine-fastfetch-logo.sh` (fish: `conf.d`). By default it points to
-  `/etc/sunshine/edition-logo.txt`, the logo of the sun. `sunshine-visuals set-logo ID` re-points it; `set-logo --file PATH` copies your own
+  `/etc/sunshine/edition-logo.txt`, the logo of the sun. Keeping the stock link on this always-present text logo prevents Fastfetch from
+  falling back to Arch when an optional edition PNG is absent. `sunshine-visuals set-logo ID` re-points it; `set-logo --file PATH` copies your own
   text/ANSI file or converts a picture (half blocks) into `~/.config/fastfetch/logo/custom/`.
 - **Shipped logos**: `/usr/share/sunshine/logos/` (`fastfetch/<sun>.txt` for the six suns, plus the pictures `*.png`), with a `MANIFEST`
   (`sha256sum` format). If they were deleted, `sunshine-visuals fetch-logos` (or the GUI button) downloads the missing ones from
