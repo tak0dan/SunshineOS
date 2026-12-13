@@ -25,7 +25,13 @@ class EditionArt(unittest.TestCase):
     def test_default_logo_is_the_overlay_copy_of_sunshine_os(self):
         with open(f"{REPO}/overlay/system/etc/sunshine/edition-logo.txt", "rb") as a, open(f"{REPO}/profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt", "rb") as b:
             self.assertEqual(a.read(), b.read())
-        with open(f"{REPO}/profile/airootfs/etc/xdg/fastfetch/config.jsonc") as f: self.assertIn('"/etc/sunshine/edition-logo.txt"', f.read())
+        with open(f"{REPO}/profile/airootfs/etc/xdg/fastfetch/config.jsonc") as f:
+            self.assertIn('"source": "~/.config/fastfetch/logo/current"', f.read())
+        for path in ("etc/profile.d/sunshine-fastfetch-logo.sh", "etc/fish/conf.d/sunshine-fastfetch-logo.fish"):
+            with open(f"{REPO}/profile/airootfs/{path}") as f:
+                script = f.read()
+            self.assertIn("/usr/share/sunshine/logos/fastfetch/sol.txt", script)
+            self.assertIn("/etc/sunshine/edition-logo.png", script)
 
     def test_art_files_have_the_right_sizes(self):
         for s in SUNS:

@@ -1,6 +1,14 @@
-# fastfetch reads the edition PNG from ~/.config/fastfetch/logo/current; existing user choices are never replaced
+# Prefer the edition PNG. Sol has no PNG; its text logo is the default fallback.
+# Repair only the broken stock PNG link from /etc/skel; preserve user-selected logos.
 case $- in *i*)
-  if [ -n "${HOME:-}" ] && [ -w "$HOME" ] && [ ! -e "$HOME/.config/fastfetch/logo/current" ] && [ ! -L "$HOME/.config/fastfetch/logo/current" ]; then
-    mkdir -p "$HOME/.config/fastfetch/logo" 2>/dev/null && ln -s /etc/sunshine/edition-logo.png "$HOME/.config/fastfetch/logo/current" 2>/dev/null
+  if [ -n "${HOME:-}" ] && [ -w "$HOME" ]; then
+    current=$HOME/.config/fastfetch/logo/current
+    logo=/etc/sunshine/edition-logo.png
+    [ -r "$logo" ] || logo=/usr/share/sunshine/logos/fastfetch/sol.txt
+    if [ -r "$logo" ] && [ ! -e "$current" ] && [ ! -L "$current" ]; then
+      mkdir -p "${current%/*}" 2>/dev/null && ln -s "$logo" "$current" 2>/dev/null
+    elif [ -r /usr/share/sunshine/logos/fastfetch/sol.txt ] && [ -L "$current" ] && [ ! -e "$current" ] && [ "$(readlink "$current")" = /etc/sunshine/edition-logo.png ]; then
+      ln -sfn /usr/share/sunshine/logos/fastfetch/sol.txt "$current" 2>/dev/null
+    fi
   fi ;;
 esac
