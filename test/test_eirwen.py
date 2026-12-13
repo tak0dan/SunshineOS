@@ -78,6 +78,8 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "http2 = false" in preflight
     assert "http2 = false" in installer
     assert "systemctl restart nix-daemon.service" in installer
+    assert 'mktemp -d /var/lib/sunshine/eirwen-flake.XXXXXX' in installer
+    assert '"$nixos_tools/bin/nixos-install" --root "$target" --flake "$flake_root#eirwen"' in installer
     assert 'nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools"' in installer
     assert "nix shell" not in installer
 

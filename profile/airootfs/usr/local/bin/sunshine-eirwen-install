@@ -27,6 +27,10 @@ echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a wo
 systemctl restart nix-daemon.service
 export NIX_CONFIG="experimental-features = nix-command flakes
 http2 = false"
+install -d -m700 /var/lib/sunshine
+flake_root=$(mktemp -d /var/lib/sunshine/eirwen-flake.XXXXXX)
+trap 'rm -rf -- "$flake_root"' EXIT
+cp -a "$nixos/." "$flake_root/"
 NIXPKGS_REV=$(python3 - "$nixos/flake.lock" <<'PY'
 import json, sys
 print(json.load(open(sys.argv[1]))["nodes"]["nixpkgs"]["locked"]["rev"])
@@ -35,7 +39,7 @@ PY
 nixos_tools=$(nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools")
 [ -x "$nixos_tools/bin/nixos-install" ] ||
   { echo "Eirwen: nixos-install was not found in the resolved NixOS tools package" >&2; exit 1; }
-"$nixos_tools/bin/nixos-install" --root "$target" --flake "$nixos#eirwen" --no-root-passwd
+"$nixos_tools/bin/nixos-install" --root "$target" --flake "$flake_root#eirwen" --no-root-passwd
 
 test -e "$target/nix/var/nix/profiles/system/sw/bin/systemd" ||
   { echo "Eirwen: NixOS system closure was not installed" >&2; exit 1; }
