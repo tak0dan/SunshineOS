@@ -21,7 +21,8 @@ chmod 600 "$target/etc/sunshine/user-hash"
 python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username"
 
 echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a working internet connection."
-export NIX_CONFIG="experimental-features = nix-command flakes"
+export NIX_CONFIG="experimental-features = nix-command flakes
+http2 = false"
 NIXPKGS_REV=$(python3 - "$nixos/flake.lock" <<'PY'
 import json, sys
 print(json.load(open(sys.argv[1]))["nodes"]["nixpkgs"]["locked"]["rev"])

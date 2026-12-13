@@ -33,7 +33,7 @@ class StagedBaseFiles(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertIn(path, self.entries)
-        self.assertIn("etc/skel/.config/fastfetch/logo/current -> /etc/sunshine/edition-logo.png", self.verbose)
+        self.assertIn("etc/skel/.config/fastfetch/logo/current -> /etc/sunshine/edition-logo.txt", self.verbose)
 
     def test_sun_identity_visuals_and_login_defaults_are_staged(self):
         for path in (

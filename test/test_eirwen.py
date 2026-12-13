@@ -73,6 +73,10 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert sequence.index("  - bootloader") < sequence.index("  - shellprocess@eirwen\n") < sequence.index("  - umount")
     assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen-preflight.conf").is_file()
     assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen.conf").is_file()
+    preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-preflight").read_text()
+    installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install").read_text()
+    assert "http2 = false" in preflight
+    assert "http2 = false" in installer
 
 
 def test_text_installer_never_installs_eirwen_as_arch():

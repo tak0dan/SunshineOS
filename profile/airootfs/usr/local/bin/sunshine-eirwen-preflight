@@ -9,7 +9,9 @@ curl -fsS --max-time 15 https://cache.nixos.org/nix-cache-info >/dev/null || {
   exit 1
 }
 NIXPKGS_REV=$(python3 -c 'import json; print(json.load(open("/usr/share/sunshine/nixos/eirwen/flake.lock"))["nodes"]["nixpkgs"]["locked"]["rev"])')
-NIX_CONFIG="experimental-features = nix-command flakes" nix flake metadata --json "github:NixOS/nixpkgs/$NIXPKGS_REV" >/dev/null || {
+# HTTP/2 can stall Nix's GitHub tarball fetch in some network paths; HTTP/1.1 remains available.
+NIX_CONFIG="experimental-features = nix-command flakes
+http2 = false" nix flake metadata --json "github:NixOS/nixpkgs/$NIXPKGS_REV" >/dev/null || {
   echo "Eirwen could not resolve its pinned Nixpkgs revision; the selected disk has not been changed." >&2
   exit 1
 }
