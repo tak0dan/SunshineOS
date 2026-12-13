@@ -77,6 +77,8 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install").read_text()
     assert "http2 = false" in preflight
     assert "http2 = false" in installer
+    assert 'nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools"' in installer
+    assert "nix shell" not in installer
 
 
 def test_text_installer_never_installs_eirwen_as_arch():

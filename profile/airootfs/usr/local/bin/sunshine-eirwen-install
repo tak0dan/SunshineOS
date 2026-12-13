@@ -28,8 +28,10 @@ import json, sys
 print(json.load(open(sys.argv[1]))["nodes"]["nixpkgs"]["locked"]["rev"])
 PY
 )
-nix shell "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools" \
-  --command nixos-install --root "$target" --flake "$nixos#eirwen" --no-root-passwd
+nixos_tools=$(nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools")
+[ -x "$nixos_tools/bin/nixos-install" ] ||
+  { echo "Eirwen: nixos-install was not found in the resolved NixOS tools package" >&2; exit 1; }
+"$nixos_tools/bin/nixos-install" --root "$target" --flake "$nixos#eirwen" --no-root-passwd
 
 test -e "$target/nix/var/nix/profiles/system/sw/bin/systemd" ||
   { echo "Eirwen: NixOS system closure was not installed" >&2; exit 1; }
