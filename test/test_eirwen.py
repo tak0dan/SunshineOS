@@ -75,6 +75,14 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen.conf").is_file()
 
 
+def test_text_installer_never_installs_eirwen_as_arch():
+    installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
+    reject = installer.index('if [ "$FLAVOR" = eirwen ]; then')
+    partition = installer.index("# ---------- partition ----------")
+    assert reject < partition
+    assert "no disk changes have been made" in installer[reject:partition]
+
+
 @pytest.mark.parametrize("flavor,keep_nix", [("sol", False), ("eliz", False), ("sirius", True), ("eirwen", True)])
 def test_nix_only_remains_in_nixos_flavors(tmp_path, flavor, keep_nix):
     target = tmp_path / "target"

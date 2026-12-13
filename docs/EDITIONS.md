@@ -1,11 +1,13 @@
 # Editions and moons
 
 An **edition** (a "sun", named after a star) is a complete Sunshine OS image with its own purpose. A **moon** is an optional set of
-choices that orbits an edition: tick any combination in the installer, next to the sun's description. All editions share one foundation
-(MANIFESTO XII): same tools, package-ownership rules, desktop profiles and release standards.
+choices that orbits an edition: tick any combination in the installer, next to the sun's description. Arch-based editions share the
+Sunshine foundation (MANIFESTO XII): common tools, package-ownership rules and release standards. Eirwen uses its own NixOS base and
+installer path while sharing the star map and art.
 
-Packaging rule (see the upstream-first policy): a sun or moon never copies a package list. `sunshine-edition-<sun>` and
-`sunshine-moon-<moon>` contain only Sunshine-specific settings and tools and depend on upstream packages and meta-packages.
+Packaging rule (see the upstream-first policy): a sun or moon never copies a package list. Arch-based `sunshine-edition-<sun>` and
+`sunshine-moon-<moon>` packages contain only Sunshine-specific settings and tools and depend on upstream packages and meta-packages.
+Eirwen's NixOS configuration is maintained in `nixos/eirwen/` and installed by its Calamares path.
 
 ## Suns
 
@@ -17,6 +19,8 @@ Packaging rule (see the upstream-first policy): a sun or moon never copies a pac
 | **Capella** | A strong developer setup for users: editors with plugins, automation, app clusters, build optimisation | built: `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
 | **Polaris** | AthenaOS-style XFCE with the ASCII wallpapers and preloaded tools; default-deny firewall, Tor-routed traffic with bridges, kill switch | built: `sunshine-edition-polaris`; firewall, Tor routing, kill switch, lab mode and rollback tested against a real Tor in a container; bridges with real transports and the XFCE defaults not yet tested |
 | **Canopus** | The image for SunshineOS developers: Docker test rigs, ISO building scripts, the tool suite, a strong development setup | available in the installer menu |
+| **Eirwen · WISE J085510.83** | A rewritten NixOS base with a declarative, graphical configuration workflow; blue-cyan art and five wallpapers | NixOS flake and installer path build; Calamares and ISO VM tests pending |
+| **Eliz · Yelyzaveta** | A warm, everyday Plasma edition with guided repair, update recovery and pink-gold art | edition package and five wallpapers built; ISO integration tests pending |
 
 Notes: Polaris must say "privacy-hardened", not "anonymous", and needs a lab mode that opens the firewall to the local network on purpose
 (pentest tools cannot scan through Tor). Touch and auto-rotation are part of every edition (the base system), not an edition.
@@ -40,5 +44,6 @@ Vega, Deneb and Arcturus from the first proposal are moons too: the names above 
 
 - The star map page (`pkgs/calamares/sunshinestars`, compiled into the Sunshine build of Calamares) reads the flavors from `/usr/share/sunshine/flavors/*.json` and writes the choice to `/run/sunshine-flavor`: line 1 the sun, line 2 the ticked moons.
 - `sunshine-flavor-install` passes it to `sunshine-flavor apply SUN --root TARGET --moons a,b` (package `sunshine-starmap`, `pkgs/sunshine-starmap/`). One pacman call installs the sun's and the moons' upstream packages together with their `sunshine-edition-*`/`sunshine-moon-*` packages; offline, the names wait in `/var/lib/sunshine/wanted-packages` for the first update. Catalogue apps are queued for `sunshine-apps`.
+- For Eirwen, the installer checks network access before partitioning, writes target-specific NixOS hardware and user modules, and runs `nixos-install` from the pinned flake. NixOS is the installed primary system. Its Nix GUI edits `/etc/nixos/configuration.nix`; users rebuild the selected flake after saving.
 - Flavor JSON: `id`, `name`, `tagline`, `description`, `available`, `order`, `color`, `x`, `y`, `magnitude`, `features`, `packages` (upstream names), `sunshine` (the Sunshine meta packages), `apps` (catalogue ids), `moons` (each with `id`, `name`, `description`, `packages`, `apps`, `sunshine`).
 - Packaging rule: a `sunshine-*` package ships only Sunshine-specific files and depends only on other `sunshine-*` packages; upstream applications are listed in the JSON.
