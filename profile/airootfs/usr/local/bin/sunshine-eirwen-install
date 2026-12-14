@@ -4,7 +4,7 @@ set -euo pipefail
 target=${1:?usage: sunshine-eirwen-install TARGET_ROOT}
 choice=/run/sunshine-flavor
 [ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ] || exit 0
-[ -d "$target/etc" ] && [ -d "$target/boot/efi" ] || { echo "Eirwen: Calamares target or EFI mount is missing" >&2; exit 1; }
+[ -d "$target/etc" ] && [ -d "$target/boot" ] || { echo "Eirwen: Calamares target root or boot directory is missing" >&2; exit 1; }
 command -v nix >/dev/null || { echo "Eirwen needs the Nix package manager in the live environment" >&2; exit 1; }
 users_file="$target/etc/passwd"
 username=$(awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {sub("/home/", "", $6); print $6; exit}' "$users_file")
