@@ -7,6 +7,14 @@ CONF=/profile/pacman.conf
 pacman --config "$CONF" -Sy --noconfirm >/dev/null 2>&1 || pacman --config "$CONF" -Sy --noconfirm
 mapfile -t PKGS < <(grep -v '^\s*#' /profile/packages.x86_64 | grep -v '^\s*$')
 total=${#PKGS[@]}; n=0; failed=()
+# A single pacman invocation is substantially faster when mirrors are healthy
+# and most of the package cache is warm. If any target fails, retain the
+# per-package retries below so one bad mirror or package is isolated.
+if pacman --config "$CONF" -Sw --noconfirm --needed --disable-download-timeout "${PKGS[@]}" >/tmp/prefetch-batch.log 2>&1; then
+  echo "prefetch: all $total packages cached in one batch"
+  exit 0
+fi
+echo "prefetch: batch download failed; retrying packages individually"
 for p in "${PKGS[@]}"; do
   n=$((n + 1))
   ok=0
