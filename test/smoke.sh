@@ -106,7 +106,7 @@ if ed=="sirius":
 else:
     o=run("! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /etc/nix/nix.conf && echo yes")
     check("Sol live environment does not enable Nix flakes",o=="yes",o or "flakes are enabled")
-    o=run("pacman -Q sunshine-starmap | awk '$2 == \"1.1.5-2\" {found=1} END {exit !found}' && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && echo yes")
+    o=run("pacman -Q sunshine-starmap | awk '$2 == \"1.1.5-3\" {found=1} END {exit !found}' && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && echo yes")
     check("ISO carries the published flake-free Sirius package",o=="yes",o or "Sirius package missing or still uses flakes")
 o=run("command -v uni || echo missing"); check("uni is installed",o=="/usr/bin/uni",o or "no answer")
 o=run("timeout 30 uni detect 2>&1 | head -4 | tr '\\n' ' '; echo rc=$?",timeout=60); check("uni runs (uni detect)",bool(o) and "Native manager" in o,o or "timed out")
