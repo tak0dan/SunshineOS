@@ -21,3 +21,5 @@ Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon id
 ## Testing
 
 Run `tests/run.sh` for the package's unit tests. The SunshineOS repository also tests Calamares configuration, Nix option handling, all Sun and moon combinations, and the installer flow.
+
+Each Sun selects its own PNG artwork through `/etc/sunshine/edition-logo.png`. Fastfetch alias links are installed under `/usr/share/sunshine/fastfetch/logos`: `fastfetch --logo Sol` through `--logo Eliz` selects that Sun’s PNG, and `fastfetch --logo SunshineOS` selects the installer ASCII mark. The Sol text logo remains the offline fallback if its PNG package is not available during installation.
