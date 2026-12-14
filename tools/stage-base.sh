@@ -36,6 +36,7 @@ for s in doctor identity info update-notifier update-run welcome pet pods term p
   [ -f "$A/usr/local/bin/sunshine-$s" ] && install -m755 "$A/usr/local/bin/sunshine-$s" "$B/usr/bin/sunshine-$s" || echo "note: sunshine-$s not in the checkout"
 done
 mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
+cp -a "$A/etc/sunshine/edition-logo.png" "$B/etc/sunshine/edition-logo.png"
 if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install -Dm644 "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" "$B/etc/systemd/system.conf.d/50-sunshine-watchdog.conf"; fi
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
@@ -45,7 +46,7 @@ install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.t
 cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
 # The installed system is assembled from the package tree, not copied from the live root. Keep the system fastfetch default,
 # first-user logo link and login-session defaults in sunshine-base along with the tools and assets that consume them.
-for f in etc/xdg/fastfetch/config.jsonc etc/profile.d/sunshine-fastfetch-logo.sh \
+for f in etc/environment etc/xdg/fastfetch/config.jsonc etc/profile.d/sunshine-fastfetch-logo.sh \
          etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
          etc/sddm.conf.d/20-sunshine-sessions.conf; do
   [ -f "$A/$f" ] || { echo "sunshine-base: required installed-system file is missing: $f" >&2; exit 1; }
@@ -71,6 +72,18 @@ rsync -a --exclude=/hyprland --exclude=/rescue --exclude=/pkgs --exclude=/preins
 for sun in sirius betelgeuse capella polaris canopus; do
   rm -f "$B/usr/share/sunshine/logos/fastfetch/$sun.txt"
 done
+alias_dir=$B/usr/share/sunshine/fastfetch/logos
+install -d "$alias_dir"
+for logo in "$ROOT"/pkgs/sunshine-starmap/flavors/*/logo.png; do
+  [ -f "$logo" ] || continue
+  sun=${logo%/logo.png}; sun=${sun##*/}
+  ln -sfn "../../flavors/$sun/logo.png" "$alias_dir/$sun.png"
+done
+ln -sfn ../sunshine_os.txt "$alias_dir/sunshineos.txt"
+test -s "$B/usr/share/sunshine/fastfetch/sunshine_os.txt" || { echo "sunshine-base: installer ASCII logo is missing" >&2; exit 1; }
+expected=$(find "$ROOT/pkgs/sunshine-starmap/flavors" -mindepth 2 -maxdepth 2 -type f -name logo.png | wc -l)
+actual=$(find "$alias_dir" -maxdepth 1 -type l -name '*.png' | wc -l)
+[ "$expected" -gt 0 ] && [ "$actual" -eq "$expected" ] || { echo "sunshine-base: staged $actual Sun PNG aliases; expected $expected" >&2; exit 1; }
 mkdir -p "$B/usr/share/sunshine/package-lists"; cp "$LISTS"/*.txt "$B/usr/share/sunshine/package-lists/"
 install -m755 "$REPO_SRC"/overlay/usr/bin/sunshine-converge "$REPO_SRC"/overlay/usr/bin/sunshine-payload-apply "$B/usr/bin/"
 # The shared wrapper migration runs outside pacman's lock: updater preflight or a

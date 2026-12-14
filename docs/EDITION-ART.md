@@ -1,6 +1,6 @@
 # Edition art (logos and wallpapers of the suns)
 
-Every sun except Sol has its own adapted logo and its own five wallpapers. Since December 2026 the logo and wallpapers in use are painted art (flame-A logos; five scenes per sun: in your hands, the gate,
+Every sun has its own adapted PNG logo and its own five wallpapers. Since December 2026 the logo and wallpapers in use are painted art (flame-A logos; five scenes per sun: in your hands, the gate,
 orbit, emblem, dawn). Colours: Sirius blue, Betelgeuse green, Capella yellow, Polaris white, Canopus purple. The earlier generated
 art is kept in `classic/` and installed as the "(classic)" presets. The generator now writes only `classic/` and the fastfetch logo:
 
@@ -10,7 +10,7 @@ art is kept in `classic/` and installed as the "(classic)" presets. The generato
 
 Needs Python with Pillow and numpy; deterministic (fixed seeds), no external service. All 25 wallpapers take about ten minutes.
 
-What is made per sun (sirius, betelgeuse, capella, polaris, canopus):
+What is made per sun (Sol, Sirius, Betelgeuse, Capella, Polaris, Canopus, Eirwen and Eliz):
 
 - `logo.png` (512), `logo-256.png`, `logo-mono.png`: `branding/logo.png` colour-graded with the `color` of the sun in
   `pkgs/sunshine-starmap/flavors/<sun>.json`, plus one motif: sirius a twin spark and ice glow, betelgeuse orbiting moons,
@@ -21,8 +21,7 @@ What is made per sun (sirius, betelgeuse, capella, polaris, canopus):
   aurora, orbits, beam, horizon: a "polar star" series, different from the ASCII wallpapers of `sunshine-polaris-wallpapers`).
 
 Use: package `sunshine-art-<sun>` installs `/usr/share/sunshine/editions/<sun>/`, KDE wallpapers `/usr/share/wallpapers/Sunshine-<Sun>-<n>/`
-and `/usr/share/backgrounds/sunshine-<sun>/`. The flavor of the sun links `/etc/sunshine/edition-logo.txt` (read by the default fastfetch
-config) and `edition-logo.png` to it; Sol uses the default `/etc/sunshine/edition-logo.txt` from `overlay/system`.
+and `/usr/share/backgrounds/sunshine-<sun>/`. The flavor of the sun links `/etc/sunshine/edition-logo.png` to its image. Fastfetch defaults to that PNG through `/etc/skel/.config/fastfetch/logo/current`; if the edition PNG is unavailable during an offline or partial install, the shell repairs the link to Sol’s text fallback. `fastfetch --logo <sun>` uses the alias directory and selects that Sun’s PNG, while `fastfetch --logo SunshineOS` selects the installer ASCII art.
 The images are under `LicenseRef-SunshineOS-Images` (`branding/IMAGES-LICENSE`).
 
 ## Sunshine Visuals: the logo of the terminal, the wallpaper and the Gate
@@ -34,10 +33,9 @@ The images are under `LicenseRef-SunshineOS-Images` (`branding/IMAGES-LICENSE`).
   (`sunshine-visuals default`, run for the target by `sunshine-flavor-install` in both installers). Hyprland dots keep their own wallpaper handling.
 - **Terminal logo**: the system fastfetch config (`/etc/xdg/fastfetch/config.jsonc`) reads `~/.config/fastfetch/logo/current`, a link that new
   users get from `/etc/skel` and older accounts from `/etc/profile.d/sunshine-fastfetch-logo.sh` (fish: `conf.d`). By default it points to
-  `/etc/sunshine/edition-logo.txt`, the logo of the sun. Keeping the stock link on this always-present text logo prevents Fastfetch from
-  falling back to Arch when an optional edition PNG is absent. `sunshine-visuals set-logo ID` re-points it; `set-logo --file PATH` copies your own
+  `/etc/sunshine/edition-logo.png`, the installed Sun’s PNG. If an offline or partial install is missing that image, login setup repairs the link to Sol’s always-shipped text fallback. `sunshine-visuals set-logo ID` re-points it; `set-logo --file PATH` copies your own
   text/ANSI file or converts a picture (half blocks) into `~/.config/fastfetch/logo/custom/`.
-- **Shipped logos**: `/usr/share/sunshine/logos/` (`fastfetch/<sun>.txt` for the six suns, plus the pictures `*.png`), with a `MANIFEST`
+- **Shipped logos**: `/usr/share/sunshine/fastfetch/logos/` exposes `sol.png`, each other Sun PNG, and `sunshineos.txt` (installer ASCII art) as Fastfetch aliases. `/usr/share/sunshine/logos/fastfetch/sol.txt` remains the text fallback. The general `/usr/share/sunshine/logos/` collection includes the pictures `*.png`, with a `MANIFEST`
   (`sha256sum` format). If they were deleted, `sunshine-visuals fetch-logos` (or the GUI button) downloads the missing ones from
   `tak0dan/SunshineOS` (raw GitHub, 15 s timeout, checksums verified, files validated) into `~/.local/share/sunshine/logos`; `--system` as root
   restores the system directory. After editing a logo run `cd overlay/system/usr/share/sunshine/logos && sha256sum fastfetch/*.txt *.png > MANIFEST`.

@@ -4,13 +4,14 @@ import re
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "overlay/system/usr/local/bin/sunshine-update-run")
 
 
 def functions():
-    text = open(SCRIPT).read()
+    text = Path(SCRIPT).read_text()
     start = text.index("arch_news() {")
     end = text.index("arch_news\nsay \"Checking for updates\"")
     return text[start:end]
@@ -24,14 +25,14 @@ class Checks(unittest.TestCase):
     def run_bash(self, body, feed="", installed="", stdin=""):
         with tempfile.TemporaryDirectory() as d:
             bindir = os.path.join(d, "bin"); os.mkdir(bindir)
-            open(os.path.join(d, "feed"), "w").write(feed)
-            open(os.path.join(d, "installed"), "w").write(installed)
+            Path(d, "feed").write_text(feed)
+            Path(d, "installed").write_text(installed)
             stubs = {
                 "curl": f'#!/bin/sh\n[ -s {d}/feed ] && cat {d}/feed || exit 22\n',
                 "pacman": f'#!/bin/sh\ncase "$1" in -Qq) if [ -n "$2" ]; then grep -qx "$2" {d}/installed; else cat {d}/installed; fi;; *) exit 1;; esac\n',
             }
             for name, code in stubs.items():
-                path = os.path.join(bindir, name); open(path, "w").write(code); os.chmod(path, 0o755)
+                path = os.path.join(bindir, name); Path(path).write_text(code); os.chmod(path, 0o755)
             script = ('say() { echo "SAY $*"; }; bad() { echo "BAD $*"; }; finish() { echo "FINISH $1"; exit "$1"; }\n'
                       'Y=; B=; N=\n' + functions() + body)
             r = subprocess.run(["bash", "-c", script], input=stdin, capture_output=True, text=True,
@@ -86,12 +87,12 @@ class Checks(unittest.TestCase):
         self.assertIn("PASSED", r.stdout)
 
     def test_script_runs_one_doctor_pass_and_fetches_news_once(self):
-        text = open(SCRIPT).read()
+        text = Path(SCRIPT).read_text()
         self.assertEqual(len(re.findall(r"archlinux\.org/feeds/news/", text)), 1)
         self.assertEqual(text.count("sunshine-doctor --"), 1)
 
     def test_aur_updates_do_not_accept_builds_without_review(self):
-        text = open(SCRIPT).read()
+        text = Path(SCRIPT).read_text()
         aur = text[text.index('aurh=$(command -v paru'):text.index('\nsay "Tidying up"')]
         self.assertIn('--review', aur)
         self.assertNotIn('--noconfirm', aur)

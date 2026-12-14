@@ -242,7 +242,8 @@ def cmd_rollback():
 def edit(action, kind, name):
     """Edit the file in place (keeps comments): add/remove NAME in the right list."""
     section_key = {"pacman": ("packages", "pacman"), "nix": ("packages", "nix"), "service": ("services", "enable")}[kind]
-    text = open(CONFIG).read().split("\n")
+    with open(CONFIG) as f:
+        text = f.read().split("\n")
     sec, key = section_key
     cur = None
     for i, line in enumerate(text):
@@ -263,7 +264,8 @@ def edit(action, kind, name):
                 record({}, 0)                        # keep the file as it was, for rollback
             new = f"{key} = [" + ", ".join(json.dumps(x) for x in items) + "]"
             text[i:j + 1] = [new]
-            open(CONFIG, "w").write("\n".join(text))
+            with open(CONFIG, "w") as f:
+                f.write("\n".join(text))
             say(f"{action}: {name} ({kind})")
             return 0
     say("could not find the list in the file", R)

@@ -2,3 +2,4 @@
 EDITOR=nano
 VISUAL=nano
 BROWSER=firefox
+FASTFETCH_LOGO_ALIAS_DIR=/usr/share/sunshine/fastfetch/logos

@@ -151,7 +151,8 @@ def is_yoga():
     """A Lenovo Yoga (the convertible line) as the firmware describes it: auto-rotate is switched on there without asking."""
     def field(name):
         try:
-            return open(f"/sys/class/dmi/id/{name}").read().strip()
+            with open(f"/sys/class/dmi/id/{name}") as f:
+                return f.read().strip()
         except OSError:
             return ""
     return "lenovo" in field("sys_vendor").lower() and any(re.search(r"\byoga\b", field(f), re.I) for f in ("product_family", "product_version", "product_name"))

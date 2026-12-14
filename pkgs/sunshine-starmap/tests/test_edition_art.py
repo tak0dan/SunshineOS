@@ -3,11 +3,11 @@ import json, os, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = f"{HERE}/../bin/sunshine-flavor"
 FLAVORS = f"{HERE}/../flavors"
-PNG_LINK_SUNS = ("sirius", "betelgeuse", "capella", "polaris", "canopus")
+PNG_LINK_SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz")
 
 
 class EditionArt(unittest.TestCase):
-    def test_arch_suns_link_only_the_png_edition_logo(self):
+    def test_every_sun_links_its_png_edition_logo(self):
         for sun in PNG_LINK_SUNS:
             folder = f"{FLAVORS}/{sun}/root/etc/sunshine"
             self.assertEqual(os.readlink(f"{folder}/edition-logo.png"), f"/usr/share/sunshine/editions/{sun}/logo.png")

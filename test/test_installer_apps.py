@@ -36,7 +36,8 @@ class Job(unittest.TestCase):
 
     def test_nothing_ticked(self):
         with tempfile.TemporaryDirectory() as t:
-            self.assertEqual(json.load(open(job.record(t, None))), {"selected": []})
+            with open(job.record(t, None)) as f:
+                self.assertEqual(json.load(f), {"selected": []})
 
 
 class Netinstall(unittest.TestCase):

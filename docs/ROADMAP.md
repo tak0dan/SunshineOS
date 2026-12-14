@@ -67,13 +67,13 @@ All of them go in a catalogue file the installer and `sunshine-store` read; AUR-
 - [x] Start menu in the Windows 11 layout, update widget (red dot / download arrow), window bar, wobbly windows, matte blur, Okular default for PDF and Markdown, Meta+Shift+S and Meta+Q
 
 ## Still to do (December 2026)
-- [x] Per-sun logos, fastfetch logos and wallpapers; wallpapers repository; article about the suns on the site
+- [x] Per-sun PNG logos and wallpapers; fastfetch PNG aliases and SunshineOS ASCII logo; wallpapers repository; article about the suns on the site
 - [x] Canopus build workspace: components, VM from the unpacked filesystem, store, WSL and image commands (tested with stubs only)
 - [x] BIOS boot menu (syslinux): opaque colours and room for every entry; the old one drew highlight rows on top of each other in VMs
 - [ ] Run the Canopus VM tooling against real QEMU, virtiofsd and mkinitcpio (command lines are untested)
 - [ ] Install Sirius, Betelgeuse (with moons), Capella, Polaris and Canopus in a VM and fix what turns up; Polaris bridges and the XFCE look are untested
 - [ ] Publish signed packages to `[sunshine]` (needs the repository signing key); the unsigned packages are built in `repo/`
-- [ ] `edition-logo.txt` points to a file of `sunshine-art-<sun>`: on an offline install it dangles until the first update
+- [x] New users follow the installed Sun PNG in fastfetch; Sol text art is the offline fallback
 - [ ] Look at the new wallpapers and fastfetch logos on a real desktop and terminal; test the Plasma wallpaper metadata
 - [ ] Update the old `tak0dan/sunshine-starmap` repository (outdated)
 - [ ] **Unified signing key.** Two repository keys are pinned now: `E748DE96…09CB` (2026-12-01, held on the maintainer's other laptop) and `79E9CC87…AC54` (2026-B, created 2026-12-09 on the release machine, private part in `~/.sunshine-signing`, no passphrase: back it up, move it to an offline store, add a passphrase). Packages built after 2026-12-09 are signed with 2026-B (60 packages signed and verified in `out/signed-repo`, not published yet). Goal: one key for everything. Either import the old private key here, or publish a key statement signed by the old key (`repo-keys statement`) that retires it, then ship a keyring without it. Until a system has `sunshine-keyring` 2026.12.02 (it comes with the new ISO), it does not trust 2026-B and refuses the new packages: publish the signed repository only after the transition package for existing systems exists.
