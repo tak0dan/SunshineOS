@@ -137,7 +137,6 @@ def run_case(iso, case, boot_wait):
         transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
         log = transcript.stdout + transcript.stderr
         case_log = LOG_ROOT / f"{case['id']}.log"
-        case_log.write_text(log)
         if case["expected"] == "failure":
             after = disk_digest(env)
             ok = expected_failure(case, result, log, before, after)
@@ -145,7 +144,11 @@ def run_case(iso, case, boot_wait):
             marker = guest(env, "tail -n 5 /tmp/matrix-install.log")
             ok = result.returncode == 0 and "SUNSHINE_INSTALL_OK" in marker.stdout
             if ok:
-                ok = verify(env, case).returncode == 0
+                verification = verify(env, case)
+                ok = verification.returncode == 0
+                if not ok:
+                    log += "\nINSTALL VERIFICATION FAILED\n" + verification.stdout + verification.stderr
+        case_log.write_text(log)
         elapsed = round(time.monotonic() - started, 1)
         outcome = case.get("expected", "success").upper()
         print(f"{'PASS' if ok else 'FAIL'} {case['id']} expected={outcome} {elapsed}s {case_log}", flush=True)
@@ -153,7 +156,10 @@ def run_case(iso, case, boot_wait):
     finally:
         qvm(["stop"], env, timeout=30)
         time.sleep(1)
-        case_dir.cleanup()
+        if os.environ.get("SUNSHINE_KEEP_FAILED_QVM") == "1" and locals().get("ok") is False:
+            print(f"kept failed VM artifacts: {case_dir.name}", flush=True)
+        else:
+            case_dir.cleanup()
 
 
 def main():
