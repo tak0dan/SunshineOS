@@ -65,8 +65,8 @@ class New(unittest.TestCase):
                 self.assertTrue((d / f).is_file(), f"{stack}: {f}")
             json.loads((d / ".devcontainer/devcontainer.json").read_text())
             for p in d.rglob("*"):
-                if p.is_file():
-                    self.assertNotIn("@NAME@", p.read_text(), p)
+                if p.is_file() and ".git" not in p.parts:
+                    self.assertNotIn("@NAME@", p.read_text(errors="ignore"), p)
                     self.assertNotIn("@PKG@", str(p))
             self.assertIn(f"proj-{stack}", (d / ".devcontainer/devcontainer.json").read_text())
 
