@@ -45,7 +45,7 @@ def disk_digest(env):
 
 def verify(env, case):
     encrypted = case["encryption"] == "on"
-    script = ["set -e", "mkdir -p /mnt/sunshine-matrix"]
+    script = ["set -ex", "mkdir -p /mnt/sunshine-matrix"]
     if encrypted:
         script += [
             "cryptsetup open /dev/vda2 cryptroot-matrix --key-file /tmp/matrix-luks.key",
@@ -158,6 +158,7 @@ def run_case(iso, case, boot_wait):
         time.sleep(1)
         if os.environ.get("SUNSHINE_KEEP_FAILED_QVM") == "1" and locals().get("ok") is False:
             print(f"kept failed VM artifacts: {case_dir.name}", flush=True)
+            case_dir._finalizer.detach()
         else:
             case_dir.cleanup()
 
