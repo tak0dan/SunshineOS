@@ -77,6 +77,34 @@ class Flavors(unittest.TestCase):
         self.assertIn("2 moons", self.run_("list").stdout)
         self.assertEqual(self.run_("moons", "sol").stdout, "")
 
+    def test_every_available_sun_and_betelgeuse_moon_combination_applies(self):
+        flavors = {}
+        for name in os.listdir(f"{HERE}/../flavors"):
+            if name.endswith(".json"):
+                with open(f"{HERE}/../flavors/{name}") as stream:
+                    flavor = json.load(stream)
+                if flavor.get("available"):
+                    flavors[flavor["id"]] = flavor
+
+        cases = [(name, ()) for name in flavors]
+        moons = [moon["id"] for moon in flavors["betelgeuse"].get("moons", [])]
+        cases.extend(
+            ("betelgeuse", tuple(moon for bit, moon in enumerate(moons) if mask & (1 << bit)))
+            for mask in range(1 << len(moons))
+        )
+        for index, (sun, selected) in enumerate(cases):
+            target = f"{self.w}/matrix-{index}"
+            os.makedirs(target)
+            args = ["apply", sun, "--root", target, "--offline"]
+            if selected:
+                args += ["--moons", ",".join(selected)]
+            result = self.run_(*args)
+            self.assertEqual(result.returncode, 0, f"{sun} {selected}: {result.stderr}")
+            with open(f"{target}/var/lib/sunshine/flavor") as stream:
+                self.assertEqual(stream.read(), sun + "\n")
+            with open(f"{target}/var/lib/sunshine/moons") as stream:
+                self.assertEqual(stream.read(), "".join(moon + "\n" for moon in selected))
+
     def test_offline_apply_with_moons_queues_everything(self):
         self.moon_flavor()
         r = self.run_("apply", "demo", "--root", self.root, "--offline", "--moons", "one"); self.assertEqual(r.returncode, 0, r.stderr)

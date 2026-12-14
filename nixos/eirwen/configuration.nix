@@ -1,5 +1,7 @@
 { config, lib, pkgs, ... }:
 let
+  nixpkgsRevision = lib.removeSuffix "\n" (builtins.readFile ./nixpkgs-revision);
+  nixpkgsChannel = "https://github.com/NixOS/nixpkgs/archive/${nixpkgsRevision}.tar.gz";
   eirwenAssets = ./assets;
   eirwenWallpapers = pkgs.runCommand "sunshine-eirwen-wallpapers" {} ''
     for n in 1 2 3 4 5; do
@@ -27,8 +29,8 @@ in
 {
   imports = [ ./hardware-configuration.nix ./sunshine-user.nix ];
 
-  # The manifesto is intentionally declarative and readable. Edit it with
-  # Nix GUI, then run `sudo nixos-rebuild switch --flake /etc/nixos#eirwen`.
+  # This is the complete, plain NixOS configuration. Edit it with Nix GUI,
+  # then apply changes with `sudo nixos-rebuild switch`.
   networking.hostName = "eirwen";
   networking.networkmanager.enable = true;
   programs.fish.enable = true;
@@ -52,7 +54,8 @@ in
   };
   boot.tmp.cleanOnBoot = true;
   zramSwap.enable = true;
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.experimental-features = [ "nix-command" ];
+  system.defaultChannel = nixpkgsChannel;
   nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };
   system.autoUpgrade.enable = false;
   security.sudo.enable = true;
@@ -77,7 +80,7 @@ in
         # Nix-GUI defaults to saving into a private copy under ~/.config. Eirwen
         # runs it elevated so its Save action edits the actual system manifesto.
         export NIXGUI_CONFIGURATION_PATH_CAN_BE_CORRUPTED=true
-        exec nix run --accept-flake-config \
+        exec nix --experimental-features 'nix-command flakes' run --accept-flake-config \
           github:nix-gui/nix-gui/f463b3e9683e3f3341bb0778c8f215de45441a92 \
           -- --config-path /etc/nixos/configuration.nix "$@"
       '';

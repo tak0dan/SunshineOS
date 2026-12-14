@@ -75,14 +75,24 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen.conf").is_file()
     preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-preflight").read_text()
     installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install").read_text()
-    assert "http2 = false" in preflight
-    assert "http2 = false" in installer
-    assert "sandbox = false" in installer
+    nix_channel = (ROOT / "profile/airootfs/usr/local/lib/sunshine/eirwen-nix-channel.sh").read_text()
+    assert "http2 = false" in nix_channel
     assert "systemctl restart nix-daemon.service" in installer
-    assert 'mktemp -d /var/lib/sunshine/eirwen-flake.XXXXXX' in installer
-    assert '"$nixos_tools/bin/nixos-install" --root "$target" --flake "$flake_root#eirwen"' in installer
-    assert 'nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools"' in installer
-    assert "nix shell" not in installer
+    assert "mount -o remount,ptmxmode=666 /dev/pts" in nix_channel
+    assert 'mktemp -d /var/lib/sunshine/eirwen-target.XXXXXX' in installer
+    assert 'mount --rbind "$target" "$install_root"' in installer
+    assert '"$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd' in installer
+    assert "nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link" in installer
+    assert "--flake" not in installer
+    assert "flakes" not in installer
+    assert "nix-channel --update nixos" in nix_channel
+    assert "nix flake" not in preflight
+    assert not (ROOT / "nixos/eirwen/flake.nix").exists()
+    assert not (ROOT / "nixos/eirwen/flake.lock").exists()
+    config = (ROOT / "nixos/eirwen/configuration.nix").read_text()
+    assert "system.defaultChannel = nixpkgsChannel;" in config
+    assert 'nix.settings.experimental-features = [ "nix-command" ];' in config
+    assert "--experimental-features 'nix-command flakes'" in config  # only launches Nix GUI itself
 
 
 def test_text_installer_never_installs_eirwen_as_arch():

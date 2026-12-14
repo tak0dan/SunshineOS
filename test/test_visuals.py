@@ -241,7 +241,9 @@ class PerUser(unittest.TestCase):
         self.assertIn('"type": "auto"', config)
         self.assertIn('"source": "~/.config/fastfetch/logo/current"', config)
         skel = REPO / "overlay/skel/.config/fastfetch/logo/current"
-        self.assertEqual(os.readlink(skel), "/etc/sunshine/edition-logo.png")
+        # A plain account starts with Sol's text fallback; selecting a Sun
+        # switches this link to that edition's PNG logo.
+        self.assertEqual(os.readlink(skel), "/etc/sunshine/edition-logo.txt")
 
 
 if __name__ == "__main__":

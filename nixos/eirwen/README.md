@@ -9,5 +9,9 @@ hardware profile, KDE Plasma, NixOS generations, Snapper support on Btrfs, and
 the pinned Nix GUI configuration editor. The generated user and hardware
 modules are created by the installer and are kept separate from this file.
 
-The Calamares installer requires a working network connection for the NixOS
-closure and Nixpkgs inputs. It reuses the selected root and EFI partitions.
+Eirwen is built from the plain `/etc/nixos/configuration.nix` manifesto. It
+uses the traditional NixOS channel and `nixos-rebuild` workflow; flakes are
+not needed for installation or for the default system configuration. Nix GUI
+edits this same file. The Calamares installer requires a working network
+connection for the pinned Nixpkgs channel and system closure, and reuses the
+selected root and EFI partitions.

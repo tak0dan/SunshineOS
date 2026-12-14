@@ -1,6 +1,6 @@
 { ... }:
 {
-  # Standalone defaults for evaluating the flake. Calamares replaces this
+  # Standalone defaults for the NixOS configuration. Calamares replaces this
   # module with UUID-based hardware data before installing a machine.
   fileSystems."/" = { device = "/dev/disk/by-label/EIRWEN"; fsType = "ext4"; };
   fileSystems."/boot/efi" = { device = "/dev/disk/by-label/EIRWENESP"; fsType = "vfat"; };

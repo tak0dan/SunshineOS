@@ -5,9 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cp -a overlay/system/. profile/airootfs/
-# Eirwen is installed by the Calamares live environment, then its pinned local
-# flake is copied into /etc/nixos on the target. Keep the same source in the
-# live image and in the built system package.
+# Eirwen is installed by the Calamares live environment, then its plain
+# configuration.nix and supporting modules are copied into /etc/nixos on the
+# target. Keep the same source in the live image and built system package.
 install -d profile/airootfs/usr/share/sunshine/nixos/eirwen
 cp -a nixos/eirwen/. profile/airootfs/usr/share/sunshine/nixos/eirwen/
 tools/stamp-version.sh

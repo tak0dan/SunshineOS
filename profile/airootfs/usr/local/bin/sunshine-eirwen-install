@@ -6,7 +6,6 @@ choice=/run/sunshine-flavor
 [ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ] || exit 0
 [ -d "$target/etc" ] && [ -d "$target/boot/efi" ] || { echo "Eirwen: Calamares target or EFI mount is missing" >&2; exit 1; }
 command -v nix >/dev/null || { echo "Eirwen needs the Nix package manager in the live environment" >&2; exit 1; }
-command -v systemctl >/dev/null && systemctl start nix-daemon.socket 2>/dev/null || true
 users_file="$target/etc/passwd"
 username=$(awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {sub("/home/", "", $6); print $6; exit}' "$users_file")
 [ -n "$username" ] || { echo "Eirwen: Calamares did not create an ordinary user" >&2; exit 1; }
@@ -21,27 +20,25 @@ chmod 600 "$target/etc/sunshine/user-hash"
 python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username"
 
 echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a working internet connection."
-# Calamares has already used the daemon for its preflight. Restart it before
-# pulling NixOS closures: a stale daemon can fail while opening its PTY when it
-# copies a store path from cache.nixos.org.
+source /usr/local/lib/sunshine/eirwen-nix-channel.sh
+eirwen_prepare_nix_channel
 systemctl restart nix-daemon.service
-export NIX_CONFIG="experimental-features = nix-command flakes
-http2 = false
-sandbox = false"
 install -d -m700 /var/lib/sunshine
-flake_root=$(mktemp -d /var/lib/sunshine/eirwen-flake.XXXXXX)
-trap 'rm -rf -- "$flake_root"' EXIT
-cp -a "$nixos/." "$flake_root/"
-NIXPKGS_REV=$(python3 - "$nixos/flake.lock" <<'PY'
-import json, sys
-print(json.load(open(sys.argv[1]))["nodes"]["nixpkgs"]["locked"]["rev"])
-PY
-)
-nixos_tools=$(nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$NIXPKGS_REV#nixos-install-tools")
+install_root=$(mktemp -d /var/lib/sunshine/eirwen-target.XXXXXX)
+cleanup() {
+  if mountpoint -q "$install_root"; then
+    umount -R "$install_root" || true
+  fi
+  rm -rf -- "$install_root"
+}
+trap cleanup EXIT
+nixos_tools=$(nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link)
 [ -x "$nixos_tools/bin/nixos-install" ] ||
   { echo "Eirwen: nixos-install was not found in the resolved NixOS tools package" >&2; exit 1; }
-"$nixos_tools/bin/nixos-install" --root "$target" --flake "$flake_root#eirwen" --no-root-passwd
+mount --rbind "$target" "$install_root"
+mount --make-rslave "$install_root"
+"$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd
 
-test -e "$target/nix/var/nix/profiles/system/sw/bin/systemd" ||
+test -e "$install_root/nix/var/nix/profiles/system/sw/bin/systemd" ||
   { echo "Eirwen: NixOS system closure was not installed" >&2; exit 1; }
 echo "Eirwen NixOS installation complete for $username"
