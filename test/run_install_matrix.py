@@ -54,7 +54,10 @@ def verify(env, case):
     else:
         script += ["ROOTDEV=/dev/vda2"]
     if case["filesystem"] == "btrfs":
-        script.append("mount -o subvol=@ $ROOTDEV /mnt/sunshine-matrix")
+        script += [
+            "mount -o subvol=@ $ROOTDEV /mnt/sunshine-matrix",
+            "mount -o subvol=@home $ROOTDEV /mnt/sunshine-matrix/home",
+        ]
     else:
         script.append("mount $ROOTDEV /mnt/sunshine-matrix")
     script += [

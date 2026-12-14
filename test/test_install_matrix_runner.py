@@ -32,3 +32,19 @@ def test_negative_case_fails_if_installer_succeeds_writes_disk_or_reports_wrong_
     assert not RUNNER.expected_failure(
         {"expected": "success", "reason": "empty-password"}, result(1), "Empty password.", "same", "same",
     )
+
+
+def test_btrfs_install_verification_mounts_the_home_subvolume(monkeypatch):
+    commands = []
+
+    def fake_guest(env, command):
+        commands.append(command)
+        return result(0)
+
+    monkeypatch.setattr(RUNNER, "guest", fake_guest)
+    case = {
+        "encryption": "off", "filesystem": "btrfs", "firmware": "uefi",
+        "sun": "sol", "moons": "none",
+    }
+    assert RUNNER.verify({}, case).returncode == 0
+    assert "mount -o subvol=@home $ROOTDEV /mnt/sunshine-matrix/home" in commands[0]
