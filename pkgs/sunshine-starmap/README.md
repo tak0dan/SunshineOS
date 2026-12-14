@@ -2,7 +2,7 @@
 
 The Calamares Starmap lets the installer choose a Sun and, for Betelgeuse, any combination of its seven moons. Each Sun remains a selectable flavor of the shared SunshineOS ISO; Sirius and Eirwen are not separate release ISOs.
 
-Sirius and Eirwen are enabled only while the live installer can reach the Nix binary cache. Their stars are gray and disabled while offline. Both offer two opt-in settings, unchecked by default: allow unfree software and allow experimental Nix features. Enabling experimental features opts into `nix-command` and flakes. Eirwen remains a plain `configuration.nix` NixOS install with flakes disabled by default.
+Sirius and Eirwen are enabled only while the live installer can reach the Nix binary cache. Their stars are gray and disabled while offline. Both offer two opt-in settings, unchecked by default: allow unfree software and the experimental Nix command-line interface (`nix-command`). Flakes stay disabled. Eirwen remains a plain `configuration.nix` NixOS install.
 
 The JSON in `flavors/` is the Starmap's shared source of truth for descriptions, palette, position, explicit `connected_to` graph, options, moons, and package selections. Eirwen is connected to Sirius; other current suns connect to Sol. `sunshine-flavor` applies the selected sun, moons, and opt-ins to the installed system.
 

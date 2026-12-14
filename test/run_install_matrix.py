@@ -1,123 +1,195 @@
 #!/usr/bin/env python3
-"""Run Sunshine text-installer matrix cases against the live VM."""
+"""Run isolated BIOS/UEFI text-installer cases and assert success or safe rejection."""
 
+import argparse
 import json
+import os
 import pathlib
+import random
 import subprocess
 import sys
+import tempfile
 import time
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QVM = ROOT / "test/qvm.py"
 LOG_ROOT = ROOT / "test/matrix-logs"
+PASS = {
+    "short": "a1",
+    "long": "VeryLongInstallerPassword-2026",
+    "special": "test!@#$%^&*",
+    "empty": "",
+}
+FAILURE_TEXT = {
+    "empty-password": "Empty password.",
+    "disk-too-small": "is too small:",
+}
 
 
-def qvm(*args, timeout=1800):
+def qvm(args, env, timeout=1800):
     return subprocess.run(
-        ["python3", str(QVM), *args],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
+        ["python3", str(QVM), *args], env={**os.environ, **env},
+        capture_output=True, text=True, timeout=timeout,
     )
 
 
-def guest(command):
-    return qvm("ssh", command, timeout=1800)
+def guest(env, command):
+    return qvm(["ssh", command], env, timeout=1800)
 
 
-def verify(case):
-    fs = "btrfs" if case["filesystem"] == "btrfs" else "ext4"
-    enc = case["encryption"] == "on"
-    script = [
-        "set -e",
-        "mkdir -p /mnt/sunshine-matrix",
-    ]
-    if enc:
+def disk_digest(env):
+    result = guest(env, "dd if=/dev/vda bs=1M count=4 status=none | sha256sum")
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def verify(env, case):
+    encrypted = case["encryption"] == "on"
+    script = ["set -e", "mkdir -p /mnt/sunshine-matrix"]
+    if encrypted:
         script += [
             "cryptsetup open /dev/vda2 cryptroot-matrix --key-file /tmp/matrix-luks.key",
             "ROOTDEV=/dev/mapper/cryptroot-matrix",
         ]
     else:
         script += ["ROOTDEV=/dev/vda2"]
-    if fs == "btrfs":
-        script += ["mount -o subvol=@ $ROOTDEV /mnt/sunshine-matrix"]
+    if case["filesystem"] == "btrfs":
+        script.append("mount -o subvol=@ $ROOTDEV /mnt/sunshine-matrix")
     else:
-        script += ["mount $ROOTDEV /mnt/sunshine-matrix"]
+        script.append("mount $ROOTDEV /mnt/sunshine-matrix")
     script += [
         "test -d /mnt/sunshine-matrix/etc",
         "test -f /mnt/sunshine-matrix/boot/vmlinuz-linux",
-        "test -f /mnt/sunshine-matrix/boot/efi/EFI/BOOT/BOOTX64.EFI",
-        "grep -q '/ /mnt/sunshine-matrix/etc/fstab' || true",
+        "test -f /mnt/sunshine-matrix/boot/initramfs-linux.img",
         "test -d /mnt/sunshine-matrix/home/tester",
+        f"grep -qx '{case['sun']}' /mnt/sunshine-matrix/var/lib/sunshine/flavor",
     ]
-    script += [
-        "grep -q 'sunshine-matrix' /mnt/sunshine-matrix/etc/fstab >/dev/null 2>&1 && exit 9 || true",
-        "umount -R /mnt/sunshine-matrix",
-    ]
-    if enc:
-        script += ["cryptsetup close cryptroot-matrix"]
-    script.append("rmdir /mnt/sunshine-matrix")
-    return guest("; ".join(script))
-
-
-def password(case):
-    return {
-        "short": "a1",
-        "long": "VeryLongInstallerPassword-2026",
-        "special": "test!@#$%^&*",
-        "empty": "",
-    }[case["password"]]
-
-
-def run_case(case):
-    start = time.monotonic()
-    pw = password(case)
-    if pw == "":
-        env = "SUNSHINE_PASS_FILE=/tmp/matrix-empty-password"
-        guest("printf '' >/tmp/matrix-empty-password")
+    expected_moons = "" if case["moons"] == "none" else case["moons"].replace(",", " ")
+    script.append(
+        "test \"$(tr '\\n' ' ' </mnt/sunshine-matrix/var/lib/sunshine/moons | sed 's/ $//')\" = "
+        + "'" + expected_moons + "'"
+    )
+    if case["firmware"] == "uefi":
+        script += [
+            "mkdir -p /mnt/sunshine-matrix/boot/efi",
+            "mount /dev/vda1 /mnt/sunshine-matrix/boot/efi",
+            "test -f /mnt/sunshine-matrix/boot/efi/EFI/BOOT/BOOTX64.EFI",
+        ]
     else:
-        guest("printf '%s' '%s' >/tmp/matrix-password" % (pw, pw))
-        env = "SUNSHINE_PASS_FILE=/tmp/matrix-password"
-    luks = ""
-    if case["encryption"] == "on":
-        guest("printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
-        env += " SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS_FILE=/tmp/matrix-luks.key"
-    swap = "none" if case["swap"] in ("none", "zram") else "swap"
-    command = (
-        "SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/vda "
-        "SUNSHINE_USER=tester SUNSHINE_HOSTNAME=matrix "
-        "%s SUNSHINE_FLAVOR=%s SUNSHINE_MOONS='%s' "
-        "SUNSHINE_FS=%s SUNSHINE_SWAP=%s "
-        "timeout 1800s sunshine-install >/tmp/matrix-install.log 2>&1"
-    ) % (env, case["sun"], "" if case["moons"] == "none" else case["moons"],
-         case["filesystem"], swap)
-    result = guest(command)
-    elapsed = round(time.monotonic() - start, 1)
-    log = guest("tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
-    case_log = LOG_ROOT / ("%s.log" % case["id"])
-    case_log.write_text(log.stdout if log.returncode == 0 else log.stderr)
-    ok = result.returncode == 0 and "SUNSHINE_INSTALL_OK" in guest("tail -n 5 /tmp/matrix-install.log").stdout
-    if ok:
-        ok = verify(case).returncode == 0
-    status = "PASS" if ok else "FAIL"
-    print(f"{status} {case['id']} {elapsed}s {case_log}", flush=True)
-    return ok
+        script.append("test -f /mnt/sunshine-matrix/boot/grub/i386-pc/normal.mod")
+    script.append("umount -R /mnt/sunshine-matrix")
+    if encrypted:
+        script.append("cryptsetup close cryptroot-matrix")
+    script.append("rmdir /mnt/sunshine-matrix")
+    return guest(env, "; ".join(script))
+
+
+def expected_failure(case, result, log, before, after):
+    """Negative cases pass only when the expected validation rejects before disk writes."""
+    reason = case.get("reason")
+    expected_text = FAILURE_TEXT.get(reason)
+    return (
+        case.get("expected") == "failure"
+        and expected_text is not None
+        and result.returncode != 0
+        and expected_text in log
+        and bool(before)
+        and before == after
+    )
+
+
+def run_case(iso, case, boot_wait):
+    started = time.monotonic()
+    case_dir = tempfile.TemporaryDirectory(prefix="sunshine-qvm-matrix-")
+    env = {
+        "SUNSHINE_QVM": case_dir.name,
+        "QVM_DISK_SIZE": f"{case['disk_size']}G",
+        "QVM_RESET_DISK": "1",
+    }
+    try:
+        args = ["iso", str(iso)]
+        if case["firmware"] == "bios":
+            args.append("--bios")
+        started_vm = qvm(args, env, timeout=120)
+        if started_vm.returncode != 0:
+            raise RuntimeError(started_vm.stderr or started_vm.stdout)
+        time.sleep(boot_wait)
+        setup = qvm(["live-ssh"], env, timeout=120)
+        if setup.returncode != 0:
+            raise RuntimeError(setup.stderr or setup.stdout)
+
+        before = disk_digest(env) if case["expected"] == "failure" else ""
+        password = PASS[case["password"]]
+        pass_path = "/tmp/matrix-password"
+        guest(env, "printf '%s' '%s' >%s" % (password, password, pass_path))
+        env_args = f"SUNSHINE_PASS_FILE={pass_path}"
+        if case["encryption"] == "on":
+            guest(env, "printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
+            env_args += " SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS_FILE=/tmp/matrix-luks.key"
+        swap = "swap" if case["swap"] == "file" else "none"
+        command = (
+            "SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/vda SUNSHINE_USER=tester SUNSHINE_HOSTNAME=matrix "
+            f"{env_args} SUNSHINE_FLAVOR={case['sun']} SUNSHINE_MOONS='{'' if case['moons'] == 'none' else case['moons']}' "
+            f"SUNSHINE_FS={case['filesystem']} SUNSHINE_SWAP={swap} "
+            "timeout 1800s sunshine-install >/tmp/matrix-install.log 2>&1"
+        )
+        result = guest(env, command)
+        transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
+        log = transcript.stdout + transcript.stderr
+        case_log = LOG_ROOT / f"{case['id']}.log"
+        case_log.write_text(log)
+        if case["expected"] == "failure":
+            after = disk_digest(env)
+            ok = expected_failure(case, result, log, before, after)
+        else:
+            marker = guest(env, "tail -n 5 /tmp/matrix-install.log")
+            ok = result.returncode == 0 and "SUNSHINE_INSTALL_OK" in marker.stdout
+            if ok:
+                ok = verify(env, case).returncode == 0
+        elapsed = round(time.monotonic() - started, 1)
+        outcome = case.get("expected", "success").upper()
+        print(f"{'PASS' if ok else 'FAIL'} {case['id']} expected={outcome} {elapsed}s {case_log}", flush=True)
+        return ok
+    finally:
+        qvm(["stop"], env, timeout=30)
+        time.sleep(1)
+        case_dir.cleanup()
 
 
 def main():
-    if len(sys.argv) < 2:
-        raise SystemExit("usage: test/run_install_matrix.py test/install-matrix.jsonl")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("iso", type=pathlib.Path)
+    parser.add_argument("cases", type=pathlib.Path)
+    parser.add_argument("--limit", type=int, help="run the first N selected cases")
+    parser.add_argument("--sun", action="append", help="select one or more suns")
+    parser.add_argument("--random-sample", type=int, help="sample N cases from the selected input")
+    parser.add_argument("--seed", type=int, default=7141, help="seed for --random-sample")
+    parser.add_argument("--boot-wait", type=int, default=75, help="seconds for the live desktop to start")
+    args = parser.parse_args()
+    if not args.iso.is_file():
+        parser.error(f"ISO not found: {args.iso}")
     LOG_ROOT.mkdir(parents=True, exist_ok=True)
-    cases = [json.loads(line) for line in pathlib.Path(sys.argv[1]).read_text().splitlines() if line]
+    cases = [json.loads(line) for line in args.cases.read_text().splitlines() if line]
+    if args.sun:
+        selected = set(args.sun)
+        cases = [case for case in cases if case["sun"] in selected]
+    if args.random_sample:
+        if args.random_sample > len(cases):
+            parser.error(f"requested {args.random_sample} cases from a set of {len(cases)}")
+        cases = random.Random(args.seed).sample(cases, args.random_sample)
+    if args.limit:
+        cases = cases[:args.limit]
+    if not cases:
+        parser.error("no cases selected")
     passed = failed = 0
     for case in cases:
-        if run_case(case):
+        if run_case(args.iso.resolve(), case, args.boot_wait):
             passed += 1
         else:
             failed += 1
     print(f"MATRIX SUMMARY PASS={passed} FAIL={failed}")
+    return 0 if failed == 0 else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

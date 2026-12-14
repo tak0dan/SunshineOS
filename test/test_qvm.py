@@ -1,0 +1,44 @@
+import importlib.util
+import pathlib
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("sunshine_qvm", ROOT / "test/qvm.py")
+QVM = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(QVM)
+
+
+def test_qvm_disk_size_defaults_to_80g_and_rejects_malformed_sizes(tmp_path, monkeypatch):
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setattr(QVM, "alive", lambda: False)
+    calls = []
+    monkeypatch.setattr(QVM.subprocess, "run", lambda args, **kwargs: calls.append(args))
+    monkeypatch.setenv("QVM_DISK_SIZE", "20G")
+    monkeypatch.setenv("QVM_RESET_DISK", "1")
+    monkeypatch.setattr(QVM.pathlib.Path, "write_bytes", lambda *_: 1)
+    QVM.start("/tmp/test.iso", True)
+    assert calls[1][-1] == "20G"
+    assert "id=net0" in calls[3][calls[3].index("-device") + 1]
+
+    monkeypatch.setenv("QVM_DISK_SIZE", "20T; rm -rf /")
+    try:
+        QVM.start("/tmp/test.iso", True)
+    except SystemExit as exc:
+        assert "invalid QVM_DISK_SIZE" in str(exc)
+    else:
+        raise AssertionError("malformed disk size accepted")
+
+
+def test_qvm_refuses_to_replace_a_existing_disk_without_reset_opt_in(tmp_path, monkeypatch):
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setattr(QVM, "alive", lambda: False)
+    (tmp_path / "key").touch()
+    (tmp_path / "target.qcow2").write_bytes(b"preserve")
+    monkeypatch.setattr(QVM.subprocess, "run", lambda *_args, **_kwargs: None)
+    try:
+        QVM.start("/tmp/test.iso", True)
+    except SystemExit as exc:
+        assert "refusing to replace existing target disk" in str(exc)
+    else:
+        raise AssertionError("existing disk was not protected")
+    assert (tmp_path / "target.qcow2").read_bytes() == b"preserve"

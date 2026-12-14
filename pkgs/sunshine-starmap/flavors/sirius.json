@@ -36,7 +36,7 @@
   {
    "id": "experimental-features",
    "name": "Allow experimental features",
-   "description": "Opt in to Nix experimental CLI features, including flakes. Disabled by default."
+   "description": "Opt in to the experimental Nix command-line interface. Flakes remain disabled."
   }
  ]
 }

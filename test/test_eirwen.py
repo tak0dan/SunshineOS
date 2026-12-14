@@ -69,7 +69,8 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted)
     )
     configuration = (target / "etc/nixos/configuration.nix").read_text()
     assert 'nixpkgs.config.allowUnfree = true;' in configuration
-    assert 'nix.settings.experimental-features = [ "nix-command" "flakes" ];' in configuration
+    assert 'nix.settings.experimental-features = [ "nix-command" ];' in configuration
+    assert "flakes" not in configuration
     assert 'fileSystems."/"' in hardware and "ROOT-UUID" in hardware
     if efi:
         assert "ESP-UUID" in hardware
@@ -124,7 +125,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "cache.nixos.org/nix-cache-info" in nix_preflight
     configure = (ROOT / "nixos/eirwen/configure-install.py").read_text()
     assert "selected_options" in configure
-    assert 'nix.settings.experimental-features = [ "nix-command" "flakes" ];' in configure
+    assert 'nix.settings.experimental-features = [ "nix-command" ];' in configure
     assert not (ROOT / "nixos/eirwen/flake.nix").exists()
     assert not (ROOT / "nixos/eirwen/flake.lock").exists()
     config = (ROOT / "nixos/eirwen/configuration.nix").read_text()

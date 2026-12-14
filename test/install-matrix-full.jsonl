@@ -1,300 +1,300 @@
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0001", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0002", "moons": "none", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0003", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0004", "moons": "none", "password": "short", "sun": "polaris", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0005", "moons": "none", "password": "short", "sun": "canopus", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0006", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0007", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0008", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0009", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0010", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0011", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0012", "moons": "none", "password": "short", "sun": "sirius", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0013", "moons": "none", "password": "short", "sun": "sirius", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0014", "moons": "none", "password": "long", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0015", "moons": "none", "password": "special", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0016", "moons": "none", "password": "empty", "sun": "sirius", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0017", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0018", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0019", "moons": "none", "password": "empty", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0020", "moons": "none", "password": "long", "sun": "canopus", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0021", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0022", "moons": "none", "password": "long", "sun": "polaris", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0023", "moons": "none", "password": "short", "sun": "sirius", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0024", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0025", "moons": "none", "password": "special", "sun": "eliz", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0026", "moons": "none", "password": "empty", "sun": "sirius", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0027", "moons": "none", "password": "special", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0028", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0029", "moons": "none", "password": "long", "sun": "eliz", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0030", "moons": "none", "password": "empty", "sun": "polaris", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0031", "moons": "none", "password": "short", "sun": "sol", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0032", "moons": "none", "password": "empty", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0033", "moons": "none", "password": "special", "sun": "sirius", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0034", "moons": "none", "password": "special", "sun": "canopus", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0035", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0036", "moons": "none", "password": "short", "sun": "canopus", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0037", "moons": "none", "password": "empty", "sun": "capella", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0038", "moons": "none", "password": "long", "sun": "sol", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0039", "moons": "none", "password": "short", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0040", "moons": "none", "password": "short", "sun": "polaris", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0041", "moons": "none", "password": "empty", "sun": "sol", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0042", "moons": "none", "password": "long", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0043", "moons": "none", "password": "empty", "sun": "eliz", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0044", "moons": "none", "password": "long", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0045", "moons": "none", "password": "special", "sun": "polaris", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0046", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0047", "moons": "luna", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0048", "moons": "io", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0049", "moons": "titan", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0050", "moons": "europa", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0051", "moons": "ganymede", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0052", "moons": "triton", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0053", "moons": "antares", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0054", "moons": "luna,io", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0055", "moons": "titan,europa,ganymede", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0056", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0057", "moons": "none", "password": "empty", "sun": "sirius", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0058", "moons": "none", "password": "long", "sun": "canopus", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0059", "moons": "none", "password": "long", "sun": "eliz", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0060", "moons": "none", "password": "empty", "sun": "sirius", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0061", "moons": "none", "password": "long", "sun": "canopus", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0062", "moons": "triton", "password": "special", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0063", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0064", "moons": "none", "password": "long", "sun": "eliz", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0065", "moons": "none", "password": "empty", "sun": "capella", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0066", "moons": "antares", "password": "long", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0067", "moons": "io", "password": "empty", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0068", "moons": "none", "password": "empty", "sun": "polaris", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0069", "moons": "none", "password": "short", "sun": "eliz", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0070", "moons": "none", "password": "empty", "sun": "capella", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0071", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0072", "moons": "none", "password": "short", "sun": "capella", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0073", "moons": "none", "password": "special", "sun": "sirius", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0074", "moons": "luna", "password": "long", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0075", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0076", "moons": "titan,europa,ganymede", "password": "special", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0077", "moons": "luna,io", "password": "short", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0078", "moons": "titan", "password": "long", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0079", "moons": "none", "password": "long", "sun": "capella", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0080", "moons": "none", "password": "empty", "sun": "canopus", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0081", "moons": "none", "password": "empty", "sun": "polaris", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0082", "moons": "none", "password": "special", "sun": "canopus", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0083", "moons": "none", "password": "empty", "sun": "sirius", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0084", "moons": "luna", "password": "short", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0085", "moons": "none", "password": "long", "sun": "capella", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0086", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0087", "moons": "triton", "password": "special", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0088", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0089", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0090", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0091", "moons": "none", "password": "short", "sun": "eliz", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0092", "moons": "none", "password": "long", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0093", "moons": "none", "password": "special", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0094", "moons": "none", "password": "short", "sun": "canopus", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0095", "moons": "none", "password": "empty", "sun": "capella", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0096", "moons": "none", "password": "long", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0097", "moons": "none", "password": "long", "sun": "polaris", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0098", "moons": "titan,europa,ganymede", "password": "long", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0099", "moons": "none", "password": "long", "sun": "sol", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0100", "moons": "none", "password": "long", "sun": "sirius", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0101", "moons": "none", "password": "long", "sun": "eliz", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0102", "moons": "none", "password": "special", "sun": "canopus", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0103", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0104", "moons": "none", "password": "empty", "sun": "capella", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0105", "moons": "none", "password": "short", "sun": "eliz", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0106", "moons": "none", "password": "empty", "sun": "sol", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0107", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0108", "moons": "antares", "password": "special", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0109", "moons": "none", "password": "short", "sun": "eliz", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0110", "moons": "none", "password": "short", "sun": "sol", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0111", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0112", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0113", "moons": "none", "password": "empty", "sun": "sol", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0114", "moons": "none", "password": "long", "sun": "sirius", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0115", "moons": "luna", "password": "empty", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0116", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0117", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0118", "moons": "none", "password": "special", "sun": "sol", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0119", "moons": "none", "password": "long", "sun": "sirius", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0120", "moons": "none", "password": "special", "sun": "eliz", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0121", "moons": "none", "password": "empty", "sun": "capella", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0122", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0123", "moons": "none", "password": "short", "sun": "sol", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0124", "moons": "none", "password": "empty", "sun": "sirius", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0125", "moons": "none", "password": "short", "sun": "canopus", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0126", "moons": "none", "password": "special", "sun": "canopus", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0127", "moons": "luna", "password": "long", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0128", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0129", "moons": "none", "password": "long", "sun": "sol", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0130", "moons": "none", "password": "short", "sun": "sirius", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0131", "moons": "none", "password": "empty", "sun": "sol", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0132", "moons": "none", "password": "long", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0133", "moons": "none", "password": "short", "sun": "eliz", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0134", "moons": "none", "password": "special", "sun": "capella", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0135", "moons": "none", "password": "empty", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0136", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0137", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0138", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0139", "moons": "none", "password": "empty", "sun": "polaris", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0140", "moons": "none", "password": "special", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0141", "moons": "none", "password": "short", "sun": "eliz", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0142", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0143", "moons": "none", "password": "empty", "sun": "sirius", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0144", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0145", "moons": "none", "password": "special", "sun": "sol", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0146", "moons": "none", "password": "special", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0147", "moons": "none", "password": "short", "sun": "sirius", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0148", "moons": "none", "password": "long", "sun": "sol", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0149", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0150", "moons": "none", "password": "long", "sun": "canopus", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0151", "moons": "none", "password": "special", "sun": "canopus", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0152", "moons": "none", "password": "long", "sun": "sol", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0153", "moons": "none", "password": "special", "sun": "polaris", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0154", "moons": "none", "password": "short", "sun": "polaris", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0155", "moons": "none", "password": "special", "sun": "sirius", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0156", "moons": "none", "password": "long", "sun": "polaris", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0157", "moons": "none", "password": "special", "sun": "canopus", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0158", "moons": "ganymede", "password": "special", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0159", "moons": "none", "password": "empty", "sun": "sirius", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0160", "moons": "none", "password": "long", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0161", "moons": "none", "password": "special", "sun": "polaris", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0162", "moons": "luna,io", "password": "long", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0163", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0164", "moons": "antares", "password": "special", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0165", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0166", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0167", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0168", "moons": "none", "password": "long", "sun": "sol", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0169", "moons": "none", "password": "empty", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0170", "moons": "none", "password": "long", "sun": "sirius", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0171", "moons": "none", "password": "empty", "sun": "capella", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0172", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0173", "moons": "none", "password": "empty", "sun": "polaris", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0174", "moons": "none", "password": "special", "sun": "sirius", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0175", "moons": "none", "password": "short", "sun": "eliz", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0176", "moons": "none", "password": "special", "sun": "sol", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0177", "moons": "none", "password": "empty", "sun": "eliz", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0178", "moons": "none", "password": "long", "sun": "polaris", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0179", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0180", "moons": "none", "password": "short", "sun": "sirius", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0181", "moons": "none", "password": "special", "sun": "canopus", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0182", "moons": "none", "password": "long", "sun": "polaris", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0183", "moons": "none", "password": "short", "sun": "eliz", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0184", "moons": "titan", "password": "long", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0185", "moons": "triton", "password": "empty", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0186", "moons": "ganymede", "password": "empty", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0187", "moons": "none", "password": "short", "sun": "capella", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0188", "moons": "none", "password": "empty", "sun": "sirius", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0189", "moons": "none", "password": "empty", "sun": "canopus", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0190", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0191", "moons": "none", "password": "special", "sun": "sirius", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0192", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0193", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0194", "moons": "none", "password": "special", "sun": "eliz", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0195", "moons": "none", "password": "empty", "sun": "eliz", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0196", "moons": "none", "password": "empty", "sun": "polaris", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0197", "moons": "antares", "password": "empty", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0198", "moons": "none", "password": "special", "sun": "eliz", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0199", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0200", "moons": "antares", "password": "long", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0201", "moons": "none", "password": "empty", "sun": "polaris", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0202", "moons": "none", "password": "short", "sun": "eliz", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0203", "moons": "none", "password": "empty", "sun": "polaris", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0204", "moons": "none", "password": "empty", "sun": "sirius", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0205", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0206", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0207", "moons": "none", "password": "long", "sun": "capella", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0208", "moons": "none", "password": "empty", "sun": "sirius", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0209", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0210", "moons": "europa", "password": "short", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0211", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0212", "moons": "none", "password": "empty", "sun": "capella", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0213", "moons": "none", "password": "empty", "sun": "capella", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0214", "moons": "antares", "password": "short", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0215", "moons": "none", "password": "special", "sun": "polaris", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0216", "moons": "none", "password": "short", "sun": "sol", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0217", "moons": "none", "password": "short", "sun": "polaris", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0218", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0219", "moons": "none", "password": "empty", "sun": "capella", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0220", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0221", "moons": "none", "password": "long", "sun": "sirius", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0222", "moons": "none", "password": "special", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0223", "moons": "none", "password": "empty", "sun": "eliz", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0224", "moons": "none", "password": "long", "sun": "capella", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0225", "moons": "none", "password": "special", "sun": "sol", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0226", "moons": "none", "password": "empty", "sun": "capella", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0227", "moons": "titan,europa,ganymede", "password": "empty", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0228", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0229", "moons": "ganymede", "password": "empty", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0230", "moons": "luna,io", "password": "short", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0231", "moons": "io", "password": "empty", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0232", "moons": "none", "password": "long", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0233", "moons": "none", "password": "long", "sun": "eliz", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0234", "moons": "none", "password": "long", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0235", "moons": "none", "password": "special", "sun": "polaris", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0236", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0237", "moons": "none", "password": "empty", "sun": "sol", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0238", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0239", "moons": "titan", "password": "short", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0240", "moons": "none", "password": "special", "sun": "sol", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0241", "moons": "none", "password": "short", "sun": "eliz", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0242", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0243", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0244", "moons": "titan,europa,ganymede", "password": "long", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0245", "moons": "titan", "password": "short", "sun": "betelgeuse", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0246", "moons": "none", "password": "long", "sun": "canopus", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0247", "moons": "none", "password": "long", "sun": "sol", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0248", "moons": "none", "password": "empty", "sun": "sol", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0249", "moons": "none", "password": "long", "sun": "sol", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0250", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0251", "moons": "none", "password": "empty", "sun": "polaris", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0252", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "empty", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0253", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0254", "moons": "none", "password": "special", "sun": "capella", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0255", "moons": "none", "password": "special", "sun": "sirius", "swap": "file"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0256", "moons": "none", "password": "empty", "sun": "canopus", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0257", "moons": "none", "password": "special", "sun": "eliz", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0258", "moons": "antares", "password": "long", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0259", "moons": "none", "password": "short", "sun": "capella", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0260", "moons": "luna,io", "password": "long", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0261", "moons": "none", "password": "short", "sun": "canopus", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0262", "moons": "none", "password": "long", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0263", "moons": "none", "password": "empty", "sun": "polaris", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0264", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0265", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0266", "moons": "none", "password": "special", "sun": "eliz", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0267", "moons": "titan,europa,ganymede", "password": "long", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0268", "moons": "io", "password": "empty", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0269", "moons": "none", "password": "long", "sun": "canopus", "swap": "none"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0270", "moons": "none", "password": "short", "sun": "sol", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0271", "moons": "none", "password": "long", "sun": "eliz", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "ext4", "firmware": "bios", "id": "case-0272", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0273", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0274", "moons": "luna,io", "password": "special", "sun": "betelgeuse", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0275", "moons": "europa", "password": "long", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0276", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0277", "moons": "titan,europa,ganymede", "password": "empty", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0278", "moons": "none", "password": "empty", "sun": "capella", "swap": "partition"}
-{"disk_size": "80", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0279", "moons": "none", "password": "empty", "sun": "sirius", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0280", "moons": "none", "password": "short", "sun": "capella", "swap": "partition"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0281", "moons": "none", "password": "empty", "sun": "eliz", "swap": "partition"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0282", "moons": "none", "password": "empty", "sun": "polaris", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0283", "moons": "none", "password": "special", "sun": "canopus", "swap": "partition"}
-{"disk_size": "20", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0284", "moons": "none", "password": "special", "sun": "polaris", "swap": "partition"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0285", "moons": "none", "password": "empty", "sun": "eliz", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0286", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0287", "moons": "none", "password": "long", "sun": "polaris", "swap": "partition"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0288", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
-{"disk_size": "20", "encryption": "off", "filesystem": "ext4", "firmware": "uefi", "id": "case-0289", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0290", "moons": "none", "password": "long", "sun": "eliz", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "ext4", "firmware": "bios", "id": "case-0291", "moons": "none", "password": "long", "sun": "eliz", "swap": "none"}
-{"disk_size": "40", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0292", "moons": "none", "password": "long", "sun": "canopus", "swap": "file"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "bios", "id": "case-0293", "moons": "none", "password": "special", "sun": "eliz", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0294", "moons": "none", "password": "long", "sun": "canopus", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0295", "moons": "none", "password": "long", "sun": "canopus", "swap": "zram"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0296", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "bios", "id": "case-0297", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
-{"disk_size": "80", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0298", "moons": "luna", "password": "long", "sun": "betelgeuse", "swap": "file"}
-{"disk_size": "40", "encryption": "off", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0299", "moons": "ganymede", "password": "short", "sun": "betelgeuse", "swap": "zram"}
-{"disk_size": "20", "encryption": "on", "filesystem": "ext4", "firmware": "uefi", "id": "case-0300", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0001", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0002", "moons": "none", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0003", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0004", "moons": "none", "password": "short", "sun": "polaris", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0005", "moons": "none", "password": "short", "sun": "canopus", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0006", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0007", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0008", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0009", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0010", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0011", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0012", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "sirius", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0013", "moons": "none", "password": "long", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0014", "moons": "none", "password": "special", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0015", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0016", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0017", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0018", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0019", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0020", "moons": "none", "password": "special", "sun": "eliz", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0021", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0022", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "sol", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0023", "moons": "none", "password": "special", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0024", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0025", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0026", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0027", "moons": "none", "password": "long", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0028", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0029", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0030", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "polaris", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0031", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0032", "moons": "none", "password": "special", "sun": "canopus", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0033", "moons": "none", "password": "short", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0034", "moons": "none", "password": "special", "sun": "capella", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0035", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0036", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0037", "moons": "none", "password": "long", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0038", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sol", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0039", "moons": "none", "password": "long", "sun": "canopus", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0040", "moons": "none", "password": "long", "sun": "capella", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0041", "moons": "none", "password": "long", "sun": "sirius", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0042", "moons": "none", "password": "special", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0043", "moons": "none", "password": "short", "sun": "sol", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0044", "moons": "none", "password": "short", "sun": "polaris", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0045", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0046", "moons": "luna", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0047", "moons": "io", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0048", "moons": "titan", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0049", "moons": "europa", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0050", "moons": "ganymede", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0051", "moons": "triton", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0052", "moons": "antares", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0053", "moons": "luna,io", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0054", "moons": "titan,europa,ganymede", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0055", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0056", "moons": "none", "password": "short", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0057", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0058", "moons": "none", "password": "short", "sun": "polaris", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0059", "moons": "luna,io", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0060", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0061", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0062", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0063", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0064", "moons": "none", "password": "short", "sun": "sol", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0065", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0066", "moons": "none", "password": "long", "sun": "capella", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0067", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0068", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0069", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "long", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0070", "moons": "none", "password": "short", "sun": "polaris", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0071", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0072", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0073", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0074", "moons": "none", "password": "long", "sun": "polaris", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0075", "moons": "none", "password": "short", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0076", "moons": "none", "password": "short", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0077", "moons": "io", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0078", "moons": "none", "password": "short", "sun": "polaris", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0079", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0080", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "sirius", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0081", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0082", "moons": "none", "password": "special", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0083", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0084", "moons": "none", "password": "short", "sun": "canopus", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0085", "moons": "none", "password": "short", "sun": "eliz", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0086", "moons": "none", "password": "long", "sun": "sirius", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0087", "moons": "triton", "password": "special", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0088", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "capella", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0089", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "polaris", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0090", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0091", "moons": "none", "password": "special", "sun": "polaris", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0092", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0093", "moons": "none", "password": "long", "sun": "sirius", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0094", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0095", "moons": "luna,io", "password": "short", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0096", "moons": "none", "password": "short", "sun": "sol", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0097", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0098", "moons": "none", "password": "long", "sun": "polaris", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0099", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0100", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "special", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0101", "moons": "none", "password": "short", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0102", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0103", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0104", "moons": "none", "password": "long", "sun": "eliz", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0105", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0106", "moons": "none", "password": "long", "sun": "sirius", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0107", "moons": "luna", "password": "special", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0108", "moons": "none", "password": "special", "sun": "polaris", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0109", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0110", "moons": "none", "password": "special", "sun": "canopus", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0111", "moons": "none", "password": "special", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0112", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0113", "moons": "none", "password": "long", "sun": "canopus", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0114", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0115", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0116", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0117", "moons": "none", "password": "special", "sun": "sirius", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0118", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0119", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0120", "moons": "none", "password": "short", "sun": "sol", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0121", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0122", "moons": "none", "password": "special", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0123", "moons": "antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0124", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0125", "moons": "none", "password": "short", "sun": "polaris", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0126", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0127", "moons": "none", "password": "special", "sun": "sol", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0128", "moons": "none", "password": "short", "sun": "polaris", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0129", "moons": "none", "password": "long", "sun": "canopus", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0130", "moons": "none", "password": "special", "sun": "eliz", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0131", "moons": "none", "password": "long", "sun": "canopus", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0132", "moons": "triton", "password": "short", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0133", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0134", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0135", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "canopus", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0136", "moons": "none", "password": "long", "sun": "polaris", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0137", "moons": "none", "password": "special", "sun": "eliz", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0138", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0139", "moons": "europa", "password": "special", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0140", "moons": "none", "password": "short", "sun": "polaris", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0141", "moons": "none", "password": "special", "sun": "eliz", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0142", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0143", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0144", "moons": "none", "password": "long", "sun": "capella", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0145", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0146", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0147", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0148", "moons": "antares", "password": "short", "reason": "disk-too-small", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0149", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "polaris", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0150", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0151", "moons": "none", "password": "long", "sun": "capella", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0152", "moons": "none", "password": "special", "sun": "sol", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0153", "moons": "none", "password": "special", "sun": "sirius", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0154", "moons": "luna,io", "password": "special", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0155", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "polaris", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0156", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0157", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0158", "moons": "none", "password": "special", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0159", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0160", "moons": "luna", "password": "long", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0161", "moons": "none", "password": "special", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0162", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0163", "moons": "titan", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0164", "moons": "none", "password": "short", "sun": "capella", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0165", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0166", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0167", "moons": "ganymede", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0168", "moons": "none", "password": "special", "sun": "polaris", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0169", "moons": "none", "password": "long", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0170", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0171", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0172", "moons": "none", "password": "short", "sun": "sol", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0173", "moons": "none", "password": "special", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0174", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0175", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0176", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "eliz", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0177", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0178", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0179", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "canopus", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0180", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sol", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0181", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0182", "moons": "none", "password": "special", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0183", "moons": "none", "password": "special", "sun": "polaris", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0184", "moons": "none", "password": "special", "sun": "canopus", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0185", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0186", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0187", "moons": "europa", "password": "long", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0188", "moons": "none", "password": "long", "sun": "sol", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0189", "moons": "none", "password": "special", "sun": "canopus", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0190", "moons": "none", "password": "long", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0191", "moons": "europa", "password": "short", "reason": "disk-too-small", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0192", "moons": "triton", "password": "long", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0193", "moons": "antares", "password": "long", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0194", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0195", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0196", "moons": "none", "password": "special", "sun": "canopus", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0197", "moons": "none", "password": "long", "sun": "canopus", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0198", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0199", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0200", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0201", "moons": "luna", "password": "long", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0202", "moons": "titan", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0203", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "canopus", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0204", "moons": "triton", "password": "long", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0205", "moons": "none", "password": "short", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0206", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0207", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "sirius", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0208", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0209", "moons": "io", "password": "special", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0210", "moons": "none", "password": "special", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0211", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0212", "moons": "none", "password": "long", "sun": "eliz", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0213", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0214", "moons": "triton", "password": "short", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0215", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sol", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0216", "moons": "none", "password": "long", "sun": "canopus", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0217", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0218", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "eliz", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0219", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0220", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0221", "moons": "luna,io", "password": "long", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0222", "moons": "none", "password": "special", "sun": "polaris", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0223", "moons": "none", "password": "special", "reason": "disk-too-small", "sun": "sirius", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0224", "moons": "none", "password": "short", "sun": "polaris", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0225", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0226", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0227", "moons": "antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0228", "moons": "none", "password": "long", "sun": "capella", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0229", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0230", "moons": "triton", "password": "short", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0231", "moons": "europa", "password": "special", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0232", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0233", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "sol", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0234", "moons": "none", "password": "long", "sun": "eliz", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0235", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "polaris", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0236", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0237", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "polaris", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0238", "moons": "none", "password": "short", "sun": "sirius", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0239", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0240", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0241", "moons": "none", "password": "short", "sun": "capella", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0242", "moons": "europa", "password": "special", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0243", "moons": "none", "password": "long", "sun": "polaris", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0244", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0245", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0246", "moons": "none", "password": "long", "sun": "sol", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0247", "moons": "none", "password": "short", "sun": "canopus", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0248", "moons": "none", "password": "short", "reason": "disk-too-small", "sun": "capella", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0249", "moons": "luna,io", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0250", "moons": "none", "password": "short", "sun": "canopus", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0251", "moons": "none", "password": "short", "sun": "canopus", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0252", "moons": "none", "password": "short", "sun": "canopus", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0253", "moons": "none", "password": "special", "sun": "sol", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0254", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0255", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0256", "moons": "none", "password": "short", "sun": "polaris", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0257", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0258", "moons": "none", "password": "short", "sun": "eliz", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0259", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sol", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0260", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0261", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0262", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "canopus", "swap": "file"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0263", "moons": "none", "password": "special", "sun": "capella", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0264", "moons": "none", "password": "special", "sun": "sol", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0265", "moons": "none", "password": "long", "sun": "sol", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0266", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0267", "moons": "none", "password": "short", "sun": "canopus", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0268", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0269", "moons": "none", "password": "special", "sun": "eliz", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0270", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0271", "moons": "none", "password": "short", "sun": "eliz", "swap": "none"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0272", "moons": "ganymede", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "none"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0273", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "none"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0274", "moons": "none", "password": "short", "sun": "sirius", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0275", "moons": "none", "password": "short", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0276", "moons": "luna", "password": "special", "sun": "betelgeuse", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0277", "moons": "none", "password": "short", "sun": "sol", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0278", "moons": "none", "password": "long", "sun": "canopus", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0279", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0280", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "file"}
+{"disk_size": "20", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0281", "moons": "none", "password": "short", "sun": "capella", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "bios", "id": "case-0282", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0283", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "canopus", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0284", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0285", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "zram"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0286", "moons": "none", "password": "special", "sun": "capella", "swap": "none"}
+{"disk_size": "40", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0287", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "polaris", "swap": "zram"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "bios", "id": "case-0288", "moons": "none", "password": "special", "sun": "canopus", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0289", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "canopus", "swap": "file"}
+{"disk_size": "40", "encryption": "off", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0290", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "eliz", "swap": "zram"}
+{"disk_size": "20", "encryption": "off", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0291", "moons": "luna,io,titan,europa,ganymede,triton,antares", "password": "empty", "reason": "empty-password", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0292", "moons": "none", "password": "long", "sun": "eliz", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "bios", "id": "case-0293", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "sirius", "swap": "zram"}
+{"disk_size": "20", "encryption": "on", "expected": "failure", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0294", "moons": "none", "password": "long", "reason": "disk-too-small", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0295", "moons": "ganymede", "password": "special", "sun": "betelgeuse", "swap": "file"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "case-0296", "moons": "none", "password": "long", "sun": "polaris", "swap": "zram"}
+{"disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "uefi", "id": "case-0297", "moons": "none", "password": "long", "sun": "sol", "swap": "file"}
+{"disk_size": "80", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0298", "moons": "none", "password": "long", "sun": "sirius", "swap": "zram"}
+{"disk_size": "40", "encryption": "on", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "case-0299", "moons": "none", "password": "short", "sun": "sol", "swap": "none"}
+{"disk_size": "80", "encryption": "on", "expected": "failure", "filesystem": "ext4", "firmware": "uefi", "id": "case-0300", "moons": "none", "password": "empty", "reason": "empty-password", "sun": "capella", "swap": "zram"}

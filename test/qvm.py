@@ -15,6 +15,7 @@ import http.server
 import json
 import os
 import pathlib
+import re
 import socket
 import struct
 import subprocess
@@ -107,7 +108,15 @@ def start(iso, bios):
     if not (D / "key").exists():
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "qvm", "-f", str(D / "key")], check=True)
     if iso:
-        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(D / "target.qcow2"), "80G"], check=True)
+        disk = D / "target.qcow2"
+        if disk.exists():
+            if os.environ.get("QVM_RESET_DISK") != "1":
+                raise SystemExit(f"qvm: refusing to replace existing target disk: {disk} (set QVM_RESET_DISK=1 to reset)")
+            disk.unlink()
+        disk_size = os.environ.get("QVM_DISK_SIZE", "80G")
+        if not re.fullmatch(r"[1-9][0-9]*G", disk_size):
+            raise SystemExit(f"qvm: invalid QVM_DISK_SIZE: {disk_size!r} (expected e.g. 80G)")
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(disk), disk_size], check=True)
         (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
     firmware = [] if bios else ["-drive", f"if=pflash,format=raw,readonly=on,file={CODE}", "-drive", f"if=pflash,format=raw,file={D}/vars.fd"]
     media = ["-drive", f"file={os.path.abspath(iso)},media=cdrom,readonly=on", "-boot", "d"] if iso else []
@@ -116,7 +125,7 @@ def start(iso, bios):
     subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", "4",
                     "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
                     "-drive", f"file={D}/target.qcow2,if=virtio,discard=unmap", *media,
-                    "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n",
+                    "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n,id=net0",
                     "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", "gtk",
                     "-serial", f"file:{D}/serial.log", "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"],
                    check=True)
@@ -180,6 +189,8 @@ def main(argv):
         for combo in args:
             send([ALIAS.get(k, k) for k in combo.split("-")])
             time.sleep(0.3)
+    elif command == "link" and len(args) == 1 and args[0] in ("up", "down"):
+        qmp(("set_link", {"name": "net0", "up": args[0] == "up"}))
     elif command == "ssh":
         os.execvp("ssh", SSH + args)
     elif command == "live-ssh":

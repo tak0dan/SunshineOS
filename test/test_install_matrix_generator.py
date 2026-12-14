@@ -29,12 +29,19 @@ def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     assert all(row["moons"] == "none" for row in rows if row["sun"] != "betelgeuse")
     assert any(row["password"] == "empty" for row in rows)
     assert any(row["firmware"] == "bios" and row["filesystem"] == "ext4" for row in rows)
+    assert all(row["expected"] == ("failure" if row["password"] == "empty" or
+                                   row["disk_size"] == "20" and row["swap"] == "file"
+                                   else "success") for row in rows)
+    assert {row["reason"] for row in rows if row["expected"] == "failure"} >= {
+        "empty-password", "disk-too-small",
+    }
 
 
 @pytest.mark.parametrize("patch", [
     {"sun": "sirius", "moons": "luna"},
     {"sun": "eirwen", "moons": "none"},
     {"sun": "sol", "moons": "unknown"},
+    {"sun": "sol", "swap": "partition"},
     {"sun": "sol", "filesystem": "btrfs; touch /tmp/pwned"},
 ])
 def test_generator_rejects_invalid_and_unsafe_case_values(patch):

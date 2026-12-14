@@ -10,10 +10,10 @@ navigation: widget
 strings:
   productName: Sunshine OS
   shortProductName: Sunshine
-  version: "1.17"
-  shortVersion: "1.17"
-  versionedName: Sunshine OS 1.17
-  shortVersionedName: Sunshine 1.17
+  version: "1.18"
+  shortVersion: "1.18"
+  versionedName: Sunshine OS 1.18
+  shortVersionedName: Sunshine 1.18
   bootloaderEntryName: Sunshine OS
   productUrl: https://github.com/tak0dan
   supportUrl: https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md

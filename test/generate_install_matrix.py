@@ -14,7 +14,8 @@ OPTIONS = {
     "filesystem": ["btrfs", "ext4"],
     "firmware": ["uefi", "bios"],
     "encryption": ["off", "on"],
-    "swap": ["none", "zram", "file", "partition"],
+    # This installer supports a swap file or no disk swap; zram is memory-only.
+    "swap": ["none", "zram", "file"],
     "password": ["short", "long", "special", "empty"],
     "disk_size": ["20", "40", "80"],
 }
@@ -34,6 +35,16 @@ def validate(row):
         raise ValueError(f"invalid moons: {moons!r}")
     if row["sun"] != "betelgeuse" and moons != "none":
         raise ValueError(f"{row['sun']} has no moons: {moons}")
+    expected, reason = "success", None
+    if row["password"] == "empty":
+        expected, reason = "failure", "empty-password"
+    elif row["disk_size"] == "20" and row["swap"] == "file":
+        expected, reason = "failure", "disk-too-small"
+    row["expected"] = expected
+    if reason:
+        row["reason"] = reason
+    else:
+        row.pop("reason", None)
     return row
 
 
@@ -104,7 +115,8 @@ def main():
     with out.open("w") as stream:
         for index, row in enumerate(rows, 1):
             stream.write(json.dumps({"id": f"case-{index:04d}", **row}, sort_keys=True) + "\n")
-    print(f"{len(rows)} valid cases written to {out}")
+    negatives = sum(row["expected"] == "failure" for row in rows)
+    print(f"{len(rows)} cases written to {out}: {len(rows) - negatives} expected success, {negatives} expected rejection")
 
 
 if __name__ == "__main__":

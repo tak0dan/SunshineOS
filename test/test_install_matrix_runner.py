@@ -1,0 +1,34 @@
+import importlib.util
+import pathlib
+import subprocess
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("install_matrix_runner", ROOT / "test/run_install_matrix.py")
+RUNNER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(RUNNER)
+
+
+def result(code):
+    return subprocess.CompletedProcess([], code, "", "")
+
+
+def test_expected_negative_cases_require_the_expected_message_and_no_disk_changes():
+    assert RUNNER.expected_failure(
+        {"expected": "failure", "reason": "empty-password"},
+        result(1), "ERROR: Empty password.", "disk-before", "disk-before",
+    )
+    assert RUNNER.expected_failure(
+        {"expected": "failure", "reason": "disk-too-small"},
+        result(1), "ERROR: /dev/vda is too small:", "disk-before", "disk-before",
+    )
+
+
+def test_negative_case_fails_if_installer_succeeds_writes_disk_or_reports_wrong_error():
+    case = {"expected": "failure", "reason": "empty-password"}
+    assert not RUNNER.expected_failure(case, result(0), "Empty password.", "same", "same")
+    assert not RUNNER.expected_failure(case, result(1), "other error", "same", "same")
+    assert not RUNNER.expected_failure(case, result(1), "Empty password.", "before", "after")
+    assert not RUNNER.expected_failure(
+        {"expected": "success", "reason": "empty-password"}, result(1), "Empty password.", "same", "same",
+    )

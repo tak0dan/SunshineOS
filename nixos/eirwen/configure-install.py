@@ -97,7 +97,7 @@ if marker not in text:
     raise SystemExit("Eirwen: configuration.nix is missing its opt-in insertion point")
 generated = [
     "  nixpkgs.config.allowUnfree = true;",
-    '  nix.settings.experimental-features = [ "nix-command" "flakes" ];',
+    '  nix.settings.experimental-features = [ "nix-command" ];',
 ]
 for line in generated:
     text = text.replace("\n" + line, "", 1)

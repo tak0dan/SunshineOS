@@ -54,7 +54,7 @@ in
   };
   boot.tmp.cleanOnBoot = true;
   zramSwap.enable = true;
-  nix.settings.experimental-features = [ "nix-command" ];
+  # Install-time opt-ins from the SunshineOS star map are inserted below.
   system.defaultChannel = nixpkgsChannel;
   nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };
   system.autoUpgrade.enable = false;

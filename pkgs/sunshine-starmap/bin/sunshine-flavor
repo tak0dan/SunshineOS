@@ -224,7 +224,7 @@ def apply_sirius_options(root, selected):
         with open(nix_conf) as f:
             lines = [line for line in f.readlines() if not line.startswith("experimental-features =")]
         if "experimental-features" in selected:
-            lines.append("experimental-features = nix-command flakes\n")
+            lines.append("experimental-features = nix-command\n")
         with open(nix_conf, "w") as f:
             f.writelines(lines)
     config = os.path.join(root, "etc/nix/nixpkgs-config.nix")
