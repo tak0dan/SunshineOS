@@ -9,13 +9,19 @@ eirwen_prepare_nix_channel() {
     return 1
   }
 
-  if mountpoint -q /dev/pts; then
-    # Calamares may run this hook in a mount namespace where the inherited
-    # devpts mount cannot be remounted. Nix's networked builds do not need
-    # this adjustment, so keep it best-effort instead of aborting the install.
-    mount -o remount,ptmxmode=666 /dev/pts ||
-      echo "Eirwen: devpts remount unavailable; continuing with the live mount" >&2
-  fi
+  # Calamares shellprocess jobs can run in a mount namespace where /dev/pts
+  # exists as a path but its inherited devpts mount is not usable by Nix's
+  # installer. Mount a fresh devpts instance and verify PTY allocation before
+  # starting nixos-install; otherwise Nix can fail with "No such device".
+  mkdir -p /dev/pts
+  mount -t devpts -o newinstance,mode=620,ptmxmode=666,gid=5 devpts /dev/pts || {
+    echo "Eirwen: could not mount a usable devpts instance" >&2
+    return 1
+  }
+  python3 -c 'import pty; master, slave = pty.openpty(); pty.close(master); pty.close(slave)' || {
+    echo "Eirwen: pseudoterminal allocation failed after mounting devpts" >&2
+    return 1
+  }
   systemctl start nix-daemon.socket || {
     echo "Eirwen: could not start the Nix daemon" >&2
     return 1
