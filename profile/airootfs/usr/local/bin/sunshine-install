@@ -135,11 +135,11 @@ disk_sizes() { # sets need (files of the live system), have (the disk) and, for 
   need=$(df -B1 --output=used "$SRC" 2>/dev/null | tail -1 | tr -dc 0-9); need=${need:-0}
   have=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
   want=$(( need + need / 8 + (3 + $1) * 1073741824 ))      # system + 12% + ESP/boot/free space + swap
-  if [ "$1" -gt 0 ]; then
-    # $need is the squashfs' compressed size: with swap, also keep the room the system is declared to need (welcome.conf)
-    req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
-    floor=$(( (${req:-0} + 3 + $1) * 1073741824 )); [ "$want" -ge "$floor" ] || want=$floor
-  fi
+  # The compressed ISO size is not a useful disk minimum: Calamares advertises
+  # requiredStorage as the installed-system floor. Keep the 3 GiB working room
+  # and selected disk swap above that floor, even when swap is disabled.
+  req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
+  floor=$(( (${req:-0} + 3 + $1) * 1073741824 )); [ "$want" -ge "$floor" ] || want=$floor
 }
 fits() { disk_sizes "$1"; [ "$have" -le 0 ] || [ "$need" -le 0 ] || [ "$have" -ge "$want" ]; }
 
@@ -542,7 +542,8 @@ SUN_SUCCESS_MSG=
 rm -f "$MNT/root/.sunshine-chroot.sh"
 # with the internet, the preinstalled packages come straight from their own sources (offline: at the first update)
 sun_run "Getting packages from their sources" /usr/local/bin/sunshine-sources-install "$MNT" || true
-/usr/local/bin/sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" || true
+sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" ||
+  die "The selected Sun or Moon could not be configured on the target disk (see $LOG). Free disk space, check internet access, and retry."
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."

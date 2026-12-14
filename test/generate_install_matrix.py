@@ -38,7 +38,7 @@ def validate(row):
     expected, reason = "success", None
     if row["password"] == "empty":
         expected, reason = "failure", "empty-password"
-    elif row["disk_size"] == "20" and row["swap"] == "file":
+    elif row["disk_size"] == "20":
         expected, reason = "failure", "disk-too-small"
     row["expected"] = expected
     if reason:

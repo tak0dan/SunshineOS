@@ -183,3 +183,18 @@ def test_nix_only_remains_in_nixos_flavors(tmp_path, flavor, keep_nix):
     assert (target / "nix").exists() is keep_nix
     assert (wants / "nix-daemon.service").is_symlink() is keep_nix
     assert (socket_wants / "nix-daemon.socket").is_symlink() is keep_nix
+
+
+def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
+    target = tmp_path / "target"
+    (target / "var/log").mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "sunshine-flavor", "echo simulated package or disk failure >&2; exit 7\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "sol"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode == 7
+    assert "simulated package or disk failure" in result.stdout + result.stderr
+    assert not (target / "var/lib/sunshine/flavor").exists()

@@ -30,7 +30,7 @@ def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     assert any(row["password"] == "empty" for row in rows)
     assert any(row["firmware"] == "bios" and row["filesystem"] == "ext4" for row in rows)
     assert all(row["expected"] == ("failure" if row["password"] == "empty" or
-                                   row["disk_size"] == "20" and row["swap"] == "file"
+                                   row["disk_size"] == "20"
                                    else "success") for row in rows)
     assert {row["reason"] for row in rows if row["expected"] == "failure"} >= {
         "empty-password", "disk-too-small",
@@ -50,3 +50,17 @@ def test_generator_rejects_invalid_and_unsafe_case_values(patch):
     row.update(patch)
     with pytest.raises(ValueError):
         GEN.validate(row)
+
+
+@pytest.mark.parametrize("swap", ["none", "zram", "file"])
+def test_20_gib_is_always_a_negative_disk_size_edge_case(swap):
+    row = {name: values[0] for name, values in GEN.OPTIONS.items()}
+    row.update(disk_size="20", swap=swap, password="short", moons="none")
+    assert GEN.validate(row)["expected"] == "failure"
+    assert row["reason"] == "disk-too-small"
+
+
+def test_40_gib_without_swap_is_a_valid_positive_disk_size():
+    row = {name: values[0] for name, values in GEN.OPTIONS.items()}
+    row.update(disk_size="40", swap="none", password="short", moons="none")
+    assert GEN.validate(row)["expected"] == "success"

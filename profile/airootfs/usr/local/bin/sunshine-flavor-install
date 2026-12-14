@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Installer step (runs on the live system, never fails the installation): makes the new system the flavor chosen on the star map.
+# Installer step (runs on the live system): makes the new system the flavor chosen on the star map and propagates setup failures.
 #   sunshine-flavor-install TARGET_ROOT [FLAVOR [MOONS]]   without FLAVOR: the choice the installer's star map wrote to /run/sunshine-flavor
 #                                                          (line 1 = sun id, line 2 = ticked moon ids separated by spaces); MOONS is comma separated
+set -euo pipefail
 T=${1:?target root}
 flavor=${2:-$(head -1 /run/sunshine-flavor 2>/dev/null)}
 flavor=${flavor:-sol}
 moons=${3:-}
 if [ -z "$moons" ] && [ -z "${2:-}" ]; then
-  moons=$(sed -n 2p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,30}$' | paste -sd, -)
+  moons=$(sed -n 2p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,30}$' | paste -sd, - || true)
 fi
-options=$(sed -n 3p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,40}$' | paste -sd, -)
+options=$(sed -n 3p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,40}$' | paste -sd, - || true)
 [[ $flavor =~ ^[a-z0-9-]{1,40}$ ]] || flavor=sol
 [[ $moons =~ ^[a-z0-9-]{1,30}(,[a-z0-9-]{1,30})*$ ]] || moons=
 [[ $options =~ ^[a-z0-9-]{1,40}(,[a-z0-9-]{1,40})*$ ]] || options=
 args=(); [ -n "$moons" ] && args+=(--moons "$moons"); [ -n "$options" ] && args+=(--options "$options")
 log=$T/var/log/sunshine-flavor.log
-command -v sunshine-flavor >/dev/null && sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"
+command -v sunshine-flavor >/dev/null || { echo "sunshine-flavor-install: sunshine-flavor is missing" >&2; exit 1; }
+sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"
 # Nix is present in the shared live image so the Calamares Eirwen flow can
 # install NixOS. Keep it in the installed system only for the Nix editions.
 if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
