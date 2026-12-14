@@ -111,7 +111,8 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "systemctl restart nix-daemon.service" in installer
     assert '[ -d "$target/etc" ] && [ -d "$target/boot" ]' in installer
     assert '[ -d "$target/boot/efi" ]' not in installer
-    assert "mount -o remount,ptmxmode=666 /dev/pts" in nix_channel
+    assert "mount -o remount,ptmxmode=666 /dev/pts ||" in nix_channel
+    assert "continuing with the live mount" in nix_channel
     assert 'mktemp -d /var/lib/sunshine/eirwen-target.XXXXXX' in installer
     assert 'mount --rbind "$target" "$install_root"' in installer
     assert '"$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd' in installer

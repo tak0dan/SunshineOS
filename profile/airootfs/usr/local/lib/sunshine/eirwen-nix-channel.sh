@@ -10,10 +10,11 @@ eirwen_prepare_nix_channel() {
   }
 
   if mountpoint -q /dev/pts; then
-    mount -o remount,ptmxmode=666 /dev/pts || {
-      echo "Eirwen: could not enable pseudoterminal access for Nix" >&2
-      return 1
-    }
+    # Calamares may run this hook in a mount namespace where the inherited
+    # devpts mount cannot be remounted. Nix's networked builds do not need
+    # this adjustment, so keep it best-effort instead of aborting the install.
+    mount -o remount,ptmxmode=666 /dev/pts ||
+      echo "Eirwen: devpts remount unavailable; continuing with the live mount" >&2
   fi
   systemctl start nix-daemon.socket || {
     echo "Eirwen: could not start the Nix daemon" >&2
