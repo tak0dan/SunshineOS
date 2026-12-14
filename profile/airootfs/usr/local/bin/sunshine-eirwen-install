@@ -24,8 +24,7 @@ echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a wo
 source /usr/local/lib/sunshine/eirwen-nix-channel.sh
 eirwen_prepare_nix_channel
 systemctl restart nix-daemon.service
-install -d -m700 /var/lib/sunshine
-install_root=$(mktemp -d /var/lib/sunshine/eirwen-target.XXXXXX)
+install_root=$(mktemp -d /run/sunshine-eirwen-target.XXXXXX)
 cleanup() {
   if mountpoint -q "$install_root"; then
     umount -R "$install_root" || true
