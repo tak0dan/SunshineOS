@@ -217,7 +217,7 @@ xf86-input-libinput
 git
 base-devel
 htop
-fastfetch
+sunshine-fastfetch
 dialog
 zram-generator
 # --- start-up animation of the terminal (sunshine-term / sunshine-session) ---

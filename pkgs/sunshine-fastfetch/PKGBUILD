@@ -1,12 +1,15 @@
 # Maintainer: SunshineOS maintainers
-pkgname=fastfetch
+pkgname=sunshine-fastfetch
 pkgver=2.72.0
 pkgrel=2
-pkgdesc="Feature-rich system information tool with configurable logo aliases"
+pkgdesc="SunshineOS Fastfetch with upstream-compatible Sun logo aliases"
 arch=('x86_64')
 url="https://github.com/fastfetch-cli/fastfetch"
 license=('MIT')
 depends=('glibc' 'yyjson')
+provides=('fastfetch=2.72.0')
+conflicts=('fastfetch')
+replaces=('fastfetch')
 makedepends=('chafa' 'cmake' 'dbus' 'dconf' 'efl' 'imagemagick' 'libglvnd' 'libva'
              'libvdpau' 'libxcb' 'libxrandr' 'lua' 'ocl-icd' 'opencl-headers' 'sqlite'
              'vulkan-headers' 'vulkan-icd-loader' 'wayland' 'xfconf' 'zlib')
