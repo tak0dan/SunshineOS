@@ -1,0 +1,3 @@
+# Fixed-width Fastfetch ASCII art uses intentional trailing spaces for alignment.
+nixos/eirwen/assets/fastfetch/sunshine_os.txt whitespace=-blank-at-eol
+profile/airootfs/usr/share/sunshine/nixos/eirwen/assets/fastfetch/sunshine_os.txt whitespace=-blank-at-eol

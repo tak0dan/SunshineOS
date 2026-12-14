@@ -4,6 +4,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PKGBUILD = ROOT / "pkgs/sunshine-fastfetch/PKGBUILD"
+EIRWEN = ROOT / "profile/airootfs/usr/share/sunshine/nixos/eirwen"
 
 
 class FastfetchPackage(unittest.TestCase):
@@ -24,6 +25,19 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn("fastfetch-logo-aliases.patch", text)
         self.assertIn("logo-aliases.sh", text)
         self.assertIn("ctest --test-dir build --output-on-failure", text)
+
+    def test_eirwen_uses_the_same_patch_and_exposes_every_sun_alias(self):
+        config = (EIRWEN / "configuration.nix").read_text()
+        self.assertIn("pkgs.fastfetch-unwrapped.overrideAttrs", config)
+        self.assertIn("pkgs.fastfetch.override", config)
+        self.assertIn('environment.sessionVariables.FASTFETCH_LOGO_ALIAS_DIR = "/etc/sunshine/fastfetch/logos"', config)
+        patch = ROOT / "pkgs/sunshine-fastfetch/fastfetch-logo-aliases.patch"
+        self.assertEqual((EIRWEN / "assets/fastfetch/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
+        for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
+            with self.subTest(sun=sun):
+                art = ROOT / f"pkgs/sunshine-starmap/flavors/{sun}/logo.png"
+                self.assertEqual((EIRWEN / f"assets/fastfetch/{sun}.png").read_bytes(), art.read_bytes())
+        self.assertIn('ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"', config)
 
 
 if __name__ == "__main__":

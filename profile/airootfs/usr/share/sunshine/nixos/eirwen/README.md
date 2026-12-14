@@ -15,3 +15,8 @@ The desktop editor opens the system `configuration.nix` directly, and a separate
 desktop action runs `nixos-rebuild switch`. The Calamares installer requires a working network
 connection for the pinned Nixpkgs channel and system closure, and reuses the
 selected root and EFI partitions.
+
+Fastfetch is built from the pinned Nixpkgs source with the same small upstream
+logo-alias patch as the Arch suns. Its default logo is Eirwen's PNG; setting
+`FASTFETCH_LOGO_ALIAS_DIR` lets `fastfetch --logo Sol` select any Sun's PNG,
+and `fastfetch --logo SunshineOS` select the installer ASCII mark.

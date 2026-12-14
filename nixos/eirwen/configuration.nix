@@ -3,6 +3,19 @@ let
   nixpkgsRevision = lib.removeSuffix "\n" (builtins.readFile ./nixpkgs-revision);
   nixpkgsChannel = "https://github.com/NixOS/nixpkgs/archive/${nixpkgsRevision}.tar.gz";
   eirwenAssets = ./assets;
+  fastfetchLogoAliases = pkgs.runCommand "sunshine-eirwen-fastfetch-logo-aliases" {} ''
+    mkdir -p "$out"
+    for sun in sol sirius betelgeuse capella polaris canopus eirwen eliz; do
+      ln -s ${./assets/fastfetch}/$sun.png "$out/$sun.png"
+    done
+    ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"
+  '';
+  patchedFastfetchUnwrapped = pkgs.fastfetch-unwrapped.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [ ./assets/fastfetch/fastfetch-logo-aliases.patch ];
+  });
+  sunshineFastfetch = pkgs.fastfetch.override {
+    fastfetch-unwrapped = patchedFastfetchUnwrapped;
+  };
   eirwenWallpapers = pkgs.runCommand "sunshine-eirwen-wallpapers" {} ''
     for n in 1 2 3 4 5; do
       d="$out/share/wallpapers/Sunshine-Eirwen-$n/contents"
@@ -66,7 +79,7 @@ in
   networking.firewall.enable = true;
 
   environment.systemPackages = with pkgs; [
-    firefox libreoffice-stable vlc kdePackages.kate kdePackages.gwenview kdePackages.ark git fastfetch eirwenWallpapers firstLoginWallpaper
+    firefox libreoffice-stable vlc kdePackages.kate kdePackages.gwenview kdePackages.ark git sunshineFastfetch eirwenWallpapers firstLoginWallpaper
     nixos-install-tools nixos-rebuild nix
     (writeShellApplication {
       name = "eirwen-config-editor";
@@ -92,6 +105,8 @@ in
       '';
     })
   ];
+  environment.sessionVariables.FASTFETCH_LOGO_ALIAS_DIR = "/etc/sunshine/fastfetch/logos";
+  environment.etc."sunshine/fastfetch/logos".source = fastfetchLogoAliases;
   environment.etc."xdg/applications/eirwen-config-editor.desktop".text = ''
     [Desktop Entry]
     Type=Application
