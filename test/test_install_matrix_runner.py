@@ -48,3 +48,21 @@ def test_btrfs_install_verification_mounts_the_home_subvolume(monkeypatch):
     }
     assert RUNNER.verify({}, case).returncode == 0
     assert "mount -o subvol=@home $ROOTDEV /mnt/sunshine-matrix/home" in commands[0]
+
+
+def test_encrypted_install_verification_reuses_live_root_mapping(monkeypatch):
+    commands = []
+
+    def fake_guest(env, command):
+        commands.append(command)
+        return result(0)
+
+    monkeypatch.setattr(RUNNER, "guest", fake_guest)
+    case = {
+        "encryption": "on", "filesystem": "ext4", "firmware": "uefi",
+        "sun": "sol", "moons": "none",
+    }
+    assert RUNNER.verify({}, case).returncode == 0
+    assert "cryptsetup status cryptroot" in commands[0]
+    assert "ROOTDEV=/dev/mapper/cryptroot; MAPPER_TO_CLOSE=" in commands[0]
+    assert '[ -z "$MAPPER_TO_CLOSE" ] || cryptsetup close "$MAPPER_TO_CLOSE"' in commands[0]

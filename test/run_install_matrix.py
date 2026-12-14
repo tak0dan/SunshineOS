@@ -48,8 +48,9 @@ def verify(env, case):
     script = ["set -ex", "mkdir -p /mnt/sunshine-matrix"]
     if encrypted:
         script += [
-            "cryptsetup open /dev/vda2 cryptroot-matrix --key-file /tmp/matrix-luks.key",
-            "ROOTDEV=/dev/mapper/cryptroot-matrix",
+            "if cryptsetup status cryptroot >/dev/null 2>&1; then ROOTDEV=/dev/mapper/cryptroot; MAPPER_TO_CLOSE=; "
+            "else cryptsetup open /dev/vda2 cryptroot-matrix --key-file /tmp/matrix-luks.key; "
+            "ROOTDEV=/dev/mapper/cryptroot-matrix; MAPPER_TO_CLOSE=cryptroot-matrix; fi",
         ]
     else:
         script += ["ROOTDEV=/dev/vda2"]
@@ -82,7 +83,7 @@ def verify(env, case):
         script.append("test -f /mnt/sunshine-matrix/boot/grub/i386-pc/normal.mod")
     script.append("umount -R /mnt/sunshine-matrix")
     if encrypted:
-        script.append("cryptsetup close cryptroot-matrix")
+        script.append('[ -z "$MAPPER_TO_CLOSE" ] || cryptsetup close "$MAPPER_TO_CLOSE"')
     script.append("rmdir /mnt/sunshine-matrix")
     return guest(env, "; ".join(script))
 
