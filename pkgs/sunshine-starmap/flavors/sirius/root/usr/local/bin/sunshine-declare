@@ -15,7 +15,8 @@ import json, os, shutil, subprocess, sys, time, tomllib
 CONFIG = os.environ.get("SUNSHINE_DECLARE_CONFIG", "/etc/sunshine/declarative.toml")
 STATE = os.environ.get("SUNSHINE_DECLARE_STATE", "/var/lib/sunshine/declarative")
 NIX_PROFILE = os.environ.get("SUNSHINE_NIX_PROFILE", "/nix/var/nix/profiles/sunshine")
-NIX_ARGS = ["--extra-experimental-features", "nix-command flakes"] + os.environ.get("SUNSHINE_NIX_ARGS", "").split()   # flakes: "nixpkgs#name"
+NIXPKGS_CHANNEL = os.environ.get("SUNSHINE_NIXPKGS_CHANNEL", "https://channels.nixos.org/nixpkgs-unstable")
+NIX_CHANNELS = os.environ.get("SUNSHINE_NIX_CHANNELS", "/root/.nix-defexpr/channels")
 QUIET = "--quiet" in sys.argv
 DRY = "--dry-run" in sys.argv
 Y, G, R, N = "\033[38;5;220m", "\033[32m", "\033[31m", "\033[0m"
@@ -51,23 +52,40 @@ def nix_present():
 
 
 def installed_nix():
-    """Names of the packages in the Sunshine profile."""
+    """Names (including versions) in the legacy nix-env Sunshine profile."""
     if not nix_present() or not os.path.exists(NIX_PROFILE + "-1-link") and not os.path.exists(NIX_PROFILE):
         return set()
-    r = run(["nix", *NIX_ARGS, "profile", "list", "--json", "--profile", NIX_PROFILE])
+    r = run(["nix-env", "--query", "--installed", "--json", "--profile", NIX_PROFILE])
     if r.returncode:
         return set()
     try:
         data = json.loads(r.stdout)
     except ValueError:
         return set()
-    elements = data.get("elements", {})
-    items = elements.items() if isinstance(elements, dict) else enumerate(elements)
-    names = set()
-    for key, el in items:
-        ref = el.get("originalUrl") or el.get("attrPath") or ""
-        names.add(str(key) if isinstance(elements, dict) else ref.split("#")[-1])
-    return names
+    return {str(item.get("name") or key) for key, item in data.items() if isinstance(item, dict)}
+
+
+def nix_env():
+    """Use the root's traditional nixpkgs channel for legacy nix-env operations."""
+    env = os.environ.copy()
+    env["NIX_PATH"] = f"nixpkgs={NIX_CHANNELS}/nixpkgs"
+    return env
+
+
+def ensure_nix_channel():
+    os.makedirs(NIX_CHANNELS, exist_ok=True)
+    channels = run(["nix-channel", "--list"])
+    current = next((parts[1] for line in channels.stdout.splitlines()
+                    if len(parts := line.split(maxsplit=1)) == 2 and parts[0] == "nixpkgs"), None)
+    if current != NIXPKGS_CHANNEL:
+        if current is not None:
+            removed = run(["nix-channel", "--remove", "nixpkgs"])
+            if removed.returncode:
+                return removed
+        added = run(["nix-channel", "--add", NIXPKGS_CHANNEL, "nixpkgs"])
+        if added.returncode:
+            return added
+    return run(["nix-channel", "--update", "nixpkgs"])
 
 
 def unit_state(unit):
@@ -84,9 +102,11 @@ def plan(cfg):
             p["nix_install"] = list(cfg["packages"]["nix"])
         else:
             have_nix = installed_nix()
-            p["nix_install"] = [x for x in cfg["packages"]["nix"] if x not in have_nix]
+            p["nix_install"] = [x for x in cfg["packages"]["nix"]
+                                if not any(n == x or n.startswith(x + "-") for n in have_nix)]
             if cfg["options"].get("prune_nix", True):
-                p["nix_remove"] = sorted(have_nix - set(cfg["packages"]["nix"]))
+                p["nix_remove"] = sorted(n for n in have_nix
+                                         if not any(n == x or n.startswith(x + "-") for x in cfg["packages"]["nix"]))
     for u in cfg["services"]["enable"]:
         if unit_state(u) not in ("enabled", "static", "alias", "enabled-runtime"):
             p["enable"].append(u)
@@ -136,15 +156,25 @@ def apply(cfg):
             errors += 1
         else:
             os.makedirs(os.path.dirname(NIX_PROFILE), exist_ok=True)
+            if p["nix_install"]:
+                say("updating the traditional nixpkgs channel ...", Y)
+                r = ensure_nix_channel()
+                if r.returncode:
+                    errors += 1
+                    say("nix-channel failed: " + (r.stderr.strip().splitlines() or ["?"])[-1], R)
             for name in p["nix_install"]:
+                if errors:
+                    break
                 say(f"nix: installing {name} ...", Y)
-                r = run(["nix", *NIX_ARGS, "profile", "install", "--profile", NIX_PROFILE, f"nixpkgs#{name}"])
+                r = subprocess.run(["nix-env", "--install", "--attr", f"nixpkgs.{name}", "--profile", NIX_PROFILE],
+                                   capture_output=True, text=True, env=nix_env())
                 if r.returncode:
                     errors += 1
                     say(f"nix install {name} failed: " + (r.stderr.strip().splitlines() or ["?"])[-1], R)
             for name in p["nix_remove"]:
                 say(f"nix: removing {name} ...", Y)
-                r = run(["nix", *NIX_ARGS, "profile", "remove", "--profile", NIX_PROFILE, name])
+                r = subprocess.run(["nix-env", "--uninstall", name, "--profile", NIX_PROFILE],
+                                   capture_output=True, text=True, env=nix_env())
                 errors += bool(r.returncode)
     for u in p["enable"]:
         r = run(["systemctl", "enable", "--now", u])

@@ -95,7 +95,11 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     config = (ROOT / "nixos/eirwen/configuration.nix").read_text()
     assert "system.defaultChannel = nixpkgsChannel;" in config
     assert 'nix.settings.experimental-features = [ "nix-command" ];' in config
-    assert "--experimental-features 'nix-command flakes'" in config  # only launches Nix GUI itself
+    assert "flakes" not in config
+    assert "nix-gui" not in config
+    assert 'Exec=eirwen-config-editor' in config
+    assert 'Exec=konsole -e eirwen-config-apply' in config
+    assert 'exec kate /etc/nixos/configuration.nix' in config
 
 
 def test_text_installer_never_installs_eirwen_as_arch():

@@ -173,6 +173,46 @@ class Declare(Base):
         self.assertEqual(self.tool.CONFIG, "/x.toml")
         self.assertIsNone(self.tool.parse(["plan", "--config"]))
 
+    def test_sirius_nix_packages_use_channels_and_legacy_nix_env(self):
+        self.assertNotIn("flakes", SIRIUS.read_text())
+        self.assertNotIn('"nix", "profile"', SIRIUS.read_text())
+        self.tool.NIX_CHANNELS = str(self.tmp / "channels")
+        self.tool.NIXPKGS_CHANNEL = "https://example.invalid/nixpkgs"
+        calls = []
+        replies = [subprocess.CompletedProcess([], 0, "nixpkgs https://example.invalid/nixpkgs\n", ""),
+                   subprocess.CompletedProcess([], 0, "", "")]
+        with mock.patch.object(self.tool, "run", side_effect=lambda c, **kw: (calls.append(c), replies.pop(0))[1]):
+            self.assertEqual(self.tool.ensure_nix_channel().returncode, 0)
+        self.assertEqual(calls, [["nix-channel", "--list"], ["nix-channel", "--update", "nixpkgs"]])
+        self.assertEqual(self.tool.nix_env()["NIX_PATH"], f"nixpkgs={self.tmp / 'channels'}/nixpkgs")
+
+        calls.clear()
+        replies = [subprocess.CompletedProcess([], 0, "nixpkgs https://old.invalid/nixpkgs\n", ""),
+                   subprocess.CompletedProcess([], 0, "", ""), subprocess.CompletedProcess([], 0, "", ""),
+                   subprocess.CompletedProcess([], 0, "", "")]
+        with mock.patch.object(self.tool, "run", side_effect=lambda c, **kw: (calls.append(c), replies.pop(0))[1]):
+            self.assertEqual(self.tool.ensure_nix_channel().returncode, 0)
+        self.assertEqual(calls, [["nix-channel", "--list"], ["nix-channel", "--remove", "nixpkgs"],
+                                 ["nix-channel", "--add", self.tool.NIXPKGS_CHANNEL, "nixpkgs"],
+                                 ["nix-channel", "--update", "nixpkgs"]])
+
+    def test_nix_declaration_installs_an_attribute_from_the_channel(self):
+        self.config.write_text('[packages]\npacman = []\nnix = ["hello"]\n')
+        self.tool.NIX_PROFILE = str(self.tmp / "profiles/sunshine")
+        self.tool.installed_pacman = lambda: set()
+        self.tool.nix_present = lambda: True
+        self.tool.installed_nix = lambda: set()
+        self.tool.ensure_nix_channel = lambda: subprocess.CompletedProcess([], 0, "", "")
+        self.tool.unit_state = lambda _u: "disabled"
+        seen = []
+        def fake_run(cmd, **kwargs):
+            seen.append((cmd, kwargs.get("env", {})))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        with mock.patch("subprocess.run", side_effect=fake_run):
+            self.assertEqual(self.tool.apply(self.tool.load()), 0)
+        self.assertEqual(seen[0][0], ["nix-env", "--install", "--attr", "nixpkgs.hello", "--profile", self.tool.NIX_PROFILE])
+        self.assertEqual(seen[0][1]["NIX_PATH"], f"nixpkgs={self.tool.NIX_CHANNELS}/nixpkgs")
+
 
 class Apps(Base):
     def setUp(self):

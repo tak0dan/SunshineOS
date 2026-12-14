@@ -29,7 +29,7 @@ in
 {
   imports = [ ./hardware-configuration.nix ./sunshine-user.nix ];
 
-  # This is the complete, plain NixOS configuration. Edit it with Nix GUI,
+  # This is the complete, plain NixOS configuration. Edit it with the GUI editor,
   # then apply changes with `sudo nixos-rebuild switch`.
   networking.hostName = "eirwen";
   networking.networkmanager.enable = true;
@@ -69,30 +69,45 @@ in
     firefox libreoffice-stable vlc kdePackages.kate kdePackages.gwenview kdePackages.ark git fastfetch eirwenWallpapers firstLoginWallpaper
     nixos-install-tools nixos-rebuild nix
     (writeShellApplication {
-      name = "nix-gui";
-      runtimeInputs = [ nix pkgs.polkit ];
+      name = "eirwen-config-editor";
+      runtimeInputs = [ kdePackages.kate pkgs.polkit ];
       text = ''
         if [[ $EUID -ne 0 ]]; then
           exec /run/wrappers/bin/pkexec env DISPLAY="''${DISPLAY:-}" \
             WAYLAND_DISPLAY="''${WAYLAND_DISPLAY:-}" XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-}" \
-            DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-}" "$0" "$@"
+            DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-}" \
+            QT_QPA_PLATFORM="''${QT_QPA_PLATFORM:-}" "$0" "$@"
         fi
-        # Nix-GUI defaults to saving into a private copy under ~/.config. Eirwen
-        # runs it elevated so its Save action edits the actual system manifesto.
-        export NIXGUI_CONFIGURATION_PATH_CAN_BE_CORRUPTED=true
-        exec nix --experimental-features 'nix-command flakes' run --accept-flake-config \
-          github:nix-gui/nix-gui/f463b3e9683e3f3341bb0778c8f215de45441a92 \
-          -- --config-path /etc/nixos/configuration.nix "$@"
+        exec kate /etc/nixos/configuration.nix "$@"
+      '';
+    })
+    (writeShellApplication {
+      name = "eirwen-config-apply";
+      runtimeInputs = [ nixos-rebuild pkgs.polkit ];
+      text = ''
+        if [[ $EUID -ne 0 ]]; then
+          exec /run/wrappers/bin/pkexec "$0" "$@"
+        fi
+        exec nixos-rebuild switch "$@"
       '';
     })
   ];
-  environment.etc."xdg/applications/nix-gui.desktop".text = ''
+  environment.etc."xdg/applications/eirwen-config-editor.desktop".text = ''
     [Desktop Entry]
     Type=Application
-    Name=Nix GUI
-    Comment=Graphically edit the Eirwen NixOS manifesto
-    Exec=nix-gui
+    Name=Edit Eirwen Configuration
+    Comment=Edit the plain NixOS configuration.nix manifesto
+    Exec=eirwen-config-editor
     Icon=preferences-system
+    Categories=System;Settings;
+  '';
+  environment.etc."xdg/applications/eirwen-config-apply.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Apply Eirwen Configuration
+    Comment=Rebuild Eirwen from /etc/nixos/configuration.nix
+    Exec=konsole -e eirwen-config-apply
+    Icon=system-software-update
     Categories=System;Settings;
   '';
   environment.etc."xdg/autostart/sunshine-eirwen-wallpaper.desktop".text = ''
