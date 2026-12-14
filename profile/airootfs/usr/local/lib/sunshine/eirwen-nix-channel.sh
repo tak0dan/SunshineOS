@@ -20,7 +20,8 @@ eirwen_prepare_nix_channel() {
     return 1
   }
 
-  export NIX_CONFIG="http2 = false
+  export NIX_CONFIG="experimental-features = nix-command
+http2 = false
 sandbox = false"
   nix-channel --remove nixos >/dev/null 2>&1 || true
   nix-channel --add "https://github.com/NixOS/nixpkgs/archive/${revision}.tar.gz" nixos

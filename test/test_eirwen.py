@@ -76,6 +76,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-preflight").read_text()
     installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install").read_text()
     nix_channel = (ROOT / "profile/airootfs/usr/local/lib/sunshine/eirwen-nix-channel.sh").read_text()
+    assert "experimental-features = nix-command" in nix_channel
     assert "http2 = false" in nix_channel
     assert "systemctl restart nix-daemon.service" in installer
     assert '[ -d "$target/etc" ] && [ -d "$target/boot" ]' in installer
