@@ -184,6 +184,7 @@ class Declare(Base):
         with mock.patch.object(self.tool, "run", side_effect=lambda c, **kw: (calls.append(c), replies.pop(0))[1]):
             self.assertEqual(self.tool.ensure_nix_channel().returncode, 0)
         self.assertEqual(calls, [["nix-channel", "--list"], ["nix-channel", "--update", "nixpkgs"]])
+        self.assertFalse(pathlib.Path(self.tool.NIX_CHANNELS).exists(), "nix-channel must own/create its atomic channels symlink")
         self.assertEqual(self.tool.nix_env()["NIX_PATH"], f"nixpkgs={self.tmp / 'channels'}/nixpkgs")
 
         calls.clear()

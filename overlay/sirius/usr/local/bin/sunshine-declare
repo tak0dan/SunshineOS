@@ -73,7 +73,9 @@ def nix_env():
 
 
 def ensure_nix_channel():
-    os.makedirs(NIX_CHANNELS, exist_ok=True)
+    # nix-channel --update owns the `channels` path and atomically replaces it
+    # with a symlink to its generated channel set. Pre-creating it as a
+    # directory makes the update fail with “Is a directory”.
     channels = run(["nix-channel", "--list"])
     current = next((parts[1] for line in channels.stdout.splitlines()
                     if len(parts := line.split(maxsplit=1)) == 2 and parts[0] == "nixpkgs"), None)

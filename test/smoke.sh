@@ -17,13 +17,14 @@ T=test/tmp/smoke; rm -rf "$T"; mkdir -p "$T"
 label=$(blkid -o value -s LABEL "$iso")
 bsdtar -xf "$iso" -C "$T" arch/boot/x86_64/vmlinuz-linux arch/boot/x86_64/initramfs-linux.img || { echo "cannot read kernel from $iso"; exit 2; }
 accel=(); [ -w /dev/kvm ] && accel=(-enable-kvm -cpu host) || accel=(-cpu max)
-qemu-system-x86_64 "${accel[@]}" -smp 4 -m 4096 -machine q35 -name sunshine-smoke \
+network=(-nic none); [ "${SMOKE_NETWORK:-0}" = 1 ] && network=(-nic user,model=virtio-net-pci)
+qemu-system-x86_64 "${accel[@]}" -smp 4 -m "${SMOKE_MEM:-4096}" -machine q35 -name sunshine-smoke \
   -cdrom "$iso" -kernel "$T/arch/boot/x86_64/vmlinuz-linux" -initrd "$T/arch/boot/x86_64/initramfs-linux.img" \
-  -append "archisobasedir=arch archisolabel=$label console=tty0 console=ttyS0" \
-  -vga virtio -display none -nic none -monitor "unix:$T/mon.sock,server,nowait" -serial "unix:$T/ser.sock,server,nowait" \
+  -append "archisobasedir=arch archisolabel=$label console=tty0 console=ttyS0 cow_spacesize=${SMOKE_COWSIZE:-4G}" \
+  -vga virtio -display none "${network[@]}" -monitor "unix:$T/mon.sock,server,nowait" -serial "unix:$T/ser.sock,server,nowait" \
   -daemonize -pidfile "$T/qemu.pid" >"$T/qemu.out" 2>&1 || { cat "$T/qemu.out"; exit 2; }
 trap 'kill $(cat "$T/qemu.pid" 2>/dev/null) 2>/dev/null' EXIT
-echo "booting $(basename "$iso") ($label), no network ..."
+echo "booting $(basename "$iso") ($label), network=${SMOKE_NETWORK:-0} ..."
 SMOKE_BOOT_TIMEOUT=${SMOKE_BOOT_TIMEOUT:-240} SMOKE_IGNORE=${SMOKE_IGNORE:-} python3 -u -I - "$T/ser.sock" <<'PY'
 import os,re,socket,sys,time
 sock,boot_to,ignore=sys.argv[1],int(os.environ["SMOKE_BOOT_TIMEOUT"]),os.environ.get("SMOKE_IGNORE","")
@@ -92,15 +93,21 @@ check("service config files are readable by other users",bad=="",("command timed
 for unit in ("dbus-broker","NetworkManager","sddm"):
     st=run("systemctl is-active %s"%unit)
     check("%s is active"%unit,st=="active",st or "no answer")
-# Nix is included only by the Sirius edition; Sol's live environment deliberately omits its daemon.
+# Nix is available in the live installer for Eirwen; the live config must still keep flakes off.
 ed=run("grep -qi Sirius /etc/calamares/branding/sunshine/branding.desc && echo sirius || echo sol")
 check("edition branding is readable",ed in ("sol","sirius"),ed or "no answer")
 if ed=="sirius":
     o=run("nix --version 2>&1 | head -1"); check("nix runs in Sirius",bool(o) and "nix" in o,o or "no output")
     st=run("systemctl is-active nix-daemon.socket"); check("Nix daemon socket is active in Sirius",st=="active",st or "no answer")
+    o=run("! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /etc/nix/nix.conf && ! grep -Eq 'nix profile|nixpkgs#' /usr/local/bin/sunshine-declare && echo yes")
+    check("Sirius uses Nix channels without flakes",o=="yes",o or "flake command or setting found")
+    o=run("mkdir -p /run/systemd/system/sunshine-declare.service.d; printf '[Unit]\\nConditionPathExists=\\n[Service]\\nExecStart=\\nExecStart=/usr/local/bin/sunshine-declare apply\\n' > /run/systemd/system/sunshine-declare.service.d/live-test.conf; systemctl daemon-reload; systemctl start --no-block sunshine-declare.service; sleep 35; echo service_state=$(systemctl is-active sunshine-declare.service); systemctl status sunshine-declare.service --no-pager -l; journalctl -u sunshine-declare.service --no-pager -n 80; ps -eo pid,etime,cmd | grep -E 'nix-channel|nix-env|nix-store' | grep -v grep; timeout 15 nix-channel --list; timeout 15 nix-env --query --installed --profile /nix/var/nix/profiles/sunshine; timeout 15 /usr/local/bin/sunshine-declare status --quiet; echo declare_status_rc=$?",timeout=110)
+    check("Sirius applies its declaration through Nix channels",bool(o) and "service_state=inactive" in o and "hello-" in o and "declare_status_rc=0" in o,o[-1800:] if o else "declaration diagnostics timed out")
 else:
-    o=run("test ! -e /usr/lib/systemd/system/nix-daemon.socket && test ! -L /etc/systemd/system/sockets.target.wants/nix-daemon.socket && echo yes")
-    check("Sol does not ship a Nix daemon or dangling socket link",o=="yes",o or "unexpected Nix unit")
+    o=run("! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /etc/nix/nix.conf && echo yes")
+    check("Sol live environment does not enable Nix flakes",o=="yes",o or "flakes are enabled")
+    o=run("pacman -Q sunshine-starmap | awk '$2 == \"1.1.5-2\" {found=1} END {exit !found}' && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && echo yes")
+    check("ISO carries the published flake-free Sirius package",o=="yes",o or "Sirius package missing or still uses flakes")
 o=run("command -v uni || echo missing"); check("uni is installed",o=="/usr/bin/uni",o or "no answer")
 o=run("timeout 30 uni detect 2>&1 | head -4 | tr '\\n' ' '; echo rc=$?",timeout=60); check("uni runs (uni detect)",bool(o) and "Native manager" in o,o or "timed out")
 o=run("pacman -Qoq /usr/bin/sunshine-store; QT_QPA_PLATFORM=offscreen timeout 8 sunshine-store >/dev/null 2>&1; echo rc=$?",timeout=60); check("Sunshine Store is the package and starts",bool(o) and "sunshine-store" in o and "rc=124" in o,o or "timed out")
