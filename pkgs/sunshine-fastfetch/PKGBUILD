@@ -31,7 +31,7 @@ optdepends=('chafa: Image output as ascii art'
             'sqlite: Needed for Sqlite integration and Soar packages count'
             'vulkan-icd-loader: Vulkan module & fallback for GPU output'
             'zlib: Faster image output when using kitty graphics protocol')
-source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz"
+source=("fastfetch-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz"
         'fastfetch-logo-aliases.patch'
         'logo-aliases.sh')
 sha256sums=('7d5964e7e91a2bc04725cf8fb7f4b0481d528e797dbf2ef60a095cc1b82123e7'
@@ -39,12 +39,12 @@ sha256sums=('7d5964e7e91a2bc04725cf8fb7f4b0481d528e797dbf2ef60a095cc1b82123e7'
             'caaee5a8e4f57655a2fa7edde7a3fdc13aedebc2146b358791f5e038f0f42e80')
 
 prepare() {
-  cd "${pkgname}-${pkgver}"
+  cd "fastfetch-${pkgver}"
   patch -p1 --forward < "$srcdir/fastfetch-logo-aliases.patch"
 }
 
 build() {
-  cmake -B build -S "${pkgname}-${pkgver}" \
+  cmake -B build -S "fastfetch-${pkgver}" \
     -DCMAKE_BUILD_TYPE='RelWithDebInfo' \
     -DCMAKE_INSTALL_PREFIX='/usr' \
     -DBUILD_FLASHFETCH='OFF' \
