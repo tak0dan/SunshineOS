@@ -90,7 +90,8 @@ class Flavors(unittest.TestCase):
         self.assertEqual(self.read("etc/nix/nixpkgs-config.nix"), "{ allowUnfree = true; }\n")
         open(f"{self.w}/nix-installed", "w").close()
         self.run_("finish", "--root", self.root)
-        self.assertIn("experimental-features = nix-command flakes", self.read("etc/nix/nix.conf"))
+        self.assertIn("experimental-features = nix-command\n", self.read("etc/nix/nix.conf"))
+        self.assertNotIn("flakes", self.read("etc/nix/nix.conf"))
         self.assertEqual(self.read("etc/nix/nixpkgs-config.nix"), "{ allowUnfree = true; }\n")
         self.assertIn("NIXPKGS_CONFIG=/etc/nix/nixpkgs-config.nix", self.read("etc/environment"))
 
