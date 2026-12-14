@@ -5,8 +5,8 @@
  "available": true,
  "order": 7,
  "color": "#39cbed",
- "x": 0.79,
- "y": 0.62,
+ "x": 0.7,
+ "y": 0.17,
  "magnitude": 0.82,
  "description": "Selecting Eirwen installs NixOS as the primary system. Its readable, declarative configuration is a manifesto, edited through a graphical NixOS configuration editor. The live SunshineOS installer needs an internet connection to fetch NixOS.",
  "features": [
@@ -23,5 +23,20 @@
   "nix",
   "git"
  ],
- "needs_network": "The NixOS system closure and package inputs are downloaded during installation; the installer must be online."
+ "needs_network": "An internet connection is required to select and install Eirwen.",
+ "connected_to": [
+  "sirius"
+ ],
+ "options": [
+  {
+   "id": "allow-unfree",
+   "name": "Allow unfree software",
+   "description": "Permit proprietary packages from Nixpkgs when you explicitly add them."
+  },
+  {
+   "id": "experimental-features",
+   "name": "Allow experimental features",
+   "description": "Opt in to Nix experimental CLI features, including flakes. Disabled by default."
+  }
+ ]
 }

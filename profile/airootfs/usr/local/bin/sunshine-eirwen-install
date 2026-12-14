@@ -17,7 +17,8 @@ install -d -m755 "$nixos" "$target/etc/sunshine"
 cp -a /usr/share/sunshine/nixos/eirwen/. "$nixos/"
 printf '%s\n' "$password_hash" > "$target/etc/sunshine/user-hash"
 chmod 600 "$target/etc/sunshine/user-hash"
-python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username"
+selected_options=$(sed -n 3p "$choice" 2>/dev/null | tr ' ' ',')
+python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username" "$selected_options"
 
 echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a working internet connection."
 source /usr/local/lib/sunshine/eirwen-nix-channel.sh

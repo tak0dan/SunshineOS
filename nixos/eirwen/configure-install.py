@@ -8,6 +8,10 @@ import sys
 
 target = os.path.realpath(sys.argv[1])
 username = sys.argv[2]
+selected_options = set(sys.argv[3].split(",")) if len(sys.argv) > 3 and sys.argv[3] else set()
+allowed_options = {"allow-unfree", "experimental-features"}
+if selected_options - allowed_options:
+    raise SystemExit("Eirwen: invalid star-map option")
 if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
     raise SystemExit("Eirwen: invalid installed username")
 
@@ -84,3 +88,25 @@ open(os.path.join(target, "etc/nixos/sunshine-user.nix"), "w").write(
     "  };\n"
     "}\n"
 )
+
+configuration = os.path.join(target, "etc/nixos/configuration.nix")
+with open(configuration) as f:
+    text = f.read()
+marker = "  # Install-time opt-ins from the SunshineOS star map are inserted below."
+if marker not in text:
+    raise SystemExit("Eirwen: configuration.nix is missing its opt-in insertion point")
+generated = [
+    "  nixpkgs.config.allowUnfree = true;",
+    '  nix.settings.experimental-features = [ "nix-command" "flakes" ];',
+]
+for line in generated:
+    text = text.replace("\n" + line, "", 1)
+lines = []
+if "allow-unfree" in selected_options:
+    lines.append(generated[0])
+if "experimental-features" in selected_options:
+    lines.append(generated[1])
+if lines:
+    text = text.replace(marker, marker + "\n" + "\n".join(lines), 1)
+    with open(configuration, "w") as f:
+        f.write(text)

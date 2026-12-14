@@ -5,8 +5,8 @@
  "available": true,
  "order": 2,
  "color": "#4d8bff",
- "x": 0.66,
- "y": 0.3,
+ "x": 0.42,
+ "y": 0.22,
  "magnitude": 0.9,
  "description": "Everything in Sol, plus Nix: core packages and services are written in one file and the system is made to match it.",
  "features": [
@@ -20,8 +20,23 @@
  "packages": [
   "nix"
  ],
- "needs_network": "Nix is downloaded during installation, or at the first update when you install offline.",
+ "needs_network": "An internet connection is required to select and install Sirius.",
  "after_packages": [
   "etc/nix"
+ ],
+ "connected_to": [
+  "sol"
+ ],
+ "options": [
+  {
+   "id": "allow-unfree",
+   "name": "Allow unfree software",
+   "description": "Permit proprietary packages from Nixpkgs when you explicitly add them."
+  },
+  {
+   "id": "experimental-features",
+   "name": "Allow experimental features",
+   "description": "Opt in to Nix experimental CLI features, including flakes. Disabled by default."
+  }
  ]
 }

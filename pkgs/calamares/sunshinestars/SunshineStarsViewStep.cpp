@@ -32,6 +32,8 @@ QString SunshineStarsViewStep::prettyStatus() const
     {
         status += tr( ", moons: %1" ).arg( moons.join( QStringLiteral( ", " ) ).toHtmlEscaped() );
     }
+    const QStringList options = m_page->chosenOptionNames();
+    if ( !options.isEmpty() ) status += tr( ", settings: %1" ).arg( options.join( QStringLiteral( ", " ) ).toHtmlEscaped() );
     return status;
 }
 QWidget* SunshineStarsViewStep::widget() { return m_page; }

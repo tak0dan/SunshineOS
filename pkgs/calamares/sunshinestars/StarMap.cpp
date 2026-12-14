@@ -18,6 +18,7 @@
 #include <QRandomGenerator>
 #include <QRadialGradient>
 #include <QRegularExpression>
+#include <QProcess>
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include <QtMath>
@@ -38,11 +39,18 @@ StarMap::StarMap( QWidget* parent )
     m_clock.start();
     m_timer.setInterval( 33 );
     connect( &m_timer, &QTimer::timeout, this, &StarMap::tick );
+    m_networkTimer.setInterval( 8000 );
+    connect( &m_networkTimer, &QTimer::timeout, this, &StarMap::checkNetworkAvailability );
 }
 
 void StarMap::setFlavors( const QVector< Flavor >& flavors )
 {
     m_flavors = flavors;
+    m_networkReady = false;
+    for ( auto& flavor : m_flavors )
+    {
+        flavor.available = flavor.released && ( !flavor.networkRequired || m_networkReady );
+    }
     for ( int i = 0; i < m_flavors.size(); ++i )
     {
         if ( m_chosen < 0 && m_flavors[ i ].available )
@@ -50,6 +58,16 @@ void StarMap::setFlavors( const QVector< Flavor >& flavors )
             m_chosen = i;
             m_flavors[ i ].glow = 1.0;
         }
+    }
+    bool needsNetwork = false;
+    for ( const auto& flavor : m_flavors )
+    {
+        needsNetwork = needsNetwork || ( flavor.released && flavor.networkRequired );
+    }
+    if ( needsNetwork )
+    {
+        checkNetworkAvailability();
+        m_networkTimer.start();
     }
     emit chosenChanged();
     update();
@@ -61,6 +79,58 @@ QPointF StarMap::position( int index ) const { return { m_flavors[ index ].x * w
 
 void StarMap::showEvent( QShowEvent* ) { m_timer.start(); }
 void StarMap::hideEvent( QHideEvent* ) { m_timer.stop(); }
+
+void StarMap::checkNetworkAvailability()
+{
+    if ( m_networkCheck && m_networkCheck->state() != QProcess::NotRunning )
+    {
+        return;
+    }
+    if ( !m_networkCheck )
+    {
+        m_networkCheck = new QProcess( this );
+        m_networkCheck->setProgram( QStringLiteral( "curl" ) );
+        m_networkCheck->setArguments( { QStringLiteral( "-fsS" ), QStringLiteral( "--connect-timeout" ),
+                                        QStringLiteral( "4" ), QStringLiteral( "--max-time" ), QStringLiteral( "6" ),
+                                        QStringLiteral( "https://cache.nixos.org/nix-cache-info" ) } );
+        connect( m_networkCheck, qOverload<int, QProcess::ExitStatus>( &QProcess::finished ), this,
+                 [ this ]( int code, QProcess::ExitStatus status ) {
+            const bool ready = status == QProcess::NormalExit && code == 0;
+            if ( ready == m_networkReady )
+            {
+                return;
+            }
+            m_networkReady = ready;
+            for ( int i = 0; i < m_flavors.size(); ++i )
+            {
+                auto& flavor = m_flavors[ i ];
+                if ( !flavor.networkRequired )
+                {
+                    continue;
+                }
+                flavor.available = flavor.released && m_networkReady;
+                if ( !flavor.available && i == m_chosen )
+                {
+                    m_chosen = -1;
+                }
+            }
+            if ( m_chosen < 0 )
+            {
+                for ( int i = 0; i < m_flavors.size(); ++i )
+                {
+                    if ( m_flavors[ i ].available )
+                    {
+                        m_chosen = i;
+                        break;
+                    }
+                }
+            }
+            emit chosenChanged();
+            update();
+        } );
+    }
+    m_networkCheck->start();
+}
 
 void StarMap::tick()
 {
@@ -96,6 +166,10 @@ void StarMap::choose( int index )
             {
                 moon.ticked = false;
             }
+        for ( auto& option : f.options )
+        {
+            option.ticked = false;
+        }
         }
         m_chosen = index;
         emit chosenChanged();
@@ -141,6 +215,26 @@ QStringList StarMap::tickedMoonNames() const
             }
         }
     }
+    return names;
+}
+
+void StarMap::setOptionTicked( int option, bool ticked )
+{
+    if ( m_chosen < 0 || option < 0 || option >= m_flavors[ m_chosen ].options.size() ) return;
+    m_flavors[ m_chosen ].options[ option ].ticked = ticked;
+}
+
+QStringList StarMap::tickedOptions() const
+{
+    QStringList ids;
+    if ( m_chosen >= 0 ) for ( const auto& option : m_flavors.at( m_chosen ).options ) if ( option.ticked ) ids << option.id;
+    return ids;
+}
+
+QStringList StarMap::tickedOptionNames() const
+{
+    QStringList names;
+    if ( m_chosen >= 0 ) for ( const auto& option : m_flavors.at( m_chosen ).options ) if ( option.ticked ) names << option.name;
     return names;
 }
 
@@ -226,12 +320,22 @@ void StarMap::paintEvent( QPaintEvent* )
         p.drawEllipse( QPointF( d.x * width(), d.y * height() ), d.size, d.size );
     }
 
-    // the constellation: released and future stars in order
+    // Constellation edges come from the map data, not from list order.
     QPen line( QColor( 200, 205, 255, 38 ), 1.0, Qt::DashLine );
     p.setPen( line );
-    for ( int i = 1; i < m_flavors.size(); ++i )
+    for ( int i = 0; i < m_flavors.size(); ++i )
     {
-        p.drawLine( position( i - 1 ), position( i ) );
+        for ( const auto& parent : m_flavors[ i ].connectedTo )
+        {
+            for ( int j = 0; j < m_flavors.size(); ++j )
+            {
+                if ( m_flavors[ j ].id == parent )
+                {
+                    p.drawLine( position( i ), position( j ) );
+                    break;
+                }
+            }
+        }
     }
 
     for ( int i = 0; i < m_flavors.size(); ++i )
@@ -239,12 +343,13 @@ void StarMap::paintEvent( QPaintEvent* )
         const Flavor& f = m_flavors[ i ];
         const QPointF at = position( i );
         const double dim = f.available ? 1.0 : 0.42;
+        const QColor displayColor = f.networkRequired && !f.available ? QColor( 119, 122, 139 ) : f.color;
         const double core = 5.0 + 6.0 * f.magnitude + 17.0 * f.glow + 2.5 * f.hover;
         const double breathe = 1.0 + 0.06 * std::sin( t * 2.1 + i ) * f.glow;
 
         const double halo = core * ( 3.3 + 1.2 * f.glow ) * breathe;
         QRadialGradient g( at, halo );
-        QColor c = f.color;
+        QColor c = displayColor;
         c.setAlphaF( ( 0.42 + 0.3 * f.glow + 0.15 * f.hover ) * dim );
         g.setColorAt( 0.0, c );
         c.setAlphaF( 0.12 * dim );
@@ -261,7 +366,7 @@ void StarMap::paintEvent( QPaintEvent* )
             p.save();
             p.translate( at );
             p.rotate( t * 6.0 );
-            QColor ray = f.color;
+            QColor ray = displayColor;
             ray.setAlphaF( 0.30 * f.glow );
             p.setPen( QPen( ray, 1.4, Qt::SolidLine, Qt::RoundCap ) );
             for ( int r = 0; r < 16; ++r )
@@ -321,7 +426,7 @@ void StarMap::paintEvent( QPaintEvent* )
         QRadialGradient body( at - QPointF( core * 0.25, core * 0.3 ), core * 1.25 );
         QColor bright = QColor( 255, 253, 246 );
         bright.setAlphaF( dim );
-        QColor edge = f.color;
+        QColor edge = displayColor;
         edge.setAlphaF( dim );
         body.setColorAt( 0.0, bright );
         body.setColorAt( 1.0, edge );
@@ -349,7 +454,8 @@ void StarMap::paintEvent( QPaintEvent* )
             name.setBold( false );
             p.setFont( name );
             p.setPen( QColor( 200, 202, 235, 120 ) );
-            p.drawText( QRectF( at.x() - 90, at.y() + below + 19, 180, 18 ), Qt::AlignHCenter | Qt::AlignTop, tr( "future release" ) );
+            p.drawText( QRectF( at.x() - 90, at.y() + below + 19, 180, 18 ), Qt::AlignHCenter | Qt::AlignTop,
+                        f.networkRequired ? tr( "internet required" ) : tr( "future release" ) );
         }
     }
 }
@@ -438,6 +544,14 @@ StarMapPage::StarMapPage( QWidget* parent )
                 box->setChecked( false );
             }
         }
+        for ( const auto& boxes : m_optionBoxes )
+        {
+            for ( QCheckBox* box : boxes )
+            {
+                const QSignalBlocker blocker( box );
+                box->setChecked( false );
+            }
+        }
         describe( -1 );
     } );
     // Tab to a tick box deep in the list: scroll it into view
@@ -461,13 +575,15 @@ void StarMapPage::buildMoonPanels()
     }
     m_panels.clear();
     m_boxes.clear();
+    m_optionBoxes.clear();
     const auto& flavors = m_map->flavors();
     for ( int fi = 0; fi < flavors.size(); ++fi )
     {
         const Flavor& f = flavors.at( fi );
         QWidget* panel = nullptr;
         QVector< QCheckBox* > boxes;
-        if ( !f.moons.isEmpty() )
+        QVector< QCheckBox* > optionBoxes;
+        if ( !f.moons.isEmpty() || !f.options.isEmpty() )
         {
             panel = new QWidget;
             panel->setStyleSheet( "QWidget { background: transparent; }"
@@ -502,11 +618,35 @@ void StarMapPage::buildMoonPanels()
                 column->addWidget( text );
                 boxes << box;
             }
+            if ( !f.options.isEmpty() )
+            {
+                auto* heading = new QLabel( tr( "System settings (off by default)" ) );
+                heading->setStyleSheet( "color: #ffe8c2; font-weight: 700;" );
+                column->addWidget( heading );
+            }
+            for ( int oi = 0; oi < f.options.size(); ++oi )
+            {
+                const SunOption& option = f.options.at( oi );
+                auto* box = new QCheckBox( option.name );
+                box->setToolTip( option.description );
+                box->setAccessibleDescription( option.description );
+                connect( box, &QCheckBox::toggled, this, [ this, fi, oi ]( bool on ) {
+                    if ( fi == m_map->chosenIndex() ) m_map->setOptionTicked( oi, on );
+                } );
+                auto* text = new QLabel( option.description );
+                text->setWordWrap( true );
+                text->setToolTip( option.description );
+                text->setContentsMargins( 24, 0, 0, 0 );
+                column->addWidget( box );
+                column->addWidget( text );
+                optionBoxes << box;
+            }
             panel->hide();
             m_moonsHost->layout()->addWidget( panel );
         }
         m_panels << panel;
         m_boxes << boxes;
+        m_optionBoxes << optionBoxes;
     }
 }
 
@@ -520,6 +660,7 @@ void StarMapPage::describe( int index )
     }
     const bool mine = shown == m_map->chosenIndex();
     const bool hasMoons = !f->moons.isEmpty();
+    const bool hasOptions = !f->options.isEmpty();
     m_name->setText( QStringLiteral( "<span style='font-size:20pt; font-weight:700; color:%1'>%2</span>" ).arg( f->color.name(), f->name.toHtmlEscaped() ) );
     const QPixmap logo( f->logoPath );
     m_logo->setPixmap( logo.isNull() ? QPixmap() : logo.scaled( 88, 88, Qt::KeepAspectRatio, Qt::SmoothTransformation ) );
@@ -548,11 +689,16 @@ void StarMapPage::describe( int index )
             m_panels[ i ]->setEnabled( i == shown && mine );  // a star under the pointer is only described
             m_panels[ i ]->setVisible( i == shown );
         }
+        for ( QCheckBox* box : m_optionBoxes.value( i ) )
+        {
+            box->setEnabled( i == shown && mine );
+        }
     }
-    m_moonsTitle->setVisible( hasMoons );
-    m_moonsTitle->setText( mine ? tr( "Moons: tick the ones you want" ) : tr( "Moons (make this your Sun to tick them)" ) );
+    m_moonsTitle->setVisible( hasMoons || hasOptions );
+    m_moonsTitle->setText( mine ? tr( "Optional moons and system settings" ) : tr( "Options (make this your Sun to select them)" ) );
 
-    m_state->setText( !f->available ? tr( "Not released yet" )
+    m_state->setText( !f->available && f->networkRequired ? tr( "Connect to the internet to select this Sun" )
+                                    : !f->available ? tr( "Not released yet" )
                                     : mine ? tr( "<b style='color:#ffc46b'>☀ This is your Sun</b>" ) : tr( "Click to make it your Sun" ) );
 }
 
@@ -584,6 +730,11 @@ void StarMapPage::load( const QString& folder )
         {
             f.features << item.toString();
         }
+        for ( const auto& item : o.value( "connected_to" ).toArray() )
+        {
+            const QString parent = item.toString();
+            if ( idPattern.match( parent ).hasMatch() && !f.connectedTo.contains( parent ) ) f.connectedTo << parent;
+        }
         for ( const auto& item : o.value( "moons" ).toArray() )  // malformed entries are skipped
         {
             if ( f.moons.size() >= 12 || !item.isObject() )
@@ -614,11 +765,27 @@ void StarMapPage::load( const QString& folder )
             moon.description = m.value( "description" ).toString();
             f.moons.append( moon );
         }
+        for ( const auto& item : o.value( "options" ).toArray() )
+        {
+            if ( f.options.size() >= 8 || !item.isObject() ) continue;
+            const auto value = item.toObject();
+            SunOption option;
+            option.id = value.value( "id" ).toString();
+            if ( !idPattern.match( option.id ).hasMatch() ) continue;
+            bool duplicate = false;
+            for ( const auto& other : f.options ) duplicate = duplicate || other.id == option.id;
+            if ( duplicate ) continue;
+            option.name = value.value( "name" ).toString( option.id );
+            option.description = value.value( "description" ).toString();
+            f.options.append( option );
+        }
         f.color = QColor( o.value( "color" ).toString( "#ffffff" ) );
         f.x = std::clamp( o.value( "x" ).toDouble( 0.5 ), 0.08, 0.92 );
         f.y = std::clamp( o.value( "y" ).toDouble( 0.5 ), 0.1, 0.86 );
         f.magnitude = o.value( "magnitude" ).toDouble( 0.6 );
-        f.available = o.value( "available" ).toBool( false );
+        f.released = o.value( "available" ).toBool( false );
+        f.networkRequired = f.id == QStringLiteral( "sirius" ) || f.id == QStringLiteral( "eirwen" );
+        f.available = f.released && !f.networkRequired;
         f.order = o.value( "order" ).toInt( 99 );
         flavors.append( f );
     }
@@ -641,14 +808,11 @@ QString StarMapPage::chosen() const { return m_map->chosen() ? m_map->chosen()->
 QString StarMapPage::chosenName() const { return m_map->chosen() ? m_map->chosen()->name : QStringLiteral( "Sol" ); }
 QStringList StarMapPage::chosenMoons() const { return m_map->tickedMoons(); }
 QStringList StarMapPage::chosenMoonNames() const { return m_map->tickedMoonNames(); }
+QStringList StarMapPage::chosenOptions() const { return m_map->tickedOptions(); }
+QStringList StarMapPage::chosenOptionNames() const { return m_map->tickedOptionNames(); }
 
 QString StarMapPage::choiceText() const
 {
-    QString text = chosen() + QLatin1Char( '\n' );
-    const QStringList moons = chosenMoons();
-    if ( !moons.isEmpty() )
-    {
-        text += moons.join( QLatin1Char( ' ' ) ) + QLatin1Char( '\n' );
-    }
-    return text;
+    return chosen() + QLatin1Char( '\n' ) + chosenMoons().join( QLatin1Char( ' ' ) ) + QLatin1Char( '\n' )
+        + chosenOptions().join( QLatin1Char( ' ' ) ) + QLatin1Char( '\n' );
 }

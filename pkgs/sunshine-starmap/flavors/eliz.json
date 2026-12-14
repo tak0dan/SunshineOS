@@ -5,8 +5,8 @@
  "available": true,
  "order": 8,
  "color": "#f06fbd",
- "x": 0.26,
- "y": 0.69,
+ "x": 0.48,
+ "y": 0.82,
  "magnitude": 0.88,
  "description": "A warm, polished SunshineOS edition dedicated to Yelyzaveta. It brings guided health checks and repair, safe updates, restore points, helpful system tools and a broad everyday software selection into one comfortable desktop.",
  "features": [
@@ -36,5 +36,8 @@
   "fastfetch",
   "brightnessctl",
   "pavucontrol"
+ ],
+ "connected_to": [
+  "sol"
  ]
 }

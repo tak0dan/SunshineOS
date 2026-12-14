@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate pairwise installer cases plus one case for every option value."""
+"""Generate valid pairwise and seeded-random SunshineOS text-install cases."""
 
 import itertools
 import json
@@ -8,12 +8,9 @@ import random
 import sys
 
 
+# Eirwen is intentionally absent: it installs NixOS through Calamares, never the text Arch installer.
 OPTIONS = {
-    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol"],
-    "moons": [
-        "none", "luna", "io", "titan", "europa", "ganymede", "triton", "antares",
-        "luna,io", "titan,europa,ganymede", "luna,io,titan,europa,ganymede,triton,antares",
-    ],
+    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz"],
     "filesystem": ["btrfs", "ext4"],
     "firmware": ["uefi", "bios"],
     "encryption": ["off", "on"],
@@ -21,73 +18,93 @@ OPTIONS = {
     "password": ["short", "long", "special", "empty"],
     "disk_size": ["20", "40", "80"],
 }
+MOONS = [
+    "none", "luna", "io", "titan", "europa", "ganymede", "triton", "antares",
+    "luna,io", "titan,europa,ganymede", "luna,io,titan,europa,ganymede,triton,antares",
+]
 
 
-def pairwise(rows, options):
-    random.seed(1316)
+def validate(row):
+    """Reject invalid sun/moon combinations and unknown option values."""
+    for name, values in OPTIONS.items():
+        if row.get(name) not in values:
+            raise ValueError(f"invalid {name}: {row.get(name)!r}")
+    moons = row.get("moons")
+    if moons not in MOONS:
+        raise ValueError(f"invalid moons: {moons!r}")
+    if row["sun"] != "betelgeuse" and moons != "none":
+        raise ValueError(f"{row['sun']} has no moons: {moons}")
+    return row
+
+
+def pairwise(rows, options, rng):
     names = list(options)
     uncovered = set()
     for left, right in itertools.combinations(names, 2):
-        uncovered.update((left, a, right, b)
-                         for a in options[left] for b in options[right])
+        uncovered.update((left, a, right, b) for a in options[left] for b in options[right])
     cases = 0
     while uncovered:
-        best = None
-        best_gain = -1
-        candidates = [
-            {name: random.choice(options[name]) for name in names}
-            for _ in range(500)
-        ]
-        for trial in candidates:
-            gain = sum(trial[left] == a and trial[right] == b
-                       for left, a, right, b in uncovered)
+        best, best_gain = None, -1
+        for _ in range(500):
+            trial = {name: rng.choice(options[name]) for name in names}
+            gain = sum(trial[left] == a and trial[right] == b for left, a, right, b in uncovered)
             if gain > best_gain:
-                best_gain, best = gain, trial
+                best, best_gain = trial, gain
             if gain == len(uncovered):
                 break
-        if best is None:
-            break
-        rows.append(best)
-        cases += 1
-        if cases > 1000:
-            break
+        if best is None or best_gain <= 0:
+            raise RuntimeError("pairwise generator stopped with uncovered option pairs")
+        rows.append({**best, "moons": "none"})
         uncovered = {pair for pair in uncovered
                      if not (best[pair[0]] == pair[1] and best[pair[2]] == pair[3])}
+        cases += 1
+        if cases > 1000:
+            raise RuntimeError("pairwise generator exceeded 1000 cases")
     return rows
 
 
-def main():
-    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "test/install-matrix.jsonl")
-    out.parent.mkdir(parents=True, exist_ok=True)
-
+def generate(count=300):
+    rng = random.Random(1316)
     rows = []
     for name, values in OPTIONS.items():
         for value in values:
             row = {key: vals[0] for key, vals in OPTIONS.items()}
             row[name] = value
+            row["moons"] = "none"
             rows.append(row)
-    rows = pairwise(rows, OPTIONS)
+    pairwise(rows, OPTIONS, rng)
 
-    seen = set()
-    unique = []
+    # Include every named moon profile with Betelgeuse. The full 128 subsets are covered by unit tests.
+    for moons in MOONS:
+        rows.append({"sun": "betelgeuse", "moons": moons, **{k: v[0] for k, v in OPTIONS.items() if k != "sun"}})
+
+    seen, unique = set(), []
     for row in rows:
-        key = tuple(row[name] for name in OPTIONS)
+        validate(row)
+        key = tuple(row.get(name) for name in (*OPTIONS, "moons"))
         if key not in seen:
             seen.add(key)
             unique.append(row)
 
-    # Add deterministic randomized combinations beyond the pairwise core.
-    while len(unique) < 300:
-        row = {name: random.choice(values) for name, values in OPTIONS.items()}
-        key = tuple(row[name] for name in OPTIONS)
+    while len(unique) < count:
+        row = {name: rng.choice(values) for name, values in OPTIONS.items()}
+        row["moons"] = rng.choice(MOONS) if row["sun"] == "betelgeuse" else "none"
+        validate(row)
+        key = tuple(row[name] for name in (*OPTIONS, "moons"))
         if key not in seen:
             seen.add(key)
             unique.append(row)
+    return unique[:count]
 
+
+def main():
+    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "test/install-matrix.jsonl")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rows = generate()
     with out.open("w") as stream:
-        for index, row in enumerate(unique, 1):
+        for index, row in enumerate(rows, 1):
             stream.write(json.dumps({"id": f"case-{index:04d}", **row}, sort_keys=True) + "\n")
-    print(f"{len(unique)} cases written to {out}")
+    print(f"{len(rows)} valid cases written to {out}")
 
 
 if __name__ == "__main__":

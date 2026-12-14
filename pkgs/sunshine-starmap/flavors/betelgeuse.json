@@ -5,8 +5,8 @@
  "available": true,
  "order": 3,
  "color": "#4cc94c",
- "x": 0.86,
- "y": 0.52,
+ "x": 0.81,
+ "y": 0.43,
  "magnitude": 0.95,
  "description": "A console-like system for gaming and couch use: the system files are read-only, snapshots let you roll back a bad update, and a Steam Console session starts straight into your games. Pick moons to shape it for work, play, study or a home server.",
  "features": [
@@ -233,5 +233,8 @@
     "sunshine-moon-antares"
    ]
   }
+ ],
+ "connected_to": [
+  "sol"
  ]
 }

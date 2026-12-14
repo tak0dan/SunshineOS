@@ -9,6 +9,7 @@ bind
 bolt
 btrfs-progs
 cryptsetup
+curl
 ddrescue
 dhcpcd
 diffutils

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Sirius and Eirwen both need a live network connection; run before Calamares partitions disks.
+set -euo pipefail
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+sun=$(head -n1 "$choice" 2>/dev/null || true)
+case "$sun" in sirius|eirwen) ;; *) exit 0 ;; esac
+curl -fsS --connect-timeout 5 --max-time 12 https://cache.nixos.org/nix-cache-info >/dev/null || {
+  echo "$sun needs internet access to install. Connect to the internet before continuing; the selected disk has not been changed." >&2
+  exit 1
+}

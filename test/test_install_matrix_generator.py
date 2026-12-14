@@ -1,0 +1,45 @@
+import importlib.util
+import itertools
+import pathlib
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("install_matrix_generator", ROOT / "test/generate_install_matrix.py")
+GEN = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(GEN)
+
+
+def test_seeded_randomized_matrix_is_reproducible_valid_and_covers_each_sun_and_moon():
+    rows = GEN.generate()
+    assert rows == GEN.generate()
+    assert len(rows) == 300
+    assert {row["sun"] for row in rows} == set(GEN.OPTIONS["sun"])
+    assert {row["moons"] for row in rows if row["sun"] == "betelgeuse"} >= set(GEN.MOONS)
+    for row in rows:
+        assert GEN.validate(row) is row
+
+
+def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
+    rows = GEN.generate()
+    for left, right in itertools.combinations(GEN.OPTIONS, 2):
+        covered = {(row[left], row[right]) for row in rows}
+        expected = set(itertools.product(GEN.OPTIONS[left], GEN.OPTIONS[right]))
+        assert covered >= expected, (left, right, expected - covered)
+    assert all(row["moons"] == "none" for row in rows if row["sun"] != "betelgeuse")
+    assert any(row["password"] == "empty" for row in rows)
+    assert any(row["firmware"] == "bios" and row["filesystem"] == "ext4" for row in rows)
+
+
+@pytest.mark.parametrize("patch", [
+    {"sun": "sirius", "moons": "luna"},
+    {"sun": "eirwen", "moons": "none"},
+    {"sun": "sol", "moons": "unknown"},
+    {"sun": "sol", "filesystem": "btrfs; touch /tmp/pwned"},
+])
+def test_generator_rejects_invalid_and_unsafe_case_values(patch):
+    row = {name: values[0] for name, values in GEN.OPTIONS.items()}
+    row["moons"] = "none"
+    row.update(patch)
+    with pytest.raises(ValueError):
+        GEN.validate(row)

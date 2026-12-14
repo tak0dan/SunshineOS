@@ -25,6 +25,7 @@ import sys
 DIR = os.environ.get("SUNSHINE_FLAVORS", "/usr/share/sunshine/flavors")
 NAME = re.compile(r"[a-z0-9][a-z0-9@._+-]{0,63}")
 MOON = re.compile(r"[a-z0-9-]{1,30}")
+OPTION = re.compile(r"[a-z0-9-]{1,40}")
 APP = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 LISTS = ("packages", "sunshine", "apps")
 
@@ -199,13 +200,64 @@ def chosen_moons(flavor, wanted):
     return [moons[m] for m in dict.fromkeys(wanted)]
 
 
+def chosen_options(flavor, wanted):
+    options = {o["id"]: o for o in flavor.get("options", []) if isinstance(o, dict) and isinstance(o.get("id"), str)}
+    unknown = [o for o in wanted if o not in options]
+    if unknown:
+        raise SystemExit(f"sunshine-flavor: {flavor['name']} has no option {unknown[0]!r}")
+    return list(dict.fromkeys(wanted))
+
+
+def save_options(root, ident, selected):
+    state = os.path.join(root, "var/lib/sunshine/options")
+    os.makedirs(os.path.dirname(state), exist_ok=True)
+    with open(state, "w") as f:
+        f.write("".join(option + "\n" for option in selected))
+    if ident != "sirius":
+        return
+    apply_sirius_options(root, selected)
+
+
+def apply_sirius_options(root, selected):
+    nix_conf = os.path.join(root, "etc/nix/nix.conf")
+    if os.path.isfile(nix_conf):
+        with open(nix_conf) as f:
+            lines = [line for line in f.readlines() if not line.startswith("experimental-features =")]
+        if "experimental-features" in selected:
+            lines.append("experimental-features = nix-command flakes\n")
+        with open(nix_conf, "w") as f:
+            f.writelines(lines)
+    config = os.path.join(root, "etc/nix/nixpkgs-config.nix")
+    profile = os.path.join(root, "etc/profile.d/sunshine-nixpkgs-config.sh")
+    environment = os.path.join(root, "etc/environment")
+    if "allow-unfree" in selected:
+        os.makedirs(os.path.dirname(config), exist_ok=True)
+        with open(config, "w") as f: f.write("{ allowUnfree = true; }\n")
+        os.makedirs(os.path.dirname(profile), exist_ok=True)
+        with open(profile, "w") as f: f.write("export NIXPKGS_CONFIG=/etc/nix/nixpkgs-config.nix\n")
+        os.makedirs(os.path.dirname(environment), exist_ok=True)
+        existing = ""
+        if os.path.isfile(environment):
+            with open(environment) as f: existing = f.read()
+        with open(environment, "a") as f:
+            if "NIXPKGS_CONFIG=/etc/nix/nixpkgs-config.nix\n" not in existing:
+                f.write("NIXPKGS_CONFIG=/etc/nix/nixpkgs-config.nix\n")
+    else:
+        for path in (config, profile):
+            try: os.remove(path)
+            except FileNotFoundError: pass
+        if os.path.isfile(environment):
+            with open(environment) as f: lines = [line for line in f if not line.startswith("NIXPKGS_CONFIG=")]
+            with open(environment, "w") as f: f.writelines(lines)
+
+
 def keep_visuals(root):
     """The edition's files bring its own logo: put the visuals the user chose (sunshine-visuals) back over it."""
     if root == "/" and shutil.which("sunshine-visuals"):
         subprocess.run(["sunshine-visuals", "reapply"])
 
 
-def apply(ident, root, online, moon_ids=()):
+def apply(ident, root, online, moon_ids=(), option_ids=()):
     known = flavors()
     if ident not in known:
         raise SystemExit(f"sunshine-flavor: unknown flavor {ident!r}")
@@ -213,6 +265,7 @@ def apply(ident, root, online, moon_ids=()):
     if not flavor.get("available"):
         raise SystemExit(f"sunshine-flavor: {flavor['name']} is not released yet")
     moons = chosen_moons(flavor, moon_ids)
+    options = chosen_options(flavor, option_ids)
     overlay = f"{DIR}/{ident}/root"
     parts = [flavor] + moons
     if flavor.get("after_packages") and not os.path.isdir(overlay):
@@ -249,6 +302,7 @@ def apply(ident, root, online, moon_ids=()):
         f.write(ident + "\n")
     with open(os.path.join(root, "var/lib/sunshine/moons"), "w") as f:
         f.write("".join(m["id"] + "\n" for m in moons))
+    save_options(root, ident, options)
     if not later:
         open(os.path.join(root, "var/lib/sunshine/flavor-finished"), "w").close()
     keep_visuals(root)
@@ -285,6 +339,12 @@ def finish(root):
         return
     if all(subprocess.run(["pacman", *([] if root == "/" else ["--root", root]), "-Q", p], capture_output=True).returncode == 0 for p in flavor.get("packages", [])):
         copy_tree(f"{DIR}/{ident}/root", root, only=later)
+        if ident == "sirius":
+            try:
+                with open(os.path.join(root, "var/lib/sunshine/options")) as f: options = [x.strip() for x in f if x.strip()]
+            except FileNotFoundError:
+                options = []
+            apply_sirius_options(root, options)
         open(marker, "w").close()
         keep_visuals(root)
         print(f"{flavor['name']}: setup finished")
@@ -340,7 +400,16 @@ def main(argv):
             if bad:
                 print(f"sunshine-flavor: invalid moon id {bad[0]!r}", file=sys.stderr)
                 return 2
-        apply(argv[1], root, online, moon_ids)
+        option_ids = []
+        if "--options" in argv:
+            i = argv.index("--options")
+            raw = argv[i + 1] if i + 1 < len(argv) else ""
+            option_ids = [option for option in raw.split(",") if option]
+            bad = [option for option in option_ids if not OPTION.fullmatch(option)]
+            if bad:
+                print(f"sunshine-flavor: invalid option id {bad[0]!r}", file=sys.stderr)
+                return 2
+        apply(argv[1], root, online, moon_ids, option_ids)
         return 0
     print(__doc__)
     return 2

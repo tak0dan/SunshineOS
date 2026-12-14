@@ -15,10 +15,28 @@ def make_command(folder, name, body):
     path.chmod(0o755)
 
 
+@pytest.mark.parametrize("sun", ["sirius", "eirwen"])
+def test_nix_suns_fail_preflight_offline_before_disk_changes(tmp_path, sun):
+    choice = tmp_path / "choice"
+    choice.write_text(sun + "\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "curl", "exit 7\n")
+    run = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight")],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_FLAVOR_FILE=str(choice)),
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode != 0
+    assert "the selected disk has not been changed" in run.stderr
+
+
 @pytest.mark.parametrize("efi,encrypted", [(True, False), (False, False), (True, True)])
 def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted):
     target = tmp_path / "target"
     (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
     (target / "boot/efi").mkdir(parents=True)
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
@@ -41,6 +59,17 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted)
         env=env,
     )
     hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    configuration = (target / "etc/nixos/configuration.nix").read_text()
+    assert 'nixpkgs.config.allowUnfree = true;' not in configuration
+    assert 'nix.settings.experimental-features = [ "nix-command" "flakes" ];' not in configuration
+    subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "allow-unfree,experimental-features"],
+        check=True,
+        env=env,
+    )
+    configuration = (target / "etc/nixos/configuration.nix").read_text()
+    assert 'nixpkgs.config.allowUnfree = true;' in configuration
+    assert 'nix.settings.experimental-features = [ "nix-command" "flakes" ];' in configuration
     assert 'fileSystems."/"' in hardware and "ROOT-UUID" in hardware
     if efi:
         assert "ESP-UUID" in hardware
@@ -90,11 +119,18 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "flakes" not in installer
     assert "nix-channel --update nixos" in nix_channel
     assert "nix flake" not in preflight
+    nix_preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight").read_text()
+    assert "sirius|eirwen" in nix_preflight
+    assert "cache.nixos.org/nix-cache-info" in nix_preflight
+    configure = (ROOT / "nixos/eirwen/configure-install.py").read_text()
+    assert "selected_options" in configure
+    assert 'nix.settings.experimental-features = [ "nix-command" "flakes" ];' in configure
     assert not (ROOT / "nixos/eirwen/flake.nix").exists()
     assert not (ROOT / "nixos/eirwen/flake.lock").exists()
     config = (ROOT / "nixos/eirwen/configuration.nix").read_text()
     assert "system.defaultChannel = nixpkgsChannel;" in config
-    assert 'nix.settings.experimental-features = [ "nix-command" ];' in config
+    assert 'nix.settings.experimental-features' not in config
+    assert "Install-time opt-ins from the SunshineOS star map are inserted below." in config
     assert "flakes" not in config
     assert "nix-gui" not in config
     assert 'Exec=eirwen-config-editor' in config

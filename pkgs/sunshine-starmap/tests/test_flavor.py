@@ -1,7 +1,7 @@
-import json, os, re, shutil, subprocess, sys, tempfile, tomllib, unittest
+import json, os, random, re, shutil, subprocess, sys, tempfile, tomllib, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOL = f"{HERE}/../bin/sunshine-flavor"
-REPO = os.path.normpath(f"{HERE}/../../..")
-CATALOGUE = f"{REPO}/catalogue/apps.toml"
+REPO = os.environ.get("SUNSHINE_OS_ROOT", os.path.normpath(f"{HERE}/../../.."))
+CATALOGUE = os.environ.get("SUNSHINE_CATALOGUE", f"{REPO}/catalogue/apps.toml")
 FLAVORS = f"{HERE}/../flavors"
 PKGNAME = re.compile(r"[a-z0-9][a-z0-9@._+-]{0,63}")
 MOONID = re.compile(r"[a-z0-9-]{1,30}")
@@ -55,10 +55,55 @@ class Flavors(unittest.TestCase):
         self.assertNotEqual(self.run_("apply", "../etc", "--root", self.root).returncode, 0)
 
     def test_every_star_is_on_the_map(self):
+        flavors = {}
         for name in (n for n in os.listdir(f"{HERE}/../flavors") if n.endswith(".json")):
             with open(f"{HERE}/../flavors/{name}") as f: d = json.load(f)
             for key in ("id", "name", "color", "x", "y", "available", "description"): self.assertIn(key, d, name)
             self.assertTrue(0 < d["x"] < 1 and 0 < d["y"] < 1)
+            flavors[d["id"]] = d
+        for flavor in flavors.values():
+            self.assertTrue(set(flavor.get("connected_to", [])) <= set(flavors))
+        self.assertEqual(flavors["eirwen"]["connected_to"], ["sirius"])
+        self.assertNotIn("sol", flavors["eirwen"]["connected_to"])
+        self.assertEqual(flavors["betelgeuse"]["color"], "#4cc94c")
+        self.assertEqual(flavors["canopus"]["color"], "#a566ff")
+        self.assertEqual({o["id"] for o in flavors["sirius"]["options"]}, {"allow-unfree", "experimental-features"})
+        self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
+
+    def test_map_graph_is_valid_and_nix_relationship_is_explicit(self):
+        flavors = {}
+        for name in os.listdir(FLAVORS):
+            if name.endswith('.json'):
+                with open(os.path.join(FLAVORS, name)) as stream: flavor = json.load(stream)
+                flavors[flavor['id']] = flavor
+        for sun, flavor in flavors.items():
+            self.assertTrue(set(flavor.get("connected_to", [])) <= set(flavors), sun)
+            self.assertNotIn(sun, flavor.get("connected_to", []), sun)
+        self.assertEqual(flavors["eirwen"]["connected_to"], ["sirius"])
+        self.assertEqual(flavors["betelgeuse"]["color"], "#4cc94c")
+        self.assertEqual(flavors["canopus"]["color"], "#a566ff")
+
+    def test_sirius_opt_ins_are_off_unless_selected_and_survive_deferred_setup(self):
+        r = self.run_("apply", "sirius", "--root", self.root, "--offline", "--options", "allow-unfree,experimental-features")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.read("var/lib/sunshine/options"), "allow-unfree\nexperimental-features\n")
+        self.assertEqual(self.read("etc/nix/nixpkgs-config.nix"), "{ allowUnfree = true; }\n")
+        open(f"{self.w}/nix-installed", "w").close()
+        self.run_("finish", "--root", self.root)
+        self.assertIn("experimental-features = nix-command flakes", self.read("etc/nix/nix.conf"))
+        self.assertEqual(self.read("etc/nix/nixpkgs-config.nix"), "{ allowUnfree = true; }\n")
+        self.assertIn("NIXPKGS_CONFIG=/etc/nix/nixpkgs-config.nix", self.read("etc/environment"))
+
+    def test_sirius_rejects_unknown_options_before_installing(self):
+        r = self.run_("apply", "sirius", "--root", self.root, "--offline", "--options", "flakes-by-default")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/flavor"))
+
+    def test_repeated_valid_options_are_idempotent(self):
+        result = self.run_("apply", "sirius", "--root", self.root, "--offline", "--options", "allow-unfree,allow-unfree")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read("var/lib/sunshine/options"), "allow-unfree\n")
+        self.assertEqual(self.read("etc/nix/nixpkgs-config.nix"), "{ allowUnfree = true; }\n")
 
     # ---- moons
 
@@ -105,6 +150,26 @@ class Flavors(unittest.TestCase):
             with open(f"{target}/var/lib/sunshine/moons") as stream:
                 self.assertEqual(stream.read(), "".join(moon + "\n" for moon in selected))
 
+    def test_seeded_randomized_sun_moon_and_option_combinations(self):
+        rng = random.Random(7141)
+        flavors = {}
+        for name in os.listdir(f"{HERE}/../flavors"):
+            if name.endswith(".json"):
+                with open(f"{HERE}/../flavors/{name}") as stream: flavor = json.load(stream)
+                if flavor.get("available"): flavors[flavor["id"]] = flavor
+        for case in range(96):
+            sun = rng.choice(sorted(flavors)); flavor = flavors[sun]
+            moons = [m["id"] for m in flavor.get("moons", []) if rng.choice((False, True))]
+            options = [o["id"] for o in flavor.get("options", []) if rng.choice((False, True))]
+            target = f"{self.w}/random-{case}"; os.makedirs(target)
+            args = ["apply", sun, "--root", target, "--offline"]
+            if moons: args += ["--moons", ",".join(moons)]
+            if options: args += ["--options", ",".join(options)]
+            result = self.run_(*args)
+            self.assertEqual(result.returncode, 0, f"case={case} sun={sun} moons={moons} options={options}: {result.stderr}")
+            with open(f"{target}/var/lib/sunshine/moons") as stream: self.assertEqual(stream.read().splitlines(), moons)
+            with open(f"{target}/var/lib/sunshine/options") as stream: self.assertEqual(stream.read().splitlines(), options)
+
     def test_offline_apply_with_moons_queues_everything(self):
         self.moon_flavor()
         r = self.run_("apply", "demo", "--root", self.root, "--offline", "--moons", "one"); self.assertEqual(r.returncode, 0, r.stderr)
@@ -117,6 +182,7 @@ class Flavors(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(f"{self.root}/var/lib/sunshine/pending")), ["kando", "zen"])
 
     def test_apps_of_the_catalogue_add_their_packages_and_multilib(self):
+        if not os.path.isfile(CATALOGUE): self.skipTest("the app catalogue lives in the SunshineOS checkout")
         self.moon_flavor(apps=["steam", "firefox"])
         os.makedirs(f"{self.root}/etc")
         with open(f"{self.root}/etc/pacman.conf", "w") as f: f.write("[core]\nInclude = x\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n")
@@ -189,6 +255,7 @@ class Flavors(unittest.TestCase):
             for m in d.get("moons", []): yield f"{name}:{m['id']}", m
 
     def test_every_app_exists_in_the_catalogue(self):
+        if not os.path.isfile(CATALOGUE): self.skipTest("the app catalogue lives in the SunshineOS checkout")
         with open(CATALOGUE, "rb") as f: known = {a["id"] for a in tomllib.load(f)["app"]}
         for name, p in self.parts():
             for a in p.get("apps", []): self.assertIn(a, known, name)
@@ -201,6 +268,7 @@ class Flavors(unittest.TestCase):
 
     # Run at the end (the Sunshine meta packages are written in parallel to the data): every `sunshine` name needs pkgs/<name>/PKGBUILD.
     def test_zz_sunshine_meta_packages_have_a_pkgbuild(self):
+        if not os.path.isdir(f"{REPO}/pkgs"): self.skipTest("Sunshine meta package recipes live in the SunshineOS checkout")
         allowed = set()   # names that may lack a PKGBUILD directory (none: add a name here with a reason if one is built elsewhere)
         for name, p in self.parts():
             for pkg in p.get("sunshine", []):

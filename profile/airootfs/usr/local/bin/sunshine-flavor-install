@@ -9,9 +9,11 @@ moons=${3:-}
 if [ -z "$moons" ] && [ -z "${2:-}" ]; then
   moons=$(sed -n 2p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,30}$' | paste -sd, -)
 fi
+options=$(sed -n 3p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,40}$' | paste -sd, -)
 [[ $flavor =~ ^[a-z0-9-]{1,40}$ ]] || flavor=sol
 [[ $moons =~ ^[a-z0-9-]{1,30}(,[a-z0-9-]{1,30})*$ ]] || moons=
-args=(); [ -n "$moons" ] && args=(--moons "$moons")
+[[ $options =~ ^[a-z0-9-]{1,40}(,[a-z0-9-]{1,40})*$ ]] || options=
+args=(); [ -n "$moons" ] && args+=(--moons "$moons"); [ -n "$options" ] && args+=(--options "$options")
 log=$T/var/log/sunshine-flavor.log
 command -v sunshine-flavor >/dev/null && sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"
 # Nix is present in the shared live image so the Calamares Eirwen flow can
