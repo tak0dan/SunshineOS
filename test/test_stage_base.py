@@ -58,10 +58,8 @@ class StagedBaseFiles(unittest.TestCase):
         for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus"):
             self.assertIn(f"sunshine-art-{sun}", pkgbuild)
 
-    def test_eirwen_nixos_flake_and_assets_are_staged(self):
+    def test_eirwen_pure_nixos_config_and_assets_are_staged(self):
         for path in (
-            "usr/share/sunshine/nixos/eirwen/flake.nix",
-            "usr/share/sunshine/nixos/eirwen/flake.lock",
             "usr/share/sunshine/nixos/eirwen/configuration.nix",
             "usr/share/sunshine/nixos/eirwen/configure-install.py",
             "usr/share/sunshine/nixos/eirwen/assets/logo.png",
@@ -69,6 +67,8 @@ class StagedBaseFiles(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertIn(path, self.entries)
+        self.assertNotIn("usr/share/sunshine/nixos/eirwen/flake.nix", self.entries)
+        self.assertNotIn("usr/share/sunshine/nixos/eirwen/flake.lock", self.entries)
 
     def test_base_is_registered_before_text_installer_creates_first_user(self):
         script = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
