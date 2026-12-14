@@ -19,6 +19,10 @@ def test_expected_negative_cases_require_the_expected_message_and_no_disk_change
         result(1), "ERROR: Empty password.", "disk-before", "disk-before",
     )
     assert RUNNER.expected_failure(
+        {"expected": "failure", "reason": "empty-password"},
+        result(1), "ERROR: Empty secret file: /tmp/password", "disk-before", "disk-before",
+    )
+    assert RUNNER.expected_failure(
         {"expected": "failure", "reason": "disk-too-small"},
         result(1), "ERROR: /dev/vda is too small:", "disk-before", "disk-before",
     )

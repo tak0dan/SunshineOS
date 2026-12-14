@@ -22,7 +22,7 @@ PASS = {
     "empty": "",
 }
 FAILURE_TEXT = {
-    "empty-password": "Empty password.",
+    "empty-password": ("Empty password.", "Empty secret file:"),
     "disk-too-small": "is too small:",
 }
 
@@ -92,11 +92,12 @@ def expected_failure(case, result, log, before, after):
     """Negative cases pass only when the expected validation rejects before disk writes."""
     reason = case.get("reason")
     expected_text = FAILURE_TEXT.get(reason)
+    messages = (expected_text,) if isinstance(expected_text, str) else expected_text or ()
     return (
         case.get("expected") == "failure"
         and expected_text is not None
         and result.returncode != 0
-        and expected_text in log
+        and any(message in log for message in messages)
         and bool(before)
         and before == after
     )
