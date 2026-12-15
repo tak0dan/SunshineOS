@@ -35,6 +35,13 @@ for root in profile/airootfs overlay/system; do
   done
   [ -f "$root/usr/share/sunshine/catalogue.toml" ] && { mkdir -p "$S/files/usr/share/sunshine"; cp -p "$root/usr/share/sunshine/catalogue.toml" "$S/files/usr/share/sunshine/"; }
 done
+# This library is sourced by privileged upgrade/update helpers under `set -u`; the live installer may not preserve HOME.
+ui_library="$S/files/usr/local/lib/sunshine/ui.sh"
+if [ -f "$ui_library" ]; then
+  env -u HOME -u XDG_CONFIG_HOME -u SUDO_USER bash -eu -c \
+    'source "$1"; [ "$SUN_CONF_USER" = /root/.config/sunshine/tools.conf ]' _ "$ui_library" \
+    || die "the staged Sunshine UI library fails when HOME is unset"
+fi
 # the Global Theme belongs to the sunshine-plasma-theme package. Older tools releases carried its splash, and systems that have not
 # updated yet may still sync those paths, so the splash files stay in the release at their old names, with the current art (taken from
 # the package sources, never kept as a second copy here). Files a package owns are skipped by sunshine-toolsync.

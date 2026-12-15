@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Manage an opt-in SSH hybrid post-quantum key-exchange profile."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import pathlib
+import shlex
+import subprocess
+import sys
+import tempfile
+
+MARKER = "# Managed by sunshine-crypto-profile; do not edit."
+HYBRID = (
+    "mlkem768x25519-sha256",
+    "mlkem768nistp256-sha256",
+    "sntrup761x25519-sha512@openssh.com",
+    "sntrup761x25519-sha512",
+)
+CONFIG = pathlib.Path("etc/ssh/ssh_config.d/95-sunshine-pqc.conf")
+
+
+class ProfileError(RuntimeError):
+    pass
+
+
+def command(args: list[str]) -> str:
+    try:
+        return subprocess.run(["/usr/bin/ssh", *args[1:]], check=True, text=True, capture_output=True).stdout
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ProfileError(f"command failed: {shlex.join(args)}") from exc
+
+
+def capabilities(runner=command) -> tuple[list[str], list[str]]:
+    supported = set(runner(["ssh", "-Q", "kex"]).split())
+    defaults = runner(["ssh", "-G", "-F", "/dev/null", "sunshine-pqc-probe.invalid"])
+    line = kexalgorithms(defaults)
+    if not line:
+        raise ProfileError("OpenSSH did not report its default key-exchange list")
+    # -Q lists implemented algorithms, including some disabled by policy.
+    # Only use hybrid methods the client also enables in its effective defaults.
+    default_algorithms = line.split(",")
+    hybrids = [name for name in HYBRID if name in supported and name in default_algorithms]
+    if not hybrids:
+        raise ProfileError("no hybrid PQ key exchange is both supported and enabled by OpenSSH defaults")
+    defaults = [name for name in default_algorithms if name not in HYBRID or name in hybrids]
+    return hybrids, defaults
+
+
+def kexalgorithms(output: str) -> str:
+    return next((x.split(None, 1)[1] for x in output.splitlines()
+                 if x.lower().startswith("kexalgorithms ")), "")
+
+
+def render(profile: str, hybrids: list[str], defaults: list[str]) -> str:
+    if profile == "prefer-hybrid":
+        algorithms = hybrids + [name for name in defaults if name not in hybrids]
+    elif profile == "require-hybrid":
+        algorithms = hybrids
+    else:
+        raise ProfileError(f"unknown profile: {profile}")
+    return f"{MARKER}\nHost *\n    KexAlgorithms {','.join(algorithms)}\n"
+
+
+def atomic_write(path: pathlib.Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent, text=True)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def apply(profile: str, root: pathlib.Path, runner=command) -> None:
+    config = root / CONFIG
+    if profile == "automatic":
+        if config.exists() and not config.read_text(encoding="utf-8").startswith(MARKER):
+            raise ProfileError(f"refusing to replace unowned config: {config}")
+        config.unlink(missing_ok=True)
+        return
+    hybrids, defaults = capabilities(runner)
+    content = render(profile, hybrids, defaults)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as stream:
+        stream.write(content)
+        candidate = pathlib.Path(stream.name)
+    try:
+        runner(["ssh", "-G", "-F", str(candidate), "sunshine-pqc-probe.invalid"])
+    finally:
+        candidate.unlink(missing_ok=True)
+    if config.exists() and not config.read_text(encoding="utf-8").startswith(MARKER):
+        raise ProfileError(f"refusing to replace unowned config: {config}")
+    previous = config.read_bytes() if config.exists() else None
+    atomic_write(config, content)
+    try:
+        actual = kexalgorithms(runner(["ssh", "-G", "sunshine-pqc-probe.invalid"]))
+        expected = next(x.split(None, 1)[1] for x in content.splitlines()
+                        if x.startswith("    KexAlgorithms "))
+        if actual.split(",") != expected.split(","):
+            raise ProfileError("system ssh_config does not apply the requested Sunshine profile")
+    except Exception:
+        if previous is None:
+            config.unlink(missing_ok=True)
+        else:
+            atomic_write(config, previous.decode("utf-8"))
+        raise
+
+
+def status(root: pathlib.Path) -> str:
+    config = root / CONFIG
+    profile = "automatic"
+    if config.exists():
+        content = config.read_text(encoding="utf-8")
+        if content.startswith(MARKER):
+            line = next((x.split(None, 1)[1] for x in content.splitlines()
+                         if x.startswith("    KexAlgorithms ")), "")
+            if not line:
+                profile = "invalid (malformed Sunshine config)"
+            else:
+                profile = "require-hybrid" if all(x in HYBRID for x in line.split(",")) else "prefer-hybrid"
+        else:
+            profile = "custom (unmanaged SSH drop-in present)"
+    try:
+        hybrids, _ = capabilities()
+        available = ", ".join(hybrids)
+    except ProfileError:
+        available = "none detected"
+    return f"SSH profile: {profile}\nHybrid key exchanges: {available}\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("status")
+    choices = sub.add_parser("set")
+    choices.add_argument("profile", choices=("automatic", "prefer-hybrid", "require-hybrid"))
+    args = parser.parse_args()
+    try:
+        if args.action == "status":
+            print(status(pathlib.Path("/")))
+        else:
+            if os.geteuid() != 0:
+                raise ProfileError("setting the system SSH profile requires root")
+            apply(args.profile, pathlib.Path("/"))
+            print(status(pathlib.Path("/")), end="")
+    except ProfileError as exc:
+        print(f"sunshine-crypto: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

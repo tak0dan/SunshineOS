@@ -1,0 +1,130 @@
+import pathlib
+import importlib.machinery
+import importlib.util
+import random
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr
+from io import StringIO
+from unittest.mock import patch
+
+module = pathlib.Path(__file__).parents[1] / "bin/sunshine-crypto"
+loader = importlib.machinery.SourceFileLoader("sunshine_crypto_profile", str(module))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+manager = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = manager
+spec.loader.exec_module(manager)
+
+
+HYBRID = "mlkem768x25519-sha256"
+DISABLED_HYBRID = "mlkem768nistp256-sha256"
+DEFAULTS = f"kexalgorithms curve25519-sha256,{HYBRID},{DISABLED_HYBRID},diffie-hellman-group14-sha256\n"
+
+
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name)
+        self.config = self.root / manager.CONFIG
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def runner(self, args):
+        if args[1:3] == ["-Q", "kex"]:
+            return f"curve25519-sha256\n{HYBRID}\n"
+        if args[1:3] == ["-G", "-F"]:
+            return DEFAULTS
+        if args[1:2] == ["-G"]:
+            line = next((x.split(None, 1)[1] for x in self.config.read_text().splitlines()
+                         if x.startswith("    KexAlgorithms ")), "")
+            return f"kexalgorithms {line}\n"
+        return ""
+
+    def test_prefer_moves_hybrid_first_and_keeps_fallbacks(self):
+        manager.apply("prefer-hybrid", self.root, self.runner)
+        content = self.config.read_text()
+        self.assertIn(f"KexAlgorithms {HYBRID},curve25519-sha256,diffie-hellman-group14-sha256", content)
+        self.assertNotIn(DISABLED_HYBRID, content)
+        self.assertEqual(manager.status(self.root).splitlines()[0], "SSH profile: prefer-hybrid")
+
+    def test_required_contains_only_detected_hybrid_and_no_classical_fallback(self):
+        manager.apply("require-hybrid", self.root, self.runner)
+        self.assertTrue(self.config.read_text().endswith(f"KexAlgorithms {HYBRID}\n"))
+        self.assertEqual(manager.status(self.root).splitlines()[0], "SSH profile: require-hybrid")
+
+    def test_no_hybrid_fails_without_creating_config(self):
+        def classical_only(args):
+            return "curve25519-sha256\n" if args[1:3] == ["-Q", "kex"] else DEFAULTS
+        with self.assertRaises(manager.ProfileError):
+            manager.apply("require-hybrid", self.root, classical_only)
+        self.assertFalse(self.config.exists())
+
+    def test_refuses_to_replace_unowned_config(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text("Host example.org\n  KexAlgorithms curve25519-sha256\n")
+        with self.assertRaises(manager.ProfileError):
+            manager.apply("prefer-hybrid", self.root, self.runner)
+        self.assertIn("example.org", self.config.read_text())
+
+    def test_automatic_removes_owned_config_and_preserves_unowned(self):
+        manager.apply("prefer-hybrid", self.root, self.runner)
+        manager.apply("automatic", self.root, self.runner)
+        self.assertFalse(self.config.exists())
+        self.config.parent.mkdir(parents=True, exist_ok=True)
+        self.config.write_text("user config\n")
+        with self.assertRaises(manager.ProfileError):
+            manager.apply("automatic", self.root, self.runner)
+        self.assertEqual(self.config.read_text(), "user config\n")
+
+    def test_unknown_profile_does_not_create_config(self):
+        with self.assertRaises(manager.ProfileError):
+            manager.apply("pqc-only", self.root, self.runner)
+        self.assertFalse(self.config.exists())
+
+    def test_effective_policy_mismatch_rolls_back_profile(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text(manager.MARKER + "\nHost *\n    KexAlgorithms curve25519-sha256\n")
+        before = self.config.read_bytes()
+        def wrong_effective(args):
+            if args[1:2] == ["-G"] and args[1:3] != ["-G", "-F"]:
+                return "kexalgorithms curve25519-sha256\n"
+            return self.runner(args)
+        with self.assertRaises(manager.ProfileError):
+            manager.apply("require-hybrid", self.root, wrong_effective)
+        self.assertEqual(self.config.read_bytes(), before)
+
+    def test_status_reports_malformed_owned_config(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text(manager.MARKER + "\nHost *\n")
+        self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root))
+
+    def test_status_does_not_call_unmanaged_dropin_automatic(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text("Host example.org\n  KexAlgorithms curve25519-sha256\n")
+        self.assertIn("SSH profile: custom (unmanaged SSH drop-in present)", manager.status(self.root))
+
+    def test_prefer_order_is_stable_across_random_default_orders(self):
+        rng = random.Random(20261216)
+        classical = [f"classical-kex-{i}" for i in range(40)]
+        for _ in range(250):
+            defaults = classical[:]
+            rng.shuffle(defaults)
+            content = manager.render("prefer-hybrid", [HYBRID], defaults)
+            actual = next(x.split(None, 1)[1] for x in content.splitlines()
+                          if x.startswith("    KexAlgorithms ")).split(",")
+            self.assertEqual(actual[0], HYBRID)
+            self.assertEqual(actual[1:], defaults)
+            self.assertEqual(len(actual), len(set(actual)))
+
+    def test_cli_rejects_profile_changes_without_root(self):
+        error = StringIO()
+        with patch.object(sys, "argv", ["sunshine-crypto", "set", "automatic"]), \
+             patch.object(manager.os, "geteuid", return_value=1000), redirect_stderr(error):
+            self.assertEqual(manager.main(), 1)
+        self.assertIn("requires root", error.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

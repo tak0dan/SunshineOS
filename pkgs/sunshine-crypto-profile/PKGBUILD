@@ -1,0 +1,16 @@
+# Maintainer: SunshineOS
+pkgname=sunshine-crypto-profile
+pkgver=0.1.0
+pkgrel=3
+pkgdesc="Selectable hybrid post-quantum SSH key-exchange policy"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('openssh' 'python')
+
+package() {
+  cd "$startdir"
+  install -Dm755 bin/sunshine-crypto "$pkgdir/usr/bin/sunshine-crypto"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
