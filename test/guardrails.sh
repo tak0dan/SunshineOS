@@ -68,7 +68,7 @@ echo abcde12345 | q snapshot_boot_gate || fail "right password and right code co
 echo ok
 
 # --- the updater updates itself first, then starts again from the new copy, once
-eval "$(sed -n '/^self_update()/,/^}/p' "$src")"
+eval "$(sed -n '/^base_adoption_args()/,/^}/p;/^self_update()/,/^}/p' "$src")"
 say() { :; }; exec() { echo "EXEC $*" >> "$T/exec"; }
 SELF=$T/self; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); SUN_ARGS=(--x)
 mkpac() {   # mkpac DB_OK UPGRADABLE_NAMES REPLACE_SELF
@@ -93,3 +93,38 @@ mkpac 0 "" no; self_update; [ ! -s "$T/exec" ] && [ ! -s "$T/pacman.log" ] || fa
 mkpac 0 "sunshine-update" no; self_update; [ ! -s "$T/exec" ] || fail "no restart when the file did not change"
 mkpac 1 "sunshine-base" yes; : > "$T/pacman.log"; self_update; [ ! -s "$T/pacman.log" ] && [ ! -s "$T/exec" ] || fail "no database refresh, no update"
 echo ok self_update
+
+# --- files of sunshine-base that an older tools sync wrote: adopted only when every conflict is such a file, and no package owns it
+mkdir -p "$T/fs"; : > "$T/fs/a.hook"; : > "$T/fs/b.sh"
+printf '#!/bin/sh\n[ "$1" = -Qqo ] && exit 1\nexit 0\n' > "$T/bin/pacman"; chmod +x "$T/bin/pacman"
+out="error: failed to commit transaction (conflicting files)
+sunshine-base: $T/fs/a.hook exists in filesystem
+sunshine-base: $T/fs/b.sh exists in filesystem
+Errors occurred, no packages were upgraded."
+got=$(base_adoption_args <<< "$out" | tr '\n' ' ')
+[ "$got" = "--overwrite ${T#/}/fs/a.hook --overwrite ${T#/}/fs/b.sh " ] || fail "adoption arguments: $got"
+base_adoption_args <<< "$out
+other-pkg: /etc/foo exists in filesystem" >/dev/null && fail "a conflict of another package is never adopted"
+base_adoption_args <<< "sunshine-base: $T/fs/../x exists in filesystem" >/dev/null && fail "unsafe path"
+base_adoption_args <<< "sunshine-base: $T/fs/missing exists in filesystem" >/dev/null && fail "a file that is not there is not adopted"
+printf '#!/bin/sh\n[ "$1" = -Qqo ] && { echo someone; exit 0; }\nexit 0\n' > "$T/bin/pacman"
+base_adoption_args <<< "$out" >/dev/null && fail "a file owned by a package is never adopted"
+echo ok adoption
+
+# --- the migration that clears the way on systems with an old sunshine-base
+M=$(dirname "$src")/../../share/sunshine/migrations/0019-release-base-files.sh
+export SUNSHINE_ROOT=$T/root; for p in usr/share/libalpm/hooks/60-sunshine-bootguard.hook usr/share/sunshine/migrations/0010-pastel-boot-colours.sh usr/share/applications/sunshine-visuals.desktop; do mkdir -p "$SUNSHINE_ROOT/$(dirname "$p")"; echo x > "$SUNSHINE_ROOT/$p"; done
+mkdir -p "$SUNSHINE_ROOT/usr/share/other"; echo keep > "$SUNSHINE_ROOT/usr/share/other/file"
+mkmig() {   # mkmig INSTALLED_VERSION OWNED_PATH_PATTERN
+  printf '#!/bin/sh\ncase "$1" in -Qq) exit 0;; -Q) echo "sunshine-base %s";; -Qoq) case "$2" in *%s*) exit 0;; *) exit 1;; esac;; esac\n' "$1" "$2" > "$T/bin/pacman"
+  printf '#!/bin/sh\n[ "$1" = "$2" ] && echo 0 && exit 0\ncase "$1" in 0.9-13) echo -1;; *) echo 1;; esac\n' > "$T/bin/vercmp"; chmod +x "$T/bin/pacman" "$T/bin/vercmp"; }
+mkmig 0.9-51 NOTHING; bash "$M" >/dev/null; [ -f "$SUNSHINE_ROOT/usr/share/libalpm/hooks/60-sunshine-bootguard.hook" ] || fail "a current sunshine-base: nothing moved"
+mkmig 0.9-13 bootguard; bash "$M" >/dev/null
+[ -f "$SUNSHINE_ROOT/usr/share/libalpm/hooks/60-sunshine-bootguard.hook" ] || fail "a file a package owns stays"
+[ ! -e "$SUNSHINE_ROOT/usr/share/sunshine/migrations/0010-pastel-boot-colours.sh" ] || fail "an unowned copy is moved aside"
+[ ! -e "$SUNSHINE_ROOT/usr/share/applications/sunshine-visuals.desktop" ] || fail "the desktop file is moved aside"
+[ "$(cat "$SUNSHINE_ROOT/usr/share/other/file")" = keep ] || fail "other files stay"
+find "$SUNSHINE_ROOT/var/lib/sunshine/tools-backup" -name "0010-pastel-boot-colours.sh" | grep -q . || fail "the moved copy is kept"
+bash "$M" >/dev/null || fail "running it again is harmless"
+echo ok migration
+

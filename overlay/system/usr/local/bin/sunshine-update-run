@@ -108,8 +108,8 @@ low_battery_gate() {   # low_battery_timeout in tools.conf (seconds, default 10)
 }
 
 PACMAN_LOCK=${SUNSHINE_PACMAN_LOCK:-/var/lib/pacman/db.lck}
-lock_holders() {   # process ids that hold the pacman lock (libalpm keeps db.lck open: pacman, paru, a store, PackageKit)
-  { find /proc/[0-9]*/fd -lname "$PACMAN_LOCK" 2>/dev/null | sed -n 's#^/proc/\([0-9]*\)/.*#\1#p'; pgrep -x pacman; } | sort -un
+lock_holders() {   # process ids that hold the pacman lock (libalpm keeps db.lck open: pacman, paru, a store, PackageKit); a pacman that only queries is not one
+  { find /proc/[0-9]*/fd -lname "$PACMAN_LOCK" 2>/dev/null | sed -n 's#^/proc/\([0-9]*\)/.*#\1#p'; } | sort -un
 }
 pacman_lock_gate() {   # pacman_lock_timeout in tools.conf (seconds, default 30)
   local pids pid n
@@ -150,6 +150,19 @@ snapshot_boot_gate() {   # the password again, then a random code of 10 characte
 # The updater updates itself first: its own packages (a tools sync cannot replace files a package owns), then it starts again from the new
 # copy, once (SUN_SELF_UPDATED), so a fixed updater is used by the run that fetched it, never only by the next one.
 # shortcut: -Sy then installing two packages is a partial upgrade; fine for these script-only packages, and the full upgrade follows at once.
+# stdin: pacman's output of a failed transaction. Prints "--overwrite" and the path (one per line) when EVERY conflict is a file of
+# sunshine-base that no package owns (an older tools sync wrote it); anything else fails, so nothing unknown is ever overwritten.
+base_adoption_args() {
+  local out paths p
+  out=$(cat)
+  paths=$(sed -nE 's#^sunshine-base: (/[^ ]+) exists in filesystem$#\1#p' <<< "$out")
+  [ -n "$paths" ] && [ "$(grep -c . <<< "$paths")" = "$(grep -c ' exists in filesystem$' <<< "$out")" ] || return 1
+  while IFS= read -r p; do
+    case $p in *..*|*\**|*\?*|*\[*|*\]*) return 1;; esac
+    { [ -e "$p" ] || [ -L "$p" ]; } && ! pacman -Qqo "$p" >/dev/null 2>&1 || return 1
+    printf '%s\n%s\n' --overwrite "${p#/}"
+  done <<< "$paths"
+}
 self_update() {
   [ -z "${SUN_SELF_UPDATED:-}" ] || return 0
   [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] || return 0
@@ -160,7 +173,14 @@ self_update() {
   done
   if [ "${#up[@]}" -gt 0 ]; then
     say "$(loc "The updater itself")"
-    pacman -S --noconfirm "${up[@]}" || bad "$(loc "The updater could not be updated first: going on with the installed one.")"
+    local log ow=() rc; log=$(mktemp)
+    pacman -S --noconfirm "${up[@]}" 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
+    if [ "$rc" != 0 ] && mapfile -t ow < <(base_adoption_args < "$log") && [ "${#ow[@]}" -gt 0 ]; then
+      bad "$(loc "Files of sunshine-base copied by an older tools sync are taken over by the package.")"
+      pacman -S --noconfirm "${ow[@]}" "${up[@]}"; rc=$?
+    fi
+    rm -f "$log"
+    [ "$rc" = 0 ] || bad "$(loc "The updater could not be updated first: going on with the installed one.")"
   fi
   [ "$(sha256sum < "$SELF" 2>/dev/null)" != "$SELF_HASH" ] || return 0
   ok "$(loc "The updater was updated: starting again with the new one")"

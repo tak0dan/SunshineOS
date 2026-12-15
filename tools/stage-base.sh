@@ -112,6 +112,9 @@ missing=$(grep -rhoE '^(Exec|ExecStart|ExecStartPre|ExecStartPost|ExecStop)[[:sp
 [ -z "$missing" ] || { echo "sunshine-base: referenced but not packaged (add them to the tool list):" $missing >&2; exit 1; }
 # the wallpapers and logos in this package are not under the GPL: their notice travels with them
 install -Dm644 "$ROOT/branding/IMAGES-LICENSE" "$B/usr/share/licenses/sunshine-base/IMAGES-LICENSE"
+# 0019 reaches installed systems through the tools only: it clears the way for this very package on systems whose updater cannot adopt
+# files, and a package that owned it would conflict with its own tools copy.
+rm -f "$B/usr/share/sunshine/migrations/0019-release-base-files.sh"
 normalise "$B"; pack "$B" "$ROOT/pkgs/sunshine-base/sunshine-base-src.tar.zst"
 echo "sunshine-base source: $(du -h "$ROOT/pkgs/sunshine-base/sunshine-base-src.tar.zst" | cut -f1)"
 
