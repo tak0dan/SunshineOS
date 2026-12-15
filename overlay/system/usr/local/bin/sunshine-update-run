@@ -63,6 +63,29 @@ trust_cycle() {
   fi
   ok "$(loc "The current signing key is trusted permanently")"
 }
+# A low battery is the one blocker the user may overrule: ask with a timer (low_battery_timeout in tools.conf, seconds, default 10).
+# No answer, or anything but y, stops the update; y takes a restore point first and goes on.
+only_power_blocks() {   # 0 when the only blocker of sunshine-preflight is the battery
+  sunshine-preflight check --json 2>/dev/null | python3 -c '
+import json, sys
+b = [c["check"] for c in json.load(sys.stdin)["checks"] if c["state"] == "block"]
+sys.exit(0 if b == ["power"] else 1)' 2>/dev/null
+}
+low_battery_gate() {
+  local secs a=
+  secs=$(sun_conf low_battery_timeout 10); case $secs in ''|*[!0-9]*) secs=10;; esac
+  printf '\n%s%s%s\n' "$Y$B" "$(loc "The battery is low and the charger is not connected: an update that is cut off halfway can leave the system unbootable.")" "$N"
+  printf '%s [y/N] (%s) ' "$(loc "Take a restore point and update anyway?")" "$(loc "no answer in $secs s means no")"
+  read -t "$secs" -n 1 -r a || a=
+  echo
+  [ "${a,,}" = y ] || return 1
+  if sunshine-snapshot check >/dev/null 2>&1; then
+    sunshine-snapshot create "Before an update on a low battery" || { bad "$(loc "The restore point could not be made: not updating.")"; return 1; }
+    ok "$(loc "Restore point made")"
+  else
+    bad "$(loc "Restore points are not set up on this system: going on without one.")"
+  fi
+}
 offer_report() {   # at the moment something failed: say where the help is, and make the report if asked
   command -v sunshine-support >/dev/null || return 0
   printf '\n%s\n' "$(loc "A support report collects what a helper needs (personal data removed, nothing is uploaded): sunshine-support")"
@@ -167,6 +190,7 @@ SUNSHINE_KEYS_CHECKED=1 /usr/local/bin/sunshine-repo ensure --quiet || { bad "Th
 if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ]; then
   say "Checks before updating"
   sunshine-preflight; prc=$?
+  if [ "$prc" = 2 ] && only_power_blocks && low_battery_gate; then prc=0; fi
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
 
