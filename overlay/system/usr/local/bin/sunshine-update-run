@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Safe, friendly full-system update. Runs as root: sudo in a terminal, polkit from a launcher.
 set -uo pipefail
+SELF=$0; SELF_HASH=$(sha256sum < "$0" 2>/dev/null); SUN_ARGS=("$@")   # the running copy, to notice when it was replaced below
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
 finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
@@ -146,6 +147,26 @@ snapshot_boot_gate() {   # the password again, then a random code of 10 characte
   [ "$typed" = "$code" ] || { bad "$(loc "The code did not match: nothing was changed.")"; return 1; }
   SNAPSHOT_BOOT_OK=1
 }
+# The updater updates itself first: its own packages (a tools sync cannot replace files a package owns), then it starts again from the new
+# copy, once (SUN_SELF_UPDATED), so a fixed updater is used by the run that fetched it, never only by the next one.
+# shortcut: -Sy then installing two packages is a partial upgrade; fine for these script-only packages, and the full upgrade follows at once.
+self_update() {
+  [ -z "${SUN_SELF_UPDATED:-}" ] || return 0
+  [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] || return 0
+  local own up=()
+  pacman -Sy --noconfirm >/dev/null 2>&1 || { bad "$(loc "The package databases could not be refreshed: the updater is not updated first.")"; return 0; }
+  for own in sunshine-update sunshine-base; do
+    pacman -Qq "$own" >/dev/null 2>&1 && pacman -Quq "$own" >/dev/null 2>&1 && up+=("$own")
+  done
+  if [ "${#up[@]}" -gt 0 ]; then
+    say "$(loc "The updater itself")"
+    pacman -S --noconfirm "${up[@]}" || bad "$(loc "The updater could not be updated first: going on with the installed one.")"
+  fi
+  [ "$(sha256sum < "$SELF" 2>/dev/null)" != "$SELF_HASH" ] || return 0
+  ok "$(loc "The updater was updated: starting again with the new one")"
+  export SUN_SELF_UPDATED=1
+  exec "$SELF" "${SUN_ARGS[@]}"
+}
 offer_report() {   # at the moment something failed: say where the help is, and make the report if asked
   command -v sunshine-support >/dev/null || return 0
   printf '\n%s\n' "$(loc "A support report collects what a helper needs (personal data removed, nothing is uploaded): sunshine-support")"
@@ -247,12 +268,13 @@ for hook in "${SUNSHINE_PRE_UPDATE_DIR:-/usr/lib/sunshine/pre-update.d}"/*; do
 done
 SUNSHINE_KEYS_CHECKED=1 /usr/local/bin/sunshine-repo ensure --quiet || { bad "The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery."; finish 1; }
 
-if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ]; then
+if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ] && [ -z "${SUN_SELF_UPDATED:-}" ]; then   # not again after the restart
   say "Checks before updating"
   sunshine-preflight; prc=$?
   if [ "$prc" = 2 ] && overrule_blockers; then prc=0; fi
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
+self_update
 
 # --- pre-update checks (functions: each does one thing; the feed and the update list are fetched once) ---
 arch_news() {   # prints the latest headlines; stops the update (finish) if a recent item says manual intervention is needed

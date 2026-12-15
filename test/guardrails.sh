@@ -66,3 +66,30 @@ echo abcde12345 | q snapshot_boot_gate && fail "a wrong password stops, whatever
 printf '#!/bin/sh\nexit 0\n' > "$T/bin/sudo"; SNAPSHOT_BOOT_OK=
 echo abcde12345 | q snapshot_boot_gate || fail "right password and right code continue"
 echo ok
+
+# --- the updater updates itself first, then starts again from the new copy, once
+eval "$(sed -n '/^self_update()/,/^}/p' "$src")"
+say() { :; }; exec() { echo "EXEC $*" >> "$T/exec"; }
+SELF=$T/self; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); SUN_ARGS=(--x)
+mkpac() {   # mkpac DB_OK UPGRADABLE_NAMES REPLACE_SELF
+  cat > "$T/bin/pacman" <<P
+#!/bin/sh
+case "\$1" in
+  -Sy) exit $1 ;;
+  -Quq) case " $2 " in *" \$2 "*) exit 0;; *) exit 1;; esac ;;
+  -Qq) exit 0 ;;
+  -S) echo "\$@" >> "$T/pacman.log"; [ "$3" = yes ] && echo v2 > "$SELF"; exit 0 ;;
+esac
+P
+  chmod +x "$T/bin/pacman"; }
+: > "$T/exec"; : > "$T/pacman.log"; unset SUN_SELF_UPDATED
+mkpac 0 "sunshine-base" yes; self_update
+grep -q "sunshine-base" "$T/pacman.log" && ! grep -q "sunshine-update" "$T/pacman.log" || fail "only the updater packages that have an update are installed"
+grep -qx "EXEC $SELF --x" "$T/exec" || fail "a replaced updater starts again from the new copy"
+[ "${SUN_SELF_UPDATED:-}" = 1 ] || fail "the restart is marked, so it happens once"
+: > "$T/exec"; self_update; [ ! -s "$T/exec" ] || fail "no second restart"
+unset SUN_SELF_UPDATED; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); : > "$T/pacman.log"
+mkpac 0 "" no; self_update; [ ! -s "$T/exec" ] && [ ! -s "$T/pacman.log" ] || fail "nothing to update: nothing happens"
+mkpac 0 "sunshine-update" no; self_update; [ ! -s "$T/exec" ] || fail "no restart when the file did not change"
+mkpac 1 "sunshine-base" yes; : > "$T/pacman.log"; self_update; [ ! -s "$T/pacman.log" ] && [ ! -s "$T/exec" ] || fail "no database refresh, no update"
+echo ok self_update
