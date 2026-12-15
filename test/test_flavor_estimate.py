@@ -6,7 +6,9 @@ from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "pkgs/sunshine-starmap/bin/sunshine-flavor"
+SCRIPT = ROOT / "bin/sunshine-flavor"
+if not SCRIPT.is_file():
+    SCRIPT = ROOT / "pkgs/sunshine-starmap/bin/sunshine-flavor"
 LOADER = SourceFileLoader("sunshine_flavor_estimate", str(SCRIPT))
 SPEC = importlib.util.spec_from_loader(LOADER.name, LOADER)
 FLAVOR = importlib.util.module_from_spec(SPEC)
