@@ -39,9 +39,9 @@ import subprocess
 import sys
 
 ROOT = os.environ.get("SUNSHINE_VISUALS_ROOT", "/")
-SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz")
+SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz", "priorus")
 COLORS = {"sol": "#ffc46b", "sirius": "#4d8bff", "betelgeuse": "#4cc94c", "capella": "#ffd83d",
-          "polaris": "#f4f6ff", "canopus": "#a566ff", "eirwen": "#39cbed", "eliz": "#f06fbd"}
+          "polaris": "#f4f6ff", "canopus": "#a566ff", "eirwen": "#39cbed", "eliz": "#f06fbd", "priorus": "#c070c5"}
 ICONS = ("sunshineos", "start-here")
 SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 GRUB_THEME = "/usr/share/grub/themes/sunshine"

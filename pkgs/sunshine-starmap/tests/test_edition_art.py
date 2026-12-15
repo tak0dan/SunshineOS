@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = f"{HERE}/../bin/sunshine-flavor"
 FLAVORS = f"{HERE}/../flavors"
-PNG_LINK_SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz")
+PNG_LINK_SUNS = ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz", "priorus")
 
 
 class EditionArt(unittest.TestCase):
@@ -18,7 +18,7 @@ class EditionArt(unittest.TestCase):
             self.assertFalse(os.path.lexists(f"{root}/edition-logo.txt"), sun)
 
     def test_every_art_sun_declares_an_art_package(self):
-        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus", "eliz"):
+        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus", "eliz", "priorus"):
             with open(f"{FLAVORS}/{sun}.json") as f:
                 self.assertIn(f"sunshine-art-{sun}", json.load(f)["sunshine"])
 

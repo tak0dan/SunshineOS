@@ -39,7 +39,7 @@ class StagedBaseFiles(unittest.TestCase):
         self.assertIn("etc/sunshine/edition-logo.png -> /usr/share/sunshine/editions/sol/logo.png", self.verbose)
         self.assertNotIn("etc/environment", self.entries)  # Arch's pam package owns this path.
         self.assertIn("FASTFETCH_LOGO_ALIAS_DIR=/usr/share/sunshine/fastfetch/logos", (ROOT / "profile/airootfs/etc/environment").read_text())
-        for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
+        for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz", "priorus"):
             self.assertIn(f"usr/share/sunshine/fastfetch/logos/{sun}.png -> ../../flavors/{sun}/logo.png", self.verbose)
         self.assertIn("usr/share/sunshine/fastfetch/logos/sunshineos.txt -> ../sunshine_os.txt", self.verbose)
 
