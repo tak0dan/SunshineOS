@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# After an update of the kernel, microcode, firmware, graphics stack, systemd or the boot loader: write down that a restart is
+# recommended and tell the people who are logged in (the idea of EndeavourOS's eos-reboot-recommended). Called by a pacman hook
+# with the updated package names on stdin; never fails the transaction.
+STATE=${SUNSHINE_STATE_DIR:-/var/lib/sunshine}; MARK=$STATE/reboot-recommended
+mkdir -p "$STATE" 2>/dev/null || exit 0
+pkgs=$(cat | sort -u | tr '\n' ' ')
+[ -n "${pkgs// /}" ] || exit 0
+{ cat "$MARK" 2>/dev/null; printf '%s\n' $pkgs; } | sort -u > "$MARK.new" && mv -f "$MARK.new" "$MARK"
+[ -n "${SUNSHINE_NO_NOTIFY:-}" ] && exit 0
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh
+command -v loc >/dev/null || loc() { printf '%s' "$*"; }
+title=$(loc "Restart recommended"); body="$(loc "These updates take effect after a restart:") ${pkgs% }"
+command -v notify-send >/dev/null && command -v loginctl >/dev/null || exit 0
+loginctl list-sessions --no-legend 2>/dev/null | while read -r id uid user _; do
+  [ "$(loginctl show-session "$id" -p Class --value 2>/dev/null)" = user ] || continue
+  [ -S "/run/user/$uid/bus" ] || continue
+  timeout 10 runuser -u "$user" -- env "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" notify-send -u normal -i system-reboot "$title" "$body" >/dev/null 2>&1
+done
+exit 0

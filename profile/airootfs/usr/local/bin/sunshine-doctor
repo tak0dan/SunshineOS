@@ -31,7 +31,7 @@ if [ $FIX = 1 ] && [ $LIVE = 0 ] && command -v sunshine-snapshot >/dev/null; the
   [ $rc = 0 ] && [ "$was" != "$now" ] && fx "restore points reconfigured: $was -> $now"
 fi
 if [ $FIX = 1 ] && [ $LIVE = 0 ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then
-  snapper -c root create -d "before sunshine-doctor --fix" >/dev/null 2>&1 && printf '  %s\n' "$(loc "restore point made before repairing (undo from the boot menu or sunshine-snapshot)")"
+  snapper -c root create -c number -d "before sunshine-doctor --fix" >/dev/null 2>&1 && printf '  %s\n' "$(loc "restore point made before repairing (undo from the boot menu or sunshine-snapshot)")"
 fi
 sec "Identity"
 if /usr/local/bin/sunshine-identity check --quiet; then ok "this is Sunshine OS ($(. /etc/os-release; echo "$PRETTY_NAME"))"
@@ -306,6 +306,14 @@ else
     if [ $RESCUE = 0 ] && ! snapper -c root list >/dev/null 2>&1; then bad "snapper cannot read its snapshots (.snapshots missing or on another disk)"; [ $FIX = 1 ] && /usr/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshot backend set up again"; fi
     c=$(snapper -c root list --columns number 2>/dev/null | grep -c '^ *[1-9]')
     [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+    # Snapper's limits (Garuda's): few restore points, all cleaned up, so the boot menu stays short
+    if command -v sunshine-snapshot >/dev/null && [ $RESCUE = 0 ]; then
+      sdiff=$(sunshine-snapshot tune --check 2>/dev/null); src=$?
+      if [ $src = 1 ]; then
+        warn "Snapper keeps more restore points than the limits that keep the boot menu short ($(printf '%s' "$sdiff" | tr '\n' ' '))"
+        if [ $FIX = 1 ]; then sunshine-snapshot tune >/dev/null 2>&1 && fx "Snapper limits set: few restore points, a short boot menu" || bad "the Snapper limits could not be set (sunshine-snapshot tune)"; fi
+      elif [ $src = 0 ]; then ok "Snapper limits keep the boot menu short"; fi
+    fi
     # how many there are, which are old, and a way to remove them (the old-snapshot check of garuda-health, with the count)
     if [ $RESCUE = 0 ] && [ "${c:-0}" -gt 0 ]; then
       keep=$(conf_num snapshots_keep 20)
@@ -343,6 +351,13 @@ if command -v sunshine-declare >/dev/null; then
     else warn "the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)"; [ $FIX = 1 ] && sunshine-declare apply --quiet && fx "declarative setup applied"; fi
   else bad "/etc/sunshine/declarative.toml is missing"; fi
   command -v nix >/dev/null && { systemctl is-active --quiet nix-daemon.socket && ok "nix daemon socket active" || { warn "nix-daemon.socket is not active"; [ $FIX = 1 ] && systemctl enable --now nix-daemon.socket >/dev/null 2>&1 && fx "nix daemon socket enabled"; }; } || bad "nix is not installed"
+fi
+
+# a restart that updates ask for (kernel, microcode, firmware, graphics stack, systemd, boot loader): written by the pacman hook sunshine-reboot-recommended
+if [ $LIVE = 0 ] && [ $RESCUE = 0 ]; then
+  mk=/var/lib/sunshine/reboot-recommended; bt=$(sed -n 's/^btime //p' /proc/stat)
+  if [ -s "$mk" ] && [ "$(stat -c %Y "$mk")" -gt "${bt:-0}" ]; then sec "Restart"; warn "a restart is recommended: $(tr '\n' ' ' < "$mk")"
+  elif [ -e "$mk" ]; then rm -f "$mk"; fi
 fi
 
 # every other check of garuda-health (kept in sunshine-health, 38 of them: packages, nvidia, dkms, boot files, time sync, SMART, RAM, ...).

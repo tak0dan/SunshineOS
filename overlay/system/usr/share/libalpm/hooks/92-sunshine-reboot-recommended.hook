@@ -1,0 +1,37 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = amd-ucode
+Target = intel-ucode
+Target = btrfs-progs
+Target = cryptsetup
+Target = linux
+Target = linux-lts
+Target = linux-zen
+Target = linux-hardened
+Target = linux-rt
+Target = linux-rt-lts
+Target = linux-cachyos
+Target = linux-cachyos-lts
+Target = linux-firmware*
+Target = nvidia
+Target = nvidia-lts
+Target = nvidia-open
+Target = nvidia-open-lts
+Target = nvidia-open-dkms
+Target = nvidia-dkms
+Target = nvidia-utils
+Target = mesa
+Target = systemd
+Target = systemd-libs
+Target = wayland
+Target = egl-wayland
+Target = xorg-server
+Target = grub
+Target = glibc
+
+[Action]
+Description = Checking whether a restart is recommended...
+When = PostTransaction
+NeedsTargets
+Exec = /usr/local/bin/sunshine-reboot-recommended

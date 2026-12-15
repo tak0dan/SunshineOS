@@ -145,6 +145,15 @@ printf '#!/bin/sh\necho "Package manager is busy; wrapper migration deferred." >
 "$HK/20-migrate-wrappers" 2>/dev/null && fail "a real failure still stops the update"
 echo ok wrappers
 
+# --- sunshine-reboot-recommended: written down once per package, never fails the transaction
+RR=$(dirname "$M")/../../../local/bin/sunshine-reboot-recommended
+export SUNSHINE_STATE_DIR=$T/state SUNSHINE_NO_NOTIFY=1
+printf 'linux-zen\nmesa\n' | bash "$RR" || fail "reboot hook must not fail"
+printf 'mesa\nsystemd\n' | bash "$RR"
+[ "$(sort "$T/state/reboot-recommended" | tr '\n' ' ')" = "linux-zen mesa systemd " ] || fail "reboot marker lists each package once: $(cat "$T/state/reboot-recommended")"
+echo ok reboot
+unset SUNSHINE_STATE_DIR SUNSHINE_NO_NOTIFY
+
 # --- tools/sunshine-recover.sh: the same rule for taking over files, for base and keyring only
 rec=$(dirname "$src")/../../../../../tools/sunshine-recover.sh
 eval "$(sed -n '/^adopt() {/,/^}/p' "$rec")"

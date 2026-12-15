@@ -1,0 +1,16 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = nvidia
+Target = nvidia-lts
+Target = nvidia-open
+Target = nvidia-open-lts
+Target = nvidia-open-dkms
+Target = nvidia-dkms
+
+[Action]
+Description = Rebuilding the initramfs for the NVIDIA modules...
+When = PostTransaction
+Exec = /usr/local/bin/sunshine-nvidia-initramfs
