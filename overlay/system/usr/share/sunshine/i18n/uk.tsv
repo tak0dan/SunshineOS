@@ -388,3 +388,35 @@ This edition's own look	Власний вигляд цієї редакції
 Applying... (the administrator password is asked once)	Застосування... (пароль адміністратора запитується один раз)
 Done. The login screen and boot menu change at the next start.	Готово. Екран входу й меню завантаження зміняться після наступного запуску.
 Not everything was applied: 	Застосовано не все: 
+Left out of this update (everything else was updated):	Пропущено в цьому оновленні (усе інше оновлено):
+They keep their old version and work as before. Update them yourself later: sudo pacman -S <package> (the reason above says what is missing).	Вони лишаються зі старою версією й працюють як раніше. Оновіть їх самі пізніше: sudo pacman -S <пакунок> (причина вище каже, чого бракує).
+These packages cannot be updated right now because of their dependencies:	Ці пакунки зараз не можна оновити через їхні залежності:
+Leave them out and update everything else?	Пропустити їх і оновити все інше?
+Signing keys changed: trusting the current key for good	Ключі підпису змінилися: довіряю поточному ключу назавжди
+The current signing key could not be authenticated; nothing was trusted. See the message above.	Поточний ключ підпису не вдалося автентифікувати; нічому не довірено. Дивіться повідомлення вище.
+The address of the current repository is unknown.	Адреса поточного репозиторію невідома.
+The keyring package could not be installed from the current repository; the old repository setting is back.	Пакунок зв’язки ключів не вдалося встановити з поточного репозиторію; старе налаштування репозиторію повернуто.
+The current signing key is trusted permanently	Поточному ключу підпису довіряють постійно
+The restore point could not be made: not going on.	Точку відновлення створити не вдалося: далі не йду.
+Restore point made	Точку відновлення створено
+Restore points are not set up on this system: going on without one.	У цій системі точки відновлення не налаштовано: іду далі без неї.
+The battery is low and the charger is not connected: an update that is cut off halfway can leave the system unbootable.	Батарея розряджена, а зарядку не підключено: оновлення, перерване посередині, може залишити систему такою, що не завантажується.
+Take a restore point and update anyway?	Створити точку відновлення й усе одно оновити?
+no answer means no	без відповіді — ні
+Another package manager is working right now (process *	Інший менеджер пакунків зараз працює (процес *
+Stopping it in the middle of its work can leave packages half-installed or with missing files and the package database inconsistent; if a kernel, the boot loader or a core library is being replaced, the computer may not start afterwards.	Зупинка посеред роботи може залишити пакунки напіввстановленими чи без частини файлів, а базу пакунків — неузгодженою; якщо в цей час замінюється ядро, завантажувач або основна бібліотека, комп’ютер після цього може не запуститися.
+Waiting for it to finish is safe. You can also stop it now: it is ended and its lock file is removed.	Дочекатися завершення безпечно. Можна й зупинити його зараз: його буде завершено, а файл блокування видалено.
+Take a restore point, stop it and go on?	Створити точку відновлення, зупинити його й іти далі?
+The process could not be stopped.	Процес не вдалося зупинити.
+Stopped, and the lock file is removed	Зупинено, файл блокування видалено
+You booted into a restore point (snapshot).	Ви завантажилися в точку відновлення (знімок).
+An update made here is lost when you boot normally again, or leaves the restore point and the system out of step. Restore it first from the boot menu or sunshine-snapshot.	Оновлення, зроблене тут, зникне після звичайного завантаження або розійдеться з системою. Спершу відновіть точку з меню завантаження чи через sunshine-snapshot.
+This needs a terminal: nothing was changed.	Для цього потрібен термінал: нічого не змінено.
+To update here anyway, enter your password:	Щоб усе одно оновити тут, введіть свій пароль:
+Type this code exactly to continue:	Щоб продовжити, введіть цей код точно:
+The code did not match: nothing was changed.	Код не збігся: нічого не змінено.
+The package databases could not be refreshed: the updater is not updated first.	Бази пакунків не вдалося оновити: засіб оновлення спершу не оновлено.
+The updater itself	Сам засіб оновлення
+Files of sunshine-base copied by an older tools sync are taken over by the package.	Файли sunshine-base, скопійовані старішою синхронізацією інструментів, переходять під керування пакунка.
+The updater could not be updated first: going on with the installed one.	Засіб оновлення спершу оновити не вдалося: іду далі зі встановленим.
+The updater was updated: starting again with the new one	Засіб оновлення оновлено: запускаю знову вже новий
