@@ -161,6 +161,11 @@ def test_eirwen_flavor_has_nixos_and_five_artworks():
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-3840x2160.jpg").is_file()
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-1920x1080.jpg").is_file()
     assert (ROOT / "nixos/eirwen/assets/logo.png").is_file()
+    config = (ROOT / "nixos/eirwen/configuration.nix").read_text()
+    for style in ("professional", "ascii", "minimal", "abstract", "unique"):
+        assert f"collection/$style-3840x2160.jpg" in config
+        assert f"collection/$style-1920x1080.jpg" in config
+        assert f"Sunshine-Eirwen-$style" in config
 
 
 def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
@@ -303,9 +308,11 @@ def test_eirwen_assets_fetches_exact_published_commit_and_rejects_missing_file(t
 for last do :; done
 case "$1" in
   clone)
-    mkdir -p "$last/eirwen/fastfetch"
+    mkdir -p "$last/eirwen/fastfetch" "$last/eirwen/collection"
+        printf 'SunshineOS image license\n' > "$last/LICENSE"
     printf x > "$last/eirwen/logo.png"; printf x > "$last/eirwen/logo-256.png"; printf x > "$last/eirwen/logo-mono.png"; printf x > "$last/eirwen/fastfetch/eirwen.png"
     for n in 1 2 3 4 5; do printf x > "$last/eirwen/wallpaper-$n-3840x2160.jpg"; printf x > "$last/eirwen/wallpaper-$n-1920x1080.jpg"; done
+    for style in professional ascii minimal abstract unique; do printf x > "$last/eirwen/collection/$style-3840x2160.jpg"; printf x > "$last/eirwen/collection/$style-1920x1080.jpg"; done
     ;;
 esac
 exit 0
@@ -314,16 +321,29 @@ exit 0
     result = subprocess.run([str(helper)], env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_EIRWEN_ASSET_ROOT=str(dest), SUNSHINE_EIRWEN_ASSET_TMP=str(tmp_path)), capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert (dest / "logo.png").is_file()
+    assert (dest / "LICENSE").read_text() == "SunshineOS image license\n"
     assert (dest / "wallpaper-5-3840x2160.jpg").is_file()
-    assert "0d8f7d8" in result.stdout
+    assert "d46aa68" in result.stdout
+    for style in ("professional", "ascii", "minimal", "abstract", "unique"):
+        assert (dest / "collection" / f"{style}-3840x2160.jpg").is_file()
+        assert (dest / "collection" / f"{style}-1920x1080.jpg").is_file()
 
     brokenbin = tmp_path / "brokenbin"
     brokenbin.mkdir()
     make_command(brokenbin, "git", r'''
 for last do :; done
-case "$1" in clone) mkdir -p "$last/eirwen/fastfetch"; touch "$last/eirwen/logo.png" "$last/eirwen/fastfetch/eirwen.png";; esac
+case "$1" in
+  clone)
+    mkdir -p "$last/eirwen/fastfetch" "$last/eirwen/collection"
+        printf 'SunshineOS image license\n' > "$last/LICENSE"
+    touch "$last/eirwen/logo.png" "$last/eirwen/fastfetch/eirwen.png"
+    for n in 1 2 3 4 5; do printf x > "$last/eirwen/wallpaper-$n-3840x2160.jpg"; printf x > "$last/eirwen/wallpaper-$n-1920x1080.jpg"; done
+    for style in professional ascii minimal abstract unique; do printf x > "$last/eirwen/collection/$style-3840x2160.jpg"; printf x > "$last/eirwen/collection/$style-1920x1080.jpg"; done
+    rm "$last/eirwen/collection/abstract-1920x1080.jpg"
+    ;;
+esac
 exit 0
 ''')
     broken = subprocess.run([str(helper)], env=dict(os.environ, PATH=f"{brokenbin}:/usr/bin:/bin", SUNSHINE_EIRWEN_ASSET_ROOT=str(tmp_path / "broken"), SUNSHINE_EIRWEN_ASSET_TMP=str(tmp_path)), capture_output=True, text=True)
     assert broken.returncode != 0
-    assert "missing wallpaper" in broken.stderr
+    assert "missing collection wallpaper" in broken.stderr

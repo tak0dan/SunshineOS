@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Artwork is version-pinned to a published commit in the dedicated assets repository.
 readonly ASSET_REPO=https://github.com/tak0dan/sunshineos-wallpapers.git
-readonly ASSET_COMMIT=0d8f7d810598f3a9591037e6eeb15b6bc95be840
+readonly ASSET_COMMIT=d46aa680634719767ce2cd623093a0f5b1e451cc
 readonly DEST=${SUNSHINE_EIRWEN_ASSET_ROOT:-/usr/share/sunshine/nixos/eirwen/assets}
 work=$(mktemp -d "${SUNSHINE_EIRWEN_ASSET_TMP:-/run}/sunshine-eirwen-assets.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -13,6 +13,10 @@ git -C "$work/repo" sparse-checkout init --cone
 git -C "$work/repo" sparse-checkout set eirwen
 git -C "$work/repo" checkout --quiet --detach "$ASSET_COMMIT"
 source_dir="$work/repo/eirwen"
+[[ -s "$work/repo/LICENSE" ]] || {
+  echo "Eirwen artwork commit is missing the image license notice" >&2
+  exit 1
+}
 [[ -f "$source_dir/logo.png" && -f "$source_dir/fastfetch/eirwen.png" ]] || {
   echo "Eirwen artwork commit is missing required logo files" >&2
   exit 1
@@ -23,14 +27,25 @@ for n in 1 2 3 4 5; do
     exit 1
   }
 done
+for style in professional ascii minimal abstract unique; do
+  [[ -s "$source_dir/collection/$style-3840x2160.jpg" && -s "$source_dir/collection/$style-1920x1080.jpg" ]] || {
+    echo "Eirwen artwork commit is missing collection wallpaper $style" >&2
+    exit 1
+  }
+done
 [[ -f "$source_dir/fastfetch/fastfetch-logo-aliases.patch" ]] && {
   echo "Eirwen assets source unexpectedly contains software patches" >&2
   exit 1
 }
 install -d -m755 "$DEST" "$DEST/fastfetch"
+install -d -m755 "$DEST/collection"
+install -m644 "$work/repo/LICENSE" "$DEST/LICENSE"
 shopt -s nullglob
 for f in "$source_dir"/logo.png "$source_dir"/logo-256.png "$source_dir"/logo-mono.png "$source_dir"/wallpaper-*-3840x2160.jpg "$source_dir"/wallpaper-*-1920x1080.jpg; do
   install -m644 "$f" "$DEST/$(basename "$f")"
+done
+for f in "$source_dir"/collection/{professional,ascii,minimal,abstract,unique}-*.jpg; do
+  install -m644 "$f" "$DEST/collection/$(basename "$f")"
 done
 for f in "$source_dir"/fastfetch/*; do
   [[ -f "$f" ]] && install -m644 "$f" "$DEST/fastfetch/$(basename "$f")"

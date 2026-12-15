@@ -1,19 +1,19 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
-# Five wallpapers for each sun (minimal, ASCII, professional, unique, abstract), from the sunshineos-wallpapers repository.
+# Five composition wallpapers for each sun (minimal, ASCII, professional, unique, abstract), from sunshineos-wallpapers.
 pkgname=sunshine-art-collection
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
-pkgdesc='Sunshine OS wallpaper collection: five styles for each of the six suns'
+pkgdesc='Sunshine OS wallpaper collection: five composition styles for nine suns'
 arch=('any')
 url='https://github.com/tak0dan/sunshineos-wallpapers'
 license=('LicenseRef-SunshineOS-Images')
 makedepends=('git')
-source=("art::git+$url.git#tag=collection-1")
+source=("art::git+$url.git#tag=collection-2")
 sha256sums=('SKIP')
 
 package() {
   local sun style d file
-  for sun in sol sirius betelgeuse capella polaris canopus; do
+  for sun in sol sirius betelgeuse capella polaris canopus eliz eirwen midra; do
     for style in minimal ascii professional unique abstract; do
       file="$srcdir/art/$sun/collection/$style"
       d="$pkgdir/usr/share/wallpapers/Sunshine-${sun^}-${style^}"

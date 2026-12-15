@@ -25,6 +25,14 @@ let
       cp ${eirwenAssets}/wallpaper-$n-1920x1080.jpg "$d/screenshot.jpg"
       printf '{ "KPlugin": { "Id": "Sunshine-Eirwen-%s", "Name": "Sunshine Eirwen %s", "Authors": [ { "Name": "SunshineOS" } ] } }\\n' "$n" "$n" > "$d/metadata.json"
     done
+    for style in professional ascii minimal abstract unique; do
+      d="$out/share/wallpapers/Sunshine-Eirwen-$style/contents"
+      mkdir -p "$d/images"
+      cp ${eirwenAssets}/collection/$style-3840x2160.jpg "$d/images/3840x2160.jpg"
+      cp ${eirwenAssets}/collection/$style-1920x1080.jpg "$d/images/1920x1080.jpg"
+      cp ${eirwenAssets}/collection/$style-1920x1080.jpg "$d/screenshot.jpg"
+      printf '{ "KPlugin": { "Id": "Sunshine-Eirwen-%s", "Name": "Sunshine Eirwen %s", "Authors": [ { "Name": "SunshineOS" } ] } }\\n' "$style" "$style" > "$d/metadata.json"
+    done
   '';
   firstLoginWallpaper = pkgs.writeShellApplication {
     name = "sunshine-eirwen-wallpaper";
