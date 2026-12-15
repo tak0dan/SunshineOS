@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Before Calamares touches the disk: can Midra be installed? (network, a verified stage3 index, tools). Exit 1 with a plain message otherwise.
+set -uo pipefail
+[ "$(head -n1 "${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}" 2>/dev/null || true)" = midra ] || exit 0
+. "${MIDRA_LIB:-/usr/local/lib/sunshine/midra-lib.sh}"
+for c in gpg curl tar xz chroot; do command -v $c >/dev/null || { echo "Midra: $c is missing in the live system; the selected disk has not been changed." >&2; exit 1; }; done
+work=$(mktemp -d /run/midra-preflight.XXXXXX); trap 'rm -rf "$work"' EXIT
+curl -fsS --max-time 15 -o /dev/null "https://distfiles.gentoo.org/releases/amd64/autobuilds/" || { echo "Midra installs Gentoo over the network. Connect to the internet before continuing; the selected disk has not been changed." >&2; exit 1; }
+pick=$(midra_pick_stage3 "$work") || { echo "Midra: no Gentoo mirror delivered a signed stage3 index; the selected disk has not been changed." >&2; exit 1; }
+echo "Midra preflight passed: ${pick#* }. $(midra_time_note)"
