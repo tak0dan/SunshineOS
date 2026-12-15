@@ -128,6 +128,22 @@ find "$SUNSHINE_ROOT/var/lib/sunshine/tools-backup" -name "0010-pastel-boot-colo
 bash "$M" >/dev/null || fail "running it again is harmless"
 echo ok migration
 
+# --- 0020: the wrapper check no longer stops the update for a wrapper that stays installed
+M20=$(dirname "$M")/0020-tolerate-kept-wrappers.sh
+HK=$SUNSHINE_ROOT/usr/lib/sunshine/pre-update.d; mkdir -p "$HK"
+orig() { printf '%s\n' '#!/usr/bin/env bash' "# Outside pacman: remove obsolete wrappers before the next update's resolver runs." 'exec /usr/lib/sunshine/migrate-wrappers' > "$HK/20-migrate-wrappers"; }
+vc() { printf '#!/bin/sh\ncase "$1" in 0.9-53) echo -1;; 0.9-54) echo 0;; *) echo 1;; esac\n' > "$T/bin/vercmp"; chmod +x "$T/bin/vercmp"; }
+orig; mkmig 0.9-53 X; vc; bash "$M20" >/dev/null; grep -q "left installed" "$HK/20-migrate-wrappers" || fail "0020 replaces the old check"
+orig; mkmig 0.9-54 X; vc; bash "$M20" >/dev/null; grep -q "exec /usr/lib" "$HK/20-migrate-wrappers" || fail "0020: a current base is left alone"
+echo '# changed by the user' >> "$HK/20-migrate-wrappers"; mkmig 0.9-53 X; vc; bash "$M20" >/dev/null; grep -q "changed by the user" "$HK/20-migrate-wrappers" && ! grep -q "left installed" "$HK/20-migrate-wrappers" || fail "0020: a file that is not the shipped one is left alone"
+orig; mkmig 0.9-53 X; vc; bash "$M20" >/dev/null
+# the new check, with a fake migrate-wrappers: only "left installed" notes are tolerated
+sed -i "s#/usr/lib/sunshine/migrate-wrappers#$T/mw#g" "$HK/20-migrate-wrappers"
+printf '#!/bin/sh\necho "sunshine-app-zen: has an install script; left installed" >&2; exit 1\n' > "$T/mw"; chmod +x "$T/mw"
+"$HK/20-migrate-wrappers" 2>/dev/null || fail "a wrapper that stays installed does not stop the update"
+printf '#!/bin/sh\necho "Package manager is busy; wrapper migration deferred." >&2; exit 1\n' > "$T/mw"
+"$HK/20-migrate-wrappers" 2>/dev/null && fail "a real failure still stops the update"
+echo ok wrappers
 
 # --- tools/sunshine-recover.sh: the same rule for taking over files, for base and keyring only
 rec=$(dirname "$src")/../../../../../tools/sunshine-recover.sh
