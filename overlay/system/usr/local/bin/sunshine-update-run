@@ -41,6 +41,28 @@ skip_broken() {
   for i in "${!new[@]}"; do SKIP_ARGS+=(--ignore "${new[$i]}"); SKIPPED_PKG+=("${new[$i]}"); SKIPPED_WHY+=("${newwhy[$i]}"); done
   return 0
 }
+# The system trusts only older signing keys and the current release is signed by a key it does not know: make the trust of the current
+# key permanent. 1) the pinned recovery of sunshine-update checks the exact fingerprint it carries and lets repo-keys validate the signed
+# history; 2) [sunshine] moves to the current channel; 3) sunshine-keyring from that channel brings the new channels.conf and pins, so the
+# next updates need no recovery. Done once per run; on any failure pacman.conf is put back. Needs a sunshine-update that has the recovery.
+TRUST_CYCLED=
+trust_cycle() {
+  local up=${SUNSHINE_UPDATE_BIN:-/usr/bin/sunshine-update} conf=${SUNSHINE_PACMAN_CONF:-/etc/pacman.conf} url
+  [ -z "$TRUST_CYCLED" ] || return 1
+  TRUST_CYCLED=1
+  say "$(loc "Signing keys changed: trusting the current key for good")"
+  "$up" --repair-current-repo-trust || { bad "$(loc "The current signing key could not be authenticated (an older sunshine-update has no recovery: update sunshine-update from a trusted source, or see the Sunshine OS documentation).")"; return 1; }
+  url=$(sed -n 's/^CURRENT_REPO_URL=//p' "$up")   # the one place the pinned address is written
+  [ -n "$url" ] || { bad "$(loc "The address of the current repository is unknown.")"; return 1; }
+  if ! grep -qxF "Server = $url" "$conf"; then
+    cp -a "$conf" "$conf.pre-keycycle"
+    sed -i "/^\[sunshine\]/,/^\[/ s|^Server[[:space:]]*=.*|Server = $url|" "$conf"
+    if ! pacman -Sy --noconfirm --needed sunshine-keyring; then
+      mv -f "$conf.pre-keycycle" "$conf"; bad "$(loc "The keyring package could not be installed from the current repository; the old repository setting is back.")"; return 1
+    fi
+  fi
+  ok "$(loc "The current signing key is trusted permanently")"
+}
 offer_report() {   # at the moment something failed: say where the help is, and make the report if asked
   command -v sunshine-support >/dev/null || return 0
   printf '\n%s\n' "$(loc "A support report collects what a helper needs (personal data removed, nothing is uploaded): sunshine-support")"
@@ -76,8 +98,23 @@ printf '%sGood to know:%s while the update runs you may see lines such as "WARNI
 # The signing keys first: when the keys that sign the releases changed, the new ones are accepted here (only through a key statement signed by a
 # key that is already trusted; nothing else widens trust), so the signed tools release below can be verified. A failure is not fatal here: the
 # check of the update sources further down repeats it and stops the update.
-if [ -z "${SUN_INHIBITED:-}" ] && [ -x /usr/lib/sunshine/pre-update.d/10-repo-keys ]; then say "Signing keys"; /usr/lib/sunshine/pre-update.d/10-repo-keys || bad "The signing keys could not be refreshed (see above)."; fi
-if [ -z "${SUN_INHIBITED:-}" ] && [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
+# Status 4 or 5 of the hook: what the repository serves is signed by a key this system does not trust (old key found, new key not found).
+key_hook=/usr/lib/sunshine/pre-update.d/10-repo-keys
+if [ -z "${SUN_INHIBITED:-}" ] && [ -x "$key_hook" ]; then
+  say "Signing keys"
+  "$key_hook"; krc=$?
+  if [ "$krc" = 4 ] || [ "$krc" = 5 ]; then trust_cycle && { "$key_hook"; krc=$?; }; fi
+  [ "$krc" = 0 ] || bad "The signing keys could not be refreshed (see above)."
+fi
+# The tools release is signed too: if its manifest is refused because of an unknown key, the same cycle runs, then the sync is tried again.
+sync_tools() {
+  local out; out=$(mktemp)
+  /usr/local/bin/sunshine-toolsync update 2>&1 | tee "$out"
+  # the refusal text of sunshine-toolsync, in English and in the language of the user
+  if grep -qF -e "the manifest signature is not valid" -e "$(loc "the manifest signature is not valid: refusing this release")" "$out"; then rm -f "$out"; trust_cycle && /usr/local/bin/sunshine-toolsync update; return; fi
+  rm -f "$out"
+}
+if [ -z "${SUN_INHIBITED:-}" ] && [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; sync_tools || true; fi
 # Signed target-state updates (sunshine-state) are used once a release source is configured. An interrupted one is finished before anything
 # else touches packages; it never removes a lock on its own, so this comes before the stale-lock cleanup below.
 STATE_UPDATES=
