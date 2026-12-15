@@ -23,8 +23,9 @@ class Checks(unittest.TestCase):
     def test_flavor_setup_failure_cannot_be_reported_as_install_success(self):
         installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
         setup = (ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install").read_text()
-        self.assertIn('sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" ||', installer)
-        self.assertNotIn('sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" || true', installer)
+        self.assertIn('sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" "${flavor_install_args[@]}" ||', installer)
+        self.assertIn('die "The selected Sun or Moon could not be configured on the target disk', installer)
+        self.assertNotIn('sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" "${flavor_install_args[@]}" || true', installer)
         self.assertIn("set -euo pipefail", setup)
 
 
