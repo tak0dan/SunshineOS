@@ -42,16 +42,16 @@ skip_broken() {
   return 0
 }
 # The system trusts only older signing keys and the current release is signed by a key it does not know: make the trust of the current
-# key permanent. 1) the pinned recovery of sunshine-update checks the exact fingerprint it carries and lets repo-keys validate the signed
-# history; 2) [sunshine] moves to the current channel; 3) sunshine-keyring from that channel brings the new channels.conf and pins, so the
-# next updates need no recovery. Done once per run; on any failure pacman.conf is put back. Needs a sunshine-update that has the recovery.
+# key permanent. 1) the pinned recovery checks the exact fingerprint it carries and lets repo-keys validate the signed
+# history (sunshine-trust-repair, shipped with the signed tools); 2) [sunshine] moves to the current channel; 3) sunshine-keyring from that channel brings the new channels.conf and pins, so the
+# next updates need no recovery. Done once per run; on any failure pacman.conf is put back.
 TRUST_CYCLED=
 trust_cycle() {
-  local up=${SUNSHINE_UPDATE_BIN:-/usr/bin/sunshine-update} conf=${SUNSHINE_PACMAN_CONF:-/etc/pacman.conf} url
+  local up=${SUNSHINE_TRUST_REPAIR:-/usr/local/bin/sunshine-trust-repair} conf=${SUNSHINE_PACMAN_CONF:-/etc/pacman.conf} url
   [ -z "$TRUST_CYCLED" ] || return 1
   TRUST_CYCLED=1
   say "$(loc "Signing keys changed: trusting the current key for good")"
-  "$up" --repair-current-repo-trust || { bad "$(loc "The current signing key could not be authenticated (an older sunshine-update has no recovery: update sunshine-update from a trusted source, or see the Sunshine OS documentation).")"; return 1; }
+  "$up" || { bad "$(loc "The current signing key could not be authenticated; nothing was trusted. See the message above.")"; return 1; }
   url=$(sed -n 's/^CURRENT_REPO_URL=//p' "$up")   # the one place the pinned address is written
   [ -n "$url" ] || { bad "$(loc "The address of the current repository is unknown.")"; return 1; }
   if ! grep -qxF "Server = $url" "$conf"; then

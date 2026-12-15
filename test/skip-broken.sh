@@ -26,8 +26,8 @@ ok() { :; }; say() { :; }
 eval "$(sed -n '/^TRUST_CYCLED=/p;/^trust_cycle()/,/^}/p' "$src")"
 printf 'CURRENT_REPO_URL=https://example.org/new\n' > "$T/up"; printf '#!/bin/sh\nexit 0\n' > "$T/okbin"; chmod +x "$T/okbin"
 printf '[core]\nServer = x\n\n[sunshine]\nSigLevel = Required\nServer = https://example.org/old\n' > "$T/conf"
-mk() { printf '#!/bin/sh\n[ "$1" = --repair-current-repo-trust ] || exit 9\nexit %s\n' "$1" > "$T/ur"; chmod +x "$T/ur"; cat "$T/up" >> "$T/ur"; }
-export SUNSHINE_PACMAN_CONF="$T/conf" SUNSHINE_UPDATE_BIN="$T/ur"
+mk() { printf '#!/bin/sh\nexit %s\n' "$1" > "$T/ur"; chmod +x "$T/ur"; cat "$T/up" >> "$T/ur"; }
+export SUNSHINE_PACMAN_CONF="$T/conf" SUNSHINE_TRUST_REPAIR="$T/ur"
 mk 0; pacman() { return 0; }
 trust_cycle || { echo "FAIL: cycle"; exit 1; }
 grep -qx 'Server = https://example.org/new' "$T/conf" || { echo "FAIL: server not switched"; exit 1; }
