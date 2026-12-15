@@ -1,0 +1,113 @@
+== shell syntax
+  ok   184 shell scripts parse
+== python tools start (Qt offscreen, 3 s)
+  ok   sunshine-welcome starts
+  ok   sunshine-pet starts
+  ok   sunshine-pods starts
+== the store comes from its package
+  ok   the image tree carries no file of the sunshine-store package
+  ok   the image installs sunshine-store
+  ok   overlay/system/usr/local/lib/sunshine/i18n.py
+  ok   profile/airootfs/usr/lib/calamares/modules/sunshineapps/main.py
+  ok   profile/airootfs/usr/lib/calamares/modules/sunshineswapjob/main.py
+  ok   profile/airootfs/usr/share/sunshine/apps-setup/db-secret.py
+  ok   profile/airootfs/usr/share/sunshine/logo-anim/play.py
+  ok   profile/airootfs/usr/share/sunshine/logo-anim/sunshine_anim.py
+  ok   profile/airootfs/usr/share/sunshine/nixos/eirwen/configure-install.py
+  ok   tools/bake-logo-anim.py
+  ok   tools/catalogue.py
+  ok   tools/gen-grub-theme.py
+  ok   tools/gen-preinstalled.py
+  ok   tools/install-logos.py
+  ok   tools/install-store-icons.py
+  ok   tools/make-art.py
+  ok   tools/make-cosmic-theme.py
+  ok   tools/make-edition-art.py
+  ok   tools/make-grub-icon.py
+  ok   tools/make-logos.py
+  ok   tools/make-sunshine-theme.py
+  ok   tools/make-wallpapers.py
+  ok   tools/sunshineos-edits.py
+== the shell library must not shadow system commands
+  ok   ui.sh defines no function named like an installed command
+  ok   tools have stand-ins for ui.sh (known gaps listed in the test)
+== Calamares commands carry no $variables of their own
+  ok   shellprocess-apps-preflight.conf
+  ok   shellprocess-bootguard.conf
+  ok   shellprocess-cleanup.conf
+  ok   shellprocess-crypt.conf
+  ok   shellprocess-drivers.conf
+  ok   shellprocess-eirwen.conf
+  ok   shellprocess-eirwen-preflight.conf
+  ok   shellprocess-flavor.conf
+  ok   shellprocess-hyprland.conf
+  ok   shellprocess-keeplog.conf
+  ok   shellprocess-location.conf
+  ok   shellprocess-netdown.conf
+  ok   shellprocess-netup.conf
+  ok   shellprocess-nix-preflight.conf
+  ok   shellprocess-ownbase.conf
+  ok   shellprocess-snapshots.conf
+  ok   shellprocess-sources.conf
+  ok   shellprocess-usershell.conf
+== the Hyprland install step
+  ok   one blocked package keeps the reason in the log and costs a few transactions, not one per package
+== the installer's app choice
+/tmp/tmpti9p9jj7/catalogue.json: 58 app definitions
+/tmp/tmp57gene6x/catalogue.json: 58 app definitions
+/tmp/tmpqk_0t5_f/catalogue.json: 58 app definitions
+/tmp/tmpubidbtdg/catalogue.json: 58 app definitions
+/tmp/tmp606q_b5a/catalogue.json: 58 app definitions
+/tmp/tmptmnf6ske/catalogue.json: 58 app definitions
+/tmp/tmpzvgr88bq/catalogue.json: 58 app definitions
+/tmp/tmp_z8jhr1y/catalogue.json: 58 app definitions
+/tmp/tmpzwyqcx2l/selection.json: 12 default arch apps for betelgeuse (+1 Moons)
+  ok   ticked apps reach the first update, unticked ones stay away; the database password stays hidden; the login theme keeps other SDDM settings
+== boot menus and repair mode
+  FAIL boot menu tests: 
+
+======================================================================
+FAIL: test_wrong_passphrase_skips_the_container (test.test_boot_menus.RepairFinder.test_wrong_passphrase_skips_the_container)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/tak/shrimp-work/suntest/src/test/test_boot_menus.py", line 149, in test_wrong_passphrase_skips_the_container
+    self.assertIn("Plain Ext4", out.stdout)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Plain Ext4' not found in 'No installed Linux system was found.\n'
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.263s
+
+FAILED (failures=2)
+== recovery tools
+  ok   rescue keeps LUKS open between steps, factory reset keeps passwd and fstab, a failed sync stops the update, support reports carry nothing personal
+== disk swap and hibernation
+  ok   sizes from the RAM; fstab, initramfs hooks and resume= on fake roots
+  ok   swap page ok
+  ok   settings.conf: the swap job runs after fstab, cleanup and crypt, before initcpio and grubcfg
+== terminal animations (ui.sh in a pseudo-terminal)
+  ok   plain without a terminal, one line at 40 columns, status and Ctrl+C kept, the sun stays whole
+== next ISO: no source builds in the installer, greeting counts from the install date, outdated packages are rebuilt
+  ok   sources step, greeting and build-aur freshness
+== Calamares order: package sources need the new user account
+  ok   shellprocess@sources runs after cleanup (live user removed), users and usershell
+== copies of the same file agree (overlay/system is the source of truth)
+  ok   no drift between overlay/system and profile/airootfs
+  ok   overlay/sirius and the star map's Sirius files are the same
+== word list
+  ok   uk.tsv is two columns
+== the live boot does not wait for the keyring
+  ok   pacman-init: outside multi-user.target's ordering, still after the clock sync
+== the splash has time to finish on a slow cold start
+  ok   plasma-ksplash start limit is 120 s
+== boot parameters
+  ok   profile/grub/grub.cfg: cow_spacesize
+  ok   profile/grub/loopback.cfg: cow_spacesize
+  ok   profile/syslinux/archiso_sys-linux.cfg: cow_spacesize
+  ok   profile/efiboot/loader/entries/01-archiso-linux.conf: cow_spacesize
+
+== signing channels (keys, pins and addresses are the sunshine-keyring package; nothing here may carry its own copy)
+  ok   sunshine-keyring: pins, keyring and trust list agree
+  FAIL FAIL: SunshineOS pkgs/repo-keys/PKGBUILD differs from /home/tak/shrimp-work/suntest/repo/../repo-keys/PKGBUILD (or one of them is missing)
+static checks FAILED
+rc=1
