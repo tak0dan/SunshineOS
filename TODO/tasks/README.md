@@ -21,3 +21,13 @@ Every open task, with its owner decision, where the work lives in this repositor
 | 15 | [Loose ends](15-housekeeping.md) | Open. |
 
 See also: [Suns roadmap](../suns-roadmap.md), [Starmap suns](../../pkgs/sunshine-starmap/flavors/), [Starmap README](../../pkgs/sunshine-starmap/README.md), [release notes](../../docs/).
+
+## Work made so far (published as work in progress, not merged to main)
+
+| Task | Where | State |
+|------|-------|-------|
+| 01 Priorus | branch [`wip/priorus`](https://github.com/tak0dan/SunshineOS/tree/wip/priorus) (sun definition, preflight, art package skeleton, starmap wiring) and the new repository [sunshine-portage](https://github.com/tak0dan/sunshine-portage) (interpreter, design, Arch container test) | unfinished, untested end to end |
+| 02 Midra | branch [`wip/midra`](https://github.com/tak0dan/SunshineOS/tree/wip/midra) (stage3 installer with signature-verified download, chroot steps, binhost, update/rollback, unit tests, end-to-end scripts) | unfinished; the sun stays unavailable |
+| 06 Sun tests | branch [`wip/suntest`](https://github.com/tak0dan/SunshineOS/tree/wip/suntest) (test logs and QEMU boot/install helpers) | no results yet |
+| 05 Betelgeuse | research only (no code yet) | not started in code |
+| 03, 04 Art | nothing yet | not started |
