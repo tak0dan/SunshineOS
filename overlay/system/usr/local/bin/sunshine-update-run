@@ -5,6 +5,42 @@ set -uo pipefail
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
 finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
 
+# Packages the update had to leave out (broken dependencies), with the reason; listed at the very end, kept in a log.
+SKIP_ARGS=(); SKIPPED_PKG=(); SKIPPED_WHY=()
+report_skipped() {
+  [ "${#SKIPPED_PKG[@]}" -gt 0 ] || return 0
+  local i log=/var/log/sunshine/update-skipped.log
+  printf '\n%s%s%s\n' "$Y$B" "$(loc "Left out of this update (everything else was updated):")" "$N"
+  for i in "${!SKIPPED_PKG[@]}"; do printf '  • %s: %s\n' "${SKIPPED_PKG[$i]}" "${SKIPPED_WHY[$i]}"; done
+  printf '  %s\n' "$(loc "They keep their old version and work as before. Update them yourself later: sudo pacman -S <package> (the reason above says what is missing).")"
+  mkdir -p "${log%/*}"; { date -Is; for i in "${!SKIPPED_PKG[@]}"; do printf '%s\t%s\n' "${SKIPPED_PKG[$i]}" "${SKIPPED_WHY[$i]}"; done; } >> "$log"
+}
+# stdin: pacman's output; prints "package<TAB>why" for every package the transaction cannot take because of a dependency
+dep_failures() {
+  sed -nE \
+    -e "s/^:: installing ([^ ]+) \([^)]*\) breaks dependency '([^']+)' required by ([^ ]+)[[:space:]]*\$/\1\tits new version breaks '\2', which \3 needs/p" \
+    -e "s/^:: unable to satisfy dependency '([^']+)' required by ([^ ]+)[[:space:]]*\$/\2\tthe new version needs '\1', which nothing provides/p"
+}
+# $1: pacman's cleaned output. Offers to leave the broken packages out; 0 = left out (run again), 1 = nothing new or the user said no.
+# SUNSHINE_SKIP_BROKEN=yes|no|ask (default: ask in a terminal, yes without one).
+skip_broken() {
+  local mode=${SUNSHINE_SKIP_BROKEN:-ask} pkg why a new=() newwhy=() i
+  [ "$mode" = no ] && return 1
+  while IFS=$'\t' read -r pkg why; do
+    [ -n "$pkg" ] || continue
+    case " ${SKIPPED_PKG[*]} ${new[*]:-} " in *" $pkg "*) continue;; esac
+    new+=("$pkg"); newwhy+=("$why")
+  done < <(printf '%s\n' "$1" | dep_failures)
+  [ "${#new[@]}" -gt 0 ] || return 1
+  bad "$(loc "These packages cannot be updated right now because of their dependencies:")"
+  for i in "${!new[@]}"; do printf '  • %s: %s\n' "${new[$i]}" "${newwhy[$i]}"; done
+  if [ "$mode" != yes ] && [ -t 0 ]; then
+    read -rp "$(loc "Leave them out and update everything else?") [Y/n] " a || a=n
+    [ "${a,,}" = n ] && return 1
+  fi
+  for i in "${!new[@]}"; do SKIP_ARGS+=(--ignore "${new[$i]}"); SKIPPED_PKG+=("${new[$i]}"); SKIPPED_WHY+=("${newwhy[$i]}"); done
+  return 0
+}
 offer_report() {   # at the moment something failed: say where the help is, and make the report if asked
   command -v sunshine-support >/dev/null || return 0
   printf '\n%s\n' "$(loc "A support report collects what a helper needs (personal data removed, nothing is uploaded): sunshine-support")"
@@ -37,6 +73,10 @@ fi
 say "Sunshine OS update"
 printf '%sGood to know:%s while the update runs you may see lines such as "WARNING: Possibly missing firmware for module: qat_6xxx" or "consolefont: no font found".\n  They come from building the boot image, are normal on Arch systems and mean only that this computer has no such device: you can ignore them.\n  Real problems are listed in a summary at the end, and the whole output is kept in /var/log/sunshine/update.log.\n' "$Y$B" "$N"
 # the newest Sunshine tools first (signed release from the tools repository): a repair tool fixed yesterday works today, without a new ISO
+# The signing keys first: when the keys that sign the releases changed, the new ones are accepted here (only through a key statement signed by a
+# key that is already trusted; nothing else widens trust), so the signed tools release below can be verified. A failure is not fatal here: the
+# check of the update sources further down repeats it and stops the update.
+if [ -z "${SUN_INHIBITED:-}" ] && [ -x /usr/lib/sunshine/pre-update.d/10-repo-keys ]; then say "Signing keys"; /usr/lib/sunshine/pre-update.d/10-repo-keys || bad "The signing keys could not be refreshed (see above)."; fi
 if [ -z "${SUN_INHIBITED:-}" ] && [ -x /usr/local/bin/sunshine-toolsync ]; then say "Sunshine tools"; /usr/local/bin/sunshine-toolsync update || true; fi
 # Signed target-state updates (sunshine-state) are used once a release source is configured. An interrupted one is finished before anything
 # else touches packages; it never removes a lock on its own, so this comes before the stale-lock cleanup below.
@@ -68,6 +108,7 @@ fi
 SUN_TIMINGS=$(mktemp); SUN_STAGE_NAME=; SUN_STAGE_START=$SECONDS
 _sun_stage() { [ -n "$SUN_STAGE_NAME" ] && printf '%5ss  %s\n' $((SECONDS - SUN_STAGE_START)) "$SUN_STAGE_NAME" >> "$SUN_TIMINGS"; SUN_STAGE_NAME=$1; SUN_STAGE_START=$SECONDS; }
 _sun_report_timings() {
+  report_skipped
   _sun_stage ""
   [ -s "$SUN_TIMINGS" ] || return 0
   mkdir -p /var/log/sunshine; { date -Is; cat "$SUN_TIMINGS"; } >> /var/log/sunshine/update-timings.log
@@ -165,14 +206,18 @@ ok "Package keyring is current"
 run_update() {
   local log rc reason clean conflicts path unknown clean_cmd
   local -a extra=() cmd
+  DEP_RETRY=0
   mkdir -p /var/log/sunshine; log=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}")
+  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log"; rc=$?
   cat "$log" >> /var/log/sunshine/update.log
   [ "$rc" -eq 0 ] && { rm -f "$log"; return 0; }
   clean=$(sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" | tr -d '\r')
   reason=$(printf '%s\n' "$clean" | grep -oP '(?<=error: failed to commit transaction \().*(?=\))' | tail -1)
+  if grep -q 'failed to prepare transaction (could not satisfy dependencies)' <<< "$clean"; then
+    rm -f "$log"; skip_broken "$clean" && DEP_RETRY=1; return 1
+  fi
   case "$reason" in
     "invalid or corrupted package"*|*"PGP signature"*|*"unknown public key"*|*"key not found"*|*"not trusted"*)
       bad "A package signature or cached package failed verification. Refreshing Sunshine and Arch keys, clearing only damaged downloads, and retrying once."
@@ -228,7 +273,7 @@ run_update() {
     *) rm -f "$log"; return 1 ;;
   esac
   rm -f "$log"; local log2; log2=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${extra[@]}")
+  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${extra[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
   cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"
@@ -243,8 +288,17 @@ fi
 # with a release source: one checked, journaled and reversible transaction instead of the plain pacman run
 # keep a copy of the working system first (does nothing unless the boot guard is switched on)
 [ ! -x /usr/local/bin/sunshine-bootguard ] || [ -n "${SUNSHINE_IN_RESCUE:-}" ] || /usr/local/bin/sunshine-bootguard arm || bad "This update is not protected by the boot guard (reason above); it goes on without it."
+# run_update sets DEP_RETRY=1 after leaving broken packages out: run again without them (new ones may show up, so a few rounds)
+update_resolving() {
+
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    run_update && return 0
+    [ "$DEP_RETRY" = 1 ] || return 1
+  done
+  return 1
+}
 system_update() {
-  if [ -n "$STATE_UPDATES" ]; then sunshine-state apply; else run_update; fi
+  if [ -n "$STATE_UPDATES" ]; then sunshine-state apply; else update_resolving; fi
 }
 if system_update; then ok "System packages are up to date"
   # after the full update, never before: packages a flavor is still waiting for, then its remaining setup
@@ -258,7 +312,7 @@ if system_update; then ok "System packages are up to date"
   else bad "sunshine-base is not registered with pacman after the update."; finish 1; fi
   if [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then say "Packages from their own sources"; sunshine-sources update ${REAL_USER:+--user "$REAL_USER"} || true; fi
   # a new sunshine-base may bring new repositories (Chaotic-AUR): add them now and update once more
-  rm -f /run/sunshine-repo-changed; /usr/local/bin/sunshine-repo ensure --quiet; [ -e /run/sunshine-repo-changed ] && { say "New repository added: updating again"; pacman -Syu --noconfirm "${HOLD_ARGS[@]}"; }
+  rm -f /run/sunshine-repo-changed; /usr/local/bin/sunshine-repo ensure --quiet; [ -e /run/sunshine-repo-changed ] && { say "New repository added: updating again"; pacman -Syu --noconfirm "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"; }
   command -v rate-mirrors >/dev/null || { pacman -S --noconfirm --needed rate-mirrors >/dev/null 2>&1 && refresh_mirrors; }
 else bad "The system update did not finish. Nothing is broken by stopping; you can run the update again."; offer_report; finish 1; fi
 
