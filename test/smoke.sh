@@ -12,6 +12,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 iso=${1:-$(ls -t out/fast/*.iso out/*.iso 2>/dev/null | head -1)}
 [ -f "$iso" ] || { echo "no ISO found (FAST=1 ./build.sh first)"; exit 2; }
+STARMAP_MIN_VERSION=$(bash -c 'source pkgs/sunshine-starmap/PKGBUILD; printf "%s-%s" "$pkgver" "$pkgrel"')
+export STARMAP_MIN_VERSION
 for t in qemu-system-x86_64 bsdtar blkid python3; do command -v $t >/dev/null || { echo "missing tool: $t"; exit 2; }; done
 T=test/tmp/smoke; rm -rf "$T"; mkdir -p "$T"
 label=$(blkid -o value -s LABEL "$iso")
@@ -96,6 +98,7 @@ for unit in ("dbus-broker","NetworkManager","sddm"):
 # Nix is available in the live installer for Eirwen; the live config must still keep flakes off.
 ed=run("grep -qi Sirius /etc/calamares/branding/sunshine/branding.desc && echo sirius || echo sol")
 check("edition branding is readable",ed in ("sol","sirius"),ed or "no answer")
+starmap_min_version=os.environ["STARMAP_MIN_VERSION"]
 if ed=="sirius":
     o=run("nix --version 2>&1 | head -1"); check("nix runs in Sirius",bool(o) and "nix" in o,o or "no output")
     st=run("systemctl is-active nix-daemon.socket"); check("Nix daemon socket is active in Sirius",st=="active",st or "no answer")
@@ -106,7 +109,7 @@ if ed=="sirius":
 else:
     o=run("! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /etc/nix/nix.conf && echo yes")
     check("Sol live environment does not enable Nix flakes",o=="yes",o or "flakes are enabled")
-    o=run("pacman -Q sunshine-starmap 2>/dev/null | awk '$2 == \"1.1.14-4\" {found=1} END {exit !found}' && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && python3 -c 'import json; p=json.load(open(\"/usr/share/sunshine/flavors/midra.json\")); assert p[\"available\"] is False and p.get(\"packages\", []) == []' && echo yes")
+    o=run("v=$(pacman -Q sunshine-starmap 2>/dev/null | awk '{print $2}') && [ $(vercmp \"$v\" '%s') -ge 0 ] && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && python3 -c 'import json; p=json.load(open(\"/usr/share/sunshine/flavors/midra.json\")); assert p[\"available\"] is False and p.get(\"packages\", []) == []' && echo yes" % starmap_min_version)
     check("ISO carries published flake-free Sirius and disabled future Midra metadata",o=="yes",o or "Starmap payload is stale, Sirius enables flakes, or Midra is selectable")
 o=run("command -v uni || echo missing"); check("uni is installed",o=="/usr/bin/uni",o or "no answer")
 o=run("timeout 30 uni detect 2>&1 | head -4 | tr '\\n' ' '; echo rc=$?",timeout=60); check("uni runs (uni detect)",bool(o) and "Native manager" in o,o or "timed out")
