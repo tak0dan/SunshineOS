@@ -433,6 +433,14 @@ copy_system() {
 SUN_FIX_HINT="Check free space and disk errors; then restart the installer."
 sun_run "Copying Sunshine OS to disk" copy_system || die "Copying the system failed (see $LOG)"
 SUN_FIX_HINT="Check the output above; sunshine-doctor --fix repairs what is safe."
+# Btrfs mounts @cache and @log as fresh subvolumes over paths created before
+# the mounts. Those mountpoints start empty; create the package cache and log
+# directories after copying so chrooted pacman and flavor logging have valid
+# paths on the mounted subvolumes.
+mkdir -p "$MNT/var/cache/pacman/pkg" "$MNT/var/log" || die "Could not prepare package cache and log directories."
+if id alpm >/dev/null 2>&1; then
+  chown alpm:alpm "$MNT/var/cache/pacman/pkg" || die "Could not prepare pacman cache ownership."
+fi
 mkdir -p "$MNT"/{dev,proc,sys,run,tmp,mnt,boot/efi}
 chmod 1777 "$MNT/tmp"
 

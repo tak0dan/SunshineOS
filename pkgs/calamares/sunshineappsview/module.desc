@@ -1,0 +1,4 @@
+type:      "viewmodule"
+name:      "sunshineappsview"
+interface: "qtplugin"
+load:      "libcalamares_viewmodule_sunshineappsview.so"

@@ -54,7 +54,7 @@ class Flavors(unittest.TestCase):
 case "$1" in
   -Sy) exit 0 ;;
   -Sp) for arg in "$@"; do case "$arg" in -*) ;; *) case "$arg" in *%*) ;; *) echo "$arg 1000" ;; esac ;; esac; done; exit 0 ;;
-  -Si) echo 'Installed Size : 2 MiB'; exit 0 ;;
+  -Si) shift; for arg in "$@"; do case "$arg" in -*) ;; *) printf 'Name : %s\\nInstalled Size : 2 MiB\\n\\n' "$arg" ;; esac; done; exit 0 ;;
 esac
 exit 2
 """)
@@ -286,6 +286,7 @@ exit 2
             self.assertRegex(d["color"], r"^#[0-9a-fA-F]{6}$", name)
             for key in ("order", "x", "y", "magnitude"): self.assertIsInstance(d[key], (int, float), name)
             self.assertIsInstance(d["available"], bool); self.assertTrue(strings(d["features"]), name)
+            if "network_required" in d: self.assertIsInstance(d["network_required"], bool, name)
             for key in ("packages", "sunshine", "apps", "after_packages"): self.assertTrue(key not in d or strings(d[key]), (name, key))
             if d["available"]: self.assertIn("tagline", d, name); self.assertTrue(2 <= len(d["features"]) <= 5, name)
             if "moons" in d:
@@ -297,6 +298,7 @@ exit 2
         self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "midra"} <= ids)
         midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
         self.assertFalse(midra["available"])
+        self.assertTrue(midra["network_required"])
         self.assertEqual(midra["connected_to"], ["sol"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]
@@ -304,6 +306,29 @@ exit 2
             for b in stars[i + 1:]: self.assertGreater(((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** .5, 0.12, (a[0], b[0]))
         betelgeuse = next(d for _, d in self.all_flavors() if d["id"] == "betelgeuse")
         self.assertEqual([m["id"] for m in betelgeuse["moons"]], ["luna", "io", "titan", "europa", "ganymede", "triton", "antares"])
+
+    def test_midra_is_future_disabled_and_network_gated_if_released(self):
+        midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
+        self.assertFalse(midra["available"])
+        self.assertTrue(midra["network_required"])
+
+        # Match the Starmap's release/network predicate for the future state:
+        # an unreleased star stays disabled even online; after release, it only
+        # becomes selectable when the Starmap's reachability check succeeds.
+        def selectable(released, network_ready):
+            return released and (not midra["network_required"] or network_ready)
+
+        self.assertFalse(selectable(False, False))
+        self.assertFalse(selectable(False, True))
+        self.assertFalse(selectable(True, False))
+        self.assertTrue(selectable(True, True))
+
+        with open(f"{REPO}/pkgs/calamares/sunshinestars/StarMap.cpp") as source:
+            starmap = source.read()
+        self.assertIn('o.value( "network_required" ).toBool', starmap)
+        self.assertIn("flavor.available = flavor.released && ( !flavor.networkRequired || m_networkReady );", starmap)
+        self.assertIn("flavor.available = flavor.released && m_networkReady;", starmap)
+        self.assertIn('!f->released ? tr( "Not released yet" )', starmap)
 
     def parts(self):
         for name, d in self.all_flavors():

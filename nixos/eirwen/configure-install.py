@@ -24,6 +24,47 @@ def nix_string(s):
     return json.dumps(s)
 
 
+def selected_nix_packages(selection_path, catalogue_path):
+    with open(selection_path, encoding="utf-8") as source:
+        selection = json.load(source)
+    with open(catalogue_path, encoding="utf-8") as source:
+        catalogue = json.load(source)
+    if selection.get("sun") != "eirwen" or selection.get("platform") != "nixos":
+        raise SystemExit("Eirwen: app selection must target Eirwen's native NixOS backend")
+    selected = selection.get("selected")
+    if not isinstance(selected, list) or not all(isinstance(app_id, str) for app_id in selected):
+        raise SystemExit("Eirwen: app selection has an invalid ID list")
+    if len(selected) != len(set(selected)):
+        raise SystemExit("Eirwen: app selection contains duplicate IDs")
+    selected_ids = set(selected)
+    by_id = {app.get("id"): app for app in catalogue.get("apps", [])}
+    packages = set()
+    for app_id in selected:
+        app = by_id.get(app_id)
+        if app is None:
+            raise SystemExit(f"Eirwen: unknown selected app: {app_id}")
+        attrs = app.get("packages", {}).get("nixos", [])
+        if not attrs:
+            raise SystemExit(f"Eirwen: app {app_id} has no Nixpkgs package mapping")
+        for attr in attrs:
+            if not isinstance(attr, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*", attr):
+                raise SystemExit(f"Eirwen: unsafe Nixpkgs package attribute for {app_id}: {attr!r}")
+            packages.add(attr)
+        for dependency in app.get("depends_on", []):
+            if dependency not in selected_ids:
+                raise SystemExit(f"Eirwen: app {app_id} is missing required app {dependency}")
+    if selection.get("packages") != sorted(packages):
+        raise SystemExit("Eirwen: selected app IDs and saved Nixpkgs attributes do not match")
+    return sorted(packages)
+
+
+app_packages = []
+if len(sys.argv) > 4:
+    if len(sys.argv) < 6:
+        raise SystemExit("Eirwen: both the app selection and app catalogue paths are required")
+    app_packages = selected_nix_packages(sys.argv[4], sys.argv[5])
+
+
 root_source = run("findmnt", "-nro", "SOURCE", "-T", target).split("[", 1)[0]
 root_fs = run("findmnt", "-nro", "FSTYPE", "-T", target)
 root_uuid = run("blkid", "-s", "UUID", "-o", "value", root_source)
@@ -92,6 +133,12 @@ open(os.path.join(target, "etc/nixos/sunshine-user.nix"), "w").write(
 configuration = os.path.join(target, "etc/nixos/configuration.nix")
 with open(configuration) as f:
     text = f.read()
+app_begin = "    # SUNSHINE_APP_PACKAGES_BEGIN"
+app_end = "    # SUNSHINE_APP_PACKAGES_END"
+if text.count(app_begin) != 1 or text.count(app_end) != 1 or text.index(app_begin) > text.index(app_end):
+    raise SystemExit("Eirwen: configuration.nix is missing its app package insertion points")
+app_lines = [app_begin, *(f"    {package}" for package in app_packages), app_end]
+text = re.sub(re.escape(app_begin) + r".*?" + re.escape(app_end), "\n".join(app_lines), text, count=1, flags=re.S)
 marker = "  # Install-time opt-ins from the SunshineOS star map are inserted below."
 if marker not in text:
     raise SystemExit("Eirwen: configuration.nix is missing its opt-in insertion point")
@@ -108,5 +155,5 @@ if "experimental-features" in selected_options:
     lines.append(generated[1])
 if lines:
     text = text.replace(marker, marker + "\n" + "\n".join(lines), 1)
-    with open(configuration, "w") as f:
-        f.write(text)
+with open(configuration, "w") as f:
+    f.write(text)

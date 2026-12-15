@@ -230,7 +230,7 @@ The installer is Calamares with Sunshine's own modules. `sunshine-install` copie
 ```mermaid
 flowchart LR
   A[welcome · locale · keyboard] --> B[partition]
-  B --> C[users · netinstall · star map · database password · summary]
+  B --> C[users · star map · Apps · database password · summary]
   C --> D[mount · unpackfs · machineid · fstab · luksbootkeyfile]
   D --> E[locale · keyboard · localecfg · location · cleanup]
   E --> F[sunshineapps · hyprland]
@@ -241,7 +241,7 @@ flowchart LR
   J --> K[umount · finished]
 ```
 
-Besides the steps below, the installer notes the install location (`shellprocess@location`), carries over the ticked apps (`sunshineapps`), installs the chosen packages while the network is borrowed from the live system (`netup`, `packages`, `netdown`), registers the shipped `sunshine-base` package (`ownbase`), sets up the flavor chosen on the star map (`flavor`) and moves preinstalled packages to their real sources (`sources`; offline this waits for the first update). If a database app is ticked, a page asks for its password and keeps only the hash.
+The Starmap follows Users and the Apps page follows the Starmap. App bundles depend on the selected Sun and Moons; bundles start selected, optional apps can be removed, and required dependencies stay locked. The app catalogue resolves packages for Arch, NixOS, or Gentoo. Eirwen's native Nix selections are validated before partitioning and written into its plain `configuration.nix`; Midra remains disabled until its Gentoo installer exists. The installer then carries over ticked apps (`sunshineapps`), installs chosen Arch packages while borrowing the live system's network (`netup`, `packages`, `netdown`), registers the shipped `sunshine-base` package (`ownbase`), sets up the selected flavor (`flavor`) and moves preinstalled packages to their real sources (`sources`; offline this waits for the first update). If a database app is ticked, a page asks for its password and keeps only the hash.
 
 | Step | What it does |
 | --- | --- |

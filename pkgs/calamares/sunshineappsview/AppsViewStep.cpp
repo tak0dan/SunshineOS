@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "AppsViewStep.h"
+
+#include "AppsPage.h"
+#include "GlobalStorage.h"
+#include "JobQueue.h"
+#include "utils/Logger.h"
+
+#include <QFile>
+
+CALAMARES_PLUGIN_FACTORY_DEFINITION(SunshineAppsViewStepFactory,
+                                    registerPlugin<SunshineAppsViewStep>();)
+
+SunshineAppsViewStep::SunshineAppsViewStep(QObject *parent)
+    : Calamares::ViewStep(parent), m_page(new AppsPage) {
+  connect(m_page, &AppsPage::validChanged, this,
+          [this] { emit nextStatusChanged(isNextEnabled()); });
+}
+
+SunshineAppsViewStep::~SunshineAppsViewStep() {
+  if (m_page && m_page->parent() == nullptr)
+    m_page->deleteLater();
+}
+
+QString SunshineAppsViewStep::prettyName() const { return tr("Apps"); }
+QString SunshineAppsViewStep::prettyStatus() const { return m_page->status(); }
+QWidget *SunshineAppsViewStep::widget() { return m_page; }
+bool SunshineAppsViewStep::isNextEnabled() const { return m_page->valid(); }
+bool SunshineAppsViewStep::isBackEnabled() const { return true; }
+bool SunshineAppsViewStep::isAtBeginning() const { return true; }
+bool SunshineAppsViewStep::isAtEnd() const { return true; }
+Calamares::JobList SunshineAppsViewStep::jobs() const { return {}; }
+
+void SunshineAppsViewStep::onActivate() {
+  m_page->load(m_choiceFile, m_appsFile, m_flavorsDir, m_selectionFile);
+  emit nextStatusChanged(isNextEnabled());
+}
+
+void SunshineAppsViewStep::onLeave() {
+  if (!m_page->persist()) {
+    QFile::remove(m_selectionFile);
+    cWarning() << "sunshineappsview: could not persist app selection";
+    return;
+  }
+  Calamares::JobQueue::instance()->globalStorage()->insert(
+      QStringLiteral("packageOperations"), m_page->packageOperations());
+}
+
+void SunshineAppsViewStep::setConfigurationMap(const QVariantMap &map) {
+  if (map.contains("choice"))
+    m_choiceFile = map.value("choice").toString();
+  if (map.contains("apps"))
+    m_appsFile = map.value("apps").toString();
+  if (map.contains("selection"))
+    m_selectionFile = map.value("selection").toString();
+  if (map.contains("flavors"))
+    m_flavorsDir = map.value("flavors").toString();
+}

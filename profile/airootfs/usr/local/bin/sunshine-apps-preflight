@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Fail before disk writes if the native app selection cannot be installed safely."""
+import json
+import os
+import stat
+import sys
+
+
+def validate_app_selection(choice_path, selection_path, catalogue_path, require_root=True):
+    if require_root:
+        info = os.stat(selection_path, follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o600:
+            raise ValueError("selection file is not a root-owned mode-0600 regular file")
+    with open(choice_path, encoding="utf-8") as source:
+        lines = source.read().splitlines()
+    chosen_sun = lines[0].strip() if lines else ""
+    chosen_moons = set(lines[1].replace(",", " ").split()) if len(lines) > 1 else set()
+    with open(selection_path, encoding="utf-8") as source:
+        selection = json.load(source)
+    with open(catalogue_path, encoding="utf-8") as source:
+        catalogue = json.load(source)
+
+    sun = selection.get("sun")
+    platform = selection.get("platform")
+    moons = selection.get("moons")
+    selected = selection.get("selected")
+    expected = "nixos" if chosen_sun == "eirwen" else "gentoo" if chosen_sun == "midra" else "arch"
+    if sun != chosen_sun or set(moons or []) != chosen_moons or platform != expected or not isinstance(selected, list):
+        raise ValueError("selection does not match the selected Sun, Moons, or package backend")
+    apps = {app.get("id"): app for app in catalogue.get("apps", [])}
+    if len(selected) != len(set(selected)) or any(not isinstance(app_id, str) or app_id not in apps for app_id in selected):
+        raise ValueError("selection contains duplicate or unknown app IDs")
+    selected_ids = set(selected)
+    if expected == "gentoo":
+        raise ValueError("Midra's Gentoo system installer is unavailable; no disk changes have been made")
+    expected_packages = set()
+    for app_id in selected:
+        app = apps[app_id]
+        platform_packages = app.get("packages", {}).get(expected, [])
+        if not platform_packages:
+            raise ValueError(f"app {app_id} has no {expected} package mapping")
+        expected_packages.update(platform_packages)
+        for dependency in app.get("depends_on", []):
+            if dependency not in apps or not apps[dependency].get("packages", {}).get(expected, []):
+                raise ValueError(f"app {app_id} has a missing or incompatible dependency: {dependency}")
+            if dependency not in selected_ids:
+                raise ValueError(f"app {app_id} is missing required app {dependency}")
+    actual_packages = selection.get("packages")
+    if not isinstance(actual_packages, list) or set(actual_packages) != expected_packages or len(actual_packages) != len(expected_packages):
+        raise ValueError("saved package attributes do not match selected app IDs")
+    if expected == "nixos":
+        import re
+        for package in actual_packages:
+            if not isinstance(package, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*", package):
+                raise ValueError(f"unsafe Nix package attribute: {package!r}")
+    visiting, visited = set(), set()
+    def verify_acyclic(app_id):
+        if app_id in visiting:
+            raise ValueError(f"app dependency cycle at {app_id}")
+        if app_id in visited:
+            return
+        visiting.add(app_id)
+        for dependency in apps[app_id].get("depends_on", []):
+            if dependency in selected_ids:
+                verify_acyclic(dependency)
+        visiting.remove(app_id)
+        visited.add(app_id)
+    for app_id in selected_ids:
+        verify_acyclic(app_id)
+    return chosen_sun, expected
+
+
+def main():
+    choice_path = os.environ.get("SUNSHINE_FLAVOR_FILE", "/run/sunshine-flavor")
+    selection_path = os.environ.get("SUNSHINE_APP_SELECTION_FILE", "/run/sunshine-installer/apps.json")
+    catalogue_path = os.environ.get("SUNSHINE_APP_CATALOGUE_FILE", "/usr/share/sunshine/apps.json")
+    try:
+        sun, platform = validate_app_selection(choice_path, selection_path, catalogue_path)
+    except (OSError, ValueError, TypeError) as error:
+        print(f"App selection preflight failed: {error}. Return to Apps; the selected disk has not been changed.", file=sys.stderr)
+        return 1
+    print(f"App selection preflight passed for {sun} ({platform}).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

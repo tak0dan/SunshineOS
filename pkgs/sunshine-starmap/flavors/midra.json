@@ -3,6 +3,7 @@
   "name": "Midra",
   "tagline": "Gentoo, translated for familiar hands",
   "available": false,
+  "network_required": true,
   "order": 9,
   "color": "#e8ff00",
   "x": 0.12,

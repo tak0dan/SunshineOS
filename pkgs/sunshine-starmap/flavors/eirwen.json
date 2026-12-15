@@ -17,6 +17,12 @@
   "Five blue-cyan wallpapers and a unique Eirwen logo"
  ],
  "sunshine": [],
+ "apps": [
+  "firefox",
+  "libreoffice",
+  "vlc",
+  "gwenview"
+ ],
  "packages": [
   "nix",
   "git"

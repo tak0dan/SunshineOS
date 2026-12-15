@@ -17,6 +17,8 @@ options=$(sed -n 3p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep 
 [[ $options =~ ^[a-z0-9-]{1,40}(,[a-z0-9-]{1,40})*$ ]] || options=
 args=(); [ -n "$moons" ] && args+=(--moons "$moons"); [ -n "$options" ] && args+=(--options "$options")
 [ "$mode" = --offline ] && args+=(--offline)
+[[ -d "$T/etc" && -d "$T/var" ]] || { echo "sunshine-flavor-install: target root is not available: $T" >&2; exit 1; }
+mkdir -p "$T/var/log" || { echo "sunshine-flavor-install: cannot prepare the target log directory: $T/var/log" >&2; exit 1; }
 log=$T/var/log/sunshine-flavor.log
 command -v sunshine-flavor >/dev/null || { echo "sunshine-flavor-install: sunshine-flavor is missing" >&2; exit 1; }
 sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"

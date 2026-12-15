@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The apps ticked in the installer are what the first update installs: the Calamares job, the generated list and sunshine-apps."""
 import importlib.util, json, os, pathlib, re, shutil, stat, subprocess, tempfile, tomllib, unittest
+import itertools, random
 from unittest import mock
 
 SRC = pathlib.Path(__file__).resolve().parent.parent
@@ -8,6 +9,14 @@ APPS = SRC / "profile/airootfs/usr/local/bin/sunshine-apps"
 spec = importlib.util.spec_from_file_location("sunshineapps", SRC / "profile/airootfs/usr/lib/calamares/modules/sunshineapps/main.py")
 job = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(job)
+cat_spec = importlib.util.spec_from_file_location("sunshine_catalogue", SRC / "tools/catalogue.py")
+catalogue = importlib.util.module_from_spec(cat_spec)
+cat_spec.loader.exec_module(catalogue)
+preflight_path = SRC / "profile/airootfs/usr/local/bin/sunshine-apps-preflight"
+preflight_loader = importlib.machinery.SourceFileLoader("sunshine_apps_preflight", str(preflight_path))
+preflight_spec = importlib.util.spec_from_loader("sunshine_apps_preflight", preflight_loader)
+preflight = importlib.util.module_from_spec(preflight_spec)
+preflight_spec.loader.exec_module(preflight)
 
 PACMAN = r'''#!/bin/sh
 S=$SUNSHINE_APPS_ROOT/fake
@@ -59,6 +68,172 @@ class Netinstall(unittest.TestCase):
         apps = {a["id"]: a for a in tomllib.loads((SRC / "catalogue/apps.toml").read_text())["app"]}
         offered = {i for i, a in apps.items() if i.startswith("desktop-") and json.dumps(a["name"], ensure_ascii=False) in block}
         self.assertEqual(offered, {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"})
+
+
+class SunPackageSelection(unittest.TestCase):
+    def test_sun_and_moon_bundles_are_selected_by_default_and_can_be_removed(self):
+        selected, locked = catalogue.sun_defaults("betelgeuse", ["io"], "arch")
+        self.assertTrue({"steam", "protonge", "heroic", "wine", "bottles", "piper", "discord"} <= selected)
+        self.assertFalse(locked)  # these app bundles have no cross-app hard dependencies
+        remaining, _ = catalogue.deselect("bottles", selected, "arch")
+        self.assertNotIn("bottles", remaining)
+        self.assertIn("steam", remaining)
+        sol_defaults, _ = catalogue.sun_defaults("sol", (), "arch")
+        self.assertTrue({"firefox", "okular", "gwenview", "zen", "libreoffice"} <= sol_defaults)
+
+    def test_pure_eirwen_only_offers_explicit_nixpkgs_apps_and_never_zen(self):
+        nix_apps = {a["id"] for a in catalogue.compatible_apps("nixos")}
+        self.assertIn("firefox", nix_apps)
+        self.assertNotIn("zen", nix_apps)
+        self.assertEqual(catalogue.app_packages(next(a for a in catalogue.apps if a["id"] == "firefox"), "nixos"), ["firefox"])
+        with self.assertRaisesRegex(ValueError, "incompatible"):
+            catalogue.resolve_selection(["zen"], "nixos")
+
+    def test_unknown_platform_and_unavailable_sun_fail_closed(self):
+        with self.assertRaisesRegex(ValueError, "unknown package platform"):
+            catalogue.compatible_apps("unknown")
+        with self.assertRaisesRegex(ValueError, "not available"):
+            catalogue.sun_defaults("midra", (), "gentoo")
+
+    def test_every_available_sun_and_moon_combo_resolves_only_to_compatible_apps(self):
+        rng = random.Random(20261215)
+        for sun, flavor in catalogue._flavors().items():
+            if not flavor.get("available", True):
+                continue
+            platform = "nixos" if sun == "eirwen" else "arch"
+            moon_ids = [m["id"] for m in flavor.get("moons", [])]
+            samples = [()] + [(m,) for m in moon_ids]
+            samples += [tuple(m for m in moon_ids if rng.choice((True, False))) for _ in range(100)]
+            if len(moon_ids) <= 7:
+                samples += list(itertools.chain.from_iterable(itertools.combinations(moon_ids, n) for n in range(2, len(moon_ids) + 1)))
+            allowed = {a["id"] for a in catalogue.compatible_apps(platform)}
+            for moons in samples:
+                selected, _ = catalogue.sun_defaults(sun, moons, platform)
+                self.assertLessEqual(selected, allowed, (sun, moons, selected - allowed))
+
+    def test_native_app_list_cannot_be_misgenerated_as_pacman_netinstall_data(self):
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaisesRegex(ValueError, "native installer backend"):
+                catalogue.netinstall(str(pathlib.Path(t) / "nix.yaml"), "nixos", "eirwen")
+
+    def test_dependency_is_added_and_cannot_be_deselected_while_required(self):
+        fake = [
+            {"id": "base", "name": "Base", "group": "System", "desc": "base", "pacman": ["base"]},
+            {"id": "consumer", "name": "Consumer", "group": "System", "desc": "consumer", "pacman": ["consumer"], "depends_on": ["base"]},
+        ]
+        with mock.patch.object(catalogue, "apps", fake), mock.patch.object(catalogue, "apps_by_id", {a["id"]: a for a in fake}):
+            with mock.patch.object(catalogue, "compatible_apps", return_value=fake):
+                selected, locked = catalogue.resolve_selection(["consumer"], "arch")
+                self.assertEqual(selected, {"base", "consumer"})
+                self.assertEqual(locked, {"base"})
+                with self.assertRaisesRegex(ValueError, "required by: consumer"):
+                    catalogue.deselect("base", selected, "arch")
+                remaining, _ = catalogue.deselect("consumer", selected, "arch")
+                self.assertEqual(remaining, {"base"})
+
+    def test_sun_selection_export_lists_compatible_packages_and_default_flags(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = pathlib.Path(t) / "selection.json"
+            catalogue.selection(str(out), "arch", "betelgeuse", ["io"])
+            data = json.loads(out.read_text())
+        self.assertIn("steam", {item["id"] for item in data["selected"]})
+        self.assertIn("heroic", {item["id"] for item in data["selected"]})
+        self.assertIn("zen", {item["id"] for item in data["selected"]})  # catalogue first-update default
+        self.assertTrue(all("packages" in item for item in data["available"]))
+
+
+class CalamaresAppsView(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = pathlib.Path(self.tmp.name)
+        self.choice = self.root / "sunshine-flavor"
+        self.selection = self.root / "apps.json"
+        self.catalogue = self.root / "catalogue.json"
+        self.choice.write_text("sol\n\n\n")
+        catalogue.app_data(str(self.catalogue))
+
+    def preflight(self, platform="arch", sun="sol", selected=None):
+        selected = selected or []
+        catalogue_data = json.loads(self.catalogue.read_text())
+        by_id = {app["id"]: app for app in catalogue_data["apps"]}
+        packages = sorted({package for app_id in selected if app_id in by_id for package in by_id[app_id]["packages"].get(platform, [])})
+        self.selection.write_text(json.dumps({"sun": sun, "platform": platform, "moons": [], "selected": selected, "packages": packages}))
+        return preflight.validate_app_selection(str(self.choice), str(self.selection), str(self.catalogue), require_root=False)
+
+    def test_arch_selection_passes_and_non_arch_apps_fail_closed(self):
+        self.assertEqual(self.preflight(selected=["firefox"]), ("sol", "arch"))
+        self.choice.write_text("eirwen\n\n\n")
+        self.assertEqual(self.preflight("nixos", "eirwen"), ("eirwen", "nixos"))
+        self.assertEqual(self.preflight("nixos", "eirwen", ["firefox"]), ("eirwen", "nixos"))
+        self.choice.write_text("midra\n\n\n")
+        with self.assertRaisesRegex(ValueError, "Midra's Gentoo system installer is unavailable"):
+            self.preflight("gentoo", "midra", ["firefox"])
+
+    def test_platform_sun_moon_and_unknown_app_mismatches_fail(self):
+        with self.assertRaisesRegex(ValueError, "selected Sun"):
+            self.preflight("nixos", "sol")
+        self.choice.write_text("betelgeuse\nio\n\n")
+        with self.assertRaisesRegex(ValueError, "selected Sun"):
+            self.preflight("arch", "betelgeuse", ["steam"])
+        self.choice.write_text("sol\n\n\n")
+        with self.assertRaisesRegex(ValueError, "unknown app IDs"):
+            self.preflight(selected=["not-an-app"])
+
+    def test_calamares_sequence_uses_native_app_page_after_starmap(self):
+        text = (SRC / "profile/airootfs/etc/calamares/settings.conf").read_text()
+        pages = text.split("sequence:\n- show:\n", 1)[1].split("\n- exec:", 1)[0].splitlines()
+        names = [line.strip().removeprefix("- ") for line in pages if line.strip().startswith("-")]
+        self.assertLess(names.index("sunshinestars"), names.index("sunshineappsview"))
+        self.assertNotIn("netinstall", names)
+        self.assertIn("shellprocess@apps-preflight", text)
+        self.assertLess(text.index("shellprocess@apps-preflight"), text.index("shellprocess@eirwen-preflight"))
+
+    def test_selection_job_requires_root_only_selection_and_matches_operations(self):
+        self.choice.write_text("sol\n\n\n")
+        self.selection.write_text(json.dumps({"sun": "sol", "platform": "arch", "moons": [], "selected": ["firefox"], "packages": ["firefox"]}))
+        st = type("Stat", (), {"st_mode": stat.S_IFREG | 0o600, "st_uid": 0})()
+        with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=["firefox"]), mock.patch.object(job, "load_apps", return_value=[{"id": "firefox", "pacman": ["firefox"]}]):
+            result = job.read_app_selection([{"try_install": ["firefox"]}], str(self.selection), str(self.choice))
+        self.assertEqual(result, {"platform": "arch", "sun": "sol", "moons": [], "selected": ["firefox"], "packages": ["firefox"]})
+        with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=[]), mock.patch.object(job, "load_apps", return_value=[{"id": "firefox", "pacman": ["firefox"]}]):
+            with self.assertRaisesRegex(ValueError, "do not match Calamares"):
+                job.read_app_selection([], str(self.selection), str(self.choice))
+
+    def test_nix_attributes_are_validated_without_entering_arch_package_operations(self):
+        self.choice.write_text("eirwen\n\n\n")
+        self.selection.write_text(json.dumps({"sun": "eirwen", "platform": "nixos", "moons": [], "selected": ["firefox"], "packages": ["firefox"]}))
+        st = type("Stat", (), {"st_mode": stat.S_IFREG | 0o600, "st_uid": 0})()
+        apps = [{"id": "firefox", "nix": ["firefox"], "depends_on": []}]
+        with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=[]), mock.patch.object(job, "load_apps", return_value=apps):
+            data = job.read_app_selection([], str(self.selection), str(self.choice))
+        self.assertEqual(data["platform"], "nixos")
+        self.assertEqual(data["packages"], ["firefox"])
+        with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=["firefox"]), mock.patch.object(job, "load_apps", return_value=apps):
+            with self.assertRaisesRegex(ValueError, "must not be sent through Calamares Arch"):
+                job.read_app_selection([{"try_install": ["firefox"]}], str(self.selection), str(self.choice))
+
+    def test_preflight_rejects_missing_hard_dependency(self):
+        data = json.loads(self.catalogue.read_text())
+        firefox = next(app for app in data["apps"] if app["id"] == "firefox")
+        firefox["depends_on"] = ["okular"]
+        self.catalogue.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "missing required app"):
+            self.preflight(selected=["firefox"])
+
+    def test_preflight_requires_a_root_owned_private_live_selection(self):
+        self.selection.write_text(json.dumps({"sun": "sol", "platform": "arch", "moons": [], "selected": []}))
+        st = type("Stat", (), {"st_mode": stat.S_IFREG | 0o600, "st_uid": os.getuid()})()
+        with mock.patch.object(preflight.os, "stat", return_value=st):
+            with self.assertRaisesRegex(ValueError, "root-owned mode-0600"):
+                preflight.validate_app_selection(str(self.choice), str(self.selection), str(self.catalogue), require_root=True)
+
+    def test_generated_view_data_keeps_backend_mappings_and_excludes_zen_from_nix(self):
+        data = json.loads(self.catalogue.read_text())
+        by_id = {app["id"]: app for app in data["apps"]}
+        self.assertEqual(by_id["firefox"]["packages"]["nixos"], ["firefox"])
+        self.assertEqual(by_id["zen"]["packages"]["nixos"], [])
+        self.assertIn("www-client/firefox", by_id["firefox"]["packages"]["gentoo"])
 
 
 class DesktopPruning(unittest.TestCase):

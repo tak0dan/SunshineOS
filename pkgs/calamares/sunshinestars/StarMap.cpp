@@ -455,7 +455,7 @@ void StarMap::paintEvent( QPaintEvent* )
             p.setFont( name );
             p.setPen( QColor( 200, 202, 235, 120 ) );
             p.drawText( QRectF( at.x() - 90, at.y() + below + 19, 180, 18 ), Qt::AlignHCenter | Qt::AlignTop,
-                        f.networkRequired ? tr( "internet required" ) : tr( "future release" ) );
+            f.released && f.networkRequired ? tr( "internet required" ) : tr( "future release" ) );
         }
     }
 }
@@ -697,7 +697,8 @@ void StarMapPage::describe( int index )
     m_moonsTitle->setVisible( hasMoons || hasOptions );
     m_moonsTitle->setText( mine ? tr( "Optional moons and system settings" ) : tr( "Options (make this your Sun to select them)" ) );
 
-    m_state->setText( !f->available && f->networkRequired ? tr( "Connect to the internet to select this Sun" )
+    m_state->setText( !f->released ? tr( "Not released yet" )
+                                    : !f->available && f->networkRequired ? tr( "Connect to the internet to select this Sun" )
                                     : !f->available ? tr( "Not released yet" )
                                     : mine ? tr( "<b style='color:#ffc46b'>☀ This is your Sun</b>" ) : tr( "Click to make it your Sun" ) );
 }
@@ -784,7 +785,8 @@ void StarMapPage::load( const QString& folder )
         f.y = std::clamp( o.value( "y" ).toDouble( 0.5 ), 0.1, 0.86 );
         f.magnitude = o.value( "magnitude" ).toDouble( 0.6 );
         f.released = o.value( "available" ).toBool( false );
-        f.networkRequired = f.id == QStringLiteral( "sirius" ) || f.id == QStringLiteral( "eirwen" );
+        f.networkRequired = o.value( "network_required" ).toBool( f.id == QStringLiteral( "sirius" ) ||
+                                                                  f.id == QStringLiteral( "eirwen" ) );
         f.available = f.released && !f.networkRequired;
         f.order = o.value( "order" ).toInt( 99 );
         flavors.append( f );

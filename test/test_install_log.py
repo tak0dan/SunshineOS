@@ -28,9 +28,19 @@ class Keep(unittest.TestCase):
 
     def test_both_installers_keep_the_log(self):
         settings = (REPO / "profile/airootfs/etc/calamares/settings.conf").read_text()
+        installer = (REPO / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
         self.assertRegex(settings, r"- shellprocess@keeplog\n  - umount\n")
         self.assertIn('install -D -m600 "$LOG" "$MNT/var/log/sunshine/install.log"',
-                      (REPO / "profile/airootfs/usr/local/bin/sunshine-install").read_text())
+                      installer)
+
+    def test_fresh_cache_and_log_subvolumes_are_initialized_after_copy(self):
+        installer = (REPO / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
+        copied = installer.index('sun_run "Copying Sunshine OS to disk"')
+        initialized = installer.index('mkdir -p "$MNT/var/cache/pacman/pkg" "$MNT/var/log"')
+        configured = installer.index('sun_run "Installing the Hyprland desktop"')
+        self.assertLess(copied, initialized)
+        self.assertLess(initialized, configured)
+        self.assertIn('chown alpm:alpm "$MNT/var/cache/pacman/pkg"', installer)
 
 
 class Report(unittest.TestCase):

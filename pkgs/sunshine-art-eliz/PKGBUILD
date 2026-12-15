@@ -1,7 +1,7 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-art-eliz
 pkgver=1.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Sunshine OS Eliz edition logo and five rose-pink and golden wallpapers'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'

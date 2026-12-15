@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Artwork is version-pinned to a published commit in the dedicated assets repository.
 readonly ASSET_REPO=https://github.com/tak0dan/sunshineos-wallpapers.git
-readonly ASSET_COMMIT=e521bf7ad5a0b08d1e9e841cb2eced10a97b1bfc
+readonly ASSET_COMMIT=0d8f7d810598f3a9591037e6eeb15b6bc95be840
 readonly DEST=${SUNSHINE_EIRWEN_ASSET_ROOT:-/usr/share/sunshine/nixos/eirwen/assets}
 work=$(mktemp -d "${SUNSHINE_EIRWEN_ASSET_TMP:-/run}/sunshine-eirwen-assets.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT

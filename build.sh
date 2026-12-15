@@ -22,6 +22,9 @@ if compgen -G 'repo/*.pkg.tar.zst' >/dev/null; then
 fi
 # The preinstalled (one-time) packages: everything the build made itself. sunshine-sources moves each to its real source after installing.
 python3 tools/gen-preinstalled.py repo profile/airootfs/usr/share/sunshine/preinstalled.toml
+# Keep direct build.sh invocations as complete as make-iso.sh: Calamares' native Apps page needs its generated catalogue.
+cp "$(tools/apply-components.sh path app-catalogue)" profile/airootfs/usr/share/sunshine/catalogue.toml
+python3 tools/catalogue.py app-data profile/airootfs/usr/share/sunshine/apps.json
 
 # Tools version of this image: sunshine-toolsync never replaces them with an older published release on the first update.
 mkdir -p profile/airootfs/var/lib/sunshine

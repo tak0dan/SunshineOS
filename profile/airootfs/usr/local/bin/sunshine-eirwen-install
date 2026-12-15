@@ -4,6 +4,12 @@ set -euo pipefail
 target=${1:?usage: sunshine-eirwen-install TARGET_ROOT}
 choice=/run/sunshine-flavor
 [ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ] || exit 0
+app_selection=${SUNSHINE_APP_SELECTION_FILE:-/run/sunshine-installer/apps.json}
+app_catalogue=${SUNSHINE_APP_CATALOGUE_FILE:-/usr/share/sunshine/apps.json}
+[[ -f "$app_selection" && ! -L "$app_selection" && -s "$app_catalogue" ]] || {
+  echo "Eirwen: the native Nix app selection is missing; return to Apps and retry" >&2
+  exit 1
+}
 [ -d "$target/etc" ] && [ -d "$target/boot" ] || { echo "Eirwen: Calamares target root or boot directory is missing" >&2; exit 1; }
 command -v nix >/dev/null || { echo "Eirwen needs the Nix package manager in the live environment" >&2; exit 1; }
 users_file="$target/etc/passwd"
@@ -18,7 +24,7 @@ cp -a /usr/share/sunshine/nixos/eirwen/. "$nixos/"
 printf '%s\n' "$password_hash" > "$target/etc/sunshine/user-hash"
 chmod 600 "$target/etc/sunshine/user-hash"
 selected_options=$(sed -n 3p "$choice" 2>/dev/null | tr ' ' ',')
-python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username" "$selected_options"
+python3 /usr/share/sunshine/nixos/eirwen/configure-install.py "$target" "$username" "$selected_options" "$app_selection" "$app_catalogue"
 
 echo "Installing Eirwen NixOS. This downloads the NixOS system and requires a working internet connection."
 source /usr/local/lib/sunshine/eirwen-nix-channel.sh

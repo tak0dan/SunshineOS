@@ -6,6 +6,8 @@ Sirius and Eirwen are enabled only while the live installer can reach the Nix bi
 
 The JSON in `flavors/` is the Starmap's shared source of truth for descriptions, palette, position, explicit `connected_to` graph, options, moons, and package selections. Eirwen is connected to Sirius; other current suns connect to Sol. `sunshine-flavor` applies the selected sun, moons, and opt-ins to the installed system.
 
+After Users, the installer shows the Starmap and then an Apps page. The selected Sun and Moons preselect their software bundles; users can deselect optional apps, while required dependencies remain selected. Package choices are resolved for the selected system backend. Eirwen defaults to Firefox, LibreOffice, VLC, and Gwenview, with its packages declared through Nix rather than sent to Arch's pacman job.
+
 ## Commands
 
 ```text
@@ -28,4 +30,4 @@ Run `tests/run.sh` for the package's unit tests. The SunshineOS repository also 
 
 Eirwen fetches its pinned artwork from sunshineos-wallpapers during the online installer preflight; it does not install an Arch artwork package into the temporary target.
 
-Midra is a roadmap entry for a Gentoo Stage 3 system with a pacman-style command interpreter backed by Portage. It is intentionally marked unavailable in the map and cannot be selected by the installer. Its neon yellow-orange palette and frenzy-flame artwork will be developed before a later release.
+Midra is a roadmap entry for a Gentoo Stage 3 system with a pacman-style command interpreter backed by Portage. It is intentionally marked unavailable in the map and cannot be selected by the installer. Its toxic sulfur-yellow palette, black-centered eclipse, and frenzy-flame artwork are being developed before a later release.

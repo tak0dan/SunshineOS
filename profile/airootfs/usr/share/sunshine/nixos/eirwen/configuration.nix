@@ -79,7 +79,10 @@ in
   networking.firewall.enable = true;
 
   environment.systemPackages = with pkgs; [
-    firefox libreoffice-stable vlc kdePackages.kate kdePackages.gwenview kdePackages.ark git sunshineFastfetch eirwenWallpapers firstLoginWallpaper
+    # Optional applications selected in Calamares are declared as plain Nixpkgs attributes here.
+    # SUNSHINE_APP_PACKAGES_BEGIN
+    # SUNSHINE_APP_PACKAGES_END
+    kdePackages.kate kdePackages.ark git sunshineFastfetch eirwenWallpapers firstLoginWallpaper
     nixos-install-tools nixos-rebuild nix
     (writeShellApplication {
       name = "eirwen-config-editor";

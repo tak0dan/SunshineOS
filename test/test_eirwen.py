@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +14,43 @@ def make_command(folder, name, body):
     path = folder / name
     path.write_text("#!/bin/sh\n" + body)
     path.chmod(0o755)
+
+
+def make_eirwen_app_inputs(tmp_path, selected, package_overrides=None, dependencies=None):
+    catalogue = tmp_path / "apps.json"
+    subprocess.run([sys.executable, str(ROOT / "tools/catalogue.py"), "app-data", str(catalogue)], check=True, capture_output=True)
+    data = json.loads(catalogue.read_text())
+    for app in data["apps"]:
+        if package_overrides and app["id"] in package_overrides:
+            app["packages"]["nixos"] = package_overrides[app["id"]]
+        if dependencies and app["id"] in dependencies:
+            app["depends_on"] = dependencies[app["id"]]
+    catalogue.write_text(json.dumps(data))
+    app_map = {app["id"]: app for app in data["apps"]}
+    packages = sorted({package for app_id in selected for package in app_map[app_id]["packages"]["nixos"]})
+    selection = tmp_path / "apps-selection.json"
+    selection.write_text(json.dumps({"sun": "eirwen", "platform": "nixos", "moons": [], "selected": selected, "packages": packages}))
+    selection.chmod(0o600)
+    return selection, catalogue
+
+
+def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencies=None):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    (target / "boot/efi").mkdir(parents=True)
+    selection, catalogue = make_eirwen_app_inputs(tmp_path, selected, package_overrides, dependencies)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "findmnt", 'case "$*" in *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; *SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; esac\n')
+    make_command(fakebin, "blkid", 'echo "ROOT-UUID"\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    make_command(fakebin, "lsblk", 'echo vda\n')
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "", str(selection), str(catalogue)],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    return result, target
 
 
 @pytest.mark.parametrize("sun", ["sirius", "eirwen"])
@@ -88,11 +126,37 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted,
     assert 'hashedPasswordFile = "/etc/sunshine/user-hash"' in user
 
 
+def test_eirwen_apps_are_declared_in_plain_configuration_without_network_or_arch_operations(tmp_path):
+    selected = ["firefox", "libreoffice", "vlc", "gwenview"]
+    result, target = run_eirwen_configure(tmp_path, selected, dependencies={"firefox": ["vlc"]})
+    assert result.returncode == 0, result.stderr
+    configuration = (target / "etc/nixos/configuration.nix").read_text()
+    block = configuration.split("# SUNSHINE_APP_PACKAGES_BEGIN", 1)[1].split("# SUNSHINE_APP_PACKAGES_END", 1)[0]
+    assert {"firefox", "libreoffice-stable", "vlc", "kdePackages.gwenview"} == {line.strip() for line in block.splitlines() if line.strip() and not line.strip().startswith("#")}
+    assert "zen-browser" not in block and "flake" not in configuration
+    assert "NIX_CONFIG" not in configuration
+    nix_instantiate = shutil.which("nix-instantiate")
+    if nix_instantiate:
+        subprocess.run([nix_instantiate, "--parse", str(target / "etc/nixos/configuration.nix")], check=True, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("selected,package_overrides,dependencies,error", [
+    (["zen"], None, None, "has no Nixpkgs package mapping"),
+    (["firefox"], {"firefox": ["firefox; abort()"]}, None, "unsafe Nixpkgs package attribute"),
+    (["firefox"], None, {"firefox": ["vlc"]}, "missing required app vlc"),
+])
+def test_eirwen_rejects_incompatible_unsafe_or_incomplete_app_selection(tmp_path, selected, package_overrides, dependencies, error):
+    result, _ = run_eirwen_configure(tmp_path, selected, package_overrides, dependencies)
+    assert result.returncode != 0
+    assert error in result.stderr
+
+
 def test_eirwen_flavor_has_nixos_and_five_artworks():
     flavor = json.loads((ROOT / "pkgs/sunshine-starmap/flavors/eirwen.json").read_text())
     assert flavor["available"] is True
     assert "primary system" in flavor["description"]
     assert "sunshine-art-eirwen" not in flavor["sunshine"]
+    assert set(flavor["apps"]) == {"firefox", "libreoffice", "vlc", "gwenview"}
     for n in range(1, 6):
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-3840x2160.jpg").is_file()
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-1920x1080.jpg").is_file()
@@ -103,6 +167,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     settings = (ROOT / "profile/airootfs/etc/calamares/settings.conf").read_text()
     sequence = settings.split("sequence:", 1)[1].split("- exec:\n", 1)[1]
     assert sequence.index("shellprocess@eirwen-preflight") < sequence.index("  - partition")
+    assert sequence.index("shellprocess@apps-preflight") < sequence.index("shellprocess@eirwen-preflight")
     assert sequence.index("  - bootloader") < sequence.index("  - shellprocess@eirwen\n") < sequence.index("  - umount")
     assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen-preflight.conf").is_file()
     assert (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-eirwen.conf").is_file()
@@ -119,6 +184,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert 'mktemp -d /run/sunshine-eirwen-target.XXXXXX' in installer
     assert 'mount --rbind "$target" "$install_root"' in installer
     assert '"$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd' in installer
+    assert '"$app_selection" "$app_catalogue"' in installer
     assert "NIX_CONFIG=$'max-jobs = 1\\ncores = 1'" in installer
     assert 'chroot "$install_root" /nix/var/nix/profiles/system/init --version' in installer
     assert 'test -e "$install_root/nix/var/nix/profiles/system/sw/bin/systemd"' not in installer
@@ -127,6 +193,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "flakes" not in installer
     assert "nix-channel --update nixos" in nix_channel
     assert "nix flake" not in preflight
+    assert "nix-instantiate --eval --strict --expr" in preflight
     nix_preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight").read_text()
     assert "sirius|eirwen" in nix_preflight
     assert "cache.nixos.org/nix-cache-info" in nix_preflight
@@ -141,6 +208,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "system.defaultChannel = nixpkgsChannel;" in config
     assert 'nix.settings.experimental-features' not in config
     assert "Install-time opt-ins from the SunshineOS star map are inserted below." in config
+    assert "SUNSHINE_APP_PACKAGES_BEGIN" in config and "SUNSHINE_APP_PACKAGES_END" in config
     assert "flakes" not in config
     assert "nix-gui" not in config
     assert 'Exec=eirwen-config-editor' in config
@@ -196,7 +264,8 @@ def test_nix_only_remains_in_nixos_flavors(tmp_path, flavor, keep_nix):
 
 def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     target = tmp_path / "target"
-    (target / "var/log").mkdir(parents=True)
+    (target / "etc").mkdir(parents=True)
+    (target / "var").mkdir()
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
     make_command(fakebin, "sunshine-flavor", "echo simulated package or disk failure >&2; exit 7\n")
@@ -206,7 +275,24 @@ def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     )
     assert result.returncode == 7
     assert "simulated package or disk failure" in result.stdout + result.stderr
+    assert (target / "var/log").is_dir()
     assert not (target / "var/lib/sunshine/flavor").exists()
+
+
+def test_flavor_install_rejects_an_unavailable_target_root_before_running_packages(tmp_path):
+    target = tmp_path / "target"
+    target.mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    marker = tmp_path / "ran"
+    make_command(fakebin, "sunshine-flavor", f"touch '{marker}'\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "sol"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "target root is not available" in result.stderr
+    assert not marker.exists()
 
 
 def test_eirwen_assets_fetches_exact_published_commit_and_rejects_missing_file(tmp_path):
@@ -229,7 +315,7 @@ exit 0
     assert result.returncode == 0, result.stderr
     assert (dest / "logo.png").is_file()
     assert (dest / "wallpaper-5-3840x2160.jpg").is_file()
-    assert "e521bf7" in result.stdout
+    assert "0d8f7d8" in result.stdout
 
     brokenbin = tmp_path / "brokenbin"
     brokenbin.mkdir()

@@ -21,4 +21,38 @@ nixos_tools=$(nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link) || {
   exit 1
 }
 nix-instantiate --parse /usr/share/sunshine/nixos/eirwen/configuration.nix >/dev/null
+app_selection=${SUNSHINE_APP_SELECTION_FILE:-/run/sunshine-installer/apps.json}
+app_catalogue=${SUNSHINE_APP_CATALOGUE_FILE:-/usr/share/sunshine/apps.json}
+nix_app_expr=$(python3 - "$app_selection" "$app_catalogue" <<'PY'
+import json, re, sys
+
+selection = json.load(open(sys.argv[1], encoding="utf-8"))
+catalogue = json.load(open(sys.argv[2], encoding="utf-8"))
+if selection.get("sun") != "eirwen" or selection.get("platform") != "nixos":
+    raise SystemExit("Eirwen app selection is missing or targets another backend")
+apps = {app.get("id"): app for app in catalogue.get("apps", [])}
+attrs = selection.get("packages")
+if not isinstance(attrs, list) or not all(isinstance(attr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_][A-Za-z0-9_-]*)*", attr) for attr in attrs):
+    raise SystemExit("Eirwen app selection contains invalid Nixpkgs attributes")
+expected = set()
+for app_id in selection.get("selected", []):
+    if app_id not in apps:
+        raise SystemExit(f"Eirwen app selection contains unknown ID: {app_id}")
+    app = apps[app_id]
+    expected.update(app.get("packages", {}).get("nixos", []))
+    if any(dep not in selection["selected"] for dep in app.get("depends_on", [])):
+        raise SystemExit(f"Eirwen app selection is missing a dependency for {app_id}")
+if set(attrs) != expected or len(attrs) != len(expected):
+    raise SystemExit("Eirwen selected Nixpkgs attributes do not match selected app IDs")
+checks = " ".join(f"builtins.isAttrs pkgs.{attr}" for attr in attrs)
+print(f"let pkgs = import <nixpkgs> {{}}; in [ {checks} ]")
+PY
+) || {
+  echo "Eirwen could not validate the selected Nix apps; the selected disk has not been changed." >&2
+  exit 1
+}
+if [[ "$nix_app_expr" != *"[  ]"* ]] && ! nix-instantiate --eval --strict --expr "$nix_app_expr" >/dev/null; then
+  echo "Eirwen could not resolve one or more selected Nixpkgs apps; the selected disk has not been changed." >&2
+  exit 1
+fi
 echo "Eirwen preflight passed: the plain configuration and pinned NixOS channel are ready."

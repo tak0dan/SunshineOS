@@ -39,7 +39,7 @@ class FastfetchPackage(unittest.TestCase):
                 self.assertEqual((ROOT / f"nixos/eirwen/assets/fastfetch/{sun}.png").read_bytes(), art.read_bytes())
         self.assertIn('ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"', config)
         fetcher = (ROOT / "profile/airootfs/usr/local/bin/sunshine-fetch-eirwen-assets").read_text()
-        self.assertIn("e521bf7ad5a0b08d1e9e841cb2eced10a97b1bfc", fetcher)
+        self.assertIn("0d8f7d810598f3a9591037e6eeb15b6bc95be840", fetcher)
         self.assertIn("git -C \"$work/repo\" sparse-checkout set eirwen", fetcher)
         self.assertIn("assets source unexpectedly contains software patches", fetcher)
 

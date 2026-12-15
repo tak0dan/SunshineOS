@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calamares job: write the apps ticked on the "Choose your apps" page into the new system.
+"""Calamares job: write the verified Apps-page selection into the new system.
 
 Without a network the packages module skips every chosen app. This record lets `sunshine-apps first-update` install exactly what
 was ticked, and keeps unticked apps (also the ones offered at the first update by default) off the system.
@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tomllib
 
@@ -16,8 +17,8 @@ try:
 except ImportError:                      # unit tests
     libcalamares = None
 
-YAML = "/usr/share/sunshine/netinstall.yaml"
 CATALOGUE = "/usr/share/sunshine/catalogue.toml"
+LIVE_APP_SELECTION = "/run/sunshine-installer/apps.json"
 VISUALS = "/usr/share/sunshine/visuals/profiles"
 PLASMA_LOOK = "plasma-look"
 PLASMA_LOOK_FOR = {"gnome", "xfce", "cosmic"}
@@ -34,7 +35,7 @@ def pretty_name():
 
 def app_packages(app):
     """Every package an app brings under its upstream name: official, Sunshine repository and AUR."""
-    return [*app.get("pacman", []), *app.get("sunshine", []), *app.get("aur", [])]
+    return list(app.get("netinstall_packages") or [*app.get("pacman", []), *app.get("sunshine", []), *app.get("aur", [])])
 
 
 def load_apps(catalogue=None):
@@ -70,6 +71,60 @@ def record(root, operations):
     with open(path, "w") as f:
         json.dump({"selected": chosen(operations)}, f)
         f.write("\n")
+    return path
+
+
+def read_app_selection(operations, path=LIVE_APP_SELECTION, choice_path="/run/sunshine-flavor"):
+    """Read and validate the root-owned selection made by sunshineappsview."""
+    info = os.stat(path, follow_symlinks=False)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o600:
+        raise ValueError("app selection must be a root-owned mode-0600 regular file")
+    with open(path, encoding="utf-8") as source:
+        data = json.load(source)
+    platform = data.get("platform")
+    if platform not in {"arch", "nixos"}:
+        raise ValueError(f"unsupported Calamares app package backend: {platform}")
+    if not isinstance(data.get("selected"), list) or not all(isinstance(item, str) for item in data["selected"]):
+        raise ValueError("app selection has an invalid selected ID list")
+    if len(data["selected"]) != len(set(data["selected"])):
+        raise ValueError("app selection contains duplicate IDs")
+    with open(choice_path, encoding="utf-8") as source:
+        lines = source.read().splitlines()
+    sun = lines[0].strip() if lines else ""
+    moons = set(lines[1].replace(",", " ").split()) if len(lines) > 1 else set()
+    if data.get("sun") != sun or set(data.get("moons", [])) != moons:
+        raise ValueError("app selection does not match the selected Sun and Moons")
+    ids = data["selected"]
+    selected_ids = set(ids)
+    if platform == "arch" and selected_ids != set(chosen(operations)):
+        raise ValueError("app selection IDs do not match Calamares package operations")
+    if platform == "nixos" and chosen(operations):
+        raise ValueError("Nix app attributes must not be sent through Calamares Arch package operations")
+    by_id = {app["id"]: app for app in load_apps()}
+    expected_packages = set()
+    for app_id in ids:
+        if app_id not in by_id:
+            raise ValueError(f"app selection contains unknown ID: {app_id}")
+        packages = by_id[app_id].get("nix", []) if platform == "nixos" else app_packages(by_id[app_id])
+        if not packages:
+            raise ValueError(f"selected app {app_id} has no {platform} package mapping")
+        expected_packages.update(packages)
+        for dependency in by_id[app_id].get("depends_on", []):
+            if dependency not in selected_ids:
+                raise ValueError(f"selected app {app_id} is missing required app {dependency}")
+    saved_packages = data.get("packages")
+    if not isinstance(saved_packages, list) or set(saved_packages) != expected_packages or len(saved_packages) != len(expected_packages):
+        raise ValueError("saved packages do not match selected app IDs")
+    return {"platform": platform, "sun": sun, "moons": sorted(moons), "selected": ids, "packages": sorted(expected_packages)}
+
+
+def record_selection(root, selection):
+    path = os.path.join(root, RECORD)
+    os.makedirs(os.path.dirname(path), mode=0o755, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        json.dump(selection, out)
+        out.write("\n")
     return path
 
 
@@ -189,9 +244,6 @@ def hand_over_secret(root, ids, live=LIVE_SECRET):
 
 
 def run():
-    # No list on the live system means the page could not offer anything: keep the catalogue's own defaults then.
-    if not os.path.isfile(YAML) or not os.path.getsize(YAML):
-        return None
     store = libcalamares.globalstorage
     root = store.value("rootMountPoint")
     if not root:
@@ -202,9 +254,14 @@ def run():
     except (AttributeError, TypeError) as e:
         libcalamares.utils.warning(f"sunshineapps: the app choice was not read: {e}")     # never stops the installation
     try:
-        record(root, operations)
-    except (OSError, TypeError) as e:
-        libcalamares.utils.warning(f"sunshineapps: the app choice was not saved: {e}")     # never stops the installation
+        selection = read_app_selection(operations)
+        if selection["platform"] == "nixos":
+            # Eirwen's native installer consumes the root-only record directly;
+            # never add its Nix attributes to the Arch target or package job.
+            return None
+        record_selection(root, selection)
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as e:
+        return ("App selection could not be verified", str(e))
     if operations is not None:
         try:
             prune_unselected_desktops(root, chosen(operations))

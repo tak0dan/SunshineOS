@@ -73,7 +73,7 @@ class HandOver(Base):
         fake.utils.warning = warnings.append
         real = job.hand_over_secret
         live = self.live()
-        with mock.patch.object(job, "libcalamares", fake), mock.patch.object(job, "YAML", __file__), mock.patch.object(job, "CATALOGUE", str(pathlib.Path(__file__).resolve().parent.parent / "catalogue/apps.toml")), \
+        with mock.patch.object(job, "libcalamares", fake), mock.patch.object(job, "read_app_selection", return_value={"platform": "arch", "sun": "sol", "moons": [], "selected": ["mysql-workbench"]}), mock.patch.object(job, "CATALOGUE", str(pathlib.Path(__file__).resolve().parent.parent / "catalogue/apps.toml")), \
              mock.patch.object(job, "prune_unselected_desktops", lambda *a: None), \
              mock.patch.object(job, "hand_over_secret", lambda r, i: real(r, i, live)):
             self.assertIsNone(job.run())
