@@ -1,6 +1,10 @@
 # SunshineOS Suns roadmap
 
-## Midra — Gentoo-based Sun (proposal)
+## Midra and Priorus (see [task hub](tasks/README.md))
+
+Priorus sits between Sol and Midra: Arch base, Gentoo Portage for packages, online-only, yellow and purple.
+
+### Midra — Gentoo-based Sun (proposal)
 
 - **Base:** install a Gentoo Stage 3 system as the primary OS, with a reproducible and documented bootstrap/install workflow.
 - **Package UX:** provide a command interpreter that accepts familiar Arch `pacman`-style commands and maps supported operations onto Gentoo Portage. It must clearly explain package-name, repository, USE-flag, dependency and removal differences instead of silently pretending Portage behaves exactly like pacman.
