@@ -30,10 +30,12 @@ def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     assert any(row["password"] == "empty" for row in rows)
     assert any(row["firmware"] == "bios" and row["filesystem"] == "ext4" for row in rows)
     assert all(row["expected"] == ("failure" if row["password"] == "empty" or
-                                   row["disk_size"] == "20"
+                                   row["disk_size"] == "20" or
+                                   (row["disk_size"] == "40" and row["filesystem"] == "ext4" and
+                                    row["sun"] == "betelgeuse" and row["moons"] == GEN.MOONS[-1])
                                    else "success") for row in rows)
     assert {row["reason"] for row in rows if row["expected"] == "failure"} >= {
-        "empty-password", "disk-too-small",
+        "empty-password", "disk-too-small", "selected-packages-too-large",
     }
 
 
@@ -64,3 +66,10 @@ def test_40_gib_without_swap_is_a_valid_positive_disk_size():
     row = {name: values[0] for name, values in GEN.OPTIONS.items()}
     row.update(disk_size="40", swap="none", password="short", moons="none")
     assert GEN.validate(row)["expected"] == "success"
+
+
+def test_40_gib_ext4_with_every_moon_is_a_negative_package_size_boundary():
+    row = {name: values[0] for name, values in GEN.OPTIONS.items()}
+    row.update(sun="betelgeuse", moons=GEN.MOONS[-1], disk_size="40", filesystem="ext4", password="long")
+    assert GEN.validate(row)["expected"] == "failure"
+    assert row["reason"] == "selected-packages-too-large"

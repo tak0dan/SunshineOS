@@ -40,6 +40,12 @@ def validate(row):
         expected, reason = "failure", "empty-password"
     elif row["disk_size"] == "20":
         expected, reason = "failure", "disk-too-small"
+    elif (row["disk_size"] == "40" and row["filesystem"] == "ext4" and
+          row["sun"] == "betelgeuse" and row["moons"] == MOONS[-1]):
+        # A full ext4 restore point plus every Betelgeuse Moon cannot fit in
+        # 40 GiB. Keep this as a negative preflight case even if random factors
+        # stop selecting the boundary combination in a future seed.
+        expected, reason = "failure", "selected-packages-too-large"
     row["expected"] = expected
     if reason:
         row["reason"] = reason
@@ -88,6 +94,12 @@ def generate(count=300):
     # Include every named moon profile with Betelgeuse. The full 128 subsets are covered by unit tests.
     for moons in MOONS:
         rows.append({"sun": "betelgeuse", "moons": moons, **{k: v[0] for k, v in OPTIONS.items() if k != "sun"}})
+
+    # Explicitly exercise the package-size boundary: a 40 GiB ext4 disk must
+    # reject all Moons before partitioning because its initial restore point
+    # needs a second system-sized copy.
+    rows.append({"sun": "betelgeuse", "moons": MOONS[-1], "filesystem": "ext4", "firmware": "uefi",
+                 "encryption": "off", "swap": "zram", "password": "long", "disk_size": "40"})
 
     seen, unique = set(), []
     for row in rows:
