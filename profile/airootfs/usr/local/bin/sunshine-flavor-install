@@ -30,6 +30,15 @@ if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
         "$T/etc/systemd/system/sockets.target.wants/nix-daemon.socket"
   mountpoint -q "$T/nix" || rm -rf "$T/nix"
 fi
+# Priorus: Portage on the Arch base. Configure it, fetch the Gentoo tree (bounded; a failure only means `sunshine-portage -Sy` is run later),
+# then generate the pacman/Portage ownership map. None of this may fail the installation.
+if [[ "$flavor" == priorus ]]; then
+  {
+    arch-chroot "$T" sunshine-portage setup --binhost || echo 'priorus: portage setup failed; run sunshine-portage setup later'
+    timeout 1800 arch-chroot "$T" emerge --sync --quiet && arch-chroot "$T" sunshine-portage setup --binhost || true
+    arch-chroot "$T" sunshine-portage map >/dev/null || true
+  } 2>&1 | tee -a "$log" || true
+fi
 [ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
 # The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
 # dress the login screen with the Gate wallpaper of that sun. Each step is independent and never fails the installation.

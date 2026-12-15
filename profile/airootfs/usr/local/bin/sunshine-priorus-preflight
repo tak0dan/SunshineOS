@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Priorus needs the network (Gentoo tree and sources); checked before Calamares partitions the disk.
+set -euo pipefail
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+[ "$(head -n1 "$choice" 2>/dev/null || true)" = priorus ] || exit 0
+curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null -I "${SUNSHINE_PRIORUS_PROBE:-https://distfiles.gentoo.org/snapshots/}" || {
+  echo "Priorus needs internet access to install (the Gentoo tree is fetched from distfiles.gentoo.org). Connect to the internet before continuing; the selected disk has not been changed." >&2
+  exit 1
+}

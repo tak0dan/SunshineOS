@@ -35,6 +35,7 @@ struct Flavor
     QVector< SunOption > options;
     QStringList connectedTo;
     QColor color;
+    QColor accent;  // optional second colour (invalid when the Sun has none)
     double x = 0.5, y = 0.5, magnitude = 0.6;
     bool available = false;
     bool released = false;

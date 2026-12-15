@@ -360,6 +360,23 @@ void StarMap::paintEvent( QPaintEvent* )
         p.setBrush( g );
         p.drawEllipse( at, halo, halo );
 
+        if ( f.accent.isValid() )
+        {
+            // a two-colour Sun (Priorus: purple with a yellow companion) keeps its second colour on the map; a greyed Sun stays grey
+            const QPointF buddy = at + QPointF( core * 1.35, -core * 1.0 );
+            QColor ac = f.networkRequired && !f.available ? displayColor : f.accent;
+            QRadialGradient ag( buddy, core * 1.3 );
+            ac.setAlphaF( 0.55 * dim );
+            ag.setColorAt( 0.0, ac );
+            ac.setAlphaF( 0.0 );
+            ag.setColorAt( 1.0, ac );
+            p.setBrush( ag );
+            p.drawEllipse( buddy, core * 1.3, core * 1.3 );
+            ac.setAlphaF( dim );
+            p.setBrush( ac );
+            p.drawEllipse( buddy, core * 0.36, core * 0.36 );
+        }
+
         if ( f.glow > 0.03 )
         {
             // corona rays turning slowly
@@ -781,12 +798,14 @@ void StarMapPage::load( const QString& folder )
             f.options.append( option );
         }
         f.color = QColor( o.value( "color" ).toString( "#ffffff" ) );
+        if ( o.contains( "accent" ) ) f.accent = QColor( o.value( "accent" ).toString() );
         f.x = std::clamp( o.value( "x" ).toDouble( 0.5 ), 0.08, 0.92 );
         f.y = std::clamp( o.value( "y" ).toDouble( 0.5 ), 0.1, 0.86 );
         f.magnitude = o.value( "magnitude" ).toDouble( 0.6 );
         f.released = o.value( "available" ).toBool( false );
         f.networkRequired = o.value( "network_required" ).toBool( f.id == QStringLiteral( "sirius" ) ||
-                                                                  f.id == QStringLiteral( "eirwen" ) );
+                                                                  f.id == QStringLiteral( "eirwen" ) ||
+                                                                  f.id == QStringLiteral( "priorus" ) );
         f.available = f.released && !f.networkRequired;
         f.order = o.value( "order" ).toInt( 99 );
         flavors.append( f );

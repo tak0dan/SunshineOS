@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """make-edition-art.py: procedural edition logos and wallpaper sets for the Sunshine OS suns.
 
-Usage:   tools/make-edition-art.py [--sun sirius|betelgeuse|capella|polaris|canopus|eirwen|eliz|all] [--out DIR] [--pack] [--only logo|wallpapers]
+Usage:   tools/make-edition-art.py [--sun sirius|betelgeuse|capella|polaris|canopus|eirwen|eliz|priorus|all] [--out DIR] [--pack] [--only logo|wallpapers]
 Default: --sun all --out branding/editions   (writes <out>/<sun>/...; see docs/EDITION-ART.md)
 
 Needs Python with Pillow and numpy. Fully deterministic: every random number comes from a per-sun, per-picture seed.
@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-SUNS = ["sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"]
+SUNS = ["sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz", "priorus"]
 BG = (0x1d, 0x15, 0x26)
 FF_ORIG = f"{ROOT}/profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt"
 
@@ -26,6 +26,13 @@ def hexrgb(h):
 def sun_color(sun):
     with open(f"{ROOT}/pkgs/sunshine-starmap/flavors/{sun}.json") as f:
         return hexrgb(json.load(f)["color"])
+
+
+def sun_accent(sun):
+    """Second colour of a two-colour sun (Priorus: yellow on purple); None for the others."""
+    with open(f"{ROOT}/pkgs/sunshine-starmap/flavors/{sun}.json") as f:
+        a = json.load(f).get("accent")
+    return hexrgb(a) if a else None
 
 
 def mix(a, b, t):
@@ -132,6 +139,15 @@ def motif_logo(sun, c, size=512):
                 d.line([((cx + r1 * math.cos(a)) * ss, (cy + r1 * math.sin(a)) * ss), ((cx + 96 * math.cos(a)) * ss, (cy + 96 * math.sin(a)) * ss)], fill=light + (190,), width=int(2 * ss))
             star4(d, ss, 256, 58, 34, (255, 255, 255, 255), 0.13)  # the pole star above the arch
         above = aa_layer(size, f)
+    elif sun == "priorus":  # purple glow, a yellow companion star and a thin orbit ring: two bodies, one system
+        acc = sun_accent(sun)
+        below = glow_layer(size, cx, cy, 190, mid, 0.40)
+
+        def f(d, ss):
+            d.ellipse([(cx - 120) * ss, (cy - 120) * ss, (cx + 120) * ss, (cy + 120) * ss], outline=mid + (170,), width=2 * ss)
+            star4(d, ss, 340, 250, 30, acc + (255,), 0.12)
+            d.ellipse([(340 - 6) * ss, (250 - 6) * ss, (340 + 6) * ss, (250 + 6) * ss], fill=(255, 250, 220, 255))
+        above = Image.alpha_composite(glow_layer(size, 340, 250, 46, acc, 0.6), aa_layer(size, f))
     elif sun == "eirwen":
         below = glow_layer(size, cx, cy, 190, (235, 252, 255), 0.48)
         def f(d, ss):
@@ -324,7 +340,7 @@ class Pal:
         self.c = np.array(c, np.float32) / 255
         h, s, v = colorsys.rgb_to_hsv(*self.c)
         night = {"sirius": 0.62, "betelgeuse": 0.99, "capella": 0.09, "polaris": 0.64, "canopus": 0.66,
-                 "eirwen": 0.54, "eliz": 0.91}[sun]
+                 "eirwen": 0.54, "eliz": 0.91, "priorus": h}[sun]
         warm = sun in ("betelgeuse", "capella", "eliz")
         hh = h if warm else night
         purple = np.array(BG, np.float32) / 255
@@ -337,6 +353,11 @@ class Pal:
             self.hot = np.array([1.0, 0.83, 0.34], np.float32)
         self.hot = np.array(self.hot, np.float32)
         self.ice = np.array(hsv(night, 0.35, 1.0), np.float32) / 255
+        if sun == "priorus":  # purple body, yellow light
+            acc = np.array(sun_accent(sun), np.float32) / 255
+            self.hot = mix(acc, (1, 1, 1), 0.55)
+            self.ice = acc
+            self.mid = 0.6 * self.mid + 0.4 * self.c * 0.45
         if sun == "eirwen":
             self.ice = np.array([0.92, 0.99, 1.0], np.float32)
 
@@ -486,6 +507,12 @@ def sun_motif(sun, cv, pal, cx, cy, size, rotate=0.0, scale=1.0):
         for k, rr in enumerate((1.6, 2.2)):
             cv.ring(cx, cy, s * rr, 1.8, pal.ice, 0.35 - 0.1 * k)
         cv.spikes(cx, cy, s * 2.6, pal.ice, 0.35, 0.0012)
+    elif sun == "priorus":  # a purple orbit and a yellow companion
+        cv.ring(cx, cy, s * 2.4, 1.6, pal.glow, 0.34, 1.0, 0.6)
+        x, y = cx + s * 1.5, cy - s * 0.9
+        cv.glow(x, y, s * 0.7, pal.ice, 0.55)
+        cv.spikes(x, y, s * 0.5, pal.ice, 0.7)
+        cv.disc(x, y, s * 0.07, pal.hot)
     elif sun == "eirwen":
         cv.ring(cx, cy, s * 2.7, 1.4, pal.ice, 0.32)
         cv.spikes(cx, cy, s * 2.5, pal.ice, 0.45, 0.001)

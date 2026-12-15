@@ -1,0 +1,33 @@
+{
+ "id": "priorus",
+ "name": "Priorus",
+ "tagline": "Arch underneath, Portage on top",
+ "available": true,
+ "network_required": true,
+ "order": 9,
+ "color": "#c070c5",
+ "accent": "#e5af26",
+ "x": 0.349,
+ "y": 0.652,
+ "magnitude": 0.78,
+ "description": "Everything in Sol, with the system base (kernel, boot loader, firmware, drivers, desktop session) kept by pacman and all other software built and installed by Gentoo's Portage. A pacman-style command interpreter translates familiar commands into Portage and explains every difference. Needs an internet connection to select and install.",
+ "features": [
+  "Arch base owned by pacman, everything else by Portage, with a generated map so the two never own the same file",
+  "Pacman-style commands (-S, -R, -Q, -Syu) translated to emerge, with notes on names, USE flags and slots",
+  "Gentoo tree synced over rsync; optional Gentoo binary host to avoid long builds",
+  "Yellow and purple artwork: five wallpapers and a unique Priorus logo"
+ ],
+ "sunshine": [
+  "sunshine-art-priorus",
+  "sunshine-portage"
+ ],
+ "packages": [
+  "rsync",
+  "gnupg"
+ ],
+ "needs_network": "An internet connection is required to select and install Priorus.",
+ "connected_to": [
+  "sol",
+  "midra"
+ ]
+}

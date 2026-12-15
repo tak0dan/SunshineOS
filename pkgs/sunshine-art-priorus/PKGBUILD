@@ -1,0 +1,25 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-art-priorus
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Sunshine OS Priorus edition logo and five yellow-and-purple Portage wallpapers'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
+
+package() {
+  local sun=priorus Sun=Priorus n ext=jpg d
+  cd "$startdir"
+  install -Dm644 -t "$pkgdir/usr/share/sunshine/editions/$sun" art/logo.png art/logo-256.png art/logo-mono.png
+  for n in 1 2 3 4 5; do
+    d="$pkgdir/usr/share/wallpapers/Sunshine-$Sun-$n"
+    install -Dm644 "art/wallpaper-$n-3840x2160.$ext" "$d/contents/images/3840x2160.$ext"
+    install -Dm644 "art/wallpaper-$n-1920x1080.$ext" "$d/contents/images/1920x1080.$ext"
+    install -Dm644 "art/wallpaper-$n-1920x1080.$ext" "$d/contents/screenshot.$ext"
+    printf '{ "KPlugin": { "Id": "Sunshine-%s-%s", "Name": "Sunshine %s %s", "Authors": [ { "Name": "SunshineOS" } ], "License": "LicenseRef-SunshineOS-Images" } }\n' "$Sun" "$n" "$Sun" "$n" > "$d/metadata.json"
+    chmod 644 "$d/metadata.json"
+    install -Dm644 "art/wallpaper-$n-3840x2160.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-3840x2160.$ext"
+    install -Dm644 "art/wallpaper-$n-1920x1080.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-1920x1080.$ext"
+  done
+  install -Dm644 IMAGES-LICENSE "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
+}

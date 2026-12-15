@@ -147,6 +147,27 @@ exit 2
         self.assertEqual(flavors["betelgeuse"]["color"], "#4cc94c")
         self.assertEqual(flavors["canopus"]["color"], "#a566ff")
 
+    def test_priorus_sits_between_sol_and_midra_in_yellow_and_purple(self):
+        flavors = {}
+        for name in (n for n in os.listdir(FLAVORS) if n.endswith(".json")):
+            with open(os.path.join(FLAVORS, name)) as stream: f = json.load(stream)
+            flavors[f["id"]] = f
+        p, sol, midra = flavors["priorus"], flavors["sol"], flavors["midra"]
+        self.assertTrue(p["available"] and p["network_required"] and p["needs_network"])
+        self.assertEqual(p["connected_to"], ["sol", "midra"])
+        self.assertEqual(midra["connected_to"], ["priorus"])
+        self.assertLess(sol["order"], p["order"]); self.assertLess(p["order"], midra["order"])
+        for axis in "xy":      # on the segment between Sol and Midra
+            lo, hi = sorted((sol[axis], midra[axis]))
+            self.assertTrue(lo < p[axis] < hi, axis)
+        import colorsys
+        def hue(c): return colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+        self.assertTrue(255 <= hue(p["color"]) <= 335, "primary is purple")
+        self.assertTrue(35 <= hue(p["accent"]) <= 65, "accent is yellow")
+        self.assertIn("sunshine-portage", p["sunshine"]); self.assertIn("sunshine-art-priorus", p["sunshine"])
+        self.assertTrue(os.path.islink(f"{FLAVORS}/priorus/root/etc/sunshine/edition-logo.png"))
+        self.assertTrue(os.path.exists(f"{FLAVORS}/priorus/logo.png"))
+
     def test_sirius_opt_ins_are_off_unless_selected_and_survive_deferred_setup(self):
         r = self.run_("apply", "sirius", "--root", self.root, "--offline", "--options", "allow-unfree,experimental-features")
         self.assertEqual(r.returncode, 0, r.stderr)
