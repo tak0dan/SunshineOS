@@ -7,6 +7,7 @@ T=${1:?target root}
 flavor=${2:-$(head -1 /run/sunshine-flavor 2>/dev/null)}
 flavor=${flavor:-sol}
 moons=${3:-}
+mode=${4:-}
 if [ -z "$moons" ] && [ -z "${2:-}" ]; then
   moons=$(sed -n 2p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep -E '^[a-z0-9-]{1,30}$' | paste -sd, - || true)
 fi
@@ -15,6 +16,7 @@ options=$(sed -n 3p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep 
 [[ $moons =~ ^[a-z0-9-]{1,30}(,[a-z0-9-]{1,30})*$ ]] || moons=
 [[ $options =~ ^[a-z0-9-]{1,40}(,[a-z0-9-]{1,40})*$ ]] || options=
 args=(); [ -n "$moons" ] && args+=(--moons "$moons"); [ -n "$options" ] && args+=(--options "$options")
+[ "$mode" = --offline ] && args+=(--offline)
 log=$T/var/log/sunshine-flavor.log
 command -v sunshine-flavor >/dev/null || { echo "sunshine-flavor-install: sunshine-flavor is missing" >&2; exit 1; }
 sunshine-flavor apply "$flavor" --root "$T" "${args[@]}" 2>&1 | tee -a "$log"

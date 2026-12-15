@@ -25,6 +25,7 @@ PASS = {
 FAILURE_TEXT = {
     "empty-password": ("Empty password.", "Empty secret file:"),
     "disk-too-small": "is too small:",
+    "selected-packages-too-large": "selected Sun and Moon packages need",
 }
 
 
@@ -79,10 +80,14 @@ def verify(env, case):
             "mkdir -p /mnt/sunshine-matrix/boot/efi",
             "mount /dev/vda1 /mnt/sunshine-matrix/boot/efi",
             "test -f /mnt/sunshine-matrix/boot/efi/EFI/BOOT/BOOTX64.EFI",
+            "sync",
+            "umount /mnt/sunshine-matrix/boot/efi",
         ]
     else:
         script.append("test -f /mnt/sunshine-matrix/boot/grub/i386-pc/normal.mod")
-    script.append("umount -R /mnt/sunshine-matrix")
+    if case["filesystem"] == "btrfs":
+        script.append("umount /mnt/sunshine-matrix/home")
+    script.append("umount /mnt/sunshine-matrix")
     if encrypted:
         script.append('[ -z "$MAPPER_TO_CLOSE" ] || cryptsetup close "$MAPPER_TO_CLOSE"')
     script.append("rmdir /mnt/sunshine-matrix")

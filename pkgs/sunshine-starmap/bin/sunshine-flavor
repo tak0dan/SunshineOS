@@ -173,6 +173,77 @@ def queue_apps(root, ids, catalogue):
     return extra
 
 
+def selected_packages(flavor, moons, root="/"):
+    """Return the unique repository packages selected by a Sun and its Moons, without changing the target."""
+    parts = [flavor] + moons
+    packages = [p for part in parts for p in part.get("packages", []) + part.get("sunshine", []) if NAME.fullmatch(p)]
+    catalogue = catalogue_apps(root)
+    for part in parts:
+        for ident in part.get("apps", []):
+            app = catalogue.get(ident, {})
+            packages.extend(p for p in app.get("pacman", []) + app.get("sunshine", []) if NAME.fullmatch(p))
+    return list(dict.fromkeys(packages))
+
+
+def installed_size_bytes(info):
+    match = re.search(r"^Installed Size\s*:\s*([0-9.]+)\s*(B|KiB|MiB|GiB)", info, re.M)
+    if not match:
+        return None
+    scale = {"B": 1, "KiB": 1024, "MiB": 1024**2, "GiB": 1024**3}[match.group(2)]
+    return int(float(match.group(1)) * scale)
+
+
+def estimate(ident, moon_ids):
+    """Print a conservative package disk estimate in bytes before the installer changes the disk."""
+    known = flavors()
+    if ident not in known or not known[ident].get("available"):
+        raise SystemExit(f"sunshine-flavor: unknown or unreleased Sun {ident!r}")
+    flavor = known[ident]
+    moons = chosen_moons(flavor, moon_ids)
+    packages = selected_packages(flavor, moons)
+    if not packages or not reachable():
+        print("offline:0")
+        return
+    if subprocess.run(["pacman", "-Sy", "--noconfirm"], stdout=subprocess.DEVNULL).returncode:
+        raise SystemExit("sunshine-flavor: package database refresh failed; no disk changes were made")
+    env = dict(os.environ, LC_ALL="C")
+    command = ["pacman", "-Sp", "--needed", "--print-format", "%n %s"]
+    resolved = subprocess.run([*command, *packages], capture_output=True, text=True, env=env)
+    if resolved.returncode:
+        # Match install(): one unavailable optional package must not prevent the rest of a Sun from installing.
+        available = []
+        for package in packages:
+            check = subprocess.run([*command, package], capture_output=True, text=True, env=env)
+            if check.returncode == 0:
+                available.append(package)
+        if not available:
+            raise SystemExit("sunshine-flavor: selected packages cannot be resolved; no disk changes were made")
+        resolved = subprocess.run([*command, *available], capture_output=True, text=True, env=env)
+        if resolved.returncode:
+            raise SystemExit("sunshine-flavor: cannot resolve selected package dependencies; no disk changes were made")
+    names_and_sizes = []
+    for line in resolved.stdout.splitlines():
+        fields = line.split()
+        if len(fields) >= 2 and fields[-1].isdigit():
+            names_and_sizes.append((fields[0], int(fields[-1])))
+    if not names_and_sizes:
+        # All selected packages may already be in the live image; those are copied to the target.
+        print("online:0")
+        return
+    installed = 0
+    for name, _ in names_and_sizes:
+        info = subprocess.run(["pacman", "-Si", name], capture_output=True, text=True, env=env)
+        if info.returncode:
+            raise SystemExit(f"sunshine-flavor: cannot estimate installed size for {name}; no disk changes were made")
+        size = installed_size_bytes(info.stdout)
+        if size is None:
+            raise SystemExit(f"sunshine-flavor: package size unavailable for {name}; no disk changes were made")
+        installed += size
+    download = sum(size for _, size in names_and_sizes)
+    # Keep both the downloaded archives and installed files in the budget, with 25% for metadata and rounding.
+    print(f"online:{(installed + download) * 125 // 100}")
+
+
 def enable_multilib(root):
     conf = os.path.join(root, "etc/pacman.conf")
     try:
@@ -381,6 +452,13 @@ def main(argv):
         return 0
     if argv[:1] == ["finish"]:
         finish(root)
+        return 0
+    if argv[:1] == ["estimate"] and len(argv) >= 2:
+        raw = argv[argv.index("--moons") + 1] if "--moons" in argv and argv.index("--moons") + 1 < len(argv) else ""
+        moon_ids = [m for m in raw.split(",") if m]
+        if any(not MOON.fullmatch(m) for m in moon_ids):
+            raise SystemExit("sunshine-flavor: invalid moon id")
+        estimate(argv[1], moon_ids)
         return 0
     if argv[:1] == ["apply"] and len(argv) >= 2:
         if os.geteuid() != 0 and "SUNSHINE_FLAVORS" not in os.environ:

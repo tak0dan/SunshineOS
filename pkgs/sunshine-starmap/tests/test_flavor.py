@@ -1,4 +1,4 @@
-import json, os, random, re, shutil, subprocess, sys, tempfile, tomllib, unittest
+import json, os, random, re, runpy, shutil, subprocess, sys, tempfile, tomllib, unittest, unittest.mock
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOL = f"{HERE}/../bin/sunshine-flavor"
 REPO = os.environ.get("SUNSHINE_OS_ROOT", os.path.normpath(f"{HERE}/../../.."))
 CATALOGUE = os.environ.get("SUNSHINE_CATALOGUE", f"{REPO}/catalogue/apps.toml")
@@ -28,6 +28,53 @@ class Flavors(unittest.TestCase):
 
     def read(self, p):
         with open(f"{self.root}/{p}") as f: return f.read()
+
+    def test_package_preflight_helpers_cover_sizes_deduplication_and_apps(self):
+        helpers = runpy.run_path(TOOL)
+        parse_size = helpers["installed_size_bytes"]
+        self.assertEqual(parse_size("Installed Size : 1.5 GiB\n"), int(1.5 * 1024**3))
+        self.assertEqual(parse_size("Installed Size : 12 KiB\n"), 12 * 1024)
+        self.assertEqual(parse_size("Installed Size : 0 B\n"), 0)
+        self.assertIsNone(parse_size("Download Size : 12 MiB\n"))
+        catalogue = os.path.join(self.w, "catalogue.toml")
+        with open(catalogue, "w") as stream:
+            stream.write('[[app]]\nid="demo-app"\npacman=["app-pkg", "base"]\nsunshine=["app-addon"]\n')
+        flavor = {"packages": ["base"], "sunshine": ["sun-pkg"], "apps": ["demo-app"]}
+        moon = {"packages": ["moon-pkg", "base"], "sunshine": ["moon-addon"], "apps": []}
+        with unittest.mock.patch.dict(os.environ, {"SUNSHINE_CATALOGUE": catalogue}):
+            packages = helpers["selected_packages"](flavor, [moon])
+        self.assertEqual(packages, ["base", "sun-pkg", "moon-pkg", "moon-addon", "app-pkg", "app-addon"])
+
+    def test_package_estimate_online_offline_invalid_and_database_failure(self):
+        self.moon_flavor(apps=[])
+        with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 0\n")
+        os.chmod(f"{self.w}/bin/curl", 0o755)
+        with open(f"{self.w}/bin/pacman", "w") as stream:
+            stream.write("""#!/bin/sh
+case "$1" in
+  -Sy) exit 0 ;;
+  -Sp) for arg in "$@"; do case "$arg" in -*) ;; *) case "$arg" in *%*) ;; *) echo "$arg 1000" ;; esac ;; esac; done; exit 0 ;;
+  -Si) echo 'Installed Size : 2 MiB'; exit 0 ;;
+esac
+exit 2
+""")
+        os.chmod(f"{self.w}/bin/pacman", 0o755)
+        online = self.run_("estimate", "demo", "--moons", "one")
+        self.assertEqual(online.returncode, 0, online.stderr)
+        # Four deduplicated packages: (4 * 1000 download bytes + 4 * 2 MiB installed) + 25% headroom.
+        self.assertEqual(online.stdout.strip(), f"online:{(4 * 1000 + 4 * 2 * 1024**2) * 125 // 100}")
+        invalid = self.run_("estimate", "demo", "--moons", "does-not-exist")
+        self.assertEqual(invalid.returncode, 2)
+        with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 1\n")
+        os.chmod(f"{self.w}/bin/curl", 0o755)
+        offline = self.run_("estimate", "demo", "--moons", "one")
+        self.assertEqual(offline.returncode, 0, offline.stderr)
+        self.assertEqual(offline.stdout.strip(), "offline:0")
+        with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 0\n")
+        with open(f"{self.w}/bin/pacman", "w") as stream: stream.write("#!/bin/sh\nexit 1\n")
+        failed_sync = self.run_("estimate", "demo", "--moons", "one")
+        self.assertNotEqual(failed_sync.returncode, 0)
+        self.assertIn("no disk changes were made", failed_sync.stderr)
 
     def test_offline_sirius_copies_files_and_postpones_nix(self):
         r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)

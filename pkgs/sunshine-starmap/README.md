@@ -12,11 +12,14 @@ The JSON in `flavors/` is the Starmap's shared source of truth for descriptions,
 sunshine-flavor list
 sunshine-flavor current [--root DIR]
 sunshine-flavor moons [ID] [--root DIR]
+sunshine-flavor estimate ID [--moons a,b,c]
 sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c] [--options allow-unfree,experimental-features]
 sunshine-flavor finish [--root DIR]
 ```
 
 Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon ids, then selected option ids. The package's installer hook applies the same selections to the target root.
+
+Before a new install changes disk partitions, `estimate` resolves the selected packages and budgets both download archives and installed files with 25% headroom. It includes dependencies and packages selected by catalogue apps. Offline installs defer edition packages until the first update, so they add no package space to the preflight estimate.
 
 ## Testing
 
