@@ -117,22 +117,29 @@ def apply(profile: str, root: pathlib.Path, runner=command) -> None:
         raise
 
 
-def status(root: pathlib.Path) -> str:
+def identify_profile(content: str, hybrids: list[str], defaults: list[str]) -> str:
+    if content == render("require-hybrid", hybrids, defaults):
+        return "require-hybrid"
+    if content == render("prefer-hybrid", hybrids, defaults):
+        return "prefer-hybrid"
+    return "invalid (malformed Sunshine config)"
+
+
+def status(root: pathlib.Path, runner=command) -> str:
     config = root / CONFIG
     profile = "automatic"
     if config.exists():
         content = config.read_text(encoding="utf-8")
         if content.startswith(MARKER):
-            line = next((x.split(None, 1)[1] for x in content.splitlines()
-                         if x.startswith("    KexAlgorithms ")), "")
-            if not line:
-                profile = "invalid (malformed Sunshine config)"
-            else:
-                profile = "require-hybrid" if all(x in HYBRID for x in line.split(",")) else "prefer-hybrid"
+            try:
+                hybrids, defaults = capabilities(runner)
+                profile = identify_profile(content, hybrids, defaults)
+            except ProfileError:
+                profile = "invalid (cannot verify Sunshine config)"
         else:
             profile = "custom (unmanaged SSH drop-in present)"
     try:
-        hybrids, _ = capabilities()
+        hybrids, _ = capabilities(runner)
         available = ", ".join(hybrids)
     except ProfileError:
         available = "none detected"

@@ -47,12 +47,12 @@ class ProfileTests(unittest.TestCase):
         content = self.config.read_text()
         self.assertIn(f"KexAlgorithms {HYBRID},curve25519-sha256,diffie-hellman-group14-sha256", content)
         self.assertNotIn(DISABLED_HYBRID, content)
-        self.assertEqual(manager.status(self.root).splitlines()[0], "SSH profile: prefer-hybrid")
+        self.assertEqual(manager.status(self.root, self.runner).splitlines()[0], "SSH profile: prefer-hybrid")
 
     def test_required_contains_only_detected_hybrid_and_no_classical_fallback(self):
         manager.apply("require-hybrid", self.root, self.runner)
         self.assertTrue(self.config.read_text().endswith(f"KexAlgorithms {HYBRID}\n"))
-        self.assertEqual(manager.status(self.root).splitlines()[0], "SSH profile: require-hybrid")
+        self.assertEqual(manager.status(self.root, self.runner).splitlines()[0], "SSH profile: require-hybrid")
 
     def test_no_hybrid_fails_without_creating_config(self):
         def classical_only(args):
@@ -98,12 +98,17 @@ class ProfileTests(unittest.TestCase):
     def test_status_reports_malformed_owned_config(self):
         self.config.parent.mkdir(parents=True)
         self.config.write_text(manager.MARKER + "\nHost *\n")
-        self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root))
+        self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root, self.runner))
+
+    def test_status_rejects_unexpected_subset_of_hybrid_algorithms(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text(manager.MARKER + f"\nHost *\n    KexAlgorithms {HYBRID},curve25519-sha256\n")
+        self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root, self.runner))
 
     def test_status_does_not_call_unmanaged_dropin_automatic(self):
         self.config.parent.mkdir(parents=True)
         self.config.write_text("Host example.org\n  KexAlgorithms curve25519-sha256\n")
-        self.assertIn("SSH profile: custom (unmanaged SSH drop-in present)", manager.status(self.root))
+        self.assertIn("SSH profile: custom (unmanaged SSH drop-in present)", manager.status(self.root, self.runner))
 
     def test_prefer_order_is_stable_across_random_default_orders(self):
         rng = random.Random(20261216)
