@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sunshine OS health check: identity, package manager, boot files, disk, services, snapshots.
 #   sunshine-doctor          check and report
-#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours)
+#   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours; old restore points only after you say yes)
 #   sunshine-doctor --quiet  only print problems
 FIX=0; Q=0
 for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; -h|--help) sed -n 2,6p "$0"; exit 0;; esac; done
@@ -17,6 +17,9 @@ warn() { warns=$((warns+1)); printf '  %s!%s %s\n' "$Y" "$N" "$(loc "$*")"; }
 bad()  { fails=$((fails+1)); printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }
 fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
 sec()  { [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
+# a question that removes something: only with --fix, only in a terminal, and no answer means no
+confirm() { [ $FIX = 1 ] && [ -t 0 ] && [ -t 1 ] || return 1; local a; read -r -t 60 -p "  $(loc "$1") [y/N] " a || a=n; [ "${a,,}" = y ]; }
+conf_num() { local v; v=$(sed -n "s/^$1=//p" /etc/sunshine/tools.conf 2>/dev/null | tail -1); case "$v" in ''|*[!0-9]*) echo "$2";; *) echo "$v";; esac; }
 [ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
 
 # a restore-point tool saved for another file system (and the other tool's timers and pacman hooks) is put right first, by the tool that owns the setting
@@ -303,6 +306,30 @@ else
     if [ $RESCUE = 0 ] && ! snapper -c root list >/dev/null 2>&1; then bad "snapper cannot read its snapshots (.snapshots missing or on another disk)"; [ $FIX = 1 ] && /usr/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshot backend set up again"; fi
     c=$(snapper -c root list --columns number 2>/dev/null | grep -c '^ *[1-9]')
     [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || warn "no restore points yet (sunshine-snapshot create)"
+    # how many there are, which are old, and a way to remove them (the old-snapshot check of garuda-health, with the count)
+    if [ $RESCUE = 0 ] && [ "${c:-0}" -gt 0 ]; then
+      keep=$(conf_num snapshots_keep 20)
+      old=; command -v sunshine-snapper-tools >/dev/null && old=$(sunshine-snapper-tools find-old 2>/dev/null); nold=$(printf '%s' "$old" | grep -c .)
+      booted=$(grep -o '/\.snapshots/[0-9]*/snapshot' /proc/cmdline 2>/dev/null | grep -o '[0-9]\+')
+      if [ "$nold" -gt 0 ]; then
+        warn "$nold old restore point(s) can be removed (older than 14 days, or left behind by a restore): $c in all"
+        [ "$Q" = 1 ] || printf '%s\n' "$old" | sed 's/^/      /'
+        if confirm "Remove the $nold old restore point(s)? Their data cannot be brought back."; then
+          sunshine-snapper-tools delete-old >/dev/null 2>&1 && fx "$nold old restore point(s) removed" || bad "the old restore points could not be removed (sunshine-snapper-tools delete-old)"
+        elif [ $FIX = 1 ]; then printf '  %s\n' "$(loc "left as they are")"
+        else printf '  %s\n' "$(loc "run sunshine-doctor --fix to remove them (it asks first)")"; fi
+      elif ! command -v sunshine-snapper-tools >/dev/null; then warn "sunshine-snapper-tools is missing: old restore points cannot be found (sudo pacman -S sunshine-snapper-tools)"
+      else ok "no old restore points"; fi
+      if [ "$c" -gt "$keep" ]; then
+        drop=$(snapper -c root list --columns number 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $1 > 0 {print $1}' | sort -n | head -n $((c - keep)) | grep -vx "${booted:-none}")
+        warn "$c restore points, more than the $keep that are kept (snapshots_keep in /etc/sunshine/tools.conf): every one makes the boot menu longer and takes disk space"
+        if [ -n "$drop" ] && confirm "Remove the $(printf '%s\n' "$drop" | grep -c .) oldest restore point(s)? Their data cannot be brought back."; then
+          # shellcheck disable=SC2086
+          snapper -c root delete $drop >/dev/null 2>&1 && fx "$(printf '%s\n' "$drop" | grep -c .) oldest restore point(s) removed" || bad "the restore points could not be removed (snapper -c root delete)"
+        elif [ $FIX = 1 ]; then printf '  %s\n' "$(loc "left as they are")"
+        else printf '  %s\n' "$(loc "run sunshine-doctor --fix to remove the oldest (it asks first)")"; fi
+      else ok "$c restore point(s): within the $keep that are kept"; fi
+    fi
   fi
   pacman -Q snap-pac >/dev/null 2>&1 && ok "automatic snapshot before/after every update (snap-pac)" || warn "snap-pac missing: updates are not snapshotted"
   grep -q 'grub-btrfs\|snapshots-btrfs' /boot/grub/grub.cfg 2>/dev/null && ok "snapshots appear in the GRUB menu" || warn "no snapshot entries in the GRUB menu yet"
@@ -316,6 +343,26 @@ if command -v sunshine-declare >/dev/null; then
     else warn "the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)"; [ $FIX = 1 ] && sunshine-declare apply --quiet && fx "declarative setup applied"; fi
   else bad "/etc/sunshine/declarative.toml is missing"; fi
   command -v nix >/dev/null && { systemctl is-active --quiet nix-daemon.socket && ok "nix daemon socket active" || { warn "nix-daemon.socket is not active"; [ $FIX = 1 ] && systemctl enable --now nix-daemon.socket >/dev/null 2>&1 && fx "nix daemon socket enabled"; }; } || bad "nix is not installed"
+fi
+
+# every other check of garuda-health (kept in sunshine-health, 38 of them: packages, nvidia, dkms, boot files, time sync, SMART, RAM, ...).
+# Its own call of this doctor and the old-snapshot question are left out here: both are done above.
+if command -v sunshine-health >/dev/null && [ $LIVE = 0 ] && [ $RESCUE = 0 ] && [ -z "${SUNSHINE_HEALTH_CALLER:-}" ]; then
+  sec "System health checks (garuda-health)"
+  hargs=(--skip "sunshine_doctor,old_btrfs_snapshots")
+  hout=$(SUNSHINE_HEALTH_CALLER=1 sunshine-health --check "${hargs[@]}" 2>&1); hrc=$?
+  case $hrc in
+    0) ok "no problems found by the other checks" ;;
+    1) hlevel=; while IFS= read -r l; do
+         case "$l" in "--- CRITICAL ---"|"--- HIGH ---") hlevel=bad;; "--- LOW ---"|"--- INFO ---") hlevel=warn;; " - "*)
+           if [ "$hlevel" = bad ]; then bad "${l# - }"; else warn "${l# - }"; fi;; esac
+       done <<< "$hout"
+       if [ $FIX = 1 ]; then
+         hf=(--fix "${hargs[@]}"); [ -t 0 ] && [ -t 1 ] && hf+=(--ask)
+         SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}" && fx "repairs of sunshine-health applied" || warn "sunshine-health could not repair everything (run: sunshine-health --fix)"
+       else printf '  %s\n' "$(loc "run sunshine-doctor --fix to repair them (risky repairs ask first)")"; fi ;;
+    *) warn "sunshine-health could not finish its checks (run: sunshine-health --check)" ;;
+  esac
 fi
 
 echo
