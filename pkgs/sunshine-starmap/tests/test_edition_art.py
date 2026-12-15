@@ -18,7 +18,7 @@ class EditionArt(unittest.TestCase):
             self.assertFalse(os.path.lexists(f"{root}/edition-logo.txt"), sun)
 
     def test_every_art_sun_declares_an_art_package(self):
-        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
+        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus", "eliz"):
             with open(f"{FLAVORS}/{sun}.json") as f:
                 self.assertIn(f"sunshine-art-{sun}", json.load(f)["sunshine"])
 

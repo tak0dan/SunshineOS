@@ -11,7 +11,7 @@ let
     ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"
   '';
   patchedFastfetchUnwrapped = pkgs.fastfetch-unwrapped.overrideAttrs (old: {
-    patches = (old.patches or []) ++ [ ./assets/fastfetch/fastfetch-logo-aliases.patch ];
+    patches = (old.patches or []) ++ [ ./fastfetch-logo-aliases.patch ];
   });
   sunshineFastfetch = pkgs.fastfetch.override {
     fastfetch-unwrapped = patchedFastfetchUnwrapped;

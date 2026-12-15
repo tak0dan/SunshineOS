@@ -32,12 +32,16 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn("pkgs.fastfetch.override", config)
         self.assertIn('environment.sessionVariables.FASTFETCH_LOGO_ALIAS_DIR = "/etc/sunshine/fastfetch/logos"', config)
         patch = ROOT / "pkgs/sunshine-fastfetch/fastfetch-logo-aliases.patch"
-        self.assertEqual((EIRWEN / "assets/fastfetch/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
+        self.assertEqual((ROOT / "nixos/eirwen/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
         for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
             with self.subTest(sun=sun):
                 art = ROOT / f"pkgs/sunshine-starmap/flavors/{sun}/logo.png"
-                self.assertEqual((EIRWEN / f"assets/fastfetch/{sun}.png").read_bytes(), art.read_bytes())
+                self.assertEqual((ROOT / f"nixos/eirwen/assets/fastfetch/{sun}.png").read_bytes(), art.read_bytes())
         self.assertIn('ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"', config)
+        fetcher = (ROOT / "profile/airootfs/usr/local/bin/sunshine-fetch-eirwen-assets").read_text()
+        self.assertIn("e521bf7ad5a0b08d1e9e841cb2eced10a97b1bfc", fetcher)
+        self.assertIn("git -C \"$work/repo\" sparse-checkout set eirwen", fetcher)
+        self.assertIn("assets source unexpectedly contains software patches", fetcher)
 
 
 if __name__ == "__main__":

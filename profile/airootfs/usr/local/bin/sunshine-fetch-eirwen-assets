@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Artwork is version-pinned to a published commit in the dedicated assets repository.
+readonly ASSET_REPO=https://github.com/tak0dan/sunshineos-wallpapers.git
+readonly ASSET_COMMIT=e521bf7ad5a0b08d1e9e841cb2eced10a97b1bfc
+readonly DEST=${SUNSHINE_EIRWEN_ASSET_ROOT:-/usr/share/sunshine/nixos/eirwen/assets}
+work=$(mktemp -d "${SUNSHINE_EIRWEN_ASSET_TMP:-/run}/sunshine-eirwen-assets.XXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+
+git clone --quiet --filter=blob:none --no-checkout "$ASSET_REPO" "$work/repo"
+git -C "$work/repo" sparse-checkout init --cone
+git -C "$work/repo" sparse-checkout set eirwen
+git -C "$work/repo" checkout --quiet --detach "$ASSET_COMMIT"
+source_dir="$work/repo/eirwen"
+[[ -f "$source_dir/logo.png" && -f "$source_dir/fastfetch/eirwen.png" ]] || {
+  echo "Eirwen artwork commit is missing required logo files" >&2
+  exit 1
+}
+for n in 1 2 3 4 5; do
+  [[ -s "$source_dir/wallpaper-$n-3840x2160.jpg" && -s "$source_dir/wallpaper-$n-1920x1080.jpg" ]] || {
+    echo "Eirwen artwork commit is missing wallpaper $n" >&2
+    exit 1
+  }
+done
+[[ -f "$source_dir/fastfetch/fastfetch-logo-aliases.patch" ]] && {
+  echo "Eirwen assets source unexpectedly contains software patches" >&2
+  exit 1
+}
+install -d -m755 "$DEST" "$DEST/fastfetch"
+shopt -s nullglob
+for f in "$source_dir"/logo.png "$source_dir"/logo-256.png "$source_dir"/logo-mono.png "$source_dir"/wallpaper-*-3840x2160.jpg "$source_dir"/wallpaper-*-1920x1080.jpg; do
+  install -m644 "$f" "$DEST/$(basename "$f")"
+done
+for f in "$source_dir"/fastfetch/*; do
+  [[ -f "$f" ]] && install -m644 "$f" "$DEST/fastfetch/$(basename "$f")"
+done
+echo "Eirwen artwork fetched from sunshineos-wallpapers@$ASSET_COMMIT"

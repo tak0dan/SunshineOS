@@ -1,19 +1,19 @@
 {
  "id": "eliz",
- "name": "Eliz · Yelyzaveta",
- "tagline": "A caring system that keeps getting better",
+ "name": "Eliz(Y3l4Z-4V3T4)",
+ "tagline": "The easiest, most welcoming way to use SunshineOS",
  "available": true,
  "order": 8,
  "color": "#f06fbd",
  "x": 0.48,
  "y": 0.82,
  "magnitude": 0.88,
- "description": "A warm, polished SunshineOS edition dedicated to Yelyzaveta. It brings guided health checks and repair, safe updates, restore points, helpful system tools and a broad everyday software selection into one comfortable desktop.",
+ "description": "SunshineOS's easiest, most welcoming Sun for everyday use. Eliz brings guided health checks and repairs, recovery points around updates, rollback support, helpful maintenance tools and a broad selection of everyday software into a warm, polished desktop.",
  "features": [
   "Guided health checks and repair from the Sunshine Toolbox",
   "Updates with recovery points and rollback support",
   "KDE Plasma with a warm pink and golden visual theme",
-  "A ready-to-use selection for work, study, communication and media",
+  "A friendly, ready-to-use selection for work, study, communication and media",
   "Helpful desktop shortcuts for maintenance, recovery and support"
  ],
  "sunshine": [

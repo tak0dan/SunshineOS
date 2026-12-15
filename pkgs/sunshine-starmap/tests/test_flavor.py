@@ -51,7 +51,12 @@ class Flavors(unittest.TestCase):
     def test_sol_is_default_and_future_stars_cannot_be_installed(self):
         self.assertEqual(self.run_("current", "--root", self.root).stdout, "sol\n")
         self.assertEqual(self.run_("apply", "sol", "--root", self.root, "--offline").returncode, 0)
+        prior_flavor = self.read("var/lib/sunshine/flavor")
         self.assertNotEqual(self.run_("apply", "vega", "--root", self.root, "--offline").returncode, 0)
+        future = self.run_("apply", "midra", "--root", self.root, "--offline")
+        self.assertNotEqual(future.returncode, 0)
+        self.assertIn("not released yet", future.stderr)
+        self.assertEqual(self.read("var/lib/sunshine/flavor"), prior_flavor)
         self.assertNotEqual(self.run_("apply", "../etc", "--root", self.root).returncode, 0)
 
     def test_every_star_is_on_the_map(self):
@@ -242,7 +247,10 @@ class Flavors(unittest.TestCase):
                     self.assertRegex(m["id"], MOONID); self.assertNotIn(m["id"], seen); seen.add(m["id"])
                     self.assertTrue(m["name"] and m["description"], (name, m["id"]))
                     for key in ("packages", "sunshine", "apps"): self.assertTrue(strings(m.get(key, [])), (name, m["id"], key))
-        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus"} <= ids)
+        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "midra"} <= ids)
+        midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
+        self.assertFalse(midra["available"])
+        self.assertEqual(midra["connected_to"], ["sol"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]
         for i, a in enumerate(stars):

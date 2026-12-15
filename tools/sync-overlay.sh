@@ -9,7 +9,8 @@ cp -a overlay/system/. profile/airootfs/
 # configuration.nix and supporting modules are copied into /etc/nixos on the
 # target. Keep the same source in the live image and built system package.
 install -d profile/airootfs/usr/share/sunshine/nixos/eirwen
-cp -a nixos/eirwen/. profile/airootfs/usr/share/sunshine/nixos/eirwen/
+rm -rf profile/airootfs/usr/share/sunshine/nixos/eirwen/assets
+rsync -a --exclude=assets/ --exclude=__pycache__/ nixos/eirwen/ profile/airootfs/usr/share/sunshine/nixos/eirwen/
 tools/stamp-version.sh
 # the first-aid sheets of docs/ travel with the system, so Help works without a network
 help=usr/share/sunshine/help

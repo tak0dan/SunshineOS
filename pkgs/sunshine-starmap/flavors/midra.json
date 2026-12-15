@@ -1,0 +1,16 @@
+{
+  "id": "midra",
+  "name": "Midra",
+  "tagline": "Gentoo, translated for familiar hands",
+  "available": false,
+  "order": 9,
+  "color": "#e8ff00",
+  "x": 0.12,
+  "y": 0.93,
+  "magnitude": 0.72,
+  "description": "A future Gentoo Stage 3 Sun with a command interpreter that translates familiar pacman-style commands into Portage operations. This is a roadmap entry and is not installable yet.",
+  "features": ["Gentoo Stage 3 as the system base", "Pacman-style command interpreter for Portage", "Neon toxic yellow-orange palette with frenzy-flame artwork"],
+  "sunshine": [],
+  "packages": [],
+  "connected_to": ["sol"]
+}

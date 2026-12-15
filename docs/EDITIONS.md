@@ -19,8 +19,8 @@ Eirwen's NixOS configuration is maintained in `nixos/eirwen/` and installed by i
 | **Capella** | A strong developer setup for users: editors with plugins, automation, app clusters, build optimisation | built: `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
 | **Polaris** | AthenaOS-style XFCE with the ASCII wallpapers and preloaded tools; default-deny firewall, Tor-routed traffic with bridges, kill switch | built: `sunshine-edition-polaris`; firewall, Tor routing, kill switch, lab mode and rollback tested against a real Tor in a container; bridges with real transports and the XFCE defaults not yet tested |
 | **Canopus** | The image for SunshineOS developers: Docker test rigs, ISO building scripts, the tool suite, a strong development setup | available in the installer menu |
-| **Eirwen · WISE J085510.83** | A rewritten NixOS base with a declarative, graphical configuration workflow; blue-cyan art and five wallpapers | NixOS flake and installer path build; Calamares and ISO VM tests pending |
-| **Eliz · Yelyzaveta** | A warm, everyday Plasma edition with guided repair, update recovery and pink-gold art | edition package and five wallpapers built; ISO integration tests pending |
+| **Eirwen · WISE J085510.83** | A rewritten NixOS base with a declarative, graphical configuration workflow; blue-cyan art and five wallpapers | plain NixOS configuration and installer path implemented; full Calamares and ISO VM tests pending |
+| **Eliz(Y3l4Z-4V3T4)** | The easiest, most welcoming everyday Plasma Sun, with guided repair, update recovery and pink-gold sunflower art | edition package and five wallpapers built; ISO integration tests pending |
 
 Notes: Polaris must say "privacy-hardened", not "anonymous", and needs a lab mode that opens the firewall to the local network on purpose
 (pentest tools cannot scan through Tor). Touch and auto-rotation are part of every edition (the base system), not an edition.
@@ -47,3 +47,8 @@ Vega, Deneb and Arcturus from the first proposal are moons too: the names above 
 - For Eirwen, the installer checks network access before partitioning, writes target-specific NixOS hardware and user modules, and runs `nixos-install` from the pinned traditional channel. NixOS is the installed primary system. Its GUI editor opens `/etc/nixos/configuration.nix`, and users apply it with `nixos-rebuild switch`. Flakes are not used.
 - Flavor JSON: `id`, `name`, `tagline`, `description`, `available`, `order`, `color`, `x`, `y`, `magnitude`, `features`, `packages` (upstream names), `sunshine` (the Sunshine meta packages), `apps` (catalogue ids), `moons` (each with `id`, `name`, `description`, `packages`, `apps`, `sunshine`).
 - Packaging rule: a `sunshine-*` package ships only Sunshine-specific files and depends only on other `sunshine-*` packages; upstream applications are listed in the JSON.
+
+
+## Future Sun
+
+**Midra** is shown on the Starmap as a disabled roadmap entry. It is planned as a Gentoo Stage 3 system with a pacman-style command interpreter for Portage and neon toxic yellow-orange frenzy-flame artwork. It is not installable or released yet.

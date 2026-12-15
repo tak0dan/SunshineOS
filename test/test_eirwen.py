@@ -89,7 +89,7 @@ def test_eirwen_flavor_has_nixos_and_five_artworks():
     flavor = json.loads((ROOT / "pkgs/sunshine-starmap/flavors/eirwen.json").read_text())
     assert flavor["available"] is True
     assert "primary system" in flavor["description"]
-    assert "sunshine-art-eirwen" in flavor["sunshine"]
+    assert "sunshine-art-eirwen" not in flavor["sunshine"]
     for n in range(1, 6):
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-3840x2160.jpg").is_file()
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-1920x1080.jpg").is_file()
@@ -127,6 +127,8 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     nix_preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight").read_text()
     assert "sirius|eirwen" in nix_preflight
     assert "cache.nixos.org/nix-cache-info" in nix_preflight
+    assert "pacman -Sy --needed --noconfirm nix" in nix_preflight
+    assert "sunshine-fetch-eirwen-assets" in nix_preflight
     configure = (ROOT / "nixos/eirwen/configure-install.py").read_text()
     assert "selected_options" in configure
     assert 'nix.settings.experimental-features = [ "nix-command" ];' in configure
@@ -202,3 +204,37 @@ def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     assert result.returncode == 7
     assert "simulated package or disk failure" in result.stdout + result.stderr
     assert not (target / "var/lib/sunshine/flavor").exists()
+
+
+def test_eirwen_assets_fetches_exact_published_commit_and_rejects_missing_file(tmp_path):
+    helper = ROOT / "profile/airootfs/usr/local/bin/sunshine-fetch-eirwen-assets"
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "git", r'''
+for last do :; done
+case "$1" in
+  clone)
+    mkdir -p "$last/eirwen/fastfetch"
+    printf x > "$last/eirwen/logo.png"; printf x > "$last/eirwen/logo-256.png"; printf x > "$last/eirwen/logo-mono.png"; printf x > "$last/eirwen/fastfetch/eirwen.png"
+    for n in 1 2 3 4 5; do printf x > "$last/eirwen/wallpaper-$n-3840x2160.jpg"; printf x > "$last/eirwen/wallpaper-$n-1920x1080.jpg"; done
+    ;;
+esac
+exit 0
+''')
+    dest = tmp_path / "assets"
+    result = subprocess.run([str(helper)], env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_EIRWEN_ASSET_ROOT=str(dest), SUNSHINE_EIRWEN_ASSET_TMP=str(tmp_path)), capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert (dest / "logo.png").is_file()
+    assert (dest / "wallpaper-5-3840x2160.jpg").is_file()
+    assert "e521bf7" in result.stdout
+
+    brokenbin = tmp_path / "brokenbin"
+    brokenbin.mkdir()
+    make_command(brokenbin, "git", r'''
+for last do :; done
+case "$1" in clone) mkdir -p "$last/eirwen/fastfetch"; touch "$last/eirwen/logo.png" "$last/eirwen/fastfetch/eirwen.png";; esac
+exit 0
+''')
+    broken = subprocess.run([str(helper)], env=dict(os.environ, PATH=f"{brokenbin}:/usr/bin:/bin", SUNSHINE_EIRWEN_ASSET_ROOT=str(tmp_path / "broken"), SUNSHINE_EIRWEN_ASSET_TMP=str(tmp_path)), capture_output=True, text=True)
+    assert broken.returncode != 0
+    assert "missing wallpaper" in broken.stderr

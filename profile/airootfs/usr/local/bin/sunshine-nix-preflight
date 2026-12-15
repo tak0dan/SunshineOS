@@ -8,3 +8,16 @@ curl -fsS --connect-timeout 5 --max-time 12 https://cache.nixos.org/nix-cache-in
   echo "$sun needs internet access to install. Connect to the internet before continuing; the selected disk has not been changed." >&2
   exit 1
 }
+if ! command -v nix >/dev/null; then
+  pacman -Sy --needed --noconfirm nix || {
+    echo "$sun could not download Nix for this live session; the selected disk has not been changed." >&2
+    exit 1
+  }
+fi
+command -v nix >/dev/null || { echo "$sun needs Nix in the live installer; the selected disk has not been changed." >&2; exit 1; }
+if [[ "$sun" == eirwen ]]; then
+  "${SUNSHINE_EIRWEN_FETCHER:-/usr/local/bin/sunshine-fetch-eirwen-assets}" || {
+    echo "Eirwen could not fetch its pinned artwork; the selected disk has not been changed." >&2
+    exit 1
+  }
+fi

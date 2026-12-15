@@ -16,9 +16,7 @@
   "NixOS generation rollback and recovery",
   "Five blue-cyan wallpapers and a unique Eirwen logo"
  ],
- "sunshine": [
-  "sunshine-art-eirwen"
- ],
+ "sunshine": [],
  "packages": [
   "nix",
   "git"

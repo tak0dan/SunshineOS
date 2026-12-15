@@ -63,18 +63,22 @@ class StagedBaseFiles(unittest.TestCase):
             self.assertNotIn(f"usr/share/sunshine/logos/fastfetch/{sun}.txt", self.entries)
 
         pkgbuild = (ROOT / "pkgs/sunshine-base/PKGBUILD").read_text()
-        for sun in ("sirius", "betelgeuse", "capella", "polaris", "canopus"):
+        for sun in ("betelgeuse", "capella", "polaris", "canopus"):
             self.assertIn(f"sunshine-art-{sun}", pkgbuild)
+        self.assertNotIn("sunshine-art-sirius", pkgbuild)
+        self.assertNotIn("sunshine-art-eirwen", pkgbuild)
 
-    def test_eirwen_pure_nixos_config_and_assets_are_staged(self):
+    def test_eirwen_configuration_is_staged_and_artwork_is_fetched_on_demand(self):
         for path in (
             "usr/share/sunshine/nixos/eirwen/configuration.nix",
             "usr/share/sunshine/nixos/eirwen/configure-install.py",
-            "usr/share/sunshine/nixos/eirwen/assets/logo.png",
-            "usr/share/sunshine/nixos/eirwen/assets/wallpaper-5-3840x2160.jpg",
+            "usr/share/sunshine/nixos/eirwen/fastfetch-logo-aliases.patch",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, self.entries)
+        self.assertNotIn("usr/share/sunshine/nixos/eirwen/assets/logo.png", self.entries)
+        self.assertNotIn("usr/share/sunshine/nixos/eirwen/assets/wallpaper-5-3840x2160.jpg", self.entries)
+        self.assertTrue((ROOT / "profile/airootfs/usr/local/bin/sunshine-fetch-eirwen-assets").is_file())
         self.assertNotIn("usr/share/sunshine/nixos/eirwen/flake.nix", self.entries)
         self.assertNotIn("usr/share/sunshine/nixos/eirwen/flake.lock", self.entries)
 

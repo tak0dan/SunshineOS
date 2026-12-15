@@ -1,6 +1,6 @@
 # SunshineOS Starmap
 
-The Calamares Starmap lets the installer choose a Sun and, for Betelgeuse, any combination of its seven moons. Each Sun remains a selectable flavor of the shared SunshineOS ISO; Sirius and Eirwen are not separate release ISOs.
+The Calamares Starmap lets the installer choose a Sun and, for Betelgeuse, any combination of its seven moons. Each released Sun remains a selectable flavor of the shared SunshineOS ISO; Sirius and Eirwen are not separate release ISOs. Midra is shown as a future Sun and stays disabled until its Gentoo implementation is ready.
 
 Sirius and Eirwen are enabled only while the live installer can reach the Nix binary cache. Their stars are gray and disabled while offline. Both offer two opt-in settings, unchecked by default: allow unfree software and the experimental Nix command-line interface (`nix-command`). Flakes stay disabled. Eirwen remains a plain `configuration.nix` NixOS install.
 
@@ -21,3 +21,8 @@ Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon id
 ## Testing
 
 Run `tests/run.sh` for the package's unit tests. The SunshineOS repository also tests Calamares configuration, Nix option handling, all Sun and moon combinations, and the installer flow.
+
+
+Eirwen fetches its pinned artwork from sunshineos-wallpapers during the online installer preflight; it does not install an Arch artwork package into the temporary target.
+
+Midra is a roadmap entry for a Gentoo Stage 3 system with a pacman-style command interpreter backed by Portage. It is intentionally marked unavailable in the map and cannot be selected by the installer. Its neon yellow-orange palette and frenzy-flame artwork will be developed before a later release.
