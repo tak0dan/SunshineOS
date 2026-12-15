@@ -49,6 +49,11 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
       set -e; umask 022; mkdir -p /tmp/makepkg-build; cd /aur; rm -rf $p
       if [ -d /pkgs-override/$p ]; then cp -r /pkgs-override/$p $p; elif [ -d /pkgs/$p ] && ! grep -qx $p /tools/ambiguous-aur.txt 2>/dev/null; then cp -r /pkgs/$p $p; else for i in 1 2 3; do rm -rf $p; git clone -q https://aur.archlinux.org/$p.git && [ -f $p/PKGBUILD ] && break; sleep 5; done; fi
       cd $p
+      # Rebuilds can leave archives from an older PKGBUILD version beside the
+      # new output. The loop below publishes every archive, and a lexical glob
+      # can therefore replace the freshly built package with the stale one.
+      # Clear only package outputs; keep downloaded source and build caches.
+      rm -f -- *.pkg.tar.zst *.pkg.tar.zst.sig
       # a package with a .nodeps file depends on a package that depends on it (sunshine-base <-> sunshine-update): its build tools are installed, its runtime dependencies are not checked
       flags=()
       if [ -f .nodeps ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi

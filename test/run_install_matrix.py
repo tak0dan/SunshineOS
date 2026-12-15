@@ -15,6 +15,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QVM = ROOT / "test/qvm.py"
 LOG_ROOT = ROOT / "test/matrix-logs"
+RUN_ROOT = pathlib.Path(os.environ.get("SUNSHINE_MATRIX_TMP", "/var/tmp/sunshine-qvm-matrix"))
 PASS = {
     "short": "a1",
     "long": "VeryLongInstallerPassword-2026",
@@ -105,7 +106,8 @@ def expected_failure(case, result, log, before, after):
 
 def run_case(iso, case, boot_wait):
     started = time.monotonic()
-    case_dir = tempfile.TemporaryDirectory(prefix="sunshine-qvm-matrix-")
+    RUN_ROOT.mkdir(parents=True, exist_ok=True)
+    case_dir = tempfile.TemporaryDirectory(prefix="sunshine-qvm-matrix-", dir=RUN_ROOT)
     env = {
         "SUNSHINE_QVM": case_dir.name,
         "QVM_DISK_SIZE": f"{case['disk_size']}G",

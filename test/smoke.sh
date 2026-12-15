@@ -106,8 +106,8 @@ if ed=="sirius":
 else:
     o=run("! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /etc/nix/nix.conf && echo yes")
     check("Sol live environment does not enable Nix flakes",o=="yes",o or "flakes are enabled")
-    o=run("pacman -Q sunshine-starmap 2>/dev/null | awk '$2 == \"1.1.8-1\" {found=1} END {exit !found}' && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && echo yes")
-    check("ISO carries the published flake-free Sirius package",o=="yes",o or "Sirius package missing or still uses flakes")
+    o=run("pacman -Q sunshine-starmap 2>/dev/null | awk '$2 == \"1.1.14-1\" {found=1} END {exit !found}' && ! grep -Eq 'flakes|nix profile|nixpkgs#' /usr/share/sunshine/flavors/sirius/root/usr/local/bin/sunshine-declare && ! grep -Eq '(^|[[:space:]])flakes([[:space:]]|$)' /usr/share/sunshine/flavors/sirius/root/etc/nix/nix.conf && python3 -c 'import json; p=json.load(open(\"/usr/share/sunshine/flavors/midra.json\")); assert p[\"available\"] is False and p.get(\"packages\", []) == []' && echo yes")
+    check("ISO carries published flake-free Sirius and disabled future Midra metadata",o=="yes",o or "Starmap payload is stale, Sirius enables flakes, or Midra is selectable")
 o=run("command -v uni || echo missing"); check("uni is installed",o=="/usr/bin/uni",o or "no answer")
 o=run("timeout 30 uni detect 2>&1 | head -4 | tr '\\n' ' '; echo rc=$?",timeout=60); check("uni runs (uni detect)",bool(o) and "Native manager" in o,o or "timed out")
 o=run("pacman -Qoq /usr/bin/sunshine-store; QT_QPA_PLATFORM=offscreen timeout 8 sunshine-store >/dev/null 2>&1; echo rc=$?",timeout=60); check("Sunshine Store is the package and starts",bool(o) and "sunshine-store" in o and "rc=124" in o,o or "timed out")
