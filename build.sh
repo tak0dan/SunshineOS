@@ -39,6 +39,24 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     # Chaotic-AUR is a repository of the image (profile/pacman.conf): its keyring and mirror list come from ./repo (tools/fetch-chaotic.sh)
     pacman -U --noconfirm --needed /repo/chaotic-keyring-*.pkg.tar.zst /repo/chaotic-mirrorlist-*.pkg.tar.zst >/tmp/chaotic-install.log 2>&1 \
       && pacman-key --populate chaotic >>/tmp/chaotic-install.log 2>&1 || { cat /tmp/chaotic-install.log; echo "ERROR: Chaotic-AUR keyring could not be installed in the builder"; exit 1; }
+    # Bootstrap the project package signer from the published keyring package.
+    # This package is signed by the key it installs, so validate the embedded
+    # key against the full, release-pinned fingerprint before pacman sees any
+    # Sunshine package signatures. Pacman then verifies the keyring package
+    # itself and every later package normally.
+    sunshine_key_fpr=D529E172B85954614BE625CDA74372511A583EBA
+    sunshine_key_pkg=(/repo/sunshine-keyring-*.pkg.tar.zst)
+    [ -f "${sunshine_key_pkg[0]}" ] || { echo "ERROR: the signed Sunshine keyring package is missing"; exit 1; }
+    sunshine_key_tmp=$(mktemp -d)
+    if ! bsdtar -xOf "${sunshine_key_pkg[0]}" usr/share/pacman/keyrings/sunshine-2026.gpg >"$sunshine_key_tmp/sunshine-2026.gpg" \
+      || ! gpg --batch --show-keys --with-colons "$sunshine_key_tmp/sunshine-2026.gpg" | grep -Fqx "fpr:::::::::$sunshine_key_fpr:"; then
+      rm -rf "$sunshine_key_tmp"
+      echo "ERROR: the Sunshine keyring does not contain its pinned signer"; exit 1
+    fi
+    pacman-key --add "$sunshine_key_tmp/sunshine-2026.gpg" >/dev/null \
+      && pacman-key --lsign-key "$sunshine_key_fpr" >/dev/null \
+      || { rm -rf "$sunshine_key_tmp"; echo "ERROR: the pinned Sunshine package signer could not be trusted"; exit 1; }
+    rm -rf "$sunshine_key_tmp"
     # a hook that aborts on failure cannot be in an empty root: there is no bash yet. Installed systems get it from sunshine-base.
     rm -f /profile/airootfs/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
     bash /tools/prefetch.sh || true
