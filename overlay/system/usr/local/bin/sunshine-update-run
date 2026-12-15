@@ -63,28 +63,88 @@ trust_cycle() {
   fi
   ok "$(loc "The current signing key is trusted permanently")"
 }
-# A low battery is the one blocker the user may overrule: ask with a timer (low_battery_timeout in tools.conf, seconds, default 10).
-# No answer, or anything but y, stops the update; y takes a restore point first and goes on.
-only_power_blocks() {   # 0 when the only blocker of sunshine-preflight is the battery
-  sunshine-preflight check --json 2>/dev/null | python3 -c '
-import json, sys
-b = [c["check"] for c in json.load(sys.stdin)["checks"] if c["state"] == "block"]
-sys.exit(0 if b == ["power"] else 1)' 2>/dev/null
-}
-low_battery_gate() {
-  local secs a=
-  secs=$(sun_conf low_battery_timeout 10); case $secs in ''|*[!0-9]*) secs=10;; esac
-  printf '\n%s%s%s\n' "$Y$B" "$(loc "The battery is low and the charger is not connected: an update that is cut off halfway can leave the system unbootable.")" "$N"
-  printf '%s [y/N] (%s) ' "$(loc "Take a restore point and update anyway?")" "$(loc "no answer in $secs s means no")"
-  read -t "$secs" -n 1 -r a || a=
-  echo
-  [ "${a,,}" = y ] || return 1
+# --- guardrails: a few blockers may be overruled by the user, each with its own question; everyone is free to break the system, but not by accident.
+# take_restore_point TEXT: 0 = made, or not possible here (said so); 1 = it was tried and failed (the caller must stop)
+take_restore_point() {
   if sunshine-snapshot check >/dev/null 2>&1; then
-    sunshine-snapshot create "Before an update on a low battery" || { bad "$(loc "The restore point could not be made: not updating.")"; return 1; }
+    sunshine-snapshot create "$1" || { bad "$(loc "The restore point could not be made: not going on.")"; return 1; }
     ok "$(loc "Restore point made")"
   else
     bad "$(loc "Restore points are not set up on this system: going on without one.")"
   fi
+}
+# ask_yes SECONDS: one key; only y (or Y) is a yes; no answer within the time, a closed input, or any other key is a no
+ask_yes() { local a=; read -t "$1" -n 1 -r a || a=; echo; [ "${a,,}" = y ]; }
+guard_secs() { local v; v=$(sun_conf "$1" "$2"); case $v in ''|*[!0-9]*) v=$2;; esac; printf '%s' "$v"; }
+have_tty() { [ -t 0 ]; }
+
+# the names of the checks of sunshine-preflight that block, one per line
+preflight_blockers() {
+  sunshine-preflight check --json 2>/dev/null | python3 -c '
+import json, sys
+for c in json.load(sys.stdin)["checks"]:
+    if c["state"] == "block": print(c["check"])' 2>/dev/null
+}
+# every blocker must be overruled by its own question; a blocker without one stops the update
+overrule_blockers() {
+  local list name
+  list=$(preflight_blockers); [ -n "$list" ] || return 1
+  for name in $list; do
+    case $name in
+      power) low_battery_gate ;;
+      pacman-lock) pacman_lock_gate ;;
+      snapshot-boot) snapshot_boot_gate ;;
+      *) return 1 ;;
+    esac || return 1
+  done
+}
+
+low_battery_gate() {   # low_battery_timeout in tools.conf (seconds, default 10)
+  printf '\n%s%s%s\n' "$Y$B" "$(loc "The battery is low and the charger is not connected: an update that is cut off halfway can leave the system unbootable.")" "$N"
+  printf '%s [y/N] (%s) ' "$(loc "Take a restore point and update anyway?")" "$(loc "no answer means no")"
+  ask_yes "$(guard_secs low_battery_timeout 10)" || return 1
+  take_restore_point "Before an update on a low battery"
+}
+
+PACMAN_LOCK=${SUNSHINE_PACMAN_LOCK:-/var/lib/pacman/db.lck}
+lock_holders() {   # process ids that hold the pacman lock (libalpm keeps db.lck open: pacman, paru, a store, PackageKit)
+  { find /proc/[0-9]*/fd -lname "$PACMAN_LOCK" 2>/dev/null | sed -n 's#^/proc/\([0-9]*\)/.*#\1#p'; pgrep -x pacman; } | sort -un
+}
+pacman_lock_gate() {   # pacman_lock_timeout in tools.conf (seconds, default 30)
+  local pids pid n
+  pids=$(lock_holders)
+  [ -n "$pids" ] || { rm -f "$PACMAN_LOCK"; return 0; }   # nothing holds it any more: the lock is only a leftover
+  printf '\n%s%s%s\n  %s\n  %s\n' "$Y$B" "$(loc "Another package manager is working right now (process $(echo $pids)).")" "$N" \
+    "$(loc "Stopping it in the middle of its work can leave packages half-installed or with missing files and the package database inconsistent; if a kernel, the boot loader or a core library is being replaced, the computer may not start afterwards.")" \
+    "$(loc "Waiting for it to finish is safe. You can also stop it now: it is ended and its lock file is removed.")"
+  printf '%s [y/N] (%s) ' "$(loc "Take a restore point, stop it and go on?")" "$(loc "no answer means no")"
+  ask_yes "$(guard_secs pacman_lock_timeout 30)" || return 1
+  take_restore_point "Before stopping a running package manager" || return 1
+  # shellcheck disable=SC2086 # a list of process ids
+  kill $pids 2>/dev/null
+  for n in 1 2 3 4 5 6 7 8 9 10; do [ -n "$(lock_holders)" ] || break; sleep 1; done
+  for pid in $(lock_holders); do kill -9 "$pid" 2>/dev/null; done
+  [ -z "$(lock_holders)" ] || { bad "$(loc "The process could not be stopped.")"; return 1; }
+  rm -f "$PACMAN_LOCK"; ok "$(loc "Stopped, and the lock file is removed")"
+}
+
+random_code() { LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c 10; }
+SNAPSHOT_BOOT_OK=
+snapshot_boot_gate() {   # the password again, then a random code of 10 characters, different every time, typed by hand
+  local code typed user=${REAL_USER:-}
+  [ -z "$SNAPSHOT_BOOT_OK" ] || return 0
+  printf '\n%s%s%s\n  %s\n' "$Y$B" "$(loc "You booted into a restore point (snapshot).")" "$N" \
+    "$(loc "An update made here is lost when you boot normally again, or leaves the restore point and the system out of step. Restore it first from the boot menu or sunshine-snapshot.")"
+  have_tty || { bad "$(loc "This needs a terminal: nothing was changed.")"; return 1; }
+  if [ -n "$user" ] && [ "$user" != root ]; then
+    printf '%s\n' "$(loc "To update here anyway, enter your password:")"
+    sudo -u "$user" sh -c 'sudo -k && sudo -v' || return 1
+  fi
+  code=$(random_code)
+  printf '%s %s%s%s\n> ' "$(loc "Type this code exactly to continue:")" "$B" "$code" "$N"
+  read -r typed || return 1
+  [ "$typed" = "$code" ] || { bad "$(loc "The code did not match: nothing was changed.")"; return 1; }
+  SNAPSHOT_BOOT_OK=1
 }
 offer_report() {   # at the moment something failed: say where the help is, and make the report if asked
   command -v sunshine-support >/dev/null || return 0
@@ -151,7 +211,7 @@ fi
 # libalpm keeps db.lck open while it works, whichever program uses it (pacman, paru, a store, PackageKit)
 lock_held() { pgrep -x pacman >/dev/null || [ -n "$(find /proc/[0-9]*/fd -lname /var/lib/pacman/db.lck -print -quit 2>/dev/null)" ]; }
 if [ -e /var/lib/pacman/db.lck ]; then
-  if lock_held; then bad "Another update or install is running. Close it and try again."; finish 1; fi
+  if lock_held; then pacman_lock_gate || { bad "Another update or install is running. Close it and try again."; finish 1; }; fi
   bad "A stale lock file was found (no package manager is running); removing it."
   rm -f /var/lib/pacman/db.lck
 fi
@@ -190,7 +250,7 @@ SUNSHINE_KEYS_CHECKED=1 /usr/local/bin/sunshine-repo ensure --quiet || { bad "Th
 if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ]; then
   say "Checks before updating"
   sunshine-preflight; prc=$?
-  if [ "$prc" = 2 ] && only_power_blocks && low_battery_gate; then prc=0; fi
+  if [ "$prc" = 2 ] && overrule_blockers; then prc=0; fi
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
 
@@ -340,7 +400,7 @@ run_update() {
   cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"
   return "$rc"
 }
-if grep -qE 'subvol=@?/.snapshots/[0-9]+/snapshot' /proc/cmdline; then bad "You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update."; finish 1; fi
+if grep -qE 'subvol=@?/.snapshots/[0-9]+/snapshot' /proc/cmdline; then snapshot_boot_gate || { bad "You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update."; finish 1; }; fi
 # preinstalled packages are one-time copies: at the first update each one moves to its real source (Arch, Chaotic-AUR, AUR or its git)
 if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then
   say "Preinstalled packages: moving them to their own sources"
