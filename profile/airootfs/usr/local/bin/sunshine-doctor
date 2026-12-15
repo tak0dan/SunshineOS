@@ -238,9 +238,12 @@ fi
 if [ $LIVE = 0 ]; then
   bad_hooks=$(for h in $(mk_hooks); do [ -e "/usr/lib/initcpio/install/$h" ] || [ -e "/etc/initcpio/install/$h" ] || printf '%s ' "$h"; done)
   [ -z "$bad_hooks" ] && ok "mkinitcpio hooks all exist" || { bad "mkinitcpio.conf names hooks that do not exist: $bad_hooks (the next kernel update would fail to build an initramfs)"; }
-  for svc in $([ $WSL = 1 ] || echo NetworkManager sddm); do
-    pacman -Qq "$([ $svc = sddm ] && echo sddm || echo networkmanager)" >/dev/null 2>&1 || continue
-    systemctl is-enabled --quiet "$svc" 2>/dev/null && ok "$svc is enabled" || { bad "$svc is not enabled"; [ $FIX = 1 ] && systemctl enable "$svc" >/dev/null 2>&1 && fx "$svc enabled"; }
+  # the login manager that is really enabled (sddm, plasmalogin, ...): display-manager.service points to it; sddm only when none is chosen
+  dm=sddm; dmlink=$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null); [ -n "$dmlink" ] && [ -e "$dmlink" ] && dm=$(basename "$dmlink" .service)
+  for svc in $([ $WSL = 1 ] || echo NetworkManager "$dm"); do
+    pacman -Qq "$([ "$svc" = NetworkManager ] && echo networkmanager || echo "$([ "$svc" = sddm ] && echo sddm || pacman -Qqo "/usr/lib/systemd/system/$svc.service" 2>/dev/null || echo "$svc")")" >/dev/null 2>&1 || continue
+    if [ "$svc" = "$dm" ] && [ -n "$dmlink" ] && [ -e "$dmlink" ]; then ok "$svc (the login manager) is enabled"
+    else systemctl is-enabled --quiet "$svc" 2>/dev/null && ok "$svc is enabled" || { bad "$svc is not enabled"; [ $FIX = 1 ] && systemctl enable "$svc" >/dev/null 2>&1 && fx "$svc enabled"; }; fi
   done
 [ $RESCUE = 1 ] || [ $WSL = 1 ] || { systemctl is-active --quiet NetworkManager 2>/dev/null || { warn "NetworkManager is not running"; [ $FIX = 1 ] && systemctl start NetworkManager >/dev/null 2>&1 && fx "NetworkManager started"; } ; }
   if command -v visudo >/dev/null; then
@@ -264,7 +267,7 @@ if [ $LIVE = 0 ]; then
   fi
   [ -e /etc/localtime ] && ok "time zone is set" || { warn "no time zone is set (clock shows UTC)"; }
   [ -s /etc/locale.conf ] && ok "system language is set" || warn "no system language is set (/etc/locale.conf is missing: localectl set-locale LANG=en_US.UTF-8)"
-  for u in NetworkManager bluetooth cups sddm systemd-resolved systemd-timesyncd; do
+  for u in NetworkManager bluetooth cups "${dm:-sddm}" systemd-resolved systemd-timesyncd; do
     [ $RESCUE = 0 ] && systemctl is-failed --quiet "$u" 2>/dev/null && { warn "$u failed"; [ $FIX = 1 ] && systemctl reset-failed "$u" 2>/dev/null; [ $FIX = 1 ] && systemctl restart "$u" 2>/dev/null && fx "$u restarted"; }
   done
 fi
