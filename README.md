@@ -258,7 +258,7 @@ The Starmap follows Users and the Apps page follows the Starmap. App bundles dep
 - **Repositories.** Upstream-first: a package that exists upstream keeps its upstream name; `sunshine-*` names are only for Sunshine-specific tools. `core`, `extra`, `multilib`, `chaotic-aur` and `[sunshine]` are always on, in this order: `[sunshine]` is signed, counts as part of the AUR side and is **last**, so it never shadows an official package. `sunshine-repo` keeps the order. `sunshine-repos` adds optional repositories on request (CachyOS, Athena OS, Garuda Linux, SteamOS) with pinned signing keys and a rollback if the database sync fails. `sunshine-update` ranks the mirrors with `rate-mirrors`.
 - **Build inputs.** `sunshine-base` and `sunshine-update` are packages of this repository (`pkgs/sunshine-base`, `pkgs/sunshine-update`): `tools/stage-base.sh` stages their sources from the checkout and the normal package build makes them with everything else, into `repo/` (the `[sunshine]` repository). The converter scripts they carry (`sunshine-converge` and others) come from the `sunshineos-repo` repository: `SUNSHINE_REPO_SRC` (default `../sunshineos-repo`, otherwise cloned into `cache/`). `overlay/system` is the only source of the shared tools: `tools/sync-overlay.sh` copies it into `profile/airootfs/` (the build does it; run it before tests that read the profile).
 - **Desktop.** The start menu is KDE's standard application launcher. The Plasma session uses Sunshine Plasma theme 4.1.6, a taskbar update widget, window frame and Kvantum style; installed systems switch at the next login. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
-- **Signing channels (2026).** New installations use `repo-2026d` and `tools-2026d`, signed by 2026-D (`D529E172B85954614BE625CDA74372511A583EBA`). Its keyring revokes 2026-C (`3C3DAF1291CF343D16E2C11C606C659613D69B87`). The previous `repo-2026c` channel remains unchanged; existing installations there need a separately trusted migration because the 2026-C signing passphrase is unavailable.
+- **Signing channels (2026).** New installations use `repo-2026d` and `tools-2026d`, signed by 2026-D (`D529E172B85954614BE625CDA74372511A583EBA`). Its keyring revokes 2026-C (`3C3DAF1291CF343D16E2C11C606C659613D69B87`). The previous `repo-2026c` channel remains unchanged; existing installations there need a separately trusted migration because the 2026-C signing passphrase is unavailable: see [An installed system that cannot update](#an-installed-system-that-cannot-update).
 - **Design.** Colours, type, spacing, radii, shadows and motion of the new apps are derived from formulas (OKLCH hue rotation, a modular scale, nested radius = outer radius − padding − border), not picked by hand.
 - **Tools UI.** Every shell tool shares `usr/local/lib/sunshine/ui.sh` (friendly messages, ASCII graph while a step runs, the braille sun when it succeeded, Ukrainian word list `uk.tsv`); settings in `/etc/sunshine/tools.conf`.
 
@@ -310,6 +310,46 @@ A plain Arch update of the `filesystem` package would turn the system back into 
 ### Sunshine Store
 
 One application for pacman, the AUR and Flatpak. Installed packages are marked and sources are colour coded. Source: [tak0dan/sunshine-store](https://github.com/tak0dan/sunshine-store).
+
+## An installed system that cannot update
+
+Systems installed from a 2026 ISO (`sunshine-base` 0.9 or later) can get stuck on one of three things, because the signing key, the
+package channel and the files the tools sync wrote moved on after they were installed:
+
+| What `sunshine-update` says | What is wrong |
+|---|---|
+| `not a good signature by a trusted key`, `the manifest signature is not valid: refusing this release` | the system trusts only older signing keys (2026 key before 2026-D) and the current release is signed by 2026-D |
+| `cannot resolve "sunshine-starmap>=..." a dependency of "sunshine-base"` | a package that is updated from its own source is older than the base package asked for (`sunshine-base` 0.9-50 and later ask for no minimum versions) |
+| `sunshine-base: /usr/share/... exists in filesystem` | files the tools sync installed as plain copies are now owned by the `sunshine-base` package, and the old updater cannot take them over |
+
+**The fix is one script.** It needs only what such a system already has (bash, curl, gnupg, pacman, repo-keys):
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/tak0dan/SunshineOS/main/tools/sunshine-recover.sh
+bash sunshine-recover.sh --check      # read only: shows the three facts above for this system
+sudo bash sunshine-recover.sh         # fixes it (asks once), then runs sunshine-update
+```
+
+What it does, in this order, and stops at the first step that fails:
+
+1. **Trust.** Downloads the public key of the current channel over HTTPS and accepts it only when its full fingerprint is exactly
+   `D529E172B85954614BE625CDA74372511A583EBA` (2026-D). Pins it in `/etc/repo-keys/sunshine.pins`, then lets `repo-keys` verify the signed key history and the
+   repository database. If that fails, the pin is removed again. Compare the fingerprint above with the one in the project's releases before running it.
+2. **Channel.** Points `[sunshine]` in `/etc/pacman.conf` at `repo-2026d` (the old file is kept as `pacman.conf.pre-recover`) and refreshes the databases.
+3. **Upgrade.** Installs `sunshine-keyring` (it brings the new `channels.conf` and pins, so this never has to be done again), then runs the full upgrade. The only files
+   it ever overwrites are plain copies of `sunshine-base` or `sunshine-keyring` files that no package owns; any other conflict stops it with the list.
+4. **Update.** Runs `sunshine-update`.
+
+Do the same by hand if you prefer: get `sunshine.gpg` from the `repo-2026d` release, check its fingerprint with `gpg --show-keys`, add the fingerprint to
+`/etc/repo-keys/sunshine.pins`, run `sudo repo-keys sync --name sunshine --url https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026d --populate-trusted /usr/share/pacman/keyrings/sunshine-2026-trusted`,
+change the `Server =` line of `[sunshine]` to the same address, and `sudo pacman -Syu`.
+
+If the script stops anyway, nothing was removed: its last lines say which step and why. Systems on the older `repo-2026c` channel go through the same script.
+Plug in the charger first; a package upgrade cut off halfway is the one thing nothing here can repair.
+
+Newer `sunshine-update` versions also deal with these cases themselves: they refresh the signing keys before the tools, trust the current key through
+`sunshine-trust-repair` (a pinned, checked recovery), leave out packages with broken dependencies and list them at the end, ask before stopping a running package
+manager, and take over plain copies of `sunshine-base` files. The script above is for systems whose updater predates that.
 
 ## Build it yourself
 

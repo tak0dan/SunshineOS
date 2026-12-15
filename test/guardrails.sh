@@ -128,3 +128,13 @@ find "$SUNSHINE_ROOT/var/lib/sunshine/tools-backup" -name "0010-pastel-boot-colo
 bash "$M" >/dev/null || fail "running it again is harmless"
 echo ok migration
 
+
+# --- tools/sunshine-recover.sh: the same rule for taking over files, for base and keyring only
+rec=$(dirname "$src")/../../../../../tools/sunshine-recover.sh
+eval "$(sed -n '/^adopt() {/,/^}/p' "$rec")"
+printf '#!/bin/sh\n[ "$1" = -Qqo ] && exit 1\nexit 0\n' > "$T/bin/pacman"
+got=$(adopt <<< "sunshine-keyring: $T/fs/a.hook exists in filesystem
+sunshine-base: $T/fs/b.sh exists in filesystem" | tr '\n' ' ')
+[ "$got" = "--overwrite ${T#/}/fs/a.hook --overwrite ${T#/}/fs/b.sh " ] || fail "recover adoption: $got"
+adopt <<< "sunshine-store: $T/fs/a.hook exists in filesystem" >/dev/null && fail "recover: another package's conflict is never adopted"
+echo ok recover
