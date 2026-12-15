@@ -108,6 +108,7 @@ def run_case(iso, case, boot_wait):
     started = time.monotonic()
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
     case_dir = tempfile.TemporaryDirectory(prefix="sunshine-qvm-matrix-", dir=RUN_ROOT)
+    ok = False
     env = {
         "SUNSHINE_QVM": case_dir.name,
         "QVM_DISK_SIZE": f"{case['disk_size']}G",
@@ -163,7 +164,7 @@ def run_case(iso, case, boot_wait):
     finally:
         qvm(["stop"], env, timeout=30)
         time.sleep(1)
-        if os.environ.get("SUNSHINE_KEEP_FAILED_QVM") == "1" and locals().get("ok") is False:
+        if os.environ.get("SUNSHINE_KEEP_FAILED_QVM") == "1" and ok is False:
             print(f"kept failed VM artifacts: {case_dir.name}", flush=True)
             case_dir._finalizer.detach()
         else:
