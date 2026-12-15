@@ -148,11 +148,10 @@ def live_ssh(password=None):
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Once)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    send(["meta_l"])
-    time.sleep(2)
-    type_text("konsole")
-    time.sleep(2)
-    send(["ret"])
+    # The Meta key alone is not a reliable app-launcher shortcut in Plasma:
+    # on the live desktop it can leave focus on the preselected "Install" icon,
+    # so typing and pressing Enter starts Calamares instead of a terminal.
+    send(["ctrl", "alt", "t"])
     time.sleep(6)
     type_text("curl -s 10.0.2.2:8765 | sudo sh\n")
     if password:
