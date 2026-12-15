@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Trust the current Sunshine OS repository signing key for good, on a system that still trusts only older keys.
+# Shipped with the signed tools so that an older sunshine-update package, which has no such recovery, receives it as well.
+# It never accepts a key because it was downloaded: the full fingerprint below is pinned here, the key is fetched over HTTPS and must
+# match it, and repo-keys then validates the signed key history and the repository database before pacman's keyring is touched.
+# On any failure the local pin file is put back. Run as root: sudo sunshine-trust-repair
+set -uo pipefail
+die() { printf 'sunshine-trust-repair: %s\n' "$*" >&2; exit 1; }
+# Pinned recovery root for installations whose local package keyring still
+# contains only the revoked 2026-C key. repo-keys still verifies D's signed
+# history and repository database before allowing package updates.
+CURRENT_REPO_URL=https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026d
+CURRENT_REPO_KEY=D529E172B85954614BE625CDA74372511A583EBA
+
+repair_current_repo_trust() {
+  [ "$(id -u)" -eq 0 ] || die "run the trust repair as root"
+  command -v curl >/dev/null 2>&1 || die "curl is required to retrieve the pinned Sunshine repository key"
+  command -v gpg >/dev/null 2>&1 || die "GnuPG is required to inspect the Sunshine repository key"
+  command -v repo-keys >/dev/null 2>&1 || die "repo-keys is required to validate the signed repository statement"
+  local tmp fprs pins=${SUNSHINE_REPO_PINS_FILE:-/etc/repo-keys/sunshine.pins}
+  local populate=${SUNSHINE_REPO_POPULATE_TRUSTED:-/usr/share/pacman/keyrings/sunshine-2026-trusted}
+  local had_pin=0 sync_rc
+  tmp=$(mktemp -d) || die "cannot create a temporary trust-repair directory"
+  curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+    --max-filesize 1048576 "$CURRENT_REPO_URL/sunshine.gpg" -o "$tmp/sunshine.gpg" || {
+      rm -rf "$tmp"; die "could not retrieve the current repository key over HTTPS"; }
+  fprs=$(gpg --batch --no-options --with-colons --show-keys "$tmp/sunshine.gpg" 2>/dev/null |
+    awk -F: '$1 == "pub" { if (inpub) exit 2; inpub=1; next } inpub && $1 == "fpr" { print toupper($10); inpub=0 }') || {
+      rm -rf "$tmp"; die "could not read the repository key fingerprint"; }
+  if [ "$fprs" != "$CURRENT_REPO_KEY" ]; then
+    rm -rf "$tmp"; die "downloaded key does not match the pinned 2026-D fingerprint"
+  fi
+
+  install -d -m 755 "$(dirname "$pins")" || { rm -rf "$tmp"; die "cannot create the local repository pin directory"; }
+  if [ -f "$pins" ]; then cp -p "$pins" "$tmp/pins.before" || { rm -rf "$tmp"; die "cannot back up local key pins"; }; had_pin=1; fi
+  if ! grep -Fqx "$CURRENT_REPO_KEY" "$pins" 2>/dev/null; then
+    { [ ! -f "$pins" ] || cat "$pins"; printf '%s\n' "$CURRENT_REPO_KEY"; } > "$tmp/pins.new" || {
+      rm -rf "$tmp"; die "could not prepare the local repository trust pin"; }
+    chmod 644 "$tmp/pins.new" && mv -f "$tmp/pins.new" "$pins" || {
+      rm -rf "$tmp"; die "could not install the local repository trust pin"; }
+  fi
+
+  # repo-keys imports the published key, validates its signed history and
+  # database against the pin, then locally signs accepted keys in pacman's
+  # keyring. Its state commit occurs only after the database signature passes.
+  if repo-keys sync --name sunshine --url "$CURRENT_REPO_URL" \
+      --populate-trusted "$populate"; then
+    rm -rf "$tmp"
+    printf 'Sunshine trust: authenticated 2026-D (%s) and locally signed the repository key.\n' "$CURRENT_REPO_KEY" >&2
+    return 0
+  else
+    sync_rc=$?
+  fi
+  if [ "$had_pin" -eq 1 ]; then
+    cp -p "$tmp/pins.before" "$tmp/pins.restore" && mv -f "$tmp/pins.restore" "$pins"
+  else
+    rm -f "$pins"
+  fi
+  rm -rf "$tmp"
+  die "the 2026-D repository statement/database did not authenticate (repo-keys status $sync_rc); local trust was restored"
+}
+
+repair_current_repo_trust
