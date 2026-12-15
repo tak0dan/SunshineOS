@@ -32,8 +32,15 @@ def test_nix_suns_fail_preflight_offline_before_disk_changes(tmp_path, sun):
     assert "the selected disk has not been changed" in run.stderr
 
 
-@pytest.mark.parametrize("efi,encrypted", [(True, False), (False, False), (True, True)])
-def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted):
+@pytest.mark.parametrize("efi,encrypted", [(True, False), (False, False), (True, True), (False, True)])
+@pytest.mark.parametrize("root_fstype", ["ext4", "btrfs"])
+@pytest.mark.parametrize("options,allow_unfree,experimental", [
+    ("", False, False),
+    ("allow-unfree", True, False),
+    ("experimental-features", False, True),
+    ("allow-unfree,experimental-features", True, True),
+])
+def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted, root_fstype, options, allow_unfree, experimental):
     target = tmp_path / "target"
     (target / "etc/nixos").mkdir(parents=True)
     (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
@@ -44,7 +51,7 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted)
     make_command(
         fakebin,
         "findmnt",
-        'case "$*" in *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo ' + ('/dev/vda1' if efi else root) + ';; *FSTYPE*boot/efi*) echo ' + ('vfat' if efi else 'ext4') + ';; *SOURCE*) echo ' + root + ';; *FSTYPE*) echo ext4;; esac\n',
+        'case "$*" in *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo ' + ('/dev/vda1' if efi else root) + ';; *FSTYPE*boot/efi*) echo ' + ('vfat' if efi else 'ext4') + ';; *SOURCE*) echo ' + root + ';; *FSTYPE*) echo ' + root_fstype + ';; esac\n',
     )
     make_command(fakebin, "blkid", 'case "$*" in *vda1*) echo ESP-UUID;; *) echo ROOT-UUID;; esac\n')
     if encrypted:
@@ -54,23 +61,19 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted)
     make_command(fakebin, "lsblk", 'echo vda\n')
     env = dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin")
     subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user"],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", options],
         check=True,
         env=env,
     )
     hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
     configuration = (target / "etc/nixos/configuration.nix").read_text()
-    assert 'nixpkgs.config.allowUnfree = true;' not in configuration
-    assert 'nix.settings.experimental-features = [ "nix-command" "flakes" ];' not in configuration
-    subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "allow-unfree,experimental-features"],
-        check=True,
-        env=env,
-    )
-    configuration = (target / "etc/nixos/configuration.nix").read_text()
-    assert 'nixpkgs.config.allowUnfree = true;' in configuration
-    assert 'nix.settings.experimental-features = [ "nix-command" ];' in configuration
+    assert ('nixpkgs.config.allowUnfree = true;' in configuration) is allow_unfree
+    if experimental:
+        assert 'nix.settings.experimental-features = [ "nix-command" ];' in configuration
+    else:
+        assert 'nix.settings.experimental-features = [ "nix-command" ];' not in configuration
     assert "flakes" not in configuration
+    assert f'fileSystems."/" = {{ device = "/dev/disk/by-uuid/ROOT-UUID"; fsType = "{root_fstype}";' in hardware
     assert 'fileSystems."/"' in hardware and "ROOT-UUID" in hardware
     if efi:
         assert "ESP-UUID" in hardware
