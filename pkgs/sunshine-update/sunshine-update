@@ -175,12 +175,10 @@ PY
 final=(--apply "${args[@]}")
 for entry in "${decisions[@]}"; do
   IFS=$'\t' read -r id options question <<<"$entry"
+  # Desktops and window managers are not managed here (that is sunshineos-unity's job): never asked, the base system only.
+  # An explicit `--decide desktop-profile=<name>` on the command line still wins, as it is passed through to the engine.
+  if [ "$id" = desktop-profile ]; then final+=(--decide "$id=none"); continue; fi
   default=${options%%|*}
-  case "|$options|" in *"|hyprland|"*) default=hyprland;; esac
-  case "|$options|" in *"|plasma|"*) default=${default:-plasma};; esac
-  if [ "$id" = desktop-profile ] && [ -n "${SUNSHINE_DESKTOP_PROFILE:-}" ]; then
-    default=$SUNSHINE_DESKTOP_PROFILE
-  fi
   if [ -t 0 ]; then
     printf 'sunshine-update: %s\n  choices: %s\n  default [%s]: ' "$question" "$options" "$default" >&2
     IFS= read -r answer || answer=
