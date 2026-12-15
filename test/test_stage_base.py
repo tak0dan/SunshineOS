@@ -27,7 +27,6 @@ class StagedBaseFiles(unittest.TestCase):
 
     def test_fastfetch_config_and_new_user_logo_link_are_staged(self):
         for path in (
-            "etc/environment",
             "etc/sunshine/edition-logo.png",
             "etc/xdg/fastfetch/config.jsonc",
             "etc/skel/.config/fastfetch/logo/current",
@@ -38,7 +37,8 @@ class StagedBaseFiles(unittest.TestCase):
                 self.assertIn(path, self.entries)
         self.assertIn("etc/skel/.config/fastfetch/logo/current -> /etc/sunshine/edition-logo.png", self.verbose)
         self.assertIn("etc/sunshine/edition-logo.png -> /usr/share/sunshine/editions/sol/logo.png", self.verbose)
-        self.assertIn("FASTFETCH_LOGO_ALIAS_DIR=/usr/share/sunshine/fastfetch/logos", (ROOT / "overlay/system/etc/environment").read_text())
+        self.assertNotIn("etc/environment", self.entries)  # Arch's pam package owns this path.
+        self.assertIn("FASTFETCH_LOGO_ALIAS_DIR=/usr/share/sunshine/fastfetch/logos", (ROOT / "profile/airootfs/etc/environment").read_text())
         for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
             self.assertIn(f"usr/share/sunshine/fastfetch/logos/{sun}.png -> ../../flavors/{sun}/logo.png", self.verbose)
         self.assertIn("usr/share/sunshine/fastfetch/logos/sunshineos.txt -> ../sunshine_os.txt", self.verbose)

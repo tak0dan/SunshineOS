@@ -46,7 +46,9 @@ install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.t
 cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
 # The installed system is assembled from the package tree, not copied from the live root. Keep the system fastfetch default,
 # first-user logo link and login-session defaults in sunshine-base along with the tools and assets that consume them.
-for f in etc/environment etc/xdg/fastfetch/config.jsonc etc/profile.d/sunshine-fastfetch-logo.sh \
+# /etc/environment is owned by Arch's pam package. Packaging it here causes duplicate ownership and makes pacman -Dk
+# report a broken package database on later transactions. The live ISO still receives this file from overlay/system.
+for f in etc/xdg/fastfetch/config.jsonc etc/profile.d/sunshine-fastfetch-logo.sh \
          etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
          etc/sddm.conf.d/20-sunshine-sessions.conf; do
   [ -f "$A/$f" ] || { echo "sunshine-base: required installed-system file is missing: $f" >&2; exit 1; }

@@ -75,6 +75,10 @@ def verify(env, case):
         "test \"$(tr '\\n' ' ' </mnt/sunshine-matrix/var/lib/sunshine/moons | sed 's/ $//')\" = "
         + "'" + expected_moons + "'"
     )
+    # Pacman duplicate ownership can make every later update appear corrupt even
+    # when the first package transaction succeeded. Treat its database check as
+    # an install invariant, across both encrypted and plain targets.
+    script.append("arch-chroot /mnt/sunshine-matrix pacman -Dk")
     if case["firmware"] == "uefi":
         script += [
             "mkdir -p /mnt/sunshine-matrix/boot/efi",

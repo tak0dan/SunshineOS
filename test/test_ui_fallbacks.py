@@ -49,6 +49,11 @@ def missing(loader, body):
 class Fallbacks(unittest.TestCase):
     maxDiff = None
 
+    def test_ui_can_load_in_nounset_recovery_shell_without_home(self):
+        script = f"set -u; . {ROOT / 'overlay/system/usr/local/lib/sunshine/ui.sh'}; declare -F sun_run >/dev/null"
+        result = subprocess.run(["bash", "-c", script], env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
     def test_every_used_function_has_a_stand_in(self):
         found = {name: gone for name, loader, body in tools() if (gone := missing(loader, body))}
         self.assertEqual(found, KNOWN)
