@@ -39,6 +39,6 @@ mount --rbind "$target" "$install_root"
 mount --make-rslave "$install_root"
 "$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd
 
-test -e "$install_root/nix/var/nix/profiles/system/sw/bin/systemd" ||
-  { echo "Eirwen: NixOS system closure was not installed" >&2; exit 1; }
+chroot "$install_root" /nix/var/nix/profiles/system/init --version >/dev/null 2>&1 ||
+  { echo "Eirwen: NixOS system closure was not installed or is incomplete" >&2; exit 1; }
 echo "Eirwen NixOS installation complete for $username"
