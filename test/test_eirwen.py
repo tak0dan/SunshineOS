@@ -116,6 +116,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert 'mktemp -d /run/sunshine-eirwen-target.XXXXXX' in installer
     assert 'mount --rbind "$target" "$install_root"' in installer
     assert '"$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd' in installer
+    assert "NIX_CONFIG=$'max-jobs = 1\\ncores = 1'" in installer
     assert 'chroot "$install_root" /nix/var/nix/profiles/system/init --version' in installer
     assert 'test -e "$install_root/nix/var/nix/profiles/system/sw/bin/systemd"' not in installer
     assert "nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link" in installer

@@ -37,7 +37,10 @@ nixos_tools=$(nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link)
   { echo "Eirwen: nixos-install was not found in the resolved NixOS tools package" >&2; exit 1; }
 mount --rbind "$target" "$install_root"
 mount --make-rslave "$install_root"
-"$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd
+# The live installer and target desktop share memory. Keep Nix's build queue bounded so
+# a large package compiling from source cannot OOM-kill Calamares and the live session.
+NIX_CONFIG=$'max-jobs = 1\ncores = 1' \
+  "$nixos_tools/bin/nixos-install" --root "$install_root" --no-root-passwd
 
 chroot "$install_root" /nix/var/nix/profiles/system/init --version >/dev/null 2>&1 ||
   { echo "Eirwen: NixOS system closure was not installed or is incomplete" >&2; exit 1; }
