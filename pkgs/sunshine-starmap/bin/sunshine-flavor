@@ -207,7 +207,12 @@ def estimate(ident, moon_ids):
     if subprocess.run(["pacman", "-Sy", "--noconfirm"], stdout=subprocess.DEVNULL).returncode:
         raise SystemExit("sunshine-flavor: package database refresh failed; no disk changes were made")
     env = dict(os.environ, LC_ALL="C")
-    command = ["pacman", "-Sp", "--needed", "--print-format", "%n %s"]
+    # This runs against the live ISO's pacman database, but the eventual install
+    # runs in the copied target root.  --needed would omit anything already
+    # installed in the live session even though it may still need downloading
+    # into the target.  Resolve the full transaction so the preflight cannot
+    # undercount a selected Sun or Moon.
+    command = ["pacman", "-Sp", "--print-format", "%n %s"]
     resolved = subprocess.run([*command, *packages], capture_output=True, text=True, env=env)
     if resolved.returncode:
         # Match install(): one unavailable optional package must not prevent the rest of a Sun from installing.
