@@ -130,7 +130,15 @@ rm -f $PKGS_DIR/sunshine-{base,update}-*
 for n in sunshine-base sunshine-update; do
   f=$(ls repo/$n-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
   [ -n "$f" ] || die "$n was not built (see $LOG/aur.log)"
-  cp "$f" $PKGS_DIR/ && { [ ! -f "$f.sig" ] || cp "$f.sig" $PKGS_DIR/; } && log "for the installer: $(basename "$f")"
+  sign_home=${SUNSHINE_SIGNING_HOME:-${GNUPGHOME:-}}
+  pass_file=${SUNSHINE_PASSPHRASE_FILE:-}
+  sign_key=${SUNSHINE_SIGNING_KEY:-D529E172B85954614BE625CDA74372511A583EBA}
+  [ -n "$sign_home" ] && [ -d "$sign_home" ] || die "SUNSHINE_SIGNING_HOME must point to the current Sunshine signing keyring to sign $n"
+  [ -n "$pass_file" ] && [ -r "$pass_file" ] || die "SUNSHINE_PASSPHRASE_FILE must point to the signing passphrase file to sign $n"
+  GNUPGHOME="$sign_home" gpg --batch --yes --pinentry-mode loopback --passphrase-file "$pass_file" \
+    --local-user "$sign_key" --detach-sign --output "$f.sig" "$f" || die "could not sign $n with $sign_key"
+  GNUPGHOME="$sign_home" gpg --batch --verify "$f.sig" "$f" >/dev/null 2>&1 || die "$n package signature is invalid or cannot be verified"
+  cp "$f" "$f.sig" $PKGS_DIR/ && log "for the installer: $(basename "$f") (signed)"
 done
 rm -f $OUTDIR/*.iso
 for t in $(seq $((TRIES + 2))); do
