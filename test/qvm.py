@@ -148,11 +148,16 @@ def live_ssh(password=None):
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Once)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    # The Meta key alone is not a reliable app-launcher shortcut in Plasma:
-    # on the live desktop it can leave focus on the preselected "Install" icon,
-    # so typing and pressing Enter starts Calamares instead of a terminal.
-    send(["ctrl", "alt", "t"])
-    time.sleep(6)
+    # Keyboard launcher shortcuts are not reliable in the live session: they
+    # can leave focus on the preselected "Install" icon and start Calamares.
+    # Close the welcome window and click the pinned Konsole icon instead.
+    w, h = size()
+    send(["esc"])
+    time.sleep(1)
+    click(int(w * 0.723), int(h * 0.796))
+    time.sleep(1)
+    click(int(w * 0.525), int(h * 0.953))
+    time.sleep(5)
     type_text("curl -s 10.0.2.2:8765 | sudo sh\n")
     if password:
         time.sleep(4)
