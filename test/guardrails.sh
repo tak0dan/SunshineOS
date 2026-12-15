@@ -78,6 +78,7 @@ case "\$1" in
   -Sy) exit $1 ;;
   -Quq) case " $2 " in *" \$2 "*) exit 0;; *) exit 1;; esac ;;
   -Qq) exit 0 ;;
+  -Sw) [ -f "$T/nodl" ] && exit 1; exit 0 ;;
   -S) echo "\$@" >> "$T/pacman.log"; [ "$3" = yes ] && echo v2 > "$SELF"; exit 0 ;;
 esac
 P
@@ -92,6 +93,9 @@ unset SUN_SELF_UPDATED; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); : >
 mkpac 0 "" no; self_update; [ ! -s "$T/exec" ] && [ ! -s "$T/pacman.log" ] || fail "nothing to update: nothing happens"
 mkpac 0 "sunshine-update" no; self_update; [ ! -s "$T/exec" ] || fail "no restart when the file did not change"
 mkpac 1 "sunshine-base" yes; : > "$T/pacman.log"; self_update; [ ! -s "$T/pacman.log" ] && [ ! -s "$T/exec" ] || fail "no database refresh, no update"
+touch "$T/nodl"; unset SUN_SELF_UPDATED; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); : > "$T/pacman.log"; : > "$T/exec"
+mkpac 0 "sunshine-base" yes; SUNSHINE_SELF_DOWNLOAD_TIMEOUT=5 self_update; [ ! -s "$T/pacman.log" ] && [ ! -s "$T/exec" ] || fail "a download that fails installs nothing and does not restart"
+rm -f "$T/nodl"
 echo ok self_update
 
 # --- files of sunshine-base that an older tools sync wrote: adopted only when every conflict is such a file, and no package owns it

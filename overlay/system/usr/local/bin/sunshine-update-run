@@ -173,14 +173,21 @@ self_update() {
   done
   if [ "${#up[@]}" -gt 0 ]; then
     say "$(loc "The updater itself")"
-    local log ow=() rc; log=$(mktemp)
-    pacman -S --noconfirm "${up[@]}" 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
+    local log ow=() rc dl=1; log=$(mktemp)
+    # The download comes first, in the open (its progress stays visible: through a pipe pacman shows none) and bounded in time: a slow or
+    # stalled mirror must not freeze the update of everything else. The installation then runs from the cache.
+    for _ in 1 2; do timeout "${SUNSHINE_SELF_DOWNLOAD_TIMEOUT:-600}" pacman -Sw --noconfirm "${up[@]}" </dev/null && { dl=0; break; }; done
+    if [ "$dl" != 0 ]; then
+      rm -f "$log"; bad "$(loc "The new version of the updater could not be downloaded: going on with the installed one.")"
+    else
+    pacman -S --noconfirm "${up[@]}" </dev/null 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
     if [ "$rc" != 0 ] && mapfile -t ow < <(base_adoption_args < "$log") && [ "${#ow[@]}" -gt 0 ]; then
       bad "$(loc "Files of sunshine-base copied by an older tools sync are taken over by the package.")"
-      pacman -S --noconfirm "${ow[@]}" "${up[@]}"; rc=$?
+      pacman -S --noconfirm "${ow[@]}" "${up[@]}" </dev/null; rc=$?
     fi
     rm -f "$log"
     [ "$rc" = 0 ] || bad "$(loc "The updater could not be updated first: going on with the installed one.")"
+    fi
   fi
   [ "$(sha256sum < "$SELF" 2>/dev/null)" != "$SELF_HASH" ] || return 0
   ok "$(loc "The updater was updated: starting again with the new one")"
