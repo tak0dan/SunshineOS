@@ -128,10 +128,17 @@ def install(root, packages):
     is not in any enabled repository must not leave the new system without every other package of its flavor."""
     if in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *OVERWRITE, *packages) == 0:
         return []
-    def found(name):
-        cmd = ("pacman", "-Sp", name) if root == "/" else ("arch-chroot", root, "pacman", "-Sp", name)
-        return subprocess.run(cmd, capture_output=True).returncode == 0
-    available = [p for p in packages if found(p)]
+    # Query the repository metadata once. Probing every selected package with
+    # its own pacman process made large Moon sets take many minutes when an
+    # optional package was absent.
+    cmd = ("pacman", "-Si", *packages) if root == "/" else ("arch-chroot", root, "pacman", "-Si", *packages)
+    metadata = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
+    requested = set(packages)
+    available = []
+    for line in metadata.stdout.splitlines():
+        match = re.match(r"^Name\s*:\s*(\S+)", line)
+        if match and match.group(1) in requested and match.group(1) not in available:
+            available.append(match.group(1))
     missing = [p for p in packages if p not in available]
     if not missing or not available or in_root(root, "pacman", "-S", "--needed", "--noconfirm", *OVERWRITE, *available) != 0:
         return packages
@@ -235,15 +242,31 @@ def estimate(ident, moon_ids):
         # All selected packages may already be in the live image; those are copied to the target.
         print("online:0")
         return
-    installed = 0
-    for name, _ in names_and_sizes:
-        info = subprocess.run(["pacman", "-Si", name], capture_output=True, text=True, env=env)
-        if info.returncode:
-            raise SystemExit(f"sunshine-flavor: cannot estimate installed size for {name}; no disk changes were made")
-        size = installed_size_bytes(info.stdout)
-        if size is None:
-            raise SystemExit(f"sunshine-flavor: package size unavailable for {name}; no disk changes were made")
-        installed += size
+    # One pacman invocation avoids a slow process and database scan for every
+    # package in large Moon combinations. Parse every metadata block and fail
+    # closed if even one package has no Installed Size value.
+    requested = [name for name, _ in names_and_sizes]
+    info = subprocess.run(["pacman", "-Si", *requested], capture_output=True, text=True, env=env)
+    if info.returncode:
+        raise SystemExit("sunshine-flavor: cannot estimate selected package sizes; no disk changes were made")
+    installed_sizes = {}
+    name = None
+    for line in info.stdout.splitlines():
+        match = re.match(r"^Name\s*:\s*(\S+)", line)
+        if match:
+            name = match.group(1)
+            continue
+        if line.strip() == "":
+            name = None
+            continue
+        if name and line.startswith("Installed Size"):
+            size = installed_size_bytes(line)
+            if size is not None:
+                installed_sizes[name] = size
+    missing = [name for name in requested if name not in installed_sizes]
+    if missing:
+        raise SystemExit(f"sunshine-flavor: package size unavailable for {missing[0]}; no disk changes were made")
+    installed = sum(installed_sizes[name] for name in requested)
     download = sum(size for _, size in names_and_sizes)
     # Keep both the downloaded archives and installed files in the budget, with 25% for metadata and rounding.
     print(f"online:{(installed + download) * 125 // 100}")

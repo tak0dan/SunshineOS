@@ -132,18 +132,24 @@ FLAVOR_OFFLINE=0
 SWAPCTL=/usr/local/bin/sunshine-swap
 if [ -n "${SUNSHINE_LUKS_PASS_FILE:-}" ]; then LUKSPASS=$(read_secret_file "$SUNSHINE_LUKS_PASS_FILE") || exit 1; fi
 
-disk_sizes() { # sets need (files of the live system), have (the disk) and, for $1 GiB of swap, want
-  local req floor
-  need=$(df -B1 --output=used "$SRC" 2>/dev/null | tail -1 | tr -dc 0-9); need=${need:-0}
+disk_sizes() { # sets need (uncompressed system), have (disk) and want, including ext4's initial restore point
+  local req floor snapshot=0 system
+  need=$(du -sx -B1 "$SRC" 2>/dev/null | awk 'NR == 1 {print $1}')
+  [[ "$need" =~ ^[0-9]+$ ]] || need=0
   have=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
-  want=$(( need + need / 8 + PACKAGE_BYTES + (3 + $1) * 1073741824 ))      # system + packages + 12% + ESP/boot/free space + swap
+  [[ "$have" =~ ^[0-9]+$ ]] || have=0
+  # The first Timeshift restore point on ext4 is a full copy. Btrfs uses a
+  # copy-on-write snapshot, so reserve the normal working margin instead.
+  [ "$FS" != ext4 ] || snapshot=$need
+  system=$(( need + snapshot ))
+  want=$(( system + system / 8 + PACKAGE_BYTES + (3 + $1) * 1073741824 )) # system + restore point + 12% + packages + ESP/working room + swap
   # The compressed ISO size is not a useful disk minimum: Calamares advertises
   # requiredStorage as the installed-system floor. Keep the 3 GiB working room
   # and selected disk swap above that floor, even when swap is disabled.
   req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
   floor=$(( (${req:-0} + 3 + $1) * 1073741824 )); [ "$want" -ge "$floor" ] || want=$floor
 }
-fits() { disk_sizes "$1"; [ "$have" -le 0 ] || [ "$need" -le 0 ] || [ "$have" -ge "$want" ]; }
+fits() { disk_sizes "$1"; [ "$have" -gt 0 ] && [ "$need" -gt 0 ] && [ "$have" -ge "$want" ]; }
 estimate_flavor_packages() {
   [ "$PREPARED" != 1 ] || return 0
   command -v sunshine-flavor >/dev/null || return 0
@@ -259,16 +265,19 @@ if [ "$PREPARED" != 1 ]; then
 # ---------- is the disk big enough? ----------
 # The copy is the UNCOMPRESSED system (several times the ISO size). Check before erasing anything and say it plainly.
 if ! fits "$SWAP_GIB"; then
+  [ "$have" -gt 0 ] && [ "$need" -gt 0 ] || die "Could not measure the disk or uncompressed installed-system size. No disk changes were made."
   if [ "$PACKAGE_BYTES" -gt 0 ]; then
-    base_want=$(( need + need / 8 + (3 + SWAP_GIB) * 1073741824 ))
+    snapshot=0; [ "$FS" != ext4 ] || snapshot=$need
+    system=$(( need + snapshot ))
+    base_want=$(( system + system / 8 + (3 + SWAP_GIB) * 1073741824 ))
     req=$(awk '$1 == "requiredStorage:" {print int($2)}' /etc/calamares/modules/welcome.conf 2>/dev/null)
     floor=$(( (${req:-0} + 3 + SWAP_GIB) * 1073741824 )); [ "$base_want" -ge "$floor" ] || base_want=$floor
     if [ "$have" -ge "$base_want" ]; then
-      die "$DISK is too small for this selection: selected Sun and Moon packages need about $(( PACKAGE_BYTES / 1073741824 )) GiB beyond the base system and working room. Choose fewer Moons or a larger disk. No disk changes were made."
+      die "$DISK is too small for this selection: selected Sun and Moon packages need about $(( PACKAGE_BYTES / 1073741824 )) GiB beyond the system, restore point, and working room. Choose fewer Moons or a larger disk. No disk changes were made."
     fi
   fi
   hint="Pick a bigger disk."; [ "$SWAP_GIB" = 0 ] || hint="Pick a bigger disk, or install without disk swap (SUNSHINE_SWAP=none)."
-  die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of live-system files, selected packages and working room, $SWAP_GIB GiB of swap). $hint"
+  die "$DISK is too small: it holds $(( have / 1073741824 )) GiB, the installed system needs about $(( want / 1073741824 )) GiB ($(( need / 1073741824 )) GiB of uncompressed system files, restore point, selected packages and working room, $SWAP_GIB GiB of swap). $hint"
 fi
 fi
 
