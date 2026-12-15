@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# sunshine-midra-rollback TOPLEVEL SNAPSHOT : from the live ISO, with the btrfs top level mounted on TOPLEVEL, put the root subvolume back to SNAPSHOT
+set -euo pipefail
+top=${1:?top-level mount}; snap=${2:?snapshot id}; sub=${MIDRA_ROOT_SUBVOL:-@}
+[[ $snap =~ ^midra-pre-[0-9-]+$ ]] || { echo "not a Midra snapshot id" >&2; exit 1; }
+src=$top/$sub/.snapshots/$snap; [ -d "$src" ] || src=$top/.snapshots/$snap
+[ -d "$src" ] || { echo "snapshot not found under $top" >&2; exit 1; }
+mv "$top/$sub" "$top/$sub.broken-$(date +%s)"
+btrfs subvolume snapshot "$src" "$top/$sub" >/dev/null
+echo "rolled back to $snap; the old root is kept as $sub.broken-*"
