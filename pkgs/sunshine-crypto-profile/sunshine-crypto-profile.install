@@ -1,0 +1,16 @@
+_run() {
+  /usr/bin/sunshine-crypto "$1" || echo "sunshine-crypto: '$1' failed; see: sunshine-crypto status"
+}
+
+post_install() {
+  _run migrate
+}
+
+post_upgrade() {
+  # $2 is the version being replaced; 0.1.x wrote its own SSH drop-in.
+  if (( $(vercmp "$2" 0.2.0-1) < 0 )); then _run migrate; else _run revalidate; fi
+}
+
+pre_remove() {
+  _run off
+}

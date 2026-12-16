@@ -1,16 +1,29 @@
 # Maintainer: SunshineOS
 pkgname=sunshine-crypto-profile
-pkgver=0.1.0
-pkgrel=8
-pkgdesc="Selectable hybrid post-quantum SSH key-exchange policy"
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Togglable post-quantum key-exchange profiles for SSH, OpenSSL and GnuTLS"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
 license=('GPL-3.0-or-later')
-depends=('openssh' 'python')
+depends=('openssh' 'openssl' 'python')
+optdepends=('gnutls: profiles for GnuTLS programs')
+install=sunshine-crypto-profile.install
+
+check() {
+  cd "$startdir/tests"
+  python -B -m unittest -q test_units
+}
 
 package() {
   cd "$startdir"
   install -Dm755 bin/sunshine-crypto "$pkgdir/usr/bin/sunshine-crypto"
+  local file
+  while IFS= read -r file; do
+    install -Dm644 "$file" "$pkgdir/usr/$file"
+  done < <(find lib share -name '*.py' -o -name '*.hook' -o -name '*.conf' -type f)
+  # strict-client is made of links into the other profiles
+  cp -a share/sunshine-crypto/profiles/strict-client "$pkgdir/usr/share/sunshine-crypto/profiles/"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
