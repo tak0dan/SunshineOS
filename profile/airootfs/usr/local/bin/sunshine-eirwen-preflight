@@ -53,7 +53,7 @@ for attr in attrs:
     for part in attr.split("."):
         quoted = json.dumps(part)
         steps.append(f"builtins.hasAttr {quoted} {path}")
-        path = f"builtins.getAttr {quoted} {path}"
+        path = f"(builtins.getAttr {quoted} {path})"
     checks.append("(" + " && ".join(steps) + ")")
 print(f"let pkgs = import <nixpkgs> {{}}; in [ {' '.join(checks)} ]")
 PY
