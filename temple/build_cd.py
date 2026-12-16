@@ -55,7 +55,7 @@ def build(manifest, sources_dir, out_iso):
             shutil.copyfile(f, dest)
         (stage / "Files.TXT").write_text("".join(f"{t}\n" for _, t in files))
         # -U keeps names as they are (case, length, dots): HolyC includes are spelled exactly
-        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-iso-level", "3", "-U", "-V", "TEMPLE",
+        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-iso-level", "3", "-U", "-J", "-joliet-long", "-V", "TEMPLE",
                         "-o", str(out_iso), str(stage)], check=True, capture_output=True)
     return out_iso
 
