@@ -583,7 +583,7 @@ def rewrite_conf(text):
         out.append(line)
     text = "\n".join(out).rstrip("\n") + "\n"
     if "[options]" not in text:
-        text = "[options]\nHoldPkg = pacman glibc\nArchitecture = auto\nSigLevel = Required DatabaseOptional\n" \
+        text = "[options]\nHoldPkg = pacman glibc mkinitcpio grub btrfs-progs sunshine-base\nArchitecture = auto\nSigLevel = Required DatabaseOptional\n" \
                "LocalFileSigLevel = Optional\n\n" + text
     missing = "".join(f"[{r}]\nInclude = /etc/pacman.d/mirrorlist\n\n" for r in ("core", "extra")
                       if not re.search(rf"^\[{r}\]", text, re.M))

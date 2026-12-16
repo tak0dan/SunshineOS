@@ -23,7 +23,7 @@ else
   # no .pacnew: take the stock configuration out of the cached pacman package, or write a minimal one (sunshine-repo adds the rest below)
   new=$(mktemp)
   for p in /var/cache/pacman/pkg/pacman-[0-9]*.pkg.tar.zst; do [ -f "$p" ] && bsdtar -xOf "$p" etc/pacman.conf > "$new" 2>/dev/null; done
-  grep -q '^\[core\]' "$new" && grep -q '^\[extra\]' "$new" || printf '%s\n' '[options]' 'HoldPkg = pacman glibc' 'Architecture = auto' 'CheckSpace' 'ParallelDownloads = 5' \
+  grep -q '^\[core\]' "$new" && grep -q '^\[extra\]' "$new" || printf '%s\n' '[options]' 'HoldPkg = pacman glibc mkinitcpio grub btrfs-progs sunshine-base' 'Architecture = auto' 'CheckSpace' 'ParallelDownloads = 5' \
     'SigLevel = Required DatabaseOptional' 'LocalFileSigLevel = Optional' '' '[core]' 'Include = /etc/pacman.d/mirrorlist' '' '[extra]' 'Include = /etc/pacman.d/mirrorlist' > "$new"
   [ ! -f /etc/pacman.conf ] || cp /etc/pacman.conf /etc/pacman.conf.broken
   install -m644 "$new" /etc/pacman.conf && ok "core/extra were missing: wrote a standard pacman.conf (old one kept as pacman.conf.broken)" || fail "could not write /etc/pacman.conf"

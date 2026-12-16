@@ -633,6 +633,7 @@ def rollback(ctx):
             s.run(["sunshine-sddm-theme", *(["--root", s.root] if s.root else []), "undo"])
         # what was added after the system upgrade is removed; the upgrade itself stays (downgrading is what breaks Arch)
         if added and not finished:
+            t.pac.config = t.pac.without_hold()
             r = t.pac.transaction(["-Rdd"], added)
             if not r.ok:
                 errors.append("could not remove: " + "; ".join(r.errors))
@@ -702,6 +703,7 @@ def remove_unneeded(t, names):
     """pacman -R on a system that has been in use: what other packages need stays. (last result, kept names)"""
     names, kept, result = set(names), set(), None
     while names:
+        t.pac.config = t.pac.without_hold()
         result = t.pac.transaction(["-R"], sorted(names))
         if result.ok:
             break
