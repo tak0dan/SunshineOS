@@ -1,5 +1,6 @@
 import importlib.util
 import pathlib
+import shlex
 import subprocess
 
 
@@ -11,6 +12,10 @@ SPEC.loader.exec_module(RUNNER)
 
 def result(code):
     return subprocess.CompletedProcess([], code, "", "")
+
+
+def verifier_source(command):
+    return shlex.split(command)[2]
 
 
 def test_expected_negative_cases_require_the_expected_message_and_no_disk_changes():
@@ -47,11 +52,12 @@ def test_btrfs_install_verification_mounts_the_home_subvolume(monkeypatch):
 
     monkeypatch.setattr(RUNNER, "guest", fake_guest)
     case = {
+        "id": "case-0001",
         "encryption": "off", "filesystem": "btrfs", "firmware": "uefi",
         "sun": "sol", "moons": "none",
     }
     assert RUNNER.verify({}, case).returncode == 0
-    assert "mount -o subvol=@home $ROOTDEV /mnt/sunshine-matrix/home" in commands[0]
+    assert 'mount -o subvol=@home "$ROOTDEV" "$MNT/home"' in verifier_source(commands[0])
 
 
 def test_encrypted_install_verification_reuses_live_root_mapping(monkeypatch):
@@ -63,10 +69,14 @@ def test_encrypted_install_verification_reuses_live_root_mapping(monkeypatch):
 
     monkeypatch.setattr(RUNNER, "guest", fake_guest)
     case = {
+        "id": "case-0002",
         "encryption": "on", "filesystem": "ext4", "firmware": "uefi",
         "sun": "sol", "moons": "none",
     }
     assert RUNNER.verify({}, case).returncode == 0
-    assert "cryptsetup status cryptroot" in commands[0]
-    assert "ROOTDEV=/dev/mapper/cryptroot; MAPPER_TO_CLOSE=" in commands[0]
-    assert '[ -z "$MAPPER_TO_CLOSE" ] || cryptsetup close "$MAPPER_TO_CLOSE"' in commands[0]
+    source = verifier_source(commands[0])
+    assert 'cryptsetup open /dev/vda2 "$MAPPER"' in source
+    assert 'ROOTDEV="/dev/mapper/$MAPPER"' in source
+    assert 'cryptsetup close "$MAPPER"' in source
+    assert "cryptsetup status cryptroot" in source
+    assert "cryptroot does not map the test target" in source

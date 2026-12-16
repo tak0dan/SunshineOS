@@ -39,11 +39,13 @@
 /usr/local/bin/sunshine-kernel
 /usr/local/bin/sunshine-live-setup
 /usr/local/bin/sunshine-migrate
+/usr/local/bin/sunshine-nvidia-initramfs
 /usr/local/bin/sunshine-pacnew
 /usr/local/bin/sunshine-performance
 /usr/local/bin/sunshine-plasma-setup
 /usr/local/bin/sunshine-prompt
 /usr/local/bin/sunshine-readonly
+/usr/local/bin/sunshine-reboot-recommended
 /usr/local/bin/sunshine-register-base
 /usr/local/bin/sunshine-repos
 /usr/local/bin/sunshine-rescue
@@ -60,6 +62,7 @@
 /usr/local/bin/sunshine-support
 /usr/local/bin/sunshine-theme-wallpapers
 /usr/local/bin/sunshine-toolsync
+/usr/local/bin/sunshine-trust-repair
 /usr/local/bin/sunshine-update-check
 /usr/local/bin/sunshine-update-run
 /usr/local/bin/sunshine-visuals
@@ -243,6 +246,8 @@
 /usr/share/icons/hicolor/64x64/apps/system-software-install.png
 /usr/share/libalpm/hooks/00-sunshine-readonly-open.hook
 /usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+/usr/share/libalpm/hooks/92-sunshine-reboot-recommended.hook
+/usr/share/libalpm/hooks/93-sunshine-nvidia-initramfs.hook
 /usr/share/libalpm/hooks/95-sunshine-sessions.hook
 /usr/share/libalpm/hooks/96-sunshine-visuals.hook
 /usr/share/libalpm/hooks/99-sunshine-readonly-close.hook
@@ -310,6 +315,8 @@
 /usr/share/sunshine/migrations/0016-selfrepair-fallback-initramfs.sh
 /usr/share/sunshine/migrations/0017-remove-top-bar.sh
 /usr/share/sunshine/migrations/0018-standard-launcher.sh
+/usr/share/sunshine/migrations/0019-release-base-files.sh
+/usr/share/sunshine/migrations/0020-tolerate-kept-wrappers.sh
 /usr/share/sunshine/repos.toml
 /usr/share/sunshine/sessions/sunshine-hyprland.desktop
 /usr/share/sunshine/sessions/sunshine-steam-console.desktop

@@ -6,6 +6,9 @@
 #   pacman      packages from the official repos (installed with the system)
 #   sunshine    packages from the [sunshine] repository: Sunshine-specific tools only (sunshine-*), or upstream packages it builds under their own name
 #   aur         packages from the AUR (installed by the AUR helper at the first online update; we do not host third-party binaries)
+#   nix         Nixpkgs package attributes, used only by the NixOS app backend (never passed to pacman)
+#   gentoo      Gentoo atoms, used only by the future Gentoo backend
+#   depends_on  app IDs that must remain selected while this app is selected
 #   webapp      { url, name } a web service wrapped as an app window (needs a browser; Chromium-based browsers open it as an app)
 #   setup       a Sunshine setup script that finishes the job (runs after the packages)
 #   first_update  true: installed on the very first update; ticked in the installer, where it can be unticked
@@ -19,6 +22,8 @@ name = "Firefox"
 group = "Everyday"
 desc = "The default web browser"
 pacman = ["firefox"]
+nix = ["firefox"]
+gentoo = ["www-client/firefox"]
 selected = true
 [[app]]
 id = "zen"
@@ -33,6 +38,8 @@ name = "Okular"
 group = "Everyday"
 desc = "PDF and Markdown reader (the default for both)"
 pacman = ["okular"]
+nix = ["kdePackages.okular"]
+gentoo = ["kde-apps/okular"]
 selected = true
 [[app]]
 id = "libreoffice"
@@ -40,6 +47,8 @@ name = "LibreOffice"
 group = "Everyday"
 desc = "Documents, spreadsheets, presentations"
 pacman = ["libreoffice-fresh"]
+nix = ["libreoffice-stable"]
+gentoo = ["app-office/libreoffice"]
 first_update = true
 [[app]]
 id = "gwenview"
@@ -47,6 +56,8 @@ name = "Gwenview"
 group = "Everyday"
 desc = "Image and video viewer (set as the default for pictures and videos)"
 pacman = ["gwenview"]
+nix = ["kdePackages.gwenview"]
+gentoo = ["kde-apps/gwenview"]
 setup = "default-viewer"
 selected = true
 [[app]]
@@ -55,12 +66,16 @@ name = "VLC"
 group = "Media and games"
 desc = "Plays almost any media"
 pacman = ["vlc"]
+nix = ["vlc"]
+gentoo = ["media-video/vlc"]
 [[app]]
 id = "mpv"
 name = "mpv"
 group = "Media and games"
 desc = "Light, fast video player"
 pacman = ["mpv"]
+nix = ["mpv"]
+gentoo = ["media-video/mpv"]
 
 # ------------------------------------------------------------------ Internet
 [[app]]
@@ -75,6 +90,8 @@ name = "Chromium"
 group = "Internet"
 desc = "Open-source Chromium browser"
 pacman = ["chromium"]
+nix = ["chromium"]
+gentoo = ["www-client/chromium"]
 [[app]]
 id = "chrome"
 name = "Google Chrome"

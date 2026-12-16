@@ -349,7 +349,8 @@ release_disk() {
     blockdev --rereadpt "$DISK" 2>/dev/null || true
     partprobe "$DISK" 2>/dev/null || true
     command -v partx >/dev/null && partx -d "$DISK" >/dev/null 2>&1 || true
-    echo 1 > /sys/block/$(basename "$DISK")/device/rescan 2>/dev/null || true
+    rescan="/sys/block/$(basename "$DISK")/device/rescan"
+    [ ! -e "$rescan" ] || echo 1 2>/dev/null > "$rescan" || true
     udevadm settle --timeout=10 >/dev/null 2>&1 || true
     sleep 1
 

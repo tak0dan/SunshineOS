@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The installer registers sunshine-base and the sunshine-update it depends on in one offline pacman transaction."""
+"""The installer registers the base, updater, and opt-in crypto profile in one offline transaction."""
 import os
 import pathlib
 import subprocess
@@ -10,10 +10,11 @@ SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "overlay/system/usr/lo
 
 
 class Register(unittest.TestCase):
-    def test_both_packages_in_one_transaction(self):
+    def test_all_packages_in_one_offline_transaction(self):
         with tempfile.TemporaryDirectory() as tmp:
             t = pathlib.Path(tmp)
-            names = ["sunshine-base-0.9-9-any.pkg.tar.zst", "sunshine-update-1.0.0-3-x86_64.pkg.tar.zst"]
+            names = ["sunshine-base-0.9-9-any.pkg.tar.zst", "sunshine-update-1.0.0-3-x86_64.pkg.tar.zst",
+                     "sunshine-crypto-profile-0.1.0-4-any.pkg.tar.zst"]
             for name in names:
                 (t / name).touch()
             for name, body in (("pacman", 'echo "$@" >>"$T/calls"'), ("rm", "exit 0")):      # rm: the real script clears a state file
@@ -24,6 +25,20 @@ class Register(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual((t / "calls").read_text().splitlines(),
                              ["-U --noconfirm --overwrite * " + " ".join(str(t / n) for n in names)])
+
+    def test_missing_crypto_package_fails_before_a_partial_registration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = pathlib.Path(tmp)
+            for name in ("sunshine-base-0.9-9-any.pkg.tar.zst", "sunshine-update-1.0.0-3-x86_64.pkg.tar.zst"):
+                (t / name).touch()
+            pacman = t / "pacman"
+            pacman.write_text('#!/bin/sh\necho "$@" >>"$T/calls"\n')
+            pacman.chmod(0o755)
+            env = {"PATH": f"{t}:{os.environ['PATH']}", "T": tmp, "SUNSHINE_PKG_DIR": tmp}
+            r = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=20)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("sunshine-crypto-profile", r.stderr)
+            self.assertFalse((t / "calls").exists())
 
 
 if __name__ == "__main__":

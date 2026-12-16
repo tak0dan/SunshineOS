@@ -6,6 +6,8 @@ import json
 import os
 import pathlib
 import random
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -45,57 +47,76 @@ def disk_digest(env):
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
-def verify(env, case):
+def verification_script(case):
+    """Build an isolated target verification command, including best-effort cleanup."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", case["id"]):
+        raise ValueError(f"invalid matrix case id: {case['id']!r}")
     encrypted = case["encryption"] == "on"
-    script = ["set -ex", "mkdir -p /mnt/sunshine-matrix"]
+    mountpoint = "/mnt/sunshine-matrix"
+    mapper = f"sunshine-verify-{case['id']}"
+    script = [
+        "set -eu",
+        f"MNT={shlex.quote(mountpoint)}",
+        f"MAPPER={shlex.quote(mapper if encrypted else '')}",
+        'cleanup() { umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT" 2>/dev/null || true; '
+        '[ -z "$MAPPER" ] || cryptsetup close "$MAPPER" 2>/dev/null || true; }',
+        "trap cleanup EXIT",
+        'mkdir -p "$MNT"',
+    ]
     if encrypted:
         script += [
-            "if cryptsetup status cryptroot >/dev/null 2>&1; then ROOTDEV=/dev/mapper/cryptroot; MAPPER_TO_CLOSE=; "
-            "else cryptsetup open /dev/vda2 cryptroot-matrix --key-file /tmp/matrix-luks.key; "
-            "ROOTDEV=/dev/mapper/cryptroot-matrix; MAPPER_TO_CLOSE=cryptroot-matrix; fi",
+            'if cryptsetup status cryptroot >/dev/null 2>&1; then',
+            '  cryptsetup status cryptroot | grep -Eq \'^[[:space:]]*device:[[:space:]]*/dev/vda2$\' || { echo "cryptroot does not map the test target" >&2; exit 1; }',
+            '  MAPPER=cryptroot',
+            'else',
+            '  cryptsetup open /dev/vda2 "$MAPPER" --key-file /tmp/matrix-luks.key',
+            'fi',
+            'ROOTDEV="/dev/mapper/$MAPPER"',
         ]
     else:
-        script += ["ROOTDEV=/dev/vda2"]
+        script.append("ROOTDEV=/dev/vda2")
     if case["filesystem"] == "btrfs":
         script += [
-            "mount -o subvol=@ $ROOTDEV /mnt/sunshine-matrix",
-            "mount -o subvol=@home $ROOTDEV /mnt/sunshine-matrix/home",
+            'mount -o subvol=@ "$ROOTDEV" "$MNT"',
+            'mount -o subvol=@home "$ROOTDEV" "$MNT/home"',
         ]
     else:
-        script.append("mount $ROOTDEV /mnt/sunshine-matrix")
+        script.append('mount "$ROOTDEV" "$MNT"')
     script += [
-        "test -d /mnt/sunshine-matrix/etc",
-        "test -f /mnt/sunshine-matrix/boot/vmlinuz-linux",
-        "test -f /mnt/sunshine-matrix/boot/initramfs-linux.img",
-        "test -d /mnt/sunshine-matrix/home/tester",
-        f"grep -qx '{case['sun']}' /mnt/sunshine-matrix/var/lib/sunshine/flavor",
+        'test -d "$MNT/etc"',
+        'test -f "$MNT/boot/vmlinuz-linux"',
+        'test -f "$MNT/boot/initramfs-linux.img"',
+        'test -d "$MNT/home/tester"',
+        f"grep -qx {shlex.quote(case['sun'])} \"$MNT/var/lib/sunshine/flavor\"",
     ]
     expected_moons = "" if case["moons"] == "none" else case["moons"].replace(",", " ")
     script.append(
-        "test \"$(tr '\\n' ' ' </mnt/sunshine-matrix/var/lib/sunshine/moons | sed 's/ $//')\" = "
-        + "'" + expected_moons + "'"
+        'test "$(tr \'\\n\' \' \' <"$MNT/var/lib/sunshine/moons" | sed \'s/ $//\')" = '
+        + shlex.quote(expected_moons)
     )
     # Pacman duplicate ownership can make every later update appear corrupt even
     # when the first package transaction succeeded. Treat its database check as
     # an install invariant, across both encrypted and plain targets.
-    script.append("arch-chroot /mnt/sunshine-matrix pacman -Dk")
+    script.append('arch-chroot "$MNT" pacman -Dk')
     if case["firmware"] == "uefi":
         script += [
-            "mkdir -p /mnt/sunshine-matrix/boot/efi",
-            "mount /dev/vda1 /mnt/sunshine-matrix/boot/efi",
-            "test -f /mnt/sunshine-matrix/boot/efi/EFI/BOOT/BOOTX64.EFI",
+            'mkdir -p "$MNT/boot/efi"',
+            'mount /dev/vda1 "$MNT/boot/efi"',
+            'test -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI"',
             "sync",
-            "umount /mnt/sunshine-matrix/boot/efi",
+            'umount "$MNT/boot/efi"',
         ]
     else:
-        script.append("test -f /mnt/sunshine-matrix/boot/grub/i386-pc/normal.mod")
+        script.append('test -f "$MNT/boot/grub/i386-pc/normal.mod"')
     if case["filesystem"] == "btrfs":
-        script.append("umount /mnt/sunshine-matrix/home")
-    script.append("umount /mnt/sunshine-matrix")
-    if encrypted:
-        script.append('[ -z "$MAPPER_TO_CLOSE" ] || cryptsetup close "$MAPPER_TO_CLOSE"')
-    script.append("rmdir /mnt/sunshine-matrix")
-    return guest(env, "; ".join(script))
+        script.append('umount "$MNT/home"')
+    script.append('umount "$MNT"')
+    script.append('rmdir "$MNT"')
+    return "bash -c " + shlex.quote("\n".join(script))
+
+
+def verify(env, case):
+    return guest(env, verification_script(case))
 
 
 def expected_failure(case, result, log, before, after):

@@ -94,6 +94,7 @@ if crypt.returncode == 0:
     raw_root = backing.group(1)
     root_lines += [
         '  boot.initrd.luks.devices.cryptroot.device = "/dev/disk/by-uuid/' + luks_uuid + '";',
+        '  boot.loader.grub.enableCryptodisk = true;',
     ]
 
 esp_path = os.path.join(target, "boot/efi")

@@ -366,6 +366,7 @@ chaotic-mirrorlist
 repo-keys
 suspcheck
 sunshine-keyring
+sunshine-crypto-profile
 sunshine-snapshot
 sunshine-pacman-guard
 spkg

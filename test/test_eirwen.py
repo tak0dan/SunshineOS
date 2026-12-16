@@ -70,6 +70,74 @@ def test_nix_suns_fail_preflight_offline_before_disk_changes(tmp_path, sun):
     assert "the selected disk has not been changed" in run.stderr
 
 
+@pytest.mark.parametrize("sun", ["sirius", "eirwen"])
+def test_nix_preflight_download_failure_leaves_target_untouched(tmp_path, sun):
+    choice = tmp_path / "choice"
+    choice.write_text(sun + "\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    for tool in ("bash", "head"):
+        (fakebin / tool).symlink_to(shutil.which(tool))
+    make_command(fakebin, "curl", "exit 0\n")
+    make_command(fakebin, "pacman", 'echo called >> "$PACMAN_LOG"\nexit 7\n')
+    pacman_log = tmp_path / "pacman.log"
+    run = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight")],
+        env=dict(os.environ, PATH=str(fakebin), SUNSHINE_FLAVOR_FILE=str(choice), PACMAN_LOG=str(pacman_log)),
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode != 0
+    assert "could not download Nix" in run.stderr
+    assert pacman_log.read_text().splitlines() == ["called"]
+
+
+@pytest.mark.parametrize("sun", ["sirius", "eirwen"])
+def test_nix_preflight_accepts_bundled_nix_without_pacman(tmp_path, sun):
+    choice = tmp_path / "choice"
+    choice.write_text(sun + "\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    for tool in ("bash", "head"):
+        (fakebin / tool).symlink_to(shutil.which(tool))
+    make_command(fakebin, "curl", "exit 0\n")
+    make_command(fakebin, "nix", "exit 0\n")
+    make_command(fakebin, "fetch-assets", "exit 0\n")
+    make_command(fakebin, "pacman", 'echo called >> "$PACMAN_LOG"\nexit 0\n')
+    pacman_log = tmp_path / "pacman.log"
+    run = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight")],
+        env=dict(os.environ, PATH=str(fakebin), SUNSHINE_FLAVOR_FILE=str(choice), SUNSHINE_EIRWEN_FETCHER=str(fakebin / "fetch-assets"), PACMAN_LOG=str(pacman_log)),
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 0, run.stderr
+    assert not pacman_log.exists()
+
+
+@pytest.mark.parametrize("sun", ["sirius", "eirwen"])
+def test_nix_preflight_installs_nix_into_live_session_before_using_it(tmp_path, sun):
+    choice = tmp_path / "choice"
+    choice.write_text(sun + "\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    for tool in ("bash", "head"):
+        (fakebin / tool).symlink_to(shutil.which(tool))
+    make_command(fakebin, "curl", "exit 0\n")
+    make_command(fakebin, "fetch-assets", "exit 0\n")
+    make_command(fakebin, "pacman", 'echo "$*" >> "$PACMAN_LOG"\nprintf \'#!/bin/sh\\nexit 0\\n\' > "$FAKEBIN/nix"\n' + shutil.which("chmod") + ' +x "$FAKEBIN/nix"\n')
+    pacman_log = tmp_path / "pacman.log"
+    run = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight")],
+        env=dict(os.environ, PATH=str(fakebin), FAKEBIN=str(fakebin), SUNSHINE_FLAVOR_FILE=str(choice),
+                 SUNSHINE_EIRWEN_FETCHER=str(fakebin / "fetch-assets"), PACMAN_LOG=str(pacman_log)),
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 0, run.stderr
+    assert pacman_log.read_text().splitlines() == ["-Sy --needed --noconfirm nix"]
+
+
 @pytest.mark.parametrize("efi,encrypted", [(True, False), (False, False), (True, True), (False, True)])
 @pytest.mark.parametrize("root_fstype", ["ext4", "btrfs"])
 @pytest.mark.parametrize("options,allow_unfree,experimental", [
@@ -121,6 +189,12 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted,
         assert "efiSupport = true" not in hardware
     if encrypted:
         assert "boot.initrd.luks.devices.cryptroot.device" in hardware
+        assert "boot.loader.grub.enableCryptodisk = true;" in hardware
+    else:
+        assert "boot.loader.grub.enableCryptodisk" not in hardware
+    nix_instantiate = shutil.which("nix-instantiate")
+    if nix_instantiate:
+        subprocess.run([nix_instantiate, "--parse", str(target / "etc/nixos/hardware-configuration.nix")], check=True, capture_output=True, text=True)
     user = (target / "etc/nixos/sunshine-user.nix").read_text()
     assert "users.users.demo_user" in user
     assert 'hashedPasswordFile = "/etc/sunshine/user-hash"' in user
@@ -202,6 +276,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     nix_preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight").read_text()
     assert "sirius|eirwen" in nix_preflight
     assert "cache.nixos.org/nix-cache-info" in nix_preflight
+    assert "command -v nix" in nix_preflight
     assert "pacman -Sy --needed --noconfirm nix" in nix_preflight
     assert "sunshine-fetch-eirwen-assets" in nix_preflight
     configure = (ROOT / "nixos/eirwen/configure-install.py").read_text()

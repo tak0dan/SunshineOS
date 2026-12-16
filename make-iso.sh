@@ -123,11 +123,11 @@ OUTDIR=out; [ -n "${FAST:-}" ] && OUTDIR=out/fast   # FAST builds land in out/fa
 mkdir -p profile/airootfs/usr/share/sunshine/pkgs
 # optional: a command that (re)builds sunshine-base now that the payload exists (the Docker Compose builder uses this)
 if [ -n "${SUNSHINE_BASE_HOOK:-}" ]; then $SUNSHINE_BASE_HOOK "$PWD" >"$LOG/sunshine-base.log" 2>&1 || { tail -20 "$LOG/sunshine-base.log"; die "building sunshine-base failed"; }; fi
-# The tools of the image are the packages sunshine-base and sunshine-update, built in step 2 into ./repo: both are shipped on the image so the
-# installer can register them with pacman offline (sunshine-base depends on sunshine-update).
+# sunshine-base and sunshine-update are built in step 2 into ./repo; all three signed installer packages are shipped so the offline installer
+# can register sunshine-base and its updater and crypto-profile dependency in one pacman transaction.
 PKGS_DIR=profile/airootfs/usr/share/sunshine/pkgs
-rm -f $PKGS_DIR/sunshine-{base,update}-*
-for n in sunshine-base sunshine-update; do
+rm -f $PKGS_DIR/sunshine-{base,update,crypto-profile}-*
+for n in sunshine-base sunshine-update sunshine-crypto-profile; do
   f=$(ls repo/$n-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -1)
   [ -n "$f" ] || die "$n was not built (see $LOG/aur.log)"
   sign_home=${SUNSHINE_SIGNING_HOME:-${GNUPGHOME:-}}

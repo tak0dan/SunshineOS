@@ -205,7 +205,7 @@ dbus-run-session -- plasmashell --no-respawn
 
 | | |
 | --- | --- |
-| Packages in the live image | 319 listed in `profile/packages.x86_64` (Sol leaves out `nix`) |
+| Packages in the live image | 386 listed in `profile/packages.x86_64`; Nix is removed from non-Nix installed Suns |
 | Packages in the Hyprland payload | 114 (`hyprland/packages.txt`), shipped as an offline repository |
 | Sunshine commands and helpers | 58 `sunshine-*` scripts under `profile/airootfs/usr/local/bin`, plus separately packaged tools |
 | Local package recipes | 20 `PKGBUILD`s in `pkgs/` |
