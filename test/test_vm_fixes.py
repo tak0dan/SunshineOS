@@ -64,7 +64,8 @@ class VMFixes(unittest.TestCase):
             partition = text[text.index("# ---------- partition ----------"):text.index("if [ \"$ENCRYPT\" = yes ]", text.index("# ---------- partition ----------"))]
             self.assertIn("release_disk()", partition)
             self.assertIn("umount -R", partition)
-            self.assertIn("swapoff -a", partition)
+            self.assertIn("swapoff", partition)
+            self.assertNotIn("swapoff -a", text)   # other disks keep their swap
             self.assertIn("cryptsetup close", partition)
             self.assertIn("dmsetup remove", partition)
             self.assertIn("btrfs device scan --forget", partition)
