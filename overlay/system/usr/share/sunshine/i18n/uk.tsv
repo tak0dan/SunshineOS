@@ -228,6 +228,11 @@ installed	встановлено
 is not a kernel package name this tool manages	не є назвою пакунка ядра, яким керує цей інструмент
 is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)	немає в жодному з увімкнених сховищ (спробуйте sunshine-update або увімкніть Chaotic-AUR для ядер CachyOS)
 installation failed; nothing was changed in the boot menu	встановлення не вдалося; у меню завантаження нічого не змінено
+there is no driver module for this kernel in the enabled repositories	у ввімкнених сховищах немає модуля драйвера для цього ядра
+has no headers package, so its driver modules cannot be built	не має пакунка заголовків, тому модулі драйверів для нього не зібрати
+The prebuilt driver has no module for this kernel: pacman will ask to replace it with the DKMS driver. Answer y to both questions.	Готовий драйвер не має модуля для цього ядра: pacman запропонує замінити його драйвером DKMS. Відповідайте y на обидва запитання.
+was installed but has no NVIDIA module; do not start it (see: dkms status)	встановлено, але модуля NVIDIA для нього немає; не запускайте його (див.: dkms status)
+could not be removed (see the message above)	не вдалося видалити (див. повідомлення вище)
 is missing	відсутній
 installed; choose it in the boot menu, or make it the default with: sunshine-kernel default	встановлено; оберіть його в меню завантаження або зробіть типовим командою: sunshine-kernel default
 is not installed	не встановлено
