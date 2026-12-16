@@ -8,7 +8,7 @@
 
 ## State
 
-Script ready; needs the old key (owner's desktop).
+The current 2026-D signer is in the build keyring and signs the published `repo-2026d` channel. The release includes the existing signed key statement and trust history. Updating an old installation that trusts only the revoked key through the new `sunshine-update` recovery flow is still unverified in a VM.
 
 ## Done when
 

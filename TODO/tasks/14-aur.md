@@ -6,9 +6,9 @@
 
 - Publish the tool packages that make sense on the AUR (one PKGBUILD per package, tags only).
 
-## State
+## State (checked 2026-12-16)
 
-Only sunshine-store is on the AUR.
+`sunshine-store-git` 0.12.16.r3 and `uni-pkg-git` 0.8.8.r79 are published on the AUR. The Sunshine repository release `repo-2026d` also contains the matching packages. Check remaining tools for standalone value before packaging more of them.
 
 ## Done when
 
