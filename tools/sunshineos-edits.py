@@ -27,6 +27,9 @@ s = s[:a] + '''    -- Sunshine OS startup apps, each placed on its workspace at 
     if web then
         hl.exec_cmd(web, { workspace = 2 })
     end
+    if on_path("Telegram") then   -- silent: login does not jump to its workspace
+        hl.exec_cmd("Telegram", { workspace = "7 silent" })
+    end
     if on_path("foot") and on_path("btop") then
         hl.exec_cmd("foot -e btop", { workspace = 3 })
     end

@@ -47,10 +47,10 @@ index 2ab9747..e04b200 100644
 +  [38;2;227;97;17m▀[0m                            [38;2;223;78;18m▀[0m  
 +                                  
 diff --git a/dots/.config/fastfetch/config.jsonc b/dots/.config/fastfetch/config.jsonc
-index eb86432..9b7296c 100644
+index 5cb6591..39fc7b9 100644
 --- a/dots/.config/fastfetch/config.jsonc
 +++ b/dots/.config/fastfetch/config.jsonc
-@@ -6,9 +6,10 @@
+@@ -5,9 +5,10 @@
          // fastfetch auto-detects width 0 for raw logos containing ANSI colour
          // escapes, which makes the info column overlap the art. The SUN art
          // is exactly 46 columns wide, so state it explicitly.
@@ -137,10 +137,10 @@ index 9e40a4e..a3dc1ca 100644
 -hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.venv")
 +hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", "/opt/illogical-impulse-venv")
 diff --git a/dots/.config/hypr/hyprland/execs.lua b/dots/.config/hypr/hyprland/execs.lua
-index b91f392..26d50dd 100644
+index 10bea22..2e12765 100644
 --- a/dots/.config/hypr/hyprland/execs.lua
 +++ b/dots/.config/hypr/hyprland/execs.lua
-@@ -50,16 +50,21 @@ hl.on("hyprland.start", function ()
+@@ -50,19 +50,24 @@ hl.on("hyprland.start", function ()
      hl.exec_cmd("qs -c $qsConfig")
      hl.exec_cmd("$HOME/.config/hypr/custom/scripts/__restore_video_wallpaper.sh")
  
@@ -158,6 +158,9 @@ index b91f392..26d50dd 100644
      if web then
          hl.exec_cmd(web, { workspace = 2 })
      end
+     if on_path("Telegram") then   -- silent: login does not jump to its workspace
+         hl.exec_cmd("Telegram", { workspace = "7 silent" })
+     end
 +    if on_path("foot") and on_path("btop") then
 +        hl.exec_cmd("foot -e btop", { workspace = 3 })
 +    end
@@ -170,7 +173,7 @@ index b91f392..26d50dd 100644
      -- Core components (authentication, lock screen, notification daemon)
      hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
 diff --git a/dots/.config/hypr/hyprland/general.lua b/dots/.config/hypr/hyprland/general.lua
-index 4342f10..d81862b 100644
+index 4befe5b..b5a2d12 100644
 --- a/dots/.config/hypr/hyprland/general.lua
 +++ b/dots/.config/hypr/hyprland/general.lua
 @@ -257,7 +257,7 @@ hl.config({
@@ -182,7 +185,7 @@ index 4342f10..d81862b 100644
          numlock_by_default = true,
          repeat_delay = 250,
          repeat_rate = 35,
-@@ -273,6 +273,7 @@ hl.config({
+@@ -278,6 +278,7 @@ hl.config({
          }
      },
  

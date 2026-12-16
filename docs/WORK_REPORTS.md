@@ -147,3 +147,14 @@ Results: package build follows in the next report.
 Dependencies: network access to github.com and git.outfoxxed.me.
 Following steps: publishing needs the secret half of the 2026-D key (D529E172...), which is not in ~/.gnupg, signing or signing-2026 on this PC.
 Additional: the ISO payload installs the official quickshell package, not illogical-impulse-quickshell-git.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Telegram autostart in the ISO payload]-[hyprland: keep Telegram on workspace 7 in the SunshineOS startup apps]:
+
+Sunshine_end4_Dots main 55124b0 ("Autostart Telegram on workspace 7 when installed") adds Telegram to execs.lua, silent, only when the binary exists (patch/dots-hyprland.patch and tools/examples).
+SunshineOS rewrites that startup block in its own patch, so the same lines were added to tools/sunshineos-edits.py and hyprland/patches/sunshineos.patch was rebuilt.
+
+Tests: tools/build-sunshineos-patch.sh (applies both patches to a clean end-4 2f2a376f checkout and compares).
+Results: rebuilt and verified; the Telegram block is in the patch. Behaviour at login was not tried in a session.
+Dependencies: Sunshine_end4_Dots 55124b0 or newer; Telegram installed (otherwise nothing happens).
+Following steps: the payload of the next ISO is built from this.
+Additional: none.
