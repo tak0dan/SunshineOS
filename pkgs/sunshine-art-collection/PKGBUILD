@@ -2,13 +2,13 @@
 # Five composition wallpapers for each sun (minimal, ASCII, professional, unique, abstract), from sunshineos-wallpapers.
 pkgname=sunshine-art-collection
 pkgver=1.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Sunshine OS wallpaper collection: five composition styles for ten suns'
 arch=('any')
 url='https://github.com/tak0dan/sunshineos-wallpapers'
 license=('LicenseRef-SunshineOS-Images')
 makedepends=('git')
-source=("art::git+$url.git#tag=collection-3")
+source=("art::git+$url.git#commit=833dc3a60be7d5f1f03c5a0156f971d054ddcfd4")
 sha256sums=('SKIP')
 
 package() {

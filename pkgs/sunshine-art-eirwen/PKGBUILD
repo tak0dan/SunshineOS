@@ -1,7 +1,7 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-art-eirwen
 pkgver=1.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc='Sunshine OS Eirwen edition logo and five blue-cyan NixOS wallpapers'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'
