@@ -30,14 +30,10 @@ if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
         "$T/etc/systemd/system/sockets.target.wants/nix-daemon.socket"
   mountpoint -q "$T/nix" || rm -rf "$T/nix"
 fi
-# Priorus: Portage on the Arch base. Configure it, fetch the Gentoo tree (bounded; a failure only means `sunshine-portage -Sy` is run later),
-# then generate the pacman/Portage ownership map. None of this may fail the installation.
+# Priorus: Portage on the Arch base. A failure is reported at the end (the steps below are still wanted) and fails this script.
+priorus_status=0
 if [[ "$flavor" == priorus ]]; then
-  {
-    arch-chroot "$T" sunshine-portage setup --binhost || echo 'priorus: portage setup failed; run sunshine-portage setup later'
-    timeout 1800 arch-chroot "$T" emerge --sync --quiet && arch-chroot "$T" sunshine-portage setup --binhost || true
-    arch-chroot "$T" sunshine-portage map >/dev/null || true
-  } 2>&1 | tee -a "$log" || true
+  sunshine-priorus-setup "$T" 2>&1 | tee -a "$log" || priorus_status=$?
 fi
 [ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
 # The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
@@ -51,4 +47,4 @@ if [[ "$backend" != nixos ]]; then
     sunshine-visuals default --root "$T" 2>&1 | tee -a "$log" || echo "Sun visuals setup was deferred." | tee -a "$log"
   fi
 fi
-exit 0
+exit "$priorus_status"

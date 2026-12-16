@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Priorus: Portage on the Arch base. Every step must succeed; the marker is written only then.
+#   sunshine-priorus-setup TARGET_ROOT            configure Portage, sync the Gentoo tree, build and check the ownership map
+#   sunshine-priorus-setup TARGET_ROOT --verify   installer step: fail when Priorus was chosen and its setup did not complete
+set -euo pipefail
+T=${1:?target root}
+marker=$T/var/lib/sunshine-portage/setup-complete
+die() { echo "priorus: $*" >&2; exit 1; }
+
+if [[ "${2:-}" == --verify ]]; then
+  [[ "$(head -n1 "${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}" 2>/dev/null || true)" == priorus ]] || exit 0
+  [[ -f "$marker" ]] || die "Portage setup did not complete (see /var/log/sunshine-flavor.log on the new system). Priorus is not installed correctly."
+  exit 0
+fi
+
+rm -f "$marker"
+arch-chroot "$T" pacman -Q sunshine-portage portage >/dev/null || die "sunshine-portage and portage are not installed"
+# --sync makes setup fail unless the signature-checked tree, the profile and the ownership map are all in place.
+# The time limit is below the 1800 s of the Calamares flavor step. No --binhost: Arch has no getuto to verify binary packages.
+timeout 1500 arch-chroot "$T" sunshine-portage setup --sync || die "Portage setup or the Gentoo tree sync failed"
+arch-chroot "$T" sunshine-portage map >/dev/null || die "the pacman/Portage ownership map could not be generated"
+arch-chroot "$T" sunshine-portage check || die "pacman and Portage own the same files"
+mkdir -p "${marker%/*}"
+: >"$marker"
