@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-M=overlay/system/usr/share/sunshine/migrations/0011-selfrepair-watchdog.sh
+M=overlay/system/usr/share/sunshine/migrations/0014-selfrepair-watchdog.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 R=$T/root
