@@ -261,6 +261,13 @@ class FixTests(Fake):
 
 
 class PacmanTests(Fake):
+    def test_mirrors_are_ranked_by_sunshine_mirrors(self):
+        self.stub("sunshine-mirrors", f'#!/bin/sh\necho "$@" > {self.root}/args\n'
+                                      f"echo 'Server = https://new.invalid/$repo' > {self.root}/etc/pacman.d/mirrorlist\n")
+        note = self.ctx().pac.remedy_mirrors(2)
+        self.assertEqual((self.root / "args").read_text(), "refresh arch --now\n")
+        self.assertIn("sunshine-mirrors", note)
+
     def pac(self, *answers, installed=("base",)):
         self.stub_state({"installed": list(installed), "answers": [{"out": a, "code": 1} for a in answers]})
         return self.ctx("--fix").pac

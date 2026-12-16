@@ -375,17 +375,13 @@ fi
 /usr/local/bin/sunshine-identity check --quiet || { /usr/local/bin/sunshine-identity apply --quiet && ok "System identity restored"; }
 
 say "Refreshing the mirror list"
-refresh_mirrors() {   # rate-mirrors ranks the mirrors by speed; the old list is kept if anything goes wrong
-  command -v rate-mirrors >/dev/null || { bad "rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list"; return 0; }
-  local target new
-  for target in arch:/etc/pacman.d/mirrorlist chaotic-aur:/etc/pacman.d/chaotic-mirrorlist; do
-    [ -f "${target#*:}" ] || continue
-    new=$(mktemp); cp -n "${target#*:}" "${target#*:}.sunshine-backup" 2>/dev/null
-    if sun_wait "Ranking the ${target%%:*} mirrors" /dev/null rate-mirrors --allow-root --protocol https --save="$new" "${target%%:*}" && grep -q '^Server' "$new"; then
-      install -m644 "$new" "${target#*:}" && ok "${target%%:*} mirrors ranked"
-    else bad "could not rank the ${target%%:*} mirrors: keeping the current list"; fi
-    rm -f "$new"
-  done
+refresh_mirrors() {   # sunshine-mirrors ranks, checks and keeps the old list when anything is wrong; "--now" ranks a recent list again
+  command -v sunshine-mirrors >/dev/null || { bad "sunshine-mirrors is not installed yet (it is installed by this update and used next time): keeping the current list"; return 0; }
+  local out rc; out=$(mktemp)
+  sun_wait "Ranking the mirrors" "$out" sunshine-mirrors refresh all "$@"; rc=$?
+  cat "$out"; rm -f "$out"
+  [ "$rc" = 0 ] || bad "could not refresh the mirror list: keeping the current list"
+  return 0
 }
 refresh_mirrors
 
@@ -395,7 +391,7 @@ space_ok --floor || finish 1
 # A failed sync must end the update: pacman -Su on old databases finds nothing to do and would look like success.
 if ! pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1; then
   bad "The package databases could not be synced. Refreshing mirrors and trying once more."
-  refresh_mirrors
+  refresh_mirrors --now
   pacman -Sy --noconfirm --needed --disable-download-timeout archlinux-keyring || { bad "Nothing was updated: check the network and the mirrors, then run the update again."; offer_report; finish 1; }
 fi
 ok "Package keyring is current"
@@ -425,7 +421,7 @@ run_update() {
       pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 || { rm -f "$log"; return 1; } ;;
     "download library error"*|*"failed retrieving"*)
       bad "A download failed. Refreshing mirrors and retrying once with the download timeout disabled."
-      refresh_mirrors; extra=(--disable-download-timeout) ;;
+      refresh_mirrors --now; extra=(--disable-download-timeout) ;;
     "conflicting files"*)
       # Some older images copied sunshine-base files into the root filesystem before
       # pacman owned them. Adopt only exact, unowned files named by pacman, then let
