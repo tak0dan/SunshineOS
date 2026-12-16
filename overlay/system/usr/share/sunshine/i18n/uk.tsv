@@ -436,7 +436,9 @@ The clock could not be checked (no time synchronisation, nothing to compare with
 The clock of this computer is wrong: installed software is newer than today's date.	Годинник цього комп'ютера неправильний: встановлені програми новіші за сьогоднішню дату.
 The clock shows:	Годинник показує:
 Connect to the internet, or set the time yourself:	Підключіться до інтернету або встановіть час самостійно:
-Not enough free space on the system disk: no system package was upgraded. Free some space (sunshine-cleanup), then update again.	Замало вільного місця на системному диску: жоден системний пакунок не оновлено. Звільніть місце (sunshine-cleanup) і оновіть ще раз.
+The system disk may not have enough free space for this update. You can free some space first (sunshine-cleanup).	На системному диску може забракнути місця для цього оновлення. Можна спочатку звільнити місце (sunshine-cleanup).
+Update anyway?	Все одно оновити?
+Switch on time synchronisation and try to set the clock?	Увімкнути синхронізацію часу й спробувати виставити годинник?
 Free:	Вільно:
 Needed:	Потрібно:
 Services still using the old libraries	Служби, що досі використовують старі бібліотеки

@@ -33,6 +33,36 @@ class Wiring(unittest.TestCase):
         put(Path(d, name), "#!/bin/sh\n" + body + "\n", 0o755)
         return str(Path(d, name))
 
+    def answers(self, d, script, keys, env):
+        """Run the helper block as on a terminal where the user types one of keys for each question."""
+        ask = shell_function(UPDATER, "ask_yes").replace('read -t "$1" -n 1 -r a', 'read -n 1 -r a <&3')
+        put(f"{d}/keys", keys)
+        pre = 'have_tty() { true; }; guard_secs() { echo 5; }\n'
+        return self.bash(d, pre + ask + f"\nexec 3<{d}/keys\n" + script, env)
+
+    def test_wrong_clock_is_a_question_and_ntp_needs_a_yes(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"SUNSHINE_CLOCK": self.helper(d, "clock", f'echo "$*" >> {d}/calls; exit 2')}
+            def gate(keys):
+                Path(d, "calls").unlink(missing_ok=True)
+                r = self.answers(d, "clock_gate; echo WENT-ON", keys, env)
+                return "WENT-ON" in r.stdout, Path(d, "calls").read_text()
+            self.assertEqual(gate("nn"), (False, "check\n"))
+            self.assertEqual(gate("ny"), (True, "check\n"))
+            self.assertEqual(gate("yn"), (False, "check\nensure --wait 5\n"))
+
+    def test_clock_set_by_synchronisation_asks_nothing_more(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"SUNSHINE_CLOCK": self.helper(d, "clock", '[ "$1" = ensure ] && exit 0; exit 2')}
+            self.assertIn("WENT-ON", self.answers(d, "clock_gate; echo WENT-ON", "y", env).stdout)
+
+    def test_too_little_space_is_a_question_asked_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"SUNSHINE_SPACE": self.helper(d, "space", "exit 2")}
+            self.assertIn("RC 1", self.answers(d, "space_ok; echo RC $?", "n", env).stdout)
+            r = self.answers(d, "space_ok; echo RC $?; space_ok; echo RC $?", "y", env)
+            self.assertEqual(r.stdout.count("RC 0"), 2, r.stdout)
+
     def test_wrong_clock_stops_before_anything(self):
         with tempfile.TemporaryDirectory() as d:
             env = {"SUNSHINE_CLOCK": self.helper(d, "clock", "exit 2")}
@@ -72,9 +102,17 @@ class Wiring(unittest.TestCase):
             self.assertFalse(Path(d, "ran").exists())
             self.assertEqual(Path(d, "args").read_text(), "--ignore k\n")
 
-    def test_floor_is_checked_before_the_keyring(self):
-        self.assertLess(UPDATER.index("space_ok --floor"), UPDATER.index("--needed archlinux-keyring"))
+    def test_no_fixed_floor_blocks_the_update(self):
+        self.assertNotIn("--floor", UPDATER)
         self.assertNotIn("-lt 1500", UPDATER)
+
+    def test_a_signed_state_update_is_checked_for_space_too(self):
+        with tempfile.TemporaryDirectory() as d:
+            stub(d, "sunshine-state", f"touch {d}/applied")
+            env = {"SUNSHINE_SPACE": self.helper(d, "space", "exit 2")}
+            r = self.bash(d, "STATE_UPDATES=1\n" + shell_function(UPDATER, "system_update") + "\nsystem_update; echo RC $?", env)
+            self.assertIn("RC 1", r.stdout)
+            self.assertFalse(Path(d, "applied").exists())
 
     def services(self, d, answer_tty):
         tool = self.helper(d, "services", f'echo "$*" >> {d}/calls\n[ "$1" = list ] && {{ echo sshd.service; exit 10; }}; exit 1')
