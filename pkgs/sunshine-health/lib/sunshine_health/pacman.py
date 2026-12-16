@@ -251,11 +251,9 @@ class Pacman:
         if old:
             s.write(f"{self.state}/backup/mirrorlist-{int(time.time())}", old)
         if attempt == 2:
-            for argv in (["sunshine-mirrors", "update"], ["reflector", "--latest", "20", "--protocol", "https", "--sort",
-                          "rate", "--save", str(s.path(mirrorlist))]):
-                if s.which(argv[0]) and s.run(argv, timeout=600).ok and re.search(r"^Server", s.read(mirrorlist), re.M) \
-                        and s.read(mirrorlist) != old:
-                    return f"mirror list refreshed with {argv[0]}"
+            if s.which("sunshine-mirrors") and s.run(["sunshine-mirrors", "refresh", "arch", "--now"], timeout=600).ok \
+                    and re.search(r"^Server", s.read(mirrorlist), re.M) and s.read(mirrorlist) != old:
+                return "mirror list refreshed with sunshine-mirrors"
             # ranking not possible: go on to the fixed list
         s.write(mirrorlist, "".join(f"Server = {m}\n" for m in FALLBACK_MIRRORS) +
                 "".join(f"{l}\n" for l in old.splitlines() if l.startswith("Server") and l[9:] not in FALLBACK_MIRRORS))

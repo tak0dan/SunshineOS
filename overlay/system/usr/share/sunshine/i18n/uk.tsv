@@ -446,3 +446,8 @@ services still using replaced libraries (restart them or the computer):	служ
 restarted	перезапущено
 could not be restarted	не вдалося перезапустити
 restart the computer	перезавантажте комп'ютер
+could not refresh the mirror list: keeping the current list	не вдалося оновити список дзеркал: залишаю поточний список
+sunshine-mirrors is not installed yet (it is installed by this update and used next time): keeping the current list	sunshine-mirrors ще не встановлено (його буде встановлено цим оновленням, а використано наступного разу): залишаю поточний список
+could not refresh the mirror list (the current one is kept)	не вдалося оновити список дзеркал (поточний залишено)
+package keyring is usable	сховище ключів пакунків справне
+the keyring could not be recreated (see above; the old one was not changed)	не вдалося відновити сховище ключів (див. вище; старе не змінено)
