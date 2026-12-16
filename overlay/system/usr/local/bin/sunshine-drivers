@@ -16,10 +16,12 @@
 cmd=${1:-detect}
 if [ "$cmd" = cleanup ]; then
   nv_reconcile; rc=$?
-  if [ "$NV_CHANGED" -gt 0 ]; then nv_rebuild || rc=1; echo "$(loc "Restart the computer to finish.")"; fi
+  if nv_rebuild_pending; then nv_rebuild || rc=1; echo "$(loc "Restart the computer to finish.")"; fi
   exit $rc
 fi
 [ -d /run/archiso ] && [ "$cmd" != installer ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
+# an initramfs rebuild that failed earlier is tried again first (a failure says how to repair and does not stop the rest)
+case "$cmd" in install|auto|update) if nv_rebuild_pending; then nv_rebuild; fi ;; esac
 if command -v sunshine-hwdetect >/dev/null; then
   free=(); grep -qw 'driver=free' /proc/cmdline 2>/dev/null && free=(--free)   # a "free drivers" boot entry carries this into the installer
   case "$cmd" in
