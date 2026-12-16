@@ -8,7 +8,7 @@ sec "Old package files"
 command -v paccache >/dev/null && paccache -rk1 || echo "$(loc "paccache missing (install pacman-contrib)")"
 pacman -Sc --noconfirm >/dev/null 2>&1 <<<"" ; echo "$(loc "downloaded files of removed packages cleaned")"
 sec "Unused packages (installed only as dependencies, nothing needs them)"
-orph=$(pacman -Qdtq 2>/dev/null)
+orph=$(pacman -Qdtq 2>/dev/null | grep -vxF "$(pacman-conf HoldPkg 2>/dev/null)")   # held packages would abort the whole removal
 if [ -n "$orph" ]; then
   echo "$orph" | sed 's/^/  /'
   read -rp "Remove these $(echo "$orph" | wc -l) packages? [y/N] " a

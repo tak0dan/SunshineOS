@@ -1,0 +1,78 @@
+"""HoldPkg covers the packages the computer needs to start, on new systems and (by migration) on installed ones."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MIGRATION = ROOT / "overlay/system/usr/share/sunshine/migrations/0023-hold-boot-packages.sh"
+NEED = ["pacman", "glibc", "mkinitcpio", "grub", "btrfs-progs", "sunshine-base"]
+
+
+def held(text):
+    return [n for line in re.findall(r"^\s*HoldPkg\s*=(.*)$", text, re.M) for n in line.split()]
+
+
+class Migration(unittest.TestCase):
+    def run_on(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            conf = Path(d, "etc/pacman.conf")
+            conf.parent.mkdir()
+            conf.write_text(text)
+            conf.chmod(0o644)
+            r = subprocess.run(["bash", str(MIGRATION)], env={**os.environ, "SUNSHINE_ROOT": d}, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(conf.stat().st_mode & 0o777, 0o644)
+            return conf.read_text()
+
+    def test_missing_names_are_appended_and_user_extras_stay_in_order(self):
+        out = self.run_on("[options]\nHoldPkg     = pacman glibc my-tool\nColor\n\n[core]\nServer = x\n")
+        self.assertIn("HoldPkg     = pacman glibc my-tool mkinitcpio grub btrfs-progs sunshine-base\n", out)
+        self.assertEqual(out.count("HoldPkg"), 1)
+
+    def test_second_run_changes_nothing(self):
+        once = self.run_on("[options]\nHoldPkg = pacman glibc\n")
+        self.assertEqual(self.run_on(once), once)
+
+    def test_absent_line_is_added_under_options(self):
+        out = self.run_on("# x\n[options]\nColor\n\n[core]\nServer = x\n")
+        self.assertIn(f"[options]\nHoldPkg = {' '.join(NEED)}\nColor\n", out)
+        self.assertEqual(out.count("HoldPkg"), 1)
+
+    def test_a_line_in_a_repository_section_does_not_count(self):
+        out = self.run_on("[options]\nColor\n[core]\nHoldPkg = pacman\n")
+        self.assertIn(f"[options]\nHoldPkg = {' '.join(NEED)}\n", out)
+        self.assertIn("[core]\nHoldPkg = pacman\n", out)
+
+    def test_names_on_a_second_line_are_not_repeated(self):
+        out = self.run_on("[options]\nHoldPkg = pacman glibc\nHoldPkg = grub\n")
+        self.assertEqual(sorted(held(out)), sorted(NEED))
+
+    def test_marker_keeps_the_file(self):
+        text = "[options]\n# sunshine: keep-holdpkg-as-is\nHoldPkg = pacman\n"
+        self.assertEqual(self.run_on(text), text)
+
+
+class Shipped(unittest.TestCase):
+    def test_every_configuration_we_ship_or_write_holds_them(self):
+        for rel in ("profile/pacman.conf", "profile/airootfs/etc/pacman.conf",
+                    "overlay/system/usr/local/bin/sunshine-fix-pacman",
+                    "pkgs/sunshine-health/lib/sunshine_health/checks.py"):
+            with self.subTest(rel=rel):
+                line = re.search(r"HoldPkg\s*= ([a-z0-9. -]+)", (ROOT / rel).read_text()).group(1)
+                self.assertEqual(line.split(), NEED)
+
+
+class Cleanup(unittest.TestCase):
+    def test_held_packages_are_not_in_the_unused_list(self):
+        script = (ROOT / "profile/airootfs/usr/local/bin/sunshine-cleanup").read_text()
+        line = next(l for l in script.splitlines() if l.startswith("orph="))
+        code = ('pacman() { printf "%s\\n" grub leftover btrfs-progs; }; pacman-conf() { printf "%s\\n" grub btrfs-progs; }\n'
+                + line + '\necho "$orph"')
+        self.assertEqual(subprocess.run(["bash", "-c", code], capture_output=True, text=True).stdout, "leftover\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
