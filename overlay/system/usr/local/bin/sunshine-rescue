@@ -85,6 +85,7 @@ pick() {   # the system to work on: named, the only one, or asked for
 
 # ---------------------------------------------------------------- mounting
 is_mounted() { mountpoint -q "$M"; }
+unfstab() { printf -v "$1" '%b' "${!1}"; }      # fstab writes a space as \040, a tab as \011: decode the named variable
 do_release() {   # unmount only: unlocked LUKS mappings stay open, so the same system can be checked and mounted again
   local rc=0
   if is_mounted; then
@@ -129,6 +130,7 @@ do_mount() {     # do_mount "dev[:subvol]<TAB>fs<TAB>name"
   # the other file systems of the installed system, as its own fstab says: /boot, the EFI partition, /home, /var ...
   while read -r src mp type opts; do
     case "$src" in UUID=*|LABEL=*|PARTUUID=*|PARTLABEL=*|/dev/*) ;; *) continue;; esac
+    unfstab src; unfstab mp
     mkdir -p "$M$mp" || { fail "$(loc "cannot create mount point") $mp"; continue; }
     if ! mountpoint -q "$M$mp"; then
       if ! mount -t "$type" -o "$opts" "$src" "$M$mp" 2>>"$LOG" && ! mount "$src" "$M$mp" 2>>"$LOG"; then
@@ -166,15 +168,15 @@ step_kernel() {
   sec "Kernel and initramfs"
   local k base any=0
   for k in "$M"/usr/lib/modules/*/; do
-    [ -d "$k" ] || continue; any=1
+    [ -f "$k/vmlinuz" ] || continue; any=1     # a directory left behind by a removed kernel (dkms modules) has none
     base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
     if [ ! -f "$M/boot/vmlinuz-$base" ]; then
-      if [ -f "$k/vmlinuz" ] && cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"; else fail "vmlinuz-$base $(loc "could not be restored")"; fi
+      if cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"; else fail "vmlinuz-$base $(loc "could not be restored")"; fi
     fi
   done
   if [ $any = 0 ]; then
     echo "$(loc "No kernel is installed in that system: installing linux")"
-    if inchroot pacman -S --noconfirm --needed linux linux-firmware >>"$LOG" 2>&1; then ok "$(loc "kernel installed")"; else fail "$(loc "the kernel could not be installed (no network?)")"; return; fi
+    if inchroot pacman -S --noconfirm linux linux-firmware >>"$LOG" 2>&1; then ok "$(loc "kernel installed")"; else fail "$(loc "the kernel could not be installed (no network?)")"; return; fi
   fi
   bf=$(df --output=avail -BM "$M/boot" 2>/dev/null | tail -1 | tr -dc 0-9)
   if [ "${bf:-999}" -lt 60 ]; then fail "$(loc "/boot has only") ${bf} MB $(loc "free: an initramfs would be written half-way. Remove an old kernel (sunshine-kernel remove) or enlarge /boot first.")"; return; fi
@@ -185,6 +187,7 @@ step_fstab() {
   local n=0 src mp id opts
   while read -r src mp opts; do
     case "$opts" in *nofail*|*noauto*|*x-systemd.automount*) continue;; esac
+    unfstab src; unfstab mp
     case "$src" in
       UUID=*) id=${src#UUID=}; blkid -U "$id" >/dev/null 2>&1 || { bad "fstab: $mp: $(loc "missing UUID") $id"; n=$((n+1)); };;
       LABEL=*) blkid -L "${src#LABEL=}" >/dev/null 2>&1 || { bad "fstab: $mp: $(loc "missing label") ${src#LABEL=}"; n=$((n+1)); };;
@@ -205,12 +208,18 @@ step_fstab() {
 efi_dir() { local t; for t in /boot/efi /boot /efi; do [ "$(findmnt -rno FSTYPE "$M$t" 2>/dev/null | head -1)" = vfat ] && { echo "$t"; return; }; done; }
 step_boot() {
   sec "Boot loader"
-  local efi disk src
-  if [ -d /sys/firmware/efi ]; then
+  local efi disk src removable nvram
+  if [ -d "${SUNSHINE_ROOT:-}/sys/firmware/efi" ]; then
     efi=$(efi_dir)
     [ -n "$efi" ] || { fail "$(loc "the EFI partition of the installed system is not mounted (is it in its fstab?)")"; return; }
-    inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --bootloader-id=SunshineOS --recheck >"$LOG.grub" 2>&1 || bad "$(loc "grub-install (NVRAM) failed, trying the fallback path; see") $LOG.grub"
-    if inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --removable --recheck >>"$LOG.grub" 2>&1; then ok "GRUB (UEFI) $(loc "installed on") $efi"; else fail "grub-install: $(tail -2 "$LOG.grub" | tr '\n' ' ')"; return; fi
+    removable=; sunshine-esp-fallback "$M$efi" && removable=1     # asked before our own loader is rewritten
+    nvram=1; inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --bootloader-id=SunshineOS --recheck >"$LOG.grub" 2>&1 || { nvram=; bad "$(loc "grub-install (NVRAM) failed; see") $LOG.grub"; }
+    if [ -n "$removable" ]; then
+      if inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --removable --recheck >>"$LOG.grub" 2>&1; then ok "GRUB (UEFI) $(loc "installed on") $efi"; else fail "grub-install: $(tail -2 "$LOG.grub" | tr '\n' ' ')"; return; fi
+    else
+      echo "$(loc "EFI/BOOT/BOOTX64.EFI belongs to another system on this partition: left as it is.")"
+      [ -n "$nvram" ] || { fail "$(loc "No boot entry was written. To replace that loader anyway run with") SUNSHINE_REMOVABLE=1"; return; }
+    fi
   else
     src=$(findmnt -no SOURCE -T "$M/boot" 2>/dev/null | sed 's/\[.*//' | head -1)
     [ -n "$src" ] || src=$(findmnt -no SOURCE "$M" | sed 's/\[.*//' | head -1)
