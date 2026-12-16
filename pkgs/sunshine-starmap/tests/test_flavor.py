@@ -153,7 +153,8 @@ exit 2
             with open(os.path.join(FLAVORS, name)) as stream: f = json.load(stream)
             flavors[f["id"]] = f
         p, sol, midra = flavors["priorus"], flavors["sol"], flavors["midra"]
-        self.assertTrue(p["available"] and p["network_required"] and p["needs_network"])
+        self.assertFalse(p["available"], "disabled until a real install is proven")
+        self.assertTrue(p["network_required"] and p["needs_network"])
         self.assertEqual(p["connected_to"], ["sol", "midra"])
         self.assertEqual(midra["connected_to"], ["priorus"])
         self.assertLess(sol["order"], p["order"]); self.assertLess(p["order"], midra["order"])
