@@ -1,9 +1,53 @@
 # Work reports
 
-One line per action, newest last:
+Newest last. Every report:
 
-`[Device]-[git local name]-[email]-[user]-[date]-[task]-[commit message]`
+```
+[Device]-[git local name]-[email]-[user]-[date]-[task]-[commit message]:
 
-- [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Identity check reported a changed identity in a terminal]-[sunshine-identity: ui.sh's colour R no longer replaces the target root]
-- [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Take illogical-impulse from end-4's repository]-[illogical-impulse packages are rebuilt from end-4's recipes, not from SunshineOS copies]
-- [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Add work reports and link them from the README]-[docs: WORK_REPORTS.md, linked from the tools README; keep the owner's TODO in the README source]
+Detailed description and message
+
+Tests / Results / Dependencies / Following steps (if any) / Additional
+```
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Identity check reported a changed identity in a terminal]-[sunshine-identity: ui.sh's colour R no longer replaces the target root]:
+
+`sunshine-identity` kept the target root in `R`, then sourced `ui.sh`, which sets `R` to the colour red. In a terminal every path started with a colour code: the check reported a changed identity and `apply` failed in `ln`. `R` is now set after sourcing.
+
+**Tests:** `test_system_tools` identity tests, with a new one that sources a `ui.sh` defining `R`.
+
+**Results:** 7 tests pass.
+
+**Dependencies:** None new.
+
+**Following steps:** Publish the tools release.
+
+**Additional:** Commit b695216.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Take illogical-impulse from end-4's repository]-[illogical-impulse packages are rebuilt from end-4's recipes, not from SunshineOS copies]:
+
+`preinstalled.toml` pointed the three illogical-impulse packages at recipe copies in SunshineOS. The generator now points at end-4/dots-hyprland `sdata/dist-arch`; migration 0021 rewrites the list on installed systems.
+
+**Tests:** `test_preinstalled`; the migration run twice on a copy of this PC's list.
+
+**Results:** 2 tests pass; exactly the three entries change; the second run does nothing.
+
+**Dependencies:** git.outfoxxed.me (quickshell upstream) must be reachable when quickshell is rebuilt; it answered today.
+
+**Following steps:** Publish the tools release.
+
+**Additional:** The SunshineOS quickshell copy used a GitHub mirror; end-4's recipe does not. Commit b140eb9.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Add work reports and link them from the README]-[docs: WORK_REPORTS.md, linked from the tools README; keep the owner's TODO in the README source]:
+
+Created this file and linked it from the tools README source. Copied the owner's TODO into `docs/TOOLS-README.md`, so the next tools publish does not delete it.
+
+**Tests:** None (documentation).
+
+**Results:** The README source matches the published README plus the reports section.
+
+**Dependencies:** None.
+
+**Following steps:** Publish so the link works.
+
+**Additional:** Commit c9514c5.

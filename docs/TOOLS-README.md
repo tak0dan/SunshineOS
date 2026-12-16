@@ -112,4 +112,4 @@ Code: GPL-3.0-or-later ([text](https://github.com/tak0dan/SunshineOS/blob/main/L
 ## Work reports
 
 Every action on these tools is reported in [WORK_REPORTS.md](https://github.com/tak0dan/SunshineOS/blob/main/docs/WORK_REPORTS.md), and new reports are written there.
-One line per action: `[Device]-[git local name]-[email]-[user]-[date]-[task]-[commit message]`.
+Each report is a header `[Device]-[git local name]-[email]-[user]-[date]-[task]-[commit message]:` followed by a detailed description, tests, results, dependencies, following steps (if any) and additional notes.
