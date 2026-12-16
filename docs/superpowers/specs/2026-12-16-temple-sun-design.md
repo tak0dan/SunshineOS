@@ -1,10 +1,10 @@
-# Temple: a Sunshine OS sun on ZealOS (design, awaiting owner approval)
+# Temple: a Sunshine OS sun on TinkerOS (design, approved by the owner 2026-12-16)
 
 ## Intent
 A joke sun that is real: the fun of TempleOS's philosophy, made usable. Not a mockery of TempleOS or of Terry A. Davis; a tribute.
 
 ## Decided by the owner
-- Base: ZealOS (public domain, modernised TempleOS fork), kept to the TempleOS philosophy.
+- Base: TinkerOS (Unlicense, keeps the TempleOS API), kept to the TempleOS philosophy. ZealOS and Shrine are donors.
 - Not an Arch system dressed up as a temple: the OS itself is extended.
 - TOOM (DOOM port in HolyC) preinstalled. Non-negotiable.
 - Temple DE: the purest TempleOS desktop, like the original.
@@ -30,27 +30,26 @@ Chosen at boot, switchable by a command. Temple DE is the default. Hyprland itse
 6. Sunshine integration: art, Starmap entry, installer path, site page.
 
 ## First milestone (part 1) is done when
-The ISO builds from pinned commits with one command, installs to an empty VM disk, reboots from that disk, and TOOM starts and responds to input. Each is checked by screenshot.
+The ISO builds from a pinned TinkerOS commit with one command, installs to an empty VM disk, reboots from that disk, and TOOM starts and responds to input. Each is checked by screenshot.
 
 ## Donor code (owner: an unholy merge of holy distros)
 All public domain.
 | Source | Take | Note |
 |---|---|---|
-| ZealOS (Unlicense, active) | base: kernel, compiler, installer, graphics work | renamed APIs compared with TempleOS |
-| Shrine (public domain, archived 2020) | TCP/IP stack, Lsh shell, Pkg downloader, Mfa file access | replaces writing networking and the package tool from zero; old TempleOS APIs |
-| TinkerOS (Unlicense, active) | bare-metal and USB boot fixes, higher-resolution letterboxing, apps and games | keeps the TempleOS API |
+| TinkerOS (Unlicense, active) | base: whole system, bare-metal and USB boot, higher resolutions, apps | TempleOS API |
+| Shrine (public domain, archived 2020) | TCP/IP stack, Lsh shell, Pkg downloader, Mfa file access | TempleOS API |
+| ZealOS (Unlicense, active) | graphics work, newer boot support | renamed APIs: port each piece |
 Record the origin and pinned commit of every transplanted file.
-Open choice: ZealOS as base (decided so far) or TinkerOS as base, which would take TOOM, the Temple DE and Shrine's code with far less porting.
 
 ## Approaches considered
 - A: Arch underneath with a temple look and EXODUS. Cheapest; rejected, not real.
 - B: TempleOS in a full-screen VM on a tiny Linux host. Authentic; rejected, little integration.
 - C: extend the OS itself. Chosen. Largest.
-- Base for C: ZealOS (chosen) or original TempleOS (no networking, everything from zero).
+- Base for C: TinkerOS (chosen), ZealOS (modern, but renamed APIs mean porting TOOM and donor code) or original TempleOS (everything from zero).
 
 ## Risks and open items
-- TOOM targets TempleOS; porting to ZealOS's renamed APIs may be the bulk of part 1.
+- TOOM targets TempleOS; it should run on TinkerOS with little change. Not yet verified.
 - TOOM's repository has no licence: ask its authors before publishing an ISO that contains it. Freedoom data replaces doom1.wad.
-- ZealOS networking and 32-bit colour are listed upstream as in development.
+- ZealOS networking and 32-bit colour are listed upstream as in development; its graphics and boot work is ported piece by piece.
 - No Linux software runs here: "adapting" means porting source to HolyC, one recipe at a time.
 - VM first. Real hardware is out of scope until the base works.
