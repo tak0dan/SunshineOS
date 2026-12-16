@@ -2,6 +2,10 @@
 
 Both are implemented in this checkout; the tests in `test/` cover the pieces that run on the live machine (fake `mysql`, fake root).
 
+## 0. PACKAGING POLICY
+
+Avoid packaging in wrappers - packages have to be pre-packaed from their original sources with version lowered to n-1.
+
 ## 1. The MariaDB user is created with a password asked during installation
 
 - `pkgs/calamares/sunshinedbpass/` (new Calamares view module, `pkgs/calamares/PKGBUILD` copies it into Calamares' modules): asks for the
