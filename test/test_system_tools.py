@@ -342,6 +342,13 @@ class Identity(Case):
             self.assertEqual(self.identity("apply").returncode, 0)
             self.assertEqual(len([k for k in (self.root / "usr/lib/os-release").read_text().splitlines() if k.startswith("PRETTY_NAME=")]), 1)
 
+    def test_colour_names_from_ui_sh_do_not_become_the_root(self):
+        ui = self.put("ui.sh", "R=red; loc() { printf '%s' \"$*\"; }\n")
+        self.script.write_text((ISO / "sunshine-identity").read_text().replace("/usr/local/lib/sunshine/ui.sh", str(ui)))
+        run = self.sh(f'exec "{self.script}" apply', SUNSHINE_IDENTITY_ROOT=str(self.root), SUNSHINE_IDENTITY_ARCH="x86_64")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(self.identity("check").returncode, 0)
+
     def test_a_reverted_or_plain_name_is_detected_and_fixed(self):
         self.choose("capella")
         self.identity("apply")

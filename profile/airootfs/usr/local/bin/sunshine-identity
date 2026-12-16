@@ -6,8 +6,8 @@
 # so that fastfetch, hostnamectl and every other tool show it without any configuration of their own.
 # usage: sunshine-identity check [--fix] | apply   [--quiet] [--root DIR]     (check --fix repairs a changed identity)
 #        --root DIR works on an installed system mounted at DIR (the installer); SUNSHINE_IDENTITY_ROOT does the same
-R=${SUNSHINE_IDENTITY_ROOT:-}
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh 2>/dev/null || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+R=${SUNSHINE_IDENTITY_ROOT:-}   # after ui.sh: it uses R for the colour red
 mode=${1:-check}; quiet=0; fix=0; skip=0
 for a in "$@"; do
   if [ "$skip" = 1 ]; then R=${a%/}; skip=0; continue; fi
