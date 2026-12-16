@@ -211,3 +211,17 @@ end-4 `illogical-impulse` is a separate project. Removed `sunshine-end4` and its
 **Following steps:** Publish tools and `sunshine-base` 0.9-65 when the package build finishes.
 
 **Additional:** The published 0.9-64 and tools 2026.12.16.668 still update end-4 until then.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Updater leaves visual projects alone]-[sunshine-update: do not install the Plasma theme; visual projects are external]:
+
+Projects shipped in the ISO, visual ones included, are not components of the distro. The updater no longer installs `sunshine-plasma-theme` on Plasma systems that lack it, and migration 0009 keeps the old theme copy without failing when the package is absent. The ISO still ships the theme.
+
+**Tests:** update run/report and system tools (49), `bash -n`.
+
+**Results:** Pass.
+
+**Dependencies:** none.
+
+**Following steps:** Publish with `sunshine-base` 0.9-65.
+
+**Additional:** Packages installed from their own repositories are still updated as packages.

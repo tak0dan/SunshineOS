@@ -20,7 +20,7 @@ while IFS=: read -r user _ uid _ _ home _; do
   sum=$("${as[@]}" sha256sum "$d/contents/splash/Splash.qml" 2>/dev/null | cut -d' ' -f1) || true
   [ -n "$sum" ] || continue
   printf '%s\n' "$RETIRED" | grep -qx "$sum" || continue
-  [ "$sys_ok" = 1 ] || { echo "$user: old theme copy kept, sunshine-plasma-theme is not installed yet"; rc=1; continue; }
+  [ "$sys_ok" = 1 ] || { echo "$user: old theme copy kept, sunshine-plasma-theme is not installed"; continue; }
   keep=$home/.local/share/sunshine/migration-backup/0009-$(date +%Y%m%d-%H%M%S)
   if "${as[@]}" mkdir -p "$keep" && "${as[@]}" mv "$d" "$keep/"; then echo "$user: old splash copy moved to $keep"; else echo "$user: could not move $d"; rc=1; fi
 done < <(getent passwd)
