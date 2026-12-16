@@ -65,3 +65,17 @@ Created this file and linked it from the tools README source. Copied the owner's
 **Following steps:** Run a real `sunshine-update` on this PC after review; publish the tools release.
 
 **Additional:** Handover should become unneeded once prepacked packages ship one upstream version behind.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Prepacked third-party packages one upstream version behind]-[build: prepack AUR packages from the previous upstream version]:
+
+New `tools/previous-recipe.sh` checks out the recipe of the previous upstream version in an AUR recipe clone; `build-prepacked.sh` uses it and falls back to the current version if the old one does not build.
+
+**Tests:** `test_previous_recipe` (2), plus a read-only run on the real `paru-bin` and `wlogout` AUR repositories.
+
+**Results:** Tests pass; paru-bin goes 2.2.1 -> 2.2.0, wlogout 1.2.2 -> 1.2.1. No ISO build yet.
+
+**Dependencies:** Full (not shallow) AUR clones.
+
+**Following steps:** Build the ISO and check which packages fell back.
+
+**Additional:** `-git` recipes and recipes copied from `pkgs/` have no previous version and ship the current one with pkgrel 0.1. An older version may carry bugs fixed since, until the first update.

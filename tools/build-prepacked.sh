@@ -12,6 +12,12 @@ for arg in "$@"; do
     *) echo "usage: build-prepacked.sh [--native] [--nodeps]" >&2; exit 2 ;;
   esac
 done
+# A third-party copy from its own recipe repository ships the previous upstream version; if that no longer builds, the current one.
+if (( native == 0 )) && [ -z "${SUNSHINE_PREVIOUS_TRIED:-}" ] && [ -d .git ] && bash "$(dirname "$0")/previous-recipe.sh"; then
+  SUNSHINE_PREVIOUS_TRIED=1 bash "$0" "$@" && exit 0
+  echo "the previous version does not build: packing the current one" >&2
+  git reset -q --hard && git clean -qfdx
+fi
 flags=(-sCof)
 (( nodeps == 0 )) || flags=(-dCof)
 # Source URLs and pkgver() must see the real upstream version. A pkgver()
