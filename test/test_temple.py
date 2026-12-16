@@ -51,5 +51,72 @@ class Sources(unittest.TestCase):
         self.assertEqual(op.call_args[0][0].get_header("User-agent"), "temple-fetch")
 
 
+def tree(root, files):
+    for rel, data in files.items():
+        f = root / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(data)
+
+
+def comp(name, source, frm=".", to="/Home/X", **kw):
+    return {"name": name, "source": source, "from": frm, "to": to, "exclude": kw.get("exclude", []), "license": "x"}
+
+
+class Cd(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.src = pathlib.Path(self.tmp.name)
+
+    def plan(self, *components):
+        from temple import build_cd
+        return build_cd.plan(list(components), self.src)
+
+    def test_excludes_doom1_wad(self):
+        tree(self.src / "a", {"doom1.wad": "no", "Menu.HC": "m", ".git/HEAD": "h"})
+        got = self.plan(comp("toom", "a", exclude=["doom1.wad", ".git*"]))
+        self.assertEqual([t for _, t in got], ["/Home/X/Menu.HC"])
+
+    def test_shipped_manifest_excludes_doom1_wad(self):
+        import json
+        toom = [c for c in json.loads((ROOT / "temple/components.json").read_text()) if c["name"] == "toom"][0]
+        self.assertIn("doom1.wad", toom["exclude"])
+
+    def test_rejects_name_over_37_chars(self):
+        tree(self.src / "a", {"n" * 38: "x"})
+        with self.assertRaises(ValueError):
+            self.plan(comp("a", "a"))
+
+    def test_rejects_two_components_writing_one_target(self):
+        tree(self.src / "a", {"f.HC": "1"})
+        tree(self.src / "b", {"F.HC": "2"})
+        with self.assertRaises(ValueError):
+            self.plan(comp("a", "a"), comp("b", "b"))
+
+    def test_rejects_symlink(self):
+        tree(self.src / "a", {"f.HC": "1"})
+        (self.src / "a" / "l").symlink_to("/etc/passwd")
+        with self.assertRaises(ValueError):
+            self.plan(comp("a", "a"))
+
+    def test_rejects_missing_component_directory(self):
+        (self.src / "a").mkdir()
+        with self.assertRaises(ValueError):
+            self.plan(comp("a", "a", frm="Apps/Nothing"))
+
+    def test_cd_has_converter_list_and_payload_with_case_kept(self):
+        import subprocess
+        from temple import build_cd
+        tree(self.src / "a", {"Zed.HC": "z", "Sub/Abc.HC": "a"})
+        out = self.src / "cd.iso"
+        build_cd.build([comp("a", "a")], self.src, out)
+        x = self.src / "x"
+        x.mkdir()
+        subprocess.run(["xorriso", "-osirrox", "on", "-indev", str(out), "-extract", "/", str(x)], check=True, capture_output=True)
+        self.assertEqual((x / "Files.TXT").read_text(), "/Home/X/Sub/Abc.HC\n/Home/X/Zed.HC\n")
+        self.assertEqual((x / "Payload/Home/X/Sub/Abc.HC").read_text(), "a")
+        self.assertTrue((x / "Convert.HC").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
