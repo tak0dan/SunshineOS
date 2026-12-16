@@ -3,13 +3,17 @@
 import fnmatch
 import json
 import pathlib
+import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import redsea   # noqa: E402  (works both as temple.build_cd and as a script)
+
 MAX_NAME = 37   # TempleOS directory entries
+BAD_CHARS = re.compile(r'[^ !#-),-.0-9@-\[\]-{}~]')   # TempleOS char_bmp_filename, ASCII part, without /
 
 
 def plan(manifest, sources_dir):
@@ -31,6 +35,8 @@ def plan(manifest, sources_dir):
             long = [p for p in target.split("/") if len(p) > MAX_NAME]
             if long:
                 raise ValueError(f"{c['name']}: name over {MAX_NAME} characters: {long[0]}")
+            if BAD_CHARS.search(target.replace("/", "")):
+                raise ValueError(f"{c['name']}: TempleOS cannot hold the name {target}")
             if target.lower() in seen:
                 raise ValueError(f"{c['name']} and {seen[target.lower()]} both write {target}")
             seen[target.lower()] = c["name"]
@@ -54,9 +60,7 @@ def build(manifest, sources_dir, out_iso):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(f, dest)
         (stage / "Files.TXT").write_text("".join(f"{t}\n" for _, t in files))
-        # -U keeps names as they are (case, length, dots): HolyC includes are spelled exactly
-        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-iso-level", "3", "-U", "-J", "-joliet-long", "-V", "TEMPLE",
-                        "-o", str(out_iso), str(stage)], check=True, capture_output=True)
+        redsea.build(stage, out_iso)
     return out_iso
 
 
