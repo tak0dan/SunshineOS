@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""sunshine-services [list [--mark] | restart] [--quiet]: services still running libraries an update replaced.
+
+list     one system service per line. Exit 0: none, 10: some, 1: error. --mark records a restart recommendation
+         when one of them must not be restarted by hand.
+restart  restarts the safe ones (try-restart, one at a time); the others need a restart of the computer.
+Does nothing on the live medium and in a chroot.
+"""
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../lib/sunshine"))
+try:
+    from i18n import tr
+except ImportError:
+    def tr(text):
+        return text
+
+ROOT = os.environ.get("SUNSHINE_ROOT", "")
+MARK_TOOL = os.environ.get("SUNSHINE_REBOOT_MARK_TOOL", "/usr/local/bin/sunshine-reboot-recommended")
+DISPLAY_MANAGERS = ("display-manager", "sddm", "gdm", "plasmalogin", "lightdm", "lxdm", "slim", "xdm", "greetd",
+                    "nodm", "ly", "lemurs")
+NEVER = DISPLAY_MANAGERS + ("systemd-logind", "dbus", "dbus-broker", "user", "getty", "serial-getty",
+                            "console-getty", "container-getty")
+NETWORK = ("NetworkManager", "wpa_supplicant", "iwd", "systemd-networkd")
+DELETED = " (deleted)"
+
+
+def read(*parts):
+    with open(os.path.join(ROOT or "/", "proc", *parts), errors="replace") as handle:
+        return handle.read()
+
+
+def unit_of(pid):
+    """The system service a process belongs to: the first .service on its cgroup path."""
+    path = read(pid, "cgroup").strip().rsplit(":", 1)[-1]
+    return next((part for part in path.split("/") if part.endswith(".service")), None)
+
+
+def replaced(pid):
+    """True when the process runs code that was deleted: a library under /usr/lib or its own executable."""
+    for line in read(pid, "maps").splitlines():
+        fields = line.split(None, 5)
+        if len(fields) == 6 and "x" in fields[1] and fields[5].startswith("/usr/lib") and fields[5].endswith(DELETED):
+            return True
+    exe = os.readlink(os.path.join(ROOT or "/", "proc", pid, "exe"))
+    return exe.endswith(DELETED) and not exe.startswith(("/dev/", "/tmp/", "/run/", "/memfd:"))
+
+
+def affected():
+    units = set()
+    for pid in os.listdir(os.path.join(ROOT or "/", "proc")):
+        if not pid.isdigit():
+            continue
+        try:
+            if replaced(pid):
+                units.add(unit_of(pid))
+        except OSError:     # gone, or not ours to read
+            pass
+    return sorted(units - {None})
+
+
+def inactive_here():
+    if os.environ.get("SUNSHINE_IN_RESCUE") or os.path.isdir(ROOT + "/run/archiso"):
+        return True
+    if ROOT:
+        return False
+    try:    # a chroot has another root directory than the first process
+        return not os.path.samefile("/proc/1/root", "/")
+    except OSError:
+        return False
+
+
+def over_ssh():
+    if os.environ.get("SSH_CONNECTION"):
+        return True
+    pid = "self"
+    for _ in range(32):     # sudo drops the variable: look for sshd among the parents
+        try:
+            stat = read(pid, "stat")
+        except OSError:
+            return False
+        if stat[stat.find("(") + 1:stat.rfind(")")].startswith("sshd"):
+            return True
+        pid = stat[stat.rfind(")") + 2:].split()[1]
+    return False
+
+
+def protected():
+    """A test for units that only a restart of the computer may replace."""
+    names = set(NEVER)
+    link = ROOT + "/etc/systemd/system/display-manager.service"
+    if os.path.islink(link):
+        names.add(os.path.basename(os.readlink(link)).rsplit(".", 1)[0])
+    if over_ssh():
+        names.update(NETWORK)
+    try:
+        own = unit_of("self")
+    except OSError:
+        own = None
+    return lambda unit: unit == own or unit.rsplit(".", 1)[0].split("@")[0] in names
+
+
+def mark(units):
+    if units:
+        env = dict(os.environ, SUNSHINE_STATE_DIR=ROOT + "/var/lib/sunshine", SUNSHINE_NO_NOTIFY="1")
+        try:
+            subprocess.run([MARK_TOOL], input="\n".join(units) + "\n", text=True, env=env, check=False)
+        except OSError as error:
+            print(error, file=sys.stderr)
+
+
+def restart(units, keep, quiet):
+    mark([u for u in units if keep(u)])
+    failed = 0
+    safe = [u for u in units if not keep(u)]
+    if safe and subprocess.run(["systemctl", "daemon-reload"], check=False).returncode:
+        failed = 1
+    for unit in safe:
+        if subprocess.run(["systemctl", "try-restart", unit], check=False).returncode:
+            failed = 1
+            print(f"{unit}: {tr('could not be restarted')}")
+        elif not quiet:
+            print(f"{unit}: {tr('restarted')}")
+    for unit in units:
+        if keep(unit):
+            print(f"{unit}: {tr('restart the computer')}")
+    return failed
+
+
+def main(argv):
+    flags = {a for a in argv if a.startswith("--")}
+    words = [a for a in argv if not a.startswith("--")] or ["list"]
+    if words not in (["list"], ["restart"]) or flags - {"--quiet", "--mark"}:
+        print("usage: sunshine-services [list [--mark] | restart] [--quiet]", file=sys.stderr)
+        return 1
+    if inactive_here():
+        return 0
+    try:
+        units = affected()
+        keep = protected()
+    except OSError as error:
+        print(error, file=sys.stderr)
+        return 1
+    if words == ["restart"]:
+        return restart(units, keep, "--quiet" in flags)
+    if "--mark" in flags:
+        mark([u for u in units if keep(u)])
+    if "--quiet" not in flags:
+        for unit in units:
+            print(unit)
+    return 10 if units else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
