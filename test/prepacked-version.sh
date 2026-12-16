@@ -46,6 +46,12 @@ PKG
 (cd "$work/prelowered" && bash "$src/tools/build-prepacked.sh")
 pkg=$(find "$work/prelowered" -maxdepth 1 -name '*.pkg.tar.zst' -print)
 [ "$(pacman -Qp "$pkg")" = 'prepack-fixture 2.3-0.1' ]
+# A recipe that uses $pkgrel in its own paths still builds: the recipe is not edited.
+make_recipe uses-rel
+sed -i 's/^prepare() .*/prepare() { printf %s "$pkgver" > prepared; mkdir -p "rel-$pkgrel"; }\npkgver_check() { :; }/; s/^build() .*/build() { test -d "rel-$pkgrel"; }/' "$work/uses-rel/PKGBUILD"
+(cd "$work/uses-rel" && bash "$src/tools/build-prepacked.sh")
+grep -qx 'pkgrel=7' "$work/uses-rel/PKGBUILD"
+[ "$(pacman -Qp "$work"/uses-rel/*.pkg.tar.zst)" = 'prepack-fixture 2.3-0.1' ]
 # Upstream release 0 (wlogout): only a lower pkgver can sort below it.
 make_recipe zero; sed -i 's/^pkgrel=7$/pkgrel=0/' "$work/zero/PKGBUILD"
 (cd "$work/zero" && bash "$src/tools/build-prepacked.sh")

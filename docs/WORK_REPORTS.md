@@ -183,3 +183,17 @@ Signed tools release `tools-2026d` and the `[sunshine]` channel `repo-2026d` pub
 **Following steps:** Build all packages for the ISO, then the ISO; drop the AUR copies when it ships.
 
 **Additional:** `release-channels.sh` should not drop `calamares` silently.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Prepack AUR packages by relabelling; end-4 from GitHub]-[packaging: relabel finished AUR packages instead of editing recipes; no handover for end-4]:
+
+AUR packages are built from their newest recipe, unchanged; only the finished package is relabelled to release `0.1`, so the first update rebuilds it from the AUR. The previous-version logic (`tools/previous-recipe.sh`) is removed. end-4 `illogical-impulse` packages keep their real version and are no longer listed for handover: they come from GitHub and `sunshine-update` rebuilds them from there. Sunshine packages keep their versions.
+
+**Tests:** `test/prepacked-version.sh` in the Arch builder (fixed, VCS, recipe using `$pkgrel`, release 0, native); `test_preinstalled` (2).
+
+**Results:** Pass.
+
+**Dependencies:** `fakeroot`, `bsdtar`, `zstd` (in the builder).
+
+**Following steps:** Full package build, then the ISO.
+
+**Additional:** This replaces the n-1-by-version approach of earlier reports.

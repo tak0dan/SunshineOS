@@ -3,7 +3,8 @@
 url_aliases are detected, not written by hand: when the recipe that was built (RECIPE_DIR/NAME/.SRCINFO, default: aur/ beside REPO_DIR) takes a
 source from a forge project named like the package, that project is another address of the same upstream (a homepage URL vs. its repository).
 The .SRCINFO is only read; no recipe is executed.
-Only packages that live in git are listed, with their repository. AUR packages need no handover."""
+Only Sunshine packages that live in git are listed, with their repository. AUR packages need no handover, nor do
+end-4's: they are built from end-4's repository already and sunshine-update rebuilds them from there."""
 import os, re, sys
 
 SOS = "https://github.com/tak0dan/SunshineOS.git"
@@ -12,8 +13,6 @@ GIT = {name: (f"https://github.com/tak0dan/{repo}.git", "") for name, repo in {
     "sunshine-mirrors": "sunshine-mirrors", "sunshine-handoff": "sunshine-handoff", "sunshine-toolbox": "sunshine-toolbox-qt",
     "sunshine-evolution": "sunshine-evolution", "sunshine-upgrade": "sunshine-upgrade", "sunshine-unison": "sunshine-unison", "sunshine-plasma-theme": "sunshine-plasma-theme", "sunshine-sddm-sunrise": "sunshine-sddm-sunrise", "sunshine-hwdetect": "sunshine-hwdetect", "uni-pkg-git": "UNI-pkg-manager"}.items()}
 GIT["sunshine-starmap"] = (SOS, "pkgs/sunshine-starmap")
-for name in ("illogical-impulse-quickshell-git", "illogical-impulse-microtex-git", "illogical-impulse-bibata-modern-classic-bin"):
-    GIT[name] = ("https://github.com/end-4/dots-hyprland.git", f"sdata/dist-arch/{name}")   # end-4's project, end-4's recipes
 # debug and docs are not installed; the installer is removed from installed systems. The trust packages are never handed to
 # another source: they come only from the signed [sunshine] repository (a same-named AUR package must not replace them).
 # The icon theme exists nowhere else prebuilt: handing it over means building it from git for 15+ minutes inside the installer.
