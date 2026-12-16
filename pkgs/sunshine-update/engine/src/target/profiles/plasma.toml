@@ -16,5 +16,6 @@ packages = [
   "sddm",
   "konsole",
   "dolphin",
+  "sunshine-plasma-theme",
 ]
 conflicts = ["hyprland", "xfce", "gnome", "sway"]

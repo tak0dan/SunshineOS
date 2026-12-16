@@ -239,3 +239,17 @@ Projects shipped in the ISO, visual ones included, are not components of the dis
 **Following steps:** Publish with `sunshine-base` 0.9-65.
 
 **Additional:** Replaces the removal in the previous report.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Plasma theme comes from package resolve]-[plasma: list sunshine-plasma-theme in the profile, drop the updater step (sunshine-update 1.0.0-11)]:
+
+`sunshine-plasma-theme` is part of the package list when Plasma is enabled: added to the engine's `plasma.toml` profile (it was already in `profile/packages.x86_64`, which the converter list is generated from). The special step in `sunshine-update-run` is removed.
+
+**Tests:** engine tests in the builder (169), update run/report and system tools (49), `bash -n`.
+
+**Results:** Pass.
+
+**Dependencies:** `sunshine-plasma-theme` in `[sunshine]`.
+
+**Following steps:** Publish with `sunshine-base` 0.9-65 and `sunshine-update` 1.0.0-11.
+
+**Additional:** A normal update does not resolve profiles, so an old install with unpackaged theme files gets the package only when the engine resolves Plasma.
