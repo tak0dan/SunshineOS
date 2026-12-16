@@ -8,7 +8,7 @@ if [ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ]; then
   exit 0
 fi
 if [ -x "$target/usr/local/bin/sunshine-bootguard" ]; then
-  chroot "$target" /usr/local/bin/sunshine-bootguard enable
+  chroot "$target" /usr/local/bin/sunshine-bootguard enable || [ $? = 3 ]   # unsupported here: skipped, the tool said why
 elif [ -x "$target/usr/bin/sunshine-bootguard" ]; then
-  chroot "$target" /usr/bin/sunshine-bootguard enable
+  chroot "$target" /usr/bin/sunshine-bootguard enable || [ $? = 3 ]   # unsupported here: skipped, the tool said why
 fi

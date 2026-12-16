@@ -575,10 +575,12 @@ else
   echo "grub-install --target=i386-pc --recheck $DISK" >> "$MNT/root/.sunshine-chroot.sh"
 fi
 echo 'grub-mkconfig -o /boot/grub/grub.cfg' >> "$MNT/root/.sunshine-chroot.sh"
-# /usr/local/bin first: the sunshine-base package in /usr/bin is older and does not install the initramfs hook and the deadline service
-echo 'g=/usr/local/bin/sunshine-bootguard; [ -x $g ] || g=/usr/bin/sunshine-bootguard; [ -x $g ] && $g enable || true' >> "$MNT/root/.sunshine-chroot.sh"
 SUN_SUCCESS_MSG="Installation configured"
 sun_run "Configuring the installed system" chroot "$MNT" /bin/bash /root/.sunshine-chroot.sh || die "Configuration in chroot failed (see $LOG)"
+# outside sun_run, which hides the output of a successful step: why the guard is skipped or failed must be seen (status 3: unsupported)
+# /usr/local/bin first: the sunshine-base package in /usr/bin is older and does not install the initramfs hook and the deadline service
+chroot "$MNT" /bin/bash -c 'g=/usr/local/bin/sunshine-bootguard; [ -x $g ] || g=/usr/bin/sunshine-bootguard; [ ! -x $g ] || $g enable || [ $? = 3 ]' ||
+  echo "WARNING: automatic boot recovery could not be enabled; the installation goes on without it (see $LOG)"
 if [ "$AUTOROTATE" = yes ]; then   # the daemon runs only where this file exists
   install -d -m755 "$MNT/home/$USERNAME/.config/autorotate" && : > "$MNT/home/$USERNAME/.config/autorotate/enabled"
   chroot "$MNT" chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.config" 2>/dev/null || true
