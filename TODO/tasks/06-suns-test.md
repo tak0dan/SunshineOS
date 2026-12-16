@@ -10,7 +10,8 @@
 
 ## State (2026-12-16)
 
-- Scoped source suite: `python3 -m pytest -q test` — 412 passed, 1 skipped, 35 subtests passed. One upstream AnyIO deprecation warning.
+- Scoped source suite: `python3 -m pytest -q test` — 413 passed, 1 skipped, 35 subtests passed. One upstream AnyIO deprecation warning.
+- PQC TLS integration: a loopback TLS 1.3 exchange negotiated `X25519MLKEM768` using OpenSSL's default on this build host; this does not represent every application or peer.
 - Fresh unpublished zstd 1 test ISO: smoke suite passed 29/29.
 - Targeted QEMU matrix: negative Sirius with missing password failed before disk writes as expected; encrypted UEFI Sol install reached `SUNSHINE_INSTALL_OK`. Matrix summary: 2 passed, 0 failed.
 - These results do not establish that every Sun, moon, package choice, network condition, or firmware/storage combination works. No official ISO release is approved by this evidence.
