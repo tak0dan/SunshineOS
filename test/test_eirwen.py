@@ -101,6 +101,23 @@ def test_eirwen_preflight_is_a_noop_when_another_sun_is_selected(tmp_path):
     assert not curl_log.exists()
 
 
+def test_eirwen_installer_fails_closed_when_verified_backend_record_is_missing(tmp_path):
+    target = tmp_path / "target"
+    (target / "var/lib/sunshine").mkdir(parents=True)
+    (target / "etc").mkdir()
+    choice = tmp_path / "choice"
+    choice.write_text("eirwen\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install"), str(target)],
+        env=dict(os.environ, SUNSHINE_FLAVOR_FILE=str(choice)),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "verified NixOS app selection is missing" in result.stderr
+    assert list((target / "var/lib/sunshine").iterdir()) == []
+
+
 @pytest.mark.parametrize("sun", ["sirius", "eirwen"])
 def test_nix_suns_fail_preflight_offline_before_disk_changes(tmp_path, sun):
     choice = tmp_path / "choice"

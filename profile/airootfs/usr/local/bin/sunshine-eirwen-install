@@ -2,8 +2,16 @@
 # Replace the temporary Arch install with Eirwen's NixOS system when selected.
 set -euo pipefail
 target=${1:?usage: sunshine-eirwen-install TARGET_ROOT}
-choice=/run/sunshine-flavor
-[ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ] || exit 0
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+selected_sun=$(head -n1 "$choice" 2>/dev/null || true)
+backend_record="$target/var/lib/sunshine/installer-backend"
+backend=$(cat "$backend_record" 2>/dev/null || true)
+case "$selected_sun:$backend" in
+  eirwen:nixos) ;;
+  eirwen:*) echo "Eirwen: verified NixOS app selection is missing; refusing to alter the target" >&2; exit 1 ;;
+  *:nixos) echo "Eirwen: target backend is NixOS but the selected Sun is not Eirwen" >&2; exit 1 ;;
+  *) exit 0 ;;
+esac
 app_selection=${SUNSHINE_APP_SELECTION_FILE:-/run/sunshine-installer/apps.json}
 app_catalogue=${SUNSHINE_APP_CATALOGUE_FILE:-/usr/share/sunshine/apps.json}
 [[ -f "$app_selection" && ! -L "$app_selection" && -s "$app_catalogue" ]] || {
