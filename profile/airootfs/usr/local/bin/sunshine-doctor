@@ -201,6 +201,10 @@ fi
 if [ $RESCUE = 0 ]; then
 fu=$(systemctl --failed --no-legend 2>/dev/null | awk '{print $2}' | tr '\n' ' ')
 [ -z "${fu// }" ] && ok "no failed services" || warn "failed services: $fu"
+if [ -x /usr/local/bin/sunshine-services ]; then
+  su=$(/usr/local/bin/sunshine-services list 2>/dev/null | tr '\n' ' ')
+  [ -z "$su" ] || warn "$(loc "services still using replaced libraries (restart them or the computer):") $su"
+fi
 fi
 use=$(df --output=pcent / | tail -1 | tr -dc 0-9)
 if [ "${use:-0}" -ge 95 ]; then bad "root disk ${use}% full"
