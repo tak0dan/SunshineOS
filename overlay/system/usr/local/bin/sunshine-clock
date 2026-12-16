@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# sunshine-clock [check|ensure] [--wait SECONDS]: is the clock usable for signatures and TLS?
+#   check   read only. 0: synchronised or plausible; 1: nothing to compare with; 2: wrong (behind the installed packages)
+#   ensure  switch time synchronisation on, wait at most --wait seconds (default 30), then answer like check
+# The lower bound is the newest build date of the installed packages with a verified signature: set by the build
+# servers, not by this computer's clock. The time is never set by guessing.
+set -u
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || loc() { printf '%s' "$*"; }
+
+synced() {   # 0: yes, 1: not yet, 2: cannot tell (no timedatectl: chroot, live medium)
+  local v
+  v=$(timeout 5 timedatectl show -p NTPSynchronized --value 2>/dev/null) || return 2
+  [ "$v" = yes ]
+}
+
+lower_bound() {
+  awk 'function take() { if (built > any) any = built; if (signed && built > best) best = built; built = signed = 0 }
+       FNR == 1 { take() }
+       key == "%BUILDDATE%" { built = $0 + 0 }
+       key == "%VALIDATION%" && $0 == "pgp" { signed = 1 }
+       { key = $0 }
+       END { take(); if (best || any) printf "%d", best ? best : any }' "${SUNSHINE_ROOT:-}"/var/lib/pacman/local/*/desc 2>/dev/null
+}
+
+verdict() {
+  synced && return 0
+  local bound now
+  bound=$(lower_bound)
+  if [ -z "$bound" ]; then
+    printf '%s\n' "$(loc "The clock could not be checked (no time synchronisation, nothing to compare with).")" >&2
+    return 1
+  fi
+  now=$(date +%s)
+  [ "$now" -lt $((bound - 86400)) ] || return 0
+  printf '%s\n  %s %s\n  %s\n  %s\n' "$(loc "The clock of this computer is wrong: installed software is newer than today's date.")" \
+    "$(loc "The clock shows:")" "$(date -d "@$now" '+%F %T')" \
+    "$(loc "Connect to the internet, or set the time yourself:")" \
+    "sudo timedatectl set-ntp false && sudo timedatectl set-time 'YYYY-MM-DD HH:MM:SS'" >&2
+  return 2
+}
+
+ensure() {
+  local deadline=$((SECONDS + $1)) state
+  synced; state=$?
+  if [ "$state" = 1 ]; then
+    timeout 5 timedatectl set-ntp true >/dev/null 2>&1
+    while [ "$SECONDS" -lt "$deadline" ]; do
+      synced; [ $? = 1 ] || break
+      sleep 1
+    done
+  fi
+  verdict
+}
+
+mode=check wait=30
+while [ $# -gt 0 ]; do
+  case $1 in
+    check|ensure) mode=$1 ;;
+    --wait) [[ ${2:-} =~ ^[0-9]+$ ]] || { echo "sunshine-clock: --wait needs seconds" >&2; exit 64; }; wait=$2; shift ;;
+    *) echo "usage: sunshine-clock [check|ensure] [--wait SECONDS]" >&2; exit 64 ;;
+  esac
+  shift
+done
+if [ "$mode" = ensure ]; then ensure "$wait"; else verdict; fi
