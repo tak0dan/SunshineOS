@@ -76,7 +76,7 @@ cleanup() {
   if [ -f "$MNT/root/.sunshine-cred" ]; then shred -u "$MNT/root/.sunshine-cred" 2>/dev/null || rm -f "$MNT/root/.sunshine-cred"; fi
   [ "$PREPARED" = 1 ] && return 0
   mountpoint -q "$MNT" && { sync; umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT" 2>/dev/null; }
-  [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null
+  [ -n "${CRYPT_OPENED:-}" ] && cryptsetup close cryptroot 2>/dev/null
   if [ -n "$SECRET_TMP" ] && [ -f "$SECRET_TMP/luks.key" ]; then
     shred -u "$SECRET_TMP/luks.key" 2>/dev/null || rm -f "$SECRET_TMP/luks.key"
   fi
@@ -105,9 +105,39 @@ if [ -z "$DISK" ]; then
   DISK=$(dialog --stdout --title "$TITLE" --menu "Select the target disk.\n\nTHE ENTIRE DISK WILL BE ERASED." 20 76 10 "${items[@]}") || { cleanup; exit 130; }
 fi
 [ -b "$DISK" ] || die "$DISK is not a block device."
-# never allow installing onto the medium we booted from
-live_dev=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)
-[ -n "$live_dev" ] && [[ "$live_dev" == "$DISK"* ]] && die "$DISK is the live boot medium."
+# never allow installing onto the medium we booted from. It can sit behind a device-mapper (Ventoy), a loop device
+# (ISO file booted by GRUB) or be unmounted again (copy to RAM), so follow every boot source down to its disks.
+disks_under() { # device
+  local name type back
+  while read -r name type; do
+    case "$type" in
+      part|dm) ;;
+      loop) back=$(losetup -nO BACK-FILE "$name" 2>/dev/null)
+            [ -z "$back" ] || disks_under "$(findmnt -no SOURCE -T "$back" 2>/dev/null | sed 's/\[.*//')" ;;
+      *) echo "$name" ;;
+    esac
+  done < <([ -z "$1" ] || lsblk -snrpo NAME,TYPE "$1" 2>/dev/null)
+}
+boot_sources() {
+  local dir word value
+  for dir in bootmnt img_dev; do findmnt -no SOURCE "/run/archiso/$dir" 2>/dev/null | sed 's/\[.*//'; done
+  for word in $(cat "${SUNSHINE_CMDLINE:-/proc/cmdline}" 2>/dev/null); do
+    value=${word#*=}
+    case "$word" in
+      archisosearchuuid=*) blkid -t "UUID=$value" -o device ;;
+      archisolabel=*) blkid -t "LABEL=$value" -o device ;;
+      archisodevice=*|img_dev=*) case "$value" in *=*) blkid -t "$value" -o device ;; *) echo "$value" ;; esac ;;
+    esac
+  done
+}
+DISK=$(readlink -f "$DISK")
+if [ "$PREPARED" != 1 ]; then   # a prepared target is never erased
+  # a partition given as SUNSHINE_DISK would be wiped before anything noticed
+  case "$(lsblk -dnro TYPE "$DISK" 2>/dev/null)" in disk|loop) ;; *) die "$DISK is not a whole disk." ;; esac
+  for source_ in $(boot_sources); do
+    disks_under "$source_" | grep -Fxq "$DISK" && die "$DISK is the live boot medium."
+  done
+fi
 
 HOSTNAME_=${SUNSHINE_HOSTNAME:-sunshine}
 USERNAME=${SUNSHINE_USER:-}
@@ -292,19 +322,36 @@ if [ "$PREPARED" = 1 ]; then
 else
 # ---------- partition ----------
 info "Partitioning $DISK ($BOOT)"
-release_disk() {
-  sync
-  mountpoint -q "$MNT" && umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT" 2>/dev/null || true
-  for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do
-    umount -R "$p" 2>/dev/null || umount -Rl "$p" 2>/dev/null || true
-  done
-  while read -r source target rest; do
-    case "$source" in
-      "$DISK"*|/dev/mapper/*|/dev/dm-*)
-        umount -R "$target" 2>/dev/null || umount -Rl "$target" 2>/dev/null || true
-        ;;
+# Only what belongs to the target disk is released: the disk, its partitions and what is stacked on them (LUKS, LVM).
+# Mappings, mounts and swap of other disks are never touched.
+on_disk() { # device path
+  local dev
+  case "$1" in /*) dev=$(readlink -f "$1") ;; *) return 1 ;; esac
+  for name in "${held[@]}"; do [ "$dev" != "$(readlink -f "$name")" ] || return 0; done
+  return 1
+}
+release_swap_and_mounts() {
+  local source target rest proc=${SUNSHINE_PROC:-/proc}
+  while read -r source rest; do
+    case "$rest" in
+      partition*) on_disk "$source" && swapoff "$source" 2>/dev/null ;;
+      file*) on_disk "$(findmnt -no SOURCE -T "$source" 2>/dev/null | sed 's/\[.*//')" && swapoff "$source" 2>/dev/null ;;
     esac
-  done < /proc/mounts
+  done < "$proc/swaps"
+  while read -r source target rest; do
+    on_disk "$source" || continue
+    printf -v target '%b' "$target"     # mounts escapes spaces as \040
+    umount -R "$target" 2>/dev/null || umount -Rl "$target" 2>/dev/null || true
+  done < "$proc/mounts"
+}
+release_disk() {
+  local -a tree held=()
+  local i name type info pid p
+  sync
+  mapfile -t tree < <(lsblk -lnpo NAME,TYPE "$DISK")
+  for i in "${tree[@]}"; do held+=("${i%% *}"); done
+  mountpoint -q "$MNT" && { umount -R "$MNT" 2>/dev/null || umount -Rl "$MNT" 2>/dev/null; }
+  release_swap_and_mounts
   # Other installer/helper processes may retain private mount namespaces.
   # Unmount the target through each namespace, otherwise the block device stays
   # registered and mkfs reports "Device or resource busy".
@@ -312,27 +359,12 @@ release_disk() {
     pid=${info#/proc/}; pid=${pid%/mountinfo}
     nsenter --target "$pid" --mount -- umount -R -l "$MNT" 2>/dev/null || true
   done
-  for info in $(grep -l "$DISK" /proc/[0-9]*/mountinfo 2>/dev/null); do
-    pid=${info#/proc/}; pid=${pid%/mountinfo}
-    nsenter --target "$pid" --mount -- findmnt -rn -S "$DISK" >/dev/null 2>&1 &&
-      nsenter --target "$pid" --mount -- umount -R -l "$MNT" 2>/dev/null || true
+  # children come after their parents in the list: close from the end
+  for ((i = ${#tree[@]} - 1; i >= 0; i--)); do
+    read -r name type <<<"${tree[i]}"
+    case "$type" in disk|part|loop) continue ;; esac
+    cryptsetup close "${name##*/}" 2>/dev/null || dmsetup remove --force --deferred "${name##*/}" 2>/dev/null || true
   done
-  swapoff -a 2>/dev/null || true
-
-  for m in $(dmsetup ls 2>/dev/null | awk '{print $1}'); do
-    [ -n "$m" ] || continue
-    cryptsetup status "$m" >/dev/null 2>&1 && cryptsetup close "$m" 2>/dev/null || true
-  done
-  [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null || true
-  if command -v dmsetup >/dev/null; then
-    while read -r dm_name dm_rest; do
-      [ -n "$dm_name" ] || continue
-      dmsetup deps "$dm_name" >/dev/null 2>&1 || continue
-      if dmsetup deps "$dm_name" 2>/dev/null | grep -Eq "(^|[[:space:],])${DISK#/dev/}([[:digit:]]+)?([[:space:],]|$)"; then
-        dmsetup remove --force --deferred "$dm_name" 2>/dev/null || dmsetup remove -f "$dm_name" 2>/dev/null || true
-      fi
-    done < <(dmsetup ls 2>/dev/null)
-  fi
   for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do
     command -v btrfs >/dev/null && btrfs device scan --forget "$p" >/dev/null 2>&1 || true
   done
@@ -364,6 +396,8 @@ release_disk() {
 if ! release_disk; then
   die "The disk is still held by mounted filesystems or device-mapper after cleanup: unmount and close its mappings, then retry. Target: $DISK"
 fi
+[ "$ENCRYPT" != yes ] || [ ! -e /dev/mapper/cryptroot ] ||
+  die "Another encrypted disk is open as 'cryptroot'. Close it (cryptsetup close cryptroot) and retry. No disk changes were made."
 wipefs -af "$DISK" >/dev/null || die "wipefs failed"
 sgdisk --zap-all "$DISK" >/dev/null 2>&1
 if [ "$BOOT" = uefi ]; then
@@ -381,6 +415,7 @@ if [ "$ENCRYPT" = yes ]; then
   # LUKS1: GRUB reads it directly, so the boot menu can unlock the disk (LUKS2 with Argon2 is not readable by GRUB)
   cryptsetup luksFormat --type luks1 --batch-mode "$RAWROOT" "$SECRET_TMP/luks.key" || die "cryptsetup luksFormat failed"
   cryptsetup open "$RAWROOT" cryptroot --key-file "$SECRET_TMP/luks.key" || die "cryptsetup open failed"
+  CRYPT_OPENED=1
   ROOT=/dev/mapper/cryptroot
 fi
 
@@ -391,7 +426,7 @@ fmt() {
   for i in 1 2 3; do
     "$@" >/dev/null && return 0
     echo "formatting failed (try $i of 3): releasing the device and retrying"
-    umount -R "$MNT" 2>/dev/null; swapoff -a 2>/dev/null
+    umount -R "$MNT" 2>/dev/null
     for info in $(grep -l "$DISK" /proc/[0-9]*/mountinfo 2>/dev/null); do
       pid=${info#/proc/}; pid=${pid%/mountinfo}
       nsenter --target "$pid" --mount -- umount -R -l "$MNT" 2>/dev/null || true
@@ -595,7 +630,7 @@ sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-i
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
-[ -f "$MNT/boot/initramfs-linux.img" ] || die "initramfs missing."
+[ -s "$MNT/boot/initramfs-linux.img" ] || die "initramfs missing or empty."
 [ "$BOOT" = uefi ] && { [ -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ] || die "UEFI fallback loader missing."; }
 
 if [ -n "${SUNSHINE_POST_HOOK:-}" ]; then
