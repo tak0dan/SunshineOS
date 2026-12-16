@@ -158,3 +158,14 @@ Results: rebuilt and verified; the Telegram block is in the patch. Behaviour at 
 Dependencies: Sunshine_end4_Dots 55124b0 or newer; Telegram installed (otherwise nothing happens).
 Following steps: the payload of the next ISO is built from this.
 Additional: none.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Publish the newest sunshine-update ahead of the ISO]-[release: sunshine-base 0.9-64, sunshine-update 1.0.0-10]:
+
+Version bumps so installed systems receive today's fixes (identity check, config merge prompt, handover after upgrades, migration 0021) before the ISO is ready. The signed tools release and these two packages are published to the 2026-D channels.
+Coupling with the ISO: the repository keeps every package already published (including the AUR copies); only sunshine-base and sunshine-update are replaced and the database is re-signed, so no system loses a source. The AUR copies are dropped together with the ISO.
+
+Tests: in the next report, after verification from the public URLs.
+Results: see the next report.
+Dependencies: 2026-D key in ~/sunshineos-build/signing-2026d.
+Following steps: publish, verify, continue the ISO.
+Additional: test/smoke.sh expects sunshine-update 1.0.0-10.
