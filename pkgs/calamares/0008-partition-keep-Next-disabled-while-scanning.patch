@@ -1,0 +1,172 @@
+Subject: [PATCH] partition: keep Next disabled while a background scan runs
+
+Leaving the page before the scan callback ran collects no partitioning jobs and the installation
+fails at the mount job.
+
+SPDX-FileCopyrightText: the Garuda Linux developers
+SPDX-License-Identifier: GPL-3.0-or-later
+Adapted from garuda-linux/pkgbuilds@27e502a calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch,
+modified for SunshineOS 2026-12-17
+---
+diff --git a/src/modules/partition/gui/ChoicePage.cpp b/src/modules/partition/gui/ChoicePage.cpp
+index aa5e77b..3c49443 100644
+--- a/src/modules/partition/gui/ChoicePage.cpp
++++ b/src/modules/partition/gui/ChoicePage.cpp
+@@ -5,8 +5,12 @@
+  *   SPDX-FileCopyrightText: 2019 Collabora Ltd
+  *   SPDX-FileCopyrightText: 2021 Anubhav Choudhary <ac.10edu@gmail.com>
+  *   SPDX-FileCopyrightText: 2023 Evan James <dalto@fastmail.com>
++ *   SPDX-FileCopyrightText: the Garuda Linux developers
+  *   SPDX-License-Identifier: GPL-3.0-or-later
+  *
++ *   Next button handling adapted from garuda-linux/pkgbuilds@27e502a
++ *   calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch, modified for SunshineOS 2026-12-17
++ *
+  *   Calamares is Free Software: see the License-Identifier above.
+  *
+  */
+@@ -411,7 +415,7 @@ ChoicePage::applyDeviceChoice()
+ 
+     if ( m_core->isDirty() )
+     {
+-        ScanningDialog::run(
++        runScan(
+             QtConcurrent::run(
+                 [ = ]
+                 {
+@@ -517,7 +521,7 @@ ChoicePage::applyActionChoice( InstallChoice choice )
+ 
+         if ( m_core->isDirty() )
+         {
+-            ScanningDialog::run(
++            runScan(
+                 QtConcurrent::run(
+                     [ = ]
+                     {
+@@ -541,7 +545,7 @@ ChoicePage::applyActionChoice( InstallChoice choice )
+     case InstallChoice::Replace:
+         if ( m_core->isDirty() )
+         {
+-            ScanningDialog::run(
++            runScan(
+                 QtConcurrent::run(
+                     [ = ]
+                     {
+@@ -567,7 +571,7 @@ ChoicePage::applyActionChoice( InstallChoice choice )
+     case InstallChoice::Alongside:
+         if ( m_core->isDirty() )
+         {
+-            ScanningDialog::run(
++            runScan(
+                 QtConcurrent::run(
+                     [ = ]
+                     {
+@@ -593,7 +597,7 @@ ChoicePage::applyActionChoice( InstallChoice choice )
+     case InstallChoice::Manual:
+         if ( m_core->isDirty() )
+         {
+-            ScanningDialog::run(
++            runScan(
+                 QtConcurrent::run(
+                     [ = ]
+                     {
+@@ -826,7 +830,7 @@ ChoicePage::doReplaceSelectedPartition( const QModelIndex& current )
+     // This will be deleted by the second lambda, below.
+     QString* homePartitionPath = new QString();
+ 
+-    ScanningDialog::run(
++    runScan(
+         QtConcurrent::run(
+             [ this, current, homePartitionPath ]( bool doReuseHomePartition )
+             {
+@@ -1507,6 +1511,12 @@ ChoicePage::isNextEnabled() const
+ bool
+ ChoicePage::calculateNextEnabled() const
+ {
++    if ( m_scansRunning > 0 )
++    {
++        cDebug() << "Partitioning is still being prepared in the background";
++        return false;
++    }
++
+     auto sm_p = m_beforePartitionBarsView ? m_beforePartitionBarsView->selectionModel() : nullptr;
+ 
+     switch ( m_config->installChoice() )
+@@ -1559,6 +1569,22 @@ ChoicePage::calculateNextEnabled() const
+     return true;
+ }
+ 
++void
++ChoicePage::runScan( const QFuture< void >& future, const std::function< void() >& callback, QWidget* parent )
++{
++    ++m_scansRunning;
++    updateNextEnabled();
++    ScanningDialog::run(
++        future,
++        [ this, callback ]
++        {
++            callback();
++            --m_scansRunning;
++            updateNextEnabled();
++        },
++        parent );
++}
++
+ void
+ ChoicePage::updateNextEnabled()
+ {
+diff --git a/src/modules/partition/gui/ChoicePage.h b/src/modules/partition/gui/ChoicePage.h
+index 6a777e2..7348891 100644
+--- a/src/modules/partition/gui/ChoicePage.h
++++ b/src/modules/partition/gui/ChoicePage.h
+@@ -4,8 +4,12 @@
+  *   SPDX-FileCopyrightText: 2018-2019 Adriaan de Groot <groot@kde.org>
+  *   SPDX-FileCopyrightText: 2019 Collabora Ltd
+  *   SPDX-FileCopyrightText: 2023 Evan James <dalto@fastmail.com>
++ *   SPDX-FileCopyrightText: the Garuda Linux developers
+  *   SPDX-License-Identifier: GPL-3.0-or-later
+  *
++ *   Next button handling adapted from garuda-linux/pkgbuilds@27e502a
++ *   calamares-garuda/0003-partition-keep-Next-disabled-while-scanning.patch, modified for SunshineOS 2026-12-17
++ *
+  *   Calamares is Free Software: see the License-Identifier above.
+  *
+  */
+@@ -19,11 +23,14 @@
+ #include "Config.h"
+ #include "core/OsproberEntry.h"
+ 
++#include <QFuture>
+ #include <QMutex>
+ #include <QPointer>
+ #include <QSet>
+ #include <QWidget>
+ 
++#include <functional>
++
+ class QBoxLayout;
+ class QComboBox;
+ class QLabel;
+@@ -133,6 +140,14 @@ private:
+     void doAlongsideApply();
+     void setupEfiSystemPartitionSelector();
+ 
++    /** @brief Runs @p future with the scanning dialog, then @p callback
++     *
++     * Next stays disabled until the callback has run: the revert and the
++     * autopartitioning of the actions happen in the background, and leaving
++     * the page before they finish takes no partitioning jobs along.
++     */
++    void runScan( const QFuture< void >& future, const std::function< void() >& callback, QWidget* parent );
++
+     // Translations support
+     void updateSwapChoicesTr();
+     void updateChoiceButtonsTr();
+@@ -176,6 +191,7 @@ private:
+     bool m_preCheckActivated = false;
+ 
+     QMutex m_coreMutex;
++    int m_scansRunning = 0;  ///< background scans started by runScan() that have not finished
+ };
+ 
+ #endif  // CHOICEPAGE_H
