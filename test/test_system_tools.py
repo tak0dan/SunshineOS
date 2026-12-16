@@ -286,7 +286,8 @@ class SmallTools(Case):
     def test_free_drivers_can_still_be_shown(self):
         self.stub("sunshine-hwdetect", 'echo "$@"')
         cmdline = self.put("cmdline", "driver=free")
-        run = self.sh(text("drivers").replace("/proc/cmdline", str(cmdline)), "detect")
+        lib = text("drivers").replace('"$(dirname "$0")/../lib/sunshine', f'"{ROOT}/overlay/system/usr/local/lib/sunshine')
+        run = self.sh(lib.replace("/proc/cmdline", str(cmdline)), "detect")
         self.assertEqual(run.stdout, "plan --free\n", run.stderr)
 
     def test_identity_that_could_not_be_written_is_an_error(self):
