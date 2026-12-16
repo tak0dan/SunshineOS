@@ -49,6 +49,8 @@ def main():
     except (manager.ProfileError, OSError, ValueError) as error:
         print(f"sunshine-crypto: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        return 130
 
 
 if __name__ == "__main__":

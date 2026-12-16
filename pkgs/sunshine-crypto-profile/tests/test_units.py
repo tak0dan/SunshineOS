@@ -67,6 +67,37 @@ class Files(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), b"caf\xe9\n")
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
+    def test_block_follows_symlinks_and_crlf(self):
+        real = self.dir / "real"
+        real.write_bytes(b"a\n")
+        self.path.symlink_to(real)
+        files.set_block(self.path, "x")
+        self.assertTrue(self.path.is_symlink())
+        real.write_bytes(real.read_bytes().replace(b"\n", b"\r\n"))
+        files.set_block(self.path, None)
+        self.assertEqual(real.read_bytes(), b"a\r\n")
+
+    def test_failed_restore_still_restores_the_rest(self):
+        first, second = self.dir / "sub" / "first", self.path
+        first.parent.mkdir()
+        first.write_text("1")
+        second.write_text("2")
+        with self.assertRaises(OSError):
+            with files.restoring([first, second]):
+                second.write_text("changed")
+                first.unlink()
+                first.parent.rmdir()
+                first.parent.write_text("in the way")
+                raise KeyboardInterrupt
+        self.assertEqual(second.read_text(), "2")
+
+    def test_lock_gives_up_instead_of_hanging(self):
+        with files.locked(self.path):
+            self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
+            with self.assertRaises(OSError):
+                with files.locked(self.path, timeout=0.2):
+                    pass
+
     def test_restore_on_interrupt(self):
         link, gone = self.dir / "link", self.dir / "gone"
         self.path.write_text("old")

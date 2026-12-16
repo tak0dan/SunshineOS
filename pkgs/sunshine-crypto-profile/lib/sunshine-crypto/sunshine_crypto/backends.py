@@ -8,7 +8,8 @@ import tempfile
 
 from . import files, probes
 
-STATE = pathlib.Path("/var/lib/sunshine-crypto")
+# In /etc beside the links: a lost or rolled-back /var would leave sshd with a dangling Include.
+STATE = pathlib.Path("/etc/sunshine-crypto")
 CURRENT = STATE / "current"
 
 
@@ -45,8 +46,13 @@ def _with_includes(path, include, seen):
 
 
 class Backend:
-    def changed(self):
-        """Called after a successful switch if the wiring differs."""
+    def unchecked(self):
+        """True if the library is installed but we have no tool to test it with."""
+        return False
+
+    def stale(self):
+        """Why our wiring does not match the current profile, or None."""
+        return None
 
 
 class OpenSSH(Backend):
@@ -58,6 +64,10 @@ class OpenSSH(Backend):
         self.main = pathlib.Path(main)
         self.link = pathlib.Path(f"{main}.d/10-sunshine-crypto.conf")
         self.paths = [self.link]
+
+    def stale(self):
+        if not CURRENT.is_symlink() and self.link.is_symlink() and os.readlink(self.link).startswith(f"{STATE}/"):
+            return f"{self.link} points to missing state"
 
     def present(self):
         return bool(probes.which(self.binary)) and self.main.exists()
@@ -98,8 +108,13 @@ class OpenSSH(Backend):
 
 class Sshd(OpenSSH):
     def changed(self):
-        # Reload only, and only if running; a chroot or container has no systemd.
+        """Reload a running server; harmless if nothing changed."""
         try:
+            self.probe(self.main)  # HUP with a broken configuration would stop sshd
+        except probes.ProbeError as error:
+            print(f"sunshine-crypto: WARNING: not reloading sshd, its configuration is broken: {error}")
+            return
+        try:  # a chroot or container has no systemd
             result = subprocess.run(["systemctl", "try-reload-or-restart", "sshd.service"],
                                     capture_output=True, timeout=30)
         except FileNotFoundError:
@@ -113,12 +128,33 @@ class Sshd(OpenSSH):
 class Block(Backend):
     """Libraries without a drop-in directory: a marked block in the system file."""
 
-    def __init__(self, name, probe, binary, config, variables, conflict, content):
+    def __init__(self, name, probe, binary, config, variables, conflict, content, library=None):
         self.name, self.probe, self.binary, self.variables = name, probe, binary, variables
+        self.library = library
         self.fragment = f"{name}.conf"
         self.config = pathlib.Path(config)
         self.conflict, self.content = re.compile(conflict, re.M), content
-        self.paths = [self.config]
+
+    @property
+    def paths(self):
+        return [self.config.resolve()]
+
+    def unchecked(self):
+        found = self.library and any(pathlib.Path("/usr").glob(self.library))
+        return bool(found) and not self.present()
+
+    def stale(self):
+        try:
+            data = self.config.read_bytes() if self.config.exists() else b""
+            if files.without_block(data) == data:
+                return None
+            if not CURRENT.is_symlink():
+                return f"{self.config} still has our block"
+            expected = self.content(CURRENT / self.fragment).rstrip()
+        except (OSError, ValueError) as error:
+            return f"{self.config}: {error}"
+        if f"{files.BEGIN}\n{expected}\n{files.END}".encode() not in data.replace(b"\r\n", b"\n"):
+            return f"{self.config} has a block from another profile"
 
     def present(self):
         return bool(probes.which(self.binary) and probes.which("openssl"))
@@ -157,5 +193,5 @@ BACKENDS = (
     # GnuTLS has no include: the block is a copy.
     Block("gnutls", probes.gnutls_level, "gnutls-cli", "/etc/gnutls/config",
           {"GNUTLS_SYSTEM_PRIORITY_FILE": "{}", "GNUTLS_SYSTEM_PRIORITY_FAIL_ON_INVALID": "1"},
-          r"^\s*\[overrides\]", lambda fragment: fragment.read_text()),
+          r"^\s*\[overrides\]", lambda fragment: fragment.read_text(), "lib*/**/libgnutls.so*"),
 )

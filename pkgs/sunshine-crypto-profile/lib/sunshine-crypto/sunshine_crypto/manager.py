@@ -10,7 +10,7 @@ from .backends import BACKENDS, CURRENT, STATE, Unavailable, directives
 
 PROFILES = pathlib.Path(__file__).resolve().parents[3] / "share/sunshine-crypto/profiles"
 DEFAULT = "hybrid"
-LOCK = pathlib.Path("/run/lock/sunshine-crypto.lock")
+LOCK = pathlib.Path("/run/sunshine-crypto.lock")
 LEGACY = pathlib.Path("/etc/ssh/ssh_config.d/95-sunshine-pqc.conf")
 LEGACY_BACKUP = LEGACY.with_suffix(".conf.bak")
 LEGACY_MARKER = "# Managed by sunshine-crypto-profile; do not edit."
@@ -85,6 +85,8 @@ def _select(generation):
     chosen = {}
     for backend in BACKENDS:
         want, text = wanted(generation, backend)
+        if backend.unchecked() and (want != "any"):
+            print(f"sunshine-crypto: WARNING: {backend.name} is NOT covered: install its command-line tool")
         if not directives(text) or not backend.present():
             continue
         try:
@@ -116,12 +118,22 @@ def apply(name, confirmed=False):
     try:
         with files.restoring(_paths()):
             _retire_legacy()
-            shutil.copytree(PROFILES / name, generation, dirs_exist_ok=True)
+            for source in (PROFILES / name).iterdir():
+                files.write(generation / source.name, source.read_bytes())
             generation.chmod(0o755)
             chosen = _select(generation)
             files.link(CURRENT, generation.name)
             for backend in BACKENDS:
-                backend.wire() if backend in chosen else backend.unwire()
+                if backend not in chosen:
+                    backend.unwire()
+                    continue
+                try:
+                    backend.wire()
+                except OSError as error:  # read-only /etc and the like
+                    if chosen[backend] != "preferred":
+                        raise
+                    print(f"sunshine-crypto: skipping {backend.name}: {error}")
+                    del chosen[backend]
             for backend, want in chosen.items():
                 try:
                     level = backend.effective()
@@ -134,18 +146,20 @@ def apply(name, confirmed=False):
                     print(f"sunshine-crypto: skipping {backend.name}: {error}")
                     backend.unwire()
     except BaseException:
-        shutil.rmtree(generation, ignore_errors=True)
+        if not (CURRENT.is_symlink() and os.readlink(CURRENT) == generation.name):  # a failed restore
+            shutil.rmtree(generation, ignore_errors=True)
         raise
     _drop_generations(keep=generation.name)
 
 
 def reloading(action, *args):
-    """Run a change, then tell a running SSH server if its settings were or are ours."""
+    """Run a change, then reload a running SSH server, also when the change failed half-way."""
     server = next(b for b in BACKENDS if b.name == "sshd")
-    had = server.link.is_symlink()
-    action(*args)
-    if had or server.link.is_symlink():
-        server.changed()
+    try:
+        action(*args)
+    finally:
+        if server.present():
+            server.changed()
 
 
 def off():
@@ -174,7 +188,9 @@ def _apply_or_default(name):
 def revalidate():
     """After upgrades: take our settings out, test again, put back what still works."""
     name = current()
-    if name is None:
+    if name is None:  # off, or the state was lost: nothing of ours may stay behind
+        for backend in BACKENDS:
+            backend.unwire()
         return
     with files.restoring(_paths()):
         for backend in BACKENDS:
@@ -202,6 +218,12 @@ def status():
     name, healthy = current(), True
     lines = [f"profile: {name or 'off'}"]
     for backend in BACKENDS:
+        stale = backend.stale()
+        if stale:
+            healthy = False
+            lines.append(f"{backend.name:8} STALE      {stale} (run: sudo sunshine-crypto revalidate)")
+        if backend.unchecked():
+            lines.append(f"{backend.name:8} uncovered  its command-line tool is not installed")
         if not backend.present():
             continue
         want = "any"
@@ -214,7 +236,7 @@ def status():
         try:
             level = backend.effective()
         except probes.ProbeError as error:
-            if backend.name == "sshd" and os.geteuid() != 0:
+            if backend.name == "sshd" and os.geteuid() != 0 and "Permission denied" in str(error):
                 lines.append(f"{backend.name:8} unknown    (run as root: {error})")
                 continue
             healthy = False
