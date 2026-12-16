@@ -372,6 +372,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "nix-instantiate --eval --strict --expr" in preflight
     assert "builtins.hasAttr" in preflight
     assert "builtins.isAttrs pkgs." not in preflight
+    assert 'path = f"(builtins.getAttr {quoted} {path})"' in preflight
     nix_preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-nix-preflight").read_text()
     assert "sirius|eirwen" in nix_preflight
     assert "cache.nixos.org/nix-cache-info" in nix_preflight
