@@ -11,7 +11,7 @@
 
 ## State
 
-Preview only: the sun is on the Starmap greyed out; roadmap in `TODO/suns-roadmap.md`. Partial install scripts exist on the owner's machine, not merged.
+Prototype only. The `midra` repository validates and extracts a caller-supplied Stage 3 archive but does not install a bootable system. There is no pinned Gentoo release trust, Calamares target installer, kernel/desktop/account setup, recovery/update path, or QEMU proof. Keep the Starmap entry disabled. See `TODO/suns-roadmap.md`.
 
 ## Done when
 

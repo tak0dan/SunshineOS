@@ -4,12 +4,12 @@ Every open task, with its owner decision, where the work lives in this repositor
 
 | # | Task | State |
 |---|------|-------|
-| 01 | [Priorus: new sun (Arch base, Portage packages)](01-priorus.md) | Design started and partial code exists on the owner's machine; nothing is merged. |
-| 02 | [Midra: Gentoo stage3 sun, KDE Plasma, online-only](02-midra.md) | Preview only: the sun is on the Starmap greyed out; roadmap in [`TODO/suns-roadmap.md`](../suns-roadmap.md). |
-| 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Not started beyond the brief. |
-| 04 | [Midra art: wire what exists](04-midra-art.md) | Not done. |
+| 01 | [Priorus: new sun (Arch base, Portage packages)](01-priorus.md) | WIP branch only; hostile audit found unsafe failure handling and no real install evidence. Not in main or ready for the shared ISO. |
+| 02 | [Midra: Gentoo stage3 sun, KDE Plasma, online-only](02-midra.md) | Prototype only; it cannot yet install a bootable system. Starmap entry stays disabled. |
+| 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Logo and five collection roles are published; theme/package/Starmap/site integration remains open. |
+| 04 | [Midra art: wire what exists](04-midra-art.md) | Five wallpapers, logo, and collection are published; package/installer/site integration remains open. |
 | 05 | [Betelgeuse: Fedora-level immutability](05-betelgeuse-immutability.md) | Research and design started; nothing merged. |
-| 06 | [Test all suns](06-suns-test.md) | 418 tests pass, 1 skipped; fresh Sirius install verified; remaining Arch Suns and Nix/Gentoo installers remain open. |
+| 06 | [Test all suns](06-suns-test.md) | 418 tests pass, 1 skipped; a six-Sun QEMU sample is running. Matrix is not exhaustive; Eirwen, Midra, and Priorus remain unverified end to end. |
 | 07 | [After the new ISO: site, READMEs, screenshots](07-after-iso-site.md) | Suns page and editions already list all suns (Priorus and Midra marked as not yet tested); screenshots missing. |
 | 08 | [Finish testing the features shipped untested in 1.9](08-release-tests.md) | Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM. |
 | 09 | [WSL root filesystem and Docker builder](09-wsl-docker.md) | Static checks pass; builds not rerun since the earlier fixes. |
@@ -26,8 +26,8 @@ See also: [Suns roadmap](../suns-roadmap.md), [Starmap suns](../../pkgs/sunshine
 
 | Task | Where | State |
 |------|-------|-------|
-| 01 Priorus | branch [`wip/priorus`](https://github.com/tak0dan/SunshineOS/tree/wip/priorus) (sun definition, preflight, art package skeleton, starmap wiring) and the new repository [sunshine-portage](https://github.com/tak0dan/sunshine-portage) (interpreter, design, Arch container test) | unfinished, untested end to end |
-| 02 Midra | branch [`wip/midra`](https://github.com/tak0dan/SunshineOS/tree/wip/midra) (stage3 installer with signature-verified download, chroot steps, binhost, update/rollback, unit tests, end-to-end scripts) | unfinished; the sun stays unavailable |
+| 01 Priorus | WIP branch [`wip/priorus`](https://github.com/tak0dan/SunshineOS/tree/wip/priorus) and [sunshine-portage](https://github.com/tak0dan/sunshine-portage) | hostile audit: preflight only checks URL reachability; setup/tree-sync/map failures can be ignored; no end-to-end install. |
+| 02 Midra | [midra prototype](https://github.com/tak0dan/midra) | hostile audit: Stage 3 extraction prototype only; no installer path, trusted release pin, bootable target, recovery, or VM proof. |
 | 06 Sun tests | branch [`wip/suntest`](https://github.com/tak0dan/SunshineOS/tree/wip/suntest) (test logs and QEMU boot/install helpers) | no results yet |
 | 05 Betelgeuse | research only (no code yet) | not started in code |
-| 03, 04 Art | nothing yet | not started |
+| 03, 04 Art | [sunshineos-wallpapers](https://github.com/tak0dan/sunshineos-wallpapers) (`collection-4`) | assets published; OS package or installer wiring, Starmap and site integration still open. |

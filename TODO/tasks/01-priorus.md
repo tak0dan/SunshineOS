@@ -12,7 +12,7 @@
 
 ## State
 
-Design started and partial code exists on the owner's machine; nothing is merged. Art: see task 03.
+Implementation exists only on the unmerged `wip/priorus` branch. A hostile review found that setup, tree sync, and ownership-map failures can be ignored; its preflight checks only URL reachability. There is no `sunshine-portage` package in main and no end-to-end VM install/package test. Priorus remains unavailable for release. Art assets are published; see task 03.
 
 ## Done when
 

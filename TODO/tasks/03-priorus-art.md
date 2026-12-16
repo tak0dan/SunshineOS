@@ -8,9 +8,9 @@
 - All values by formula from `~/Projects/design-math`; reproducible script; compare with Sol and Sirius at full and reduced size.
 - Package `sunshine-art-priorus` (own repo, like `pkgs/sunshine-art-eirwen`); images under the SunshineOS Image License; site assets `assets/suns/priorus*.{jpg,png}`.
 
-## State
+## State (2026-12-16)
 
-Not started beyond the brief.
+Priorus has a transparent purple-and-gold logo and all five collection roles published in `sunshineos-wallpapers` at commit `833dc3a`. The logo was cleaned to remove visible stray pixels and all PNG variants retain alpha transparency. No Priorus art package, shared Starmap integration, or site assets are published; the sun itself remains WIP and unverified.
 
 ## Done when
 
