@@ -571,7 +571,7 @@ cat > "$MNT/root/.sunshine-chroot.sh" <<EOS
 set -e
 locale-gen
 # microcode: userspace images must live in /boot for GRUB
-pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 || true
+/usr/local/bin/sunshine-keyring-ensure || { echo "WARNING: the package keyring could not be built"; : > /root/.sunshine-keyring-failed; }
 userdel $([ "$PREPARED" = 1 ] || echo -r) sunshine 2>/dev/null || true
 getent group sunshine >/dev/null && groupdel sunshine 2>/dev/null || true
 # Register sunshine-base before creating the first user: its /etc/skel fastfetch link must be present for useradd.
@@ -648,10 +648,16 @@ if [ -n "${SUNSHINE_POST_HOOK:-}" ]; then
   $SUNSHINE_POST_HOOK "$MNT" || die "The follow-up steps failed."
 fi
 
+KEYRING_NOTE=
+if [ -e "$MNT/root/.sunshine-keyring-failed" ]; then
+  rm -f "$MNT/root/.sunshine-keyring-failed"
+  KEYRING_NOTE="The package keyring could not be built: before the first update run sudo sunshine-fix-pacman --reset-keys"
+  info "WARNING: $KEYRING_NOTE"; echo "WARNING: $KEYRING_NOTE" | tee -a "$LOG" >&2
+fi
 info "Done."
 # keep this log on the installed system (root only); a failure here must not fail a finished installation
 install -D -m600 "$LOG" "$MNT/var/log/sunshine/install.log" || true
 cleanup
 trap - EXIT
-[ "$AUTO" = 1 ] || dialog --title "$TITLE" --msgbox "Sunshine OS is installed.\n\nRemove the installation medium and reboot." 9 56
+[ "$AUTO" = 1 ] || dialog --title "$TITLE" --msgbox "Sunshine OS is installed.\n\nRemove the installation medium and reboot.${KEYRING_NOTE:+\n\n$KEYRING_NOTE}" 13 60
 echo "SUNSHINE_INSTALL_OK"

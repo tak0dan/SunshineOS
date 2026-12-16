@@ -41,18 +41,11 @@ done
 command -v faillock >/dev/null && for u in $(awk -F: '$3>=1000 && $3<60000{print $1}' /etc/passwd); do faillock --user "$u" 2>/dev/null | grep -q '^[0-9]' && faillock --user "$u" --reset && ok "login lock of $u cleared"; done
 grep -q '^ParallelDownloads' /etc/pacman.conf || sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 5/' /etc/pacman.conf
 
-sec "$(t repair_keyring 'Keyring')"           # reset the keyring when it is broken
-reset_keyring() {
-  local g=/etc/pacman.d/gnupg
-  if mountpoint -q "$g"; then find "$g" -mindepth 1 -delete 2>/dev/null          # live session: the directory is a mount, empty it instead
-  else rm -rf "$g"; fi
-  [ -z "$(ls -A "$g" 2>/dev/null)" ] || return 1                                    # still there: do not claim success
-  pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1
-}
-if [ "${1:-}" = --reset-keys ] || ! pacman-key --list-keys >/dev/null 2>&1; then
-  if reset_keyring; then ok "keyring recreated and populated"; else fail "the keyring could not be recreated (the directory is busy or init failed)"; fi
-elif pacman-key --populate >/dev/null 2>&1; then ok "keyring populated"
-else fail "pacman-key --populate failed"; fi
+sec "$(t repair_keyring 'Keyring')"           # rebuilt only beside the old one, see sunshine-keyring-ensure
+force=; [ "${1:-}" != --reset-keys ] || force=--force
+[ -n "$force" ] || pacman-key --populate >/dev/null 2>&1   # adds what is missing without dropping keys you added
+if /usr/local/bin/sunshine-keyring-ensure $force; then ok "keyring populated"
+else fail "the keyring could not be recreated (see above; the old one was not changed)"; fi
 
 sec "$(t repair_mirrors 'Mirrors')"            # eos-rankmirrors / reflector-simple: rank, keep a backup, fall back to the old list
 cp -n /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.sunshine-backup

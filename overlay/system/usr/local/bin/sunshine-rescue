@@ -150,9 +150,7 @@ step_pacman() {
   sec "Package database"
   rm -f "$M/var/lib/pacman/db.lck"
   if inchroot pacman -Dk >/dev/null 2>&1; then ok "$(loc "package database is consistent")"; else fail "$(loc "the package database is damaged")"; fi
-  if [ -z "$(ls -A "$M/etc/pacman.d/gnupg" 2>/dev/null)" ]; then
-    inchroot bash -c 'pacman-key --init && pacman-key --populate' >>"$LOG" 2>&1 && ok "$(loc "keyring recreated")" || fail "$(loc "keyring could not be recreated")"
-  fi
+  /usr/local/bin/sunshine-keyring-ensure --root "$M" >>"$LOG" 2>&1 && ok "$(loc "package keyring is usable")" || fail "$(loc "keyring could not be recreated")"
   if [ -x "$M/usr/local/bin/sunshine-repo" ]; then inchroot /usr/local/bin/sunshine-repo ensure --quiet >>"$LOG" 2>&1 || fail "$(loc "sunshine-repo ensure failed")"; fi
 }
 step_core() {
