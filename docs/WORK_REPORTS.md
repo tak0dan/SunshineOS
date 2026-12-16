@@ -107,3 +107,17 @@ New `scripts/configure.sh` in Sunshine_end4_Dots asks about keyboard layouts, te
 **Following steps:** Run `install.sh` on a clean system or VM; push.
 
 **Additional:** With native tapping a bottom-right *tap* is not a right click (two-finger tap or physical press is). libinput 1.33.0 can abort Hyprland.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Touchpad taps and Telegram autostart on LAPTOP-TAK0]-[desktop: native tap-to-click and tap drag; Telegram autostarts on workspace 7]:
+
+Live config only. `general.lua`: `tap_to_click` and `tap_and_drag` on; `tak0-touchpad-taps` disabled. `execs.lua`: Telegram was started through an undefined variable (`Telegram` without quotes); now `"Telegram"` on workspace `7 silent`.
+
+**Tests:** `hyprctl reload`, both options read true, no config errors; Telegram launched with the same rule opened on workspace 7.
+
+**Results:** Set. Physical tap/drag and a fresh login not yet checked.
+
+**Dependencies:** libinput 1.33.0-1.
+
+**Following steps:** Log out and in; try tap, double-tap-drag and multi-finger gestures.
+
+**Additional:** The owner accepted the risk of the libinput 1.33.0 crash. Backups: `~/sunshineos-build/backups/taps-telegram-20261216-165746`.
