@@ -2,7 +2,7 @@
 # Sunshine OS kernel manager (after CachyOS's kernel manager): several kernels side by side, each in the boot menu.
 #   sunshine-kernel list               installed kernels (the running one is marked) and the default boot entry
 #   sunshine-kernel available          kernels you can install from the enabled repositories
-#   sunshine-kernel install NAME       install a kernel with its headers (linux, linux-lts, linux-zen, linux-hardened, linux-rt-lts, linux-cachyos ...)
+#   sunshine-kernel install NAME       install a kernel with its headers and driver modules (linux, linux-lts, linux-zen, linux-hardened, linux-rt-lts, linux-cachyos ...)
 #   sunshine-kernel remove NAME        remove a kernel (never the running one, never the last one)
 #   sunshine-kernel default NAME       boot this kernel by default
 #   sunshine-kernel rebuild            rebuild every initramfs and the boot menu
@@ -32,6 +32,45 @@ regen_menu() {
   grep -q '^GRUB_DISABLE_SUBMENU=y' /etc/default/grub || { grep -q '^#\?GRUB_DISABLE_SUBMENU' /etc/default/grub && sed -i 's/^#\?GRUB_DISABLE_SUBMENU.*/GRUB_DISABLE_SUBMENU=y/' /etc/default/grub || echo 'GRUB_DISABLE_SUBMENU=y' >> /etc/default/grub; }   # flat menu: every kernel is one entry
   grub-mkconfig -o /boot/grub/grub.cfg >/tmp/sunshine-kernel-grub.log 2>&1 && grep -q menuentry /boot/grub/grub.cfg && ok "$(loc "boot menu rebuilt")" || { bad "grub-mkconfig failed: $(tail -2 /tmp/sunshine-kernel-grub.log | tr '\n' ' ')"; return 1; }
 }
+# Drivers that are not part of the kernel package. A kernel without them can start to a black screen (nouveau is blacklisted), so the
+# set that is installed follows every kernel (the idea of Manjaro's mhwd-kernel).
+MODS='nvidia|nvidia-open|nvidia-[0-9]{3}xx|zfs|broadcom-wl'
+module_kinds() {
+  local p k kernels
+  kernels=$(installed)
+  for p in $(pacman -Qq 2>/dev/null); do
+    if [[ $p =~ ^($MODS)(-lts|-dkms)?$ ]]; then echo "${BASH_REMATCH[1]}"; continue; fi
+    for k in $kernels; do [[ $p =~ ^$k-($MODS)$ ]] && echo "${BASH_REMATCH[1]}"; done
+  done | sort -u
+}
+prebuilt_name() {   # kernel, driver: the package with the module built for that kernel
+  case "$1:$2" in linux:nvidia*) echo "$2" ;; linux-lts:nvidia|linux-lts:nvidia-open) echo "$2-lts" ;; *) echo "$1-$2" ;; esac
+}
+plan_modules() {   # new kernel: fills add=(packages to install with it) and replaces=1 when DKMS must take over from a prebuilt module
+  local m p h need_headers=0
+  add=(); replaces=0
+  for m in $(module_kinds); do
+    p=$(prebuilt_name "$1" "$m")
+    if pacman -Qq "$m-dkms" >/dev/null 2>&1; then need_headers=1
+    elif pacman -Si "$p" >/dev/null 2>&1; then add+=("$p")
+    elif pacman -Si "$m-dkms" >/dev/null 2>&1; then add+=("$m-dkms"); need_headers=1; replaces=1
+    else bad "$1: $(loc "there is no driver module for this kernel in the enabled repositories"): $m"; return 1; fi
+  done
+  [ "$need_headers" = 0 ] && return 0
+  pacman -Si "$1-headers" >/dev/null 2>&1 || { bad "$1: $(loc "has no headers package, so its driver modules cannot be built")"; return 1; }
+  [ "$replaces" = 0 ] && return 0
+  for h in $(installed); do   # DKMS builds for every kernel
+    pacman -Si "$h-headers" >/dev/null 2>&1 && add+=("$h-headers")
+  done
+}
+missing_module() {   # new kernel: true when an NVIDIA driver is installed but this kernel got no module (a DKMS build can fail quietly)
+  local f
+  module_kinds | grep -q '^nvidia' || return 1
+  for f in /usr/lib/modules/*/pkgbase; do
+    [ "$(cat "$f" 2>/dev/null)" = "$1" ] && [ -z "$(find "${f%/pkgbase}" -name 'nvidia.ko*' -print -quit)" ] && return 0
+  done
+  return 1
+}
 cmd=${1:-list}; k=${2:-}
 case "$cmd" in
   list)
@@ -53,9 +92,14 @@ case "$cmd" in
     pacman -Si "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)")"; exit 1; }
     sec "Installing $k"
     hdr=; pacman -Si "$k-headers" >/dev/null 2>&1 && hdr="$k-headers"
-    pacman -S --noconfirm --needed "$k" $hdr || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
+    plan_modules "$k" || exit 1
+    ask=(--noconfirm)
+    [ "$replaces" = 1 ] && { ask=(); echo "$(loc "The prebuilt driver has no module for this kernel: pacman will ask to replace it with the DKMS driver. Answer y to both questions.")"; }
+    pacman -S "${ask[@]}" --needed "$k" $hdr "${add[@]}" || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
     [ -f "/boot/vmlinuz-${k}" ] || { [ -f "/usr/lib/modules/$(ls -t /usr/lib/modules | head -1)/vmlinuz" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"; }
-    regen_menu; ok "$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k" ;;
+    regen_menu
+    missing_module "$k" && { bad "$k: $(loc "was installed but has no NVIDIA module; do not start it (see: dkms status)")"; exit 1; }
+    ok "$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k" ;;
   remove)
     [ -n "$k" ] || { echo "usage: sunshine-kernel remove NAME"; exit 2; }
     echo "$k" | grep -Eq "$KRE" || { bad "$k: $(loc "is not a kernel package name this tool manages")"; exit 2; }
@@ -64,8 +108,12 @@ case "$cmd" in
     [ -n "$run" ] || { bad "$(loc "cannot tell which kernel is running: restart the computer first")"; exit 1; }
     [ "$k" = "$run" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
     [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
-    # shellcheck disable=SC2046 # intentionally empty when the headers package is not installed
-    pacman -Rns --noconfirm "$k" $(pacman -Qq "$k-headers" 2>/dev/null) && ok "$k $(loc "removed")"; regen_menu ;;
+    extra=()   # the headers and the modules built only for this kernel go with it (they depend on it)
+    for p in "$k-headers" $(for m in $(module_kinds); do prebuilt_name "$k" "$m"; done); do
+      pacman -Qq "$p" >/dev/null 2>&1 && extra+=("$p")
+    done
+    pacman -Rns --noconfirm "$k" "${extra[@]}" || { bad "$k: $(loc "could not be removed (see the message above)")"; regen_menu; exit 1; }
+    ok "$k $(loc "removed")"; regen_menu ;;
   default)
     [ -n "$k" ] || { echo "usage: sunshine-kernel default NAME"; exit 2; }
     pacman -Qq "$k" >/dev/null 2>&1 || { bad "$k: $(loc "is not installed")"; exit 1; }
