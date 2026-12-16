@@ -21,6 +21,7 @@ rm -rf etc/systemd/system/pacman-init.service.d etc/systemd/system/getty@tty1.se
 userdel -r sunshine 2>/dev/null; getent group sunshine >/dev/null && groupdel sunshine 2>/dev/null
 rm -rf /home/sunshine
 echo "Sunshine OS" > etc/motd
+bash /usr/share/sunshine/migrations/0021-pacman-check-space.sh || true
 sun_run "Applying Sunshine identity" /usr/local/bin/sunshine-identity apply --quiet || true
 # the live medium's NVIDIA driver and settings: kept only when this computer runs on them
 /usr/local/bin/sunshine-live-nvidia cleanup || true
