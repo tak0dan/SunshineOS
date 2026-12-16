@@ -197,3 +197,17 @@ AUR packages are built from their newest recipe, unchanged; only the finished pa
 **Following steps:** Full package build, then the ISO.
 
 **Additional:** This replaces the n-1-by-version approach of earlier reports.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[sunshine-update leaves end-4 alone]-[sunshine-update: end-4 is not part of the distro, do not manage it (sunshine-base 0.9-65)]:
+
+end-4 `illogical-impulse` is a separate project. Removed `sunshine-end4` and its step in `sunshine-update-run`, and replaced migration 0021 with 0022, which drops end-4 entries from `preinstalled.toml`.
+
+**Tests:** update run/report, system tools, UI, preinstalled and the new migration test (65); the AUR has no `illogical-impulse*` package, so the AUR step does not touch them either.
+
+**Results:** Pass.
+
+**Dependencies:** none.
+
+**Following steps:** Publish tools and `sunshine-base` 0.9-65 when the package build finishes.
+
+**Additional:** The published 0.9-64 and tools 2026.12.16.668 still update end-4 until then.
