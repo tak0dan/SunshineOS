@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MIGRATION = ROOT / "overlay/system/usr/share/sunshine/migrations/0023-hold-boot-packages.sh"
+MIGRATION = ROOT / "overlay/system/usr/share/sunshine/migrations/0024-hold-boot-packages.sh"
 NEED = ["pacman", "glibc", "mkinitcpio", "grub", "btrfs-progs", "sunshine-base"]
 
 
