@@ -35,7 +35,7 @@ nv_present() {
 }
 
 # Removes our files when there is no driver; an edited one is renamed, so its text survives but no longer applies.
-# NV_CHANGED counts the files taken out of use (the initramfs then needs a rebuild). Fails when one could not be handled.
+# NV_CHANGED counts the files taken out of use; a rebuild of the initramfs is then marked as pending. Fails when one could not be handled.
 nv_reconcile() {
   local file found=() saved n rc=0
   NV_CHANGED=0
@@ -56,14 +56,21 @@ nv_reconcile() {
       mv "$R$file" "$R$saved" && echo "sunshine: you had changed $file; kept as $saved" || { echo "sunshine: could not rename $file" >&2; rc=1; continue; }
     fi
     NV_CHANGED=$((NV_CHANGED+1))
+    nv_mark_rebuild
   done
   return $rc
 }
 
+# A rebuild that is still owed survives a failure or an interruption: the marker goes only when a rebuild succeeds.
+NV_PENDING=$R/var/lib/sunshine/nvidia-rebuild-pending
+nv_mark_rebuild() { mkdir -p "${NV_PENDING%/*}" && : >"$NV_PENDING"; }
+nv_rebuild_pending() { [ -e "$NV_PENDING" ]; }
+
 # rebuilds every initramfs; on failure says how to repair
 nv_rebuild() {
-  if command -v mkinitcpio >/dev/null; then mkinitcpio -P && return 0
-  elif command -v dracut-rebuild >/dev/null; then dracut-rebuild && return 0
+  nv_mark_rebuild
+  if command -v mkinitcpio >/dev/null; then mkinitcpio -P && { rm -f "$NV_PENDING"; return 0; }
+  elif command -v dracut-rebuild >/dev/null; then dracut-rebuild && { rm -f "$NV_PENDING"; return 0; }
   fi
   echo "sunshine: could not rebuild every initramfs image (run: sudo sunshine-boot-rebuild)" >&2
   return 1

@@ -141,10 +141,57 @@ class Cleanup(FakeRoot):
             self.assertEqual((run.returncode, self.left()), (code, []))
             self.assertIn("sudo sunshine-boot-rebuild", run.stdout + run.stderr)
 
-    def test_migration_runs_the_cleanup(self):
+    MARKER = "var/lib/sunshine/nvidia-rebuild-pending"
+
+    def test_a_failed_rebuild_is_retried_until_it_succeeds(self):
         self.configure()
-        run = self.run_script(SYSTEM / "usr/share/sunshine/migrations/0023-nvidia-leftovers.sh")
-        self.assertEqual((run.returncode, self.left()), (0, []), run.stderr)
+        self.stub("mkinitcpio", "exit 1")
+        self.assertEqual(self.run_script(DRIVERS, "cleanup").returncode, 1)
+        self.assertEqual(self.run_script(DRIVERS, "cleanup").returncode, 1)
+        self.stub("mkinitcpio", f'echo "mkinitcpio $*" >>{self.calls}')
+        self.assertEqual((self.run_script(DRIVERS, "cleanup").returncode, self.rebuilds()), (0, 1))
+        self.assertFalse((self.root / self.MARKER).exists())
+        self.run_script(DRIVERS, "cleanup")
+        self.assertEqual(self.rebuilds(), 1)
+
+    def test_every_drivers_command_finishes_a_pending_rebuild(self):
+        self.stub("sunshine-hwdetect", "exit 0")
+        for command in ("install", "auto", "update"):
+            self.write(self.MARKER, "")
+            run = self.run_script(DRIVERS, command)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertFalse((self.root / self.MARKER).exists(), command)
+        self.assertEqual(self.rebuilds(), 3)
+
+    MIGRATION = SYSTEM / "usr/share/sunshine/migrations/0023-nvidia-leftovers.sh"
+
+    def test_migration_cleans_up_whatever_drivers_is_installed(self):
+        self.configure()
+        self.stub("sunshine-drivers", "echo usage; exit 2")      # the packaged one of an older base
+        run = self.run_script(self.MIGRATION)
+        self.assertEqual((run.returncode, self.left(), self.rebuilds()), (0, [], 1), run.stderr)
+
+    def test_migration_without_the_library_is_put_off(self):
+        self.configure()
+        alone = self.root / "a/b/c/d/0023.sh"
+        alone.parent.mkdir(parents=True)
+        alone.write_text(self.MIGRATION.read_text())
+        self.assertEqual(self.run_script(alone).returncode, 75)
+        self.assertEqual(self.left(), sorted(FILES))
+
+    def test_a_put_off_migration_is_neither_done_nor_failed(self):
+        state = self.root / "state"
+        self.write("migrations/0001-later.sh", "echo not yet; exit 75\n")
+        script = (SYSTEM / "usr/local/bin/sunshine-migrate").read_text()
+        for old, new in (("/usr/share/sunshine/migrations", self.root / "migrations"), ("/var/lib/sunshine/migrations", state),
+                         ("/var/log/sunshine/migrations.log", self.root / "log"), ("/etc/sunshine/.image-build", self.root / "no"),
+                         ("/usr/local/lib/sunshine/ui.sh", "/nonexistent")):
+            script = script.replace(old, str(new))
+        self.write("migrate", script)
+        self.stub("id", "echo 0")
+        self.stub("sunshine-snapshot", "exit 1")
+        run = self.run_script(self.root / "migrate")
+        self.assertEqual((run.returncode, list(state.iterdir())), (0, []), run.stdout)
 
 
 @unittest.skipIf(subprocess.run("command -v sunshine-hwdetect", shell=True, capture_output=True).returncode == 0,
