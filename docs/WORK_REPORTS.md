@@ -79,3 +79,17 @@ New `tools/previous-recipe.sh` checks out the recipe of the previous upstream ve
 **Following steps:** Build the ISO and check which packages fell back.
 
 **Additional:** `-git` recipes and recipes copied from `pkgs/` have no previous version and ship the current one with pkgrel 0.1. An older version may carry bugs fixed since, until the first update.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[AUR packages come from the AUR; no handover for them]-[preinstalled: hand over only the git packages; AUR packages keep their own source]:
+
+The handover list now names only packages that live in git (SunshineOS and end-4). AUR packages are installed under their own names at image build and updated from the AUR. In `sunshineos-repo`, `scripts/build-repo.sh` no longer publishes the prepacked AUR copies (pkgrel 0.1) in `[sunshine]`.
+
+**Tests:** `test_preinstalled`; the publish filter run on the file names of the current channel.
+
+**Results:** Tests pass. No ISO or repository build yet. No `sunshine-app-*` wrapper is in the ISO package lists.
+
+**Dependencies:** `sunshine-base` still needs `uni-pkg-git` and `sunshine-store-git` from `[sunshine]`. Chaotic keyring and mirrorlist fall back to the Chaotic CDN in `sunshine-repo`.
+
+**Following steps:** Build ISO and repository, then publish both together: the new handover list relies on the repository no longer carrying the copies.
+
+**Additional:** Systems already installed keep their old list and behaviour. The Store and UNI stay in `[sunshine]`.

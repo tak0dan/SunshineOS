@@ -3,7 +3,7 @@
 url_aliases are detected, not written by hand: when the recipe that was built (RECIPE_DIR/NAME/.SRCINFO, default: aur/ beside REPO_DIR) takes a
 source from a forge project named like the package, that project is another address of the same upstream (a homepage URL vs. its repository).
 The .SRCINFO is only read; no recipe is executed.
-Each entry's source is found at run time (official repository, Chaotic-AUR, AUR); packages that live only in git carry their repository."""
+Only packages that live in git are listed, with their repository. AUR packages need no handover."""
 import os, re, sys
 
 SOS = "https://github.com/tak0dan/SunshineOS.git"
@@ -55,7 +55,8 @@ def url_aliases(name, srcinfo):
 repo, out = sys.argv[1:3]
 recipes = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(repo)), "aur")
 names = sorted({re.sub(r"-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$", "", f) for f in os.listdir(repo) if f.endswith(".pkg.tar.zst")})
-names = [n for n in names if not SKIP.search(n)]
+# AUR and repository packages are not handed over: they are installed under their own names and their own source updates them.
+names = [n for n in names if n in GIT and not SKIP.search(n)]
 lines = ["# Written when the image was built. These packages are one-time copies: sunshine-sources moves each to its own source.", ""]
 for n in names:
     lines += ["[[package]]", f'name = "{n}"']
