@@ -1,16 +1,19 @@
-# Test the eight existing suns
+# Test all suns
 
 **Owner decision:** Owner: "testing their work, installation and integrity and testing new ISO. For testing use the compression level of 1 or live boot of the filesystem with qemu."
 
 ## What
 
-- Suns: sol, sirius, betelgeuse, capella, polaris, canopus, eirwen, eliz (`pkgs/sunshine-starmap/flavors/*.json`).
+- Suns and moons: enumerate the current catalogue in `pkgs/sunshine-starmap/flavors/`; include preview Suns and each supported Sun/moon/software combination, while recording unavailable combinations separately.
 - Per sun: unit suites (`pkgs/sunshine-starmap/tests/run.sh`, `test/static.sh`), unattended install in QEMU (qcow2, KVM, OVMF), boots, features from its JSON present, no failed units, `sunshine-doctor`, `pacman -Dk` / `-Qkk`, update dry run.
 - Use a FAST=1 ISO (compression level 1) or boot the filesystem directly (Canopus tooling); the NixOS suns need network.
 
-## State
+## State (2026-12-16)
 
-Test driver started; no results yet.
+- Scoped source suite: `python3 -m pytest -q test` — 412 passed, 1 skipped, 35 subtests passed. One upstream AnyIO deprecation warning.
+- Fresh unpublished zstd 1 test ISO: smoke suite passed 29/29.
+- Targeted QEMU matrix: negative Sirius with missing password failed before disk writes as expected; encrypted UEFI Sol install reached `SUNSHINE_INSTALL_OK`. Matrix summary: 2 passed, 0 failed.
+- These results do not establish that every Sun, moon, package choice, network condition, or firmware/storage combination works. No official ISO release is approved by this evidence.
 
 ## Done when
 

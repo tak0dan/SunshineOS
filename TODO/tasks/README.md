@@ -5,11 +5,11 @@ Every open task, with its owner decision, where the work lives in this repositor
 | # | Task | State |
 |---|------|-------|
 | 01 | [Priorus: new sun (Arch base, Portage packages)](01-priorus.md) | Design started and partial code exists on the owner's machine; nothing is merged. |
-| 02 | [Midra: Gentoo stage3 sun, KDE Plasma, online-only](02-midra.md) | Preview only: the sun is on the Starmap greyed out; roadmap in `TODO/suns-roadmap. |
+| 02 | [Midra: Gentoo stage3 sun, KDE Plasma, online-only](02-midra.md) | Preview only: the sun is on the Starmap greyed out; roadmap in [`TODO/suns-roadmap.md`](../suns-roadmap.md). |
 | 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Not started beyond the brief. |
 | 04 | [Midra art: wire what exists](04-midra-art.md) | Not done. |
 | 05 | [Betelgeuse: Fedora-level immutability](05-betelgeuse-immutability.md) | Research and design started; nothing merged. |
-| 06 | [Test the eight existing suns](06-suns-test.md) | Test driver started; no results yet. |
+| 06 | [Test all suns](06-suns-test.md) | 412 unit tests pass; 2 targeted QEMU matrix cases pass. Full per-sun/variant matrix remains open. |
 | 07 | [After the new ISO: site, READMEs, screenshots](07-after-iso-site.md) | Suns page and editions already list all suns (Priorus and Midra marked as not yet tested); screenshots missing. |
 | 08 | [Finish testing the features shipped untested in 1.9](08-release-tests.md) | Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM. |
 | 09 | [WSL root filesystem and Docker builder](09-wsl-docker.md) | Static checks pass; builds not rerun since the earlier fixes. |
