@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Priorus needs the network (Gentoo tree and sources); checked before Calamares partitions the disk.
+# Priorus needs its packages and the Gentoo tree from the network; checked before Calamares partitions the disk.
 set -euo pipefail
 choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
 [ "$(head -n1 "$choice" 2>/dev/null || true)" = priorus ] || exit 0
-curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null -I "${SUNSHINE_PRIORUS_PROBE:-https://distfiles.gentoo.org/snapshots/}" || {
-  echo "Priorus needs internet access to install (the Gentoo tree is fetched from distfiles.gentoo.org). Connect to the internet before continuing; the selected disk has not been changed." >&2
-  exit 1
-}
+stop() { echo "$* The selected disk has not been changed." >&2; exit 1; }
+pacman -Sy --noconfirm >/dev/null || stop "Priorus needs internet access: the package databases could not be refreshed."
+# -Sp resolves the whole dependency chain (portage, gemato, the Gentoo release key) without installing anything.
+pacman -Sp sunshine-portage portage rsync gnupg >/dev/null || stop "Priorus cannot be installed: its packages or their dependencies are not in the repositories."
+base=${SUNSHINE_PRIORUS_PROBE:-https://distfiles.gentoo.org/snapshots}
+for file in portage-latest.tar.xz portage-latest.tar.xz.gpgsig; do
+  curl -fsSL --connect-timeout 5 --max-time 30 -o /dev/null -I "$base/$file" || stop "Priorus needs internet access: $base/$file is not reachable."
+done
