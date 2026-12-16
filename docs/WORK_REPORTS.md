@@ -169,3 +169,17 @@ Results: see the next report.
 Dependencies: 2026-D key in ~/sunshineos-build/signing-2026d.
 Following steps: publish, verify, continue the ISO.
 Additional: test/smoke.sh expects sunshine-update 1.0.0-10.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Publish the newest tools and packages (results)]-[docs: tools 2026.12.16.668, sunshine-base 0.9-64 and sunshine-update 1.0.0-10 are published]:
+
+Signed tools release `tools-2026d` and the `[sunshine]` channel `repo-2026d` published with the 2026-D key. In the channel only `sunshine-base` and `sunshine-update` changed; all other packages, including `calamares` and the AUR copies, stay until the ISO ships. `release-channels.sh` leaves `calamares-*` out, so the set was signed again with `sign-repo.sh` including it.
+
+**Tests:** manifest and archive signatures and all 143 file hashes from the public URLs; a clean container with `SigLevel = Required` synced the channel and downloaded both packages.
+
+**Results:** Pass. Tools differ from 648 only in identity, update-run, uk.tsv and migration 0021.
+
+**Dependencies:** `~/sunshineos-build/signing-2026d`; keyring checkout; a `repo-keys` checkout for `check-channels.sh` (`SUNSHINE_REPO_KEYS_SRC`).
+
+**Following steps:** Build all packages for the ISO, then the ISO; drop the AUR copies when it ships.
+
+**Additional:** `release-channels.sh` should not drop `calamares` silently.
