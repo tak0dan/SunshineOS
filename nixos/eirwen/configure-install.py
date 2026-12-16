@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 target = os.path.realpath(sys.argv[1])
 username = sys.argv[2]
@@ -22,6 +23,24 @@ def run(*args):
 
 def nix_string(s):
     return json.dumps(s)
+
+
+def atomic_write(path, content):
+    directory = os.path.dirname(path)
+    fd, temporary = tempfile.mkstemp(prefix=".sunshine-", dir=directory, text=True)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            output.write(content)
+            output.flush()
+            os.fsync(output.fileno())
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
 
 
 def selected_nix_packages(selection_path, catalogue_path):
@@ -85,7 +104,14 @@ root_lines.append('  boot.initrd.availableKernelModules = [ "ahci" "nvme" "xhci_
 # removed before NixOS is installed, so carry that mount into NixOS explicitly
 # and leave its user data intact.
 home_path = os.path.join(target, "home")
-home_mount = run("findmnt", "-nro", "TARGET", "-T", home_path)
+if os.path.lexists(home_path) and (os.path.islink(home_path) or not os.path.isdir(home_path)):
+    raise SystemExit("Eirwen: target /home is not a directory")
+try:
+    home_mount = run("findmnt", "-nro", "TARGET", "-T", home_path) if os.path.isdir(home_path) else ""
+except subprocess.CalledProcessError as error:
+    raise SystemExit("Eirwen: could not resolve target /home mount") from error
+if os.path.isdir(home_path) and home_mount not in {target, home_path}:
+    raise SystemExit(f"Eirwen: unexpected target /home mount: {home_mount}")
 if home_mount == home_path:
     home_source = run("findmnt", "-nro", "SOURCE", "-T", home_path).split("[", 1)[0]
     home_fs = run("findmnt", "-nro", "FSTYPE", "-T", home_path)
@@ -137,10 +163,8 @@ else:
         raise SystemExit("Eirwen: Calamares target is neither EFI-booted nor on a discoverable BIOS disk")
     root_lines.append(f"  boot.loader.grub.device = {nix_string('/dev/' + parent)};")
 
-open(os.path.join(target, "etc/nixos/hardware-configuration.nix"), "w").write(
-    "{ ... }: {\n" + "\n".join(root_lines) + "\n}\n"
-)
-open(os.path.join(target, "etc/nixos/sunshine-user.nix"), "w").write(
+hardware_configuration = "{ ... }: {\n" + "\n".join(root_lines) + "\n}\n"
+sunshine_user = (
     "{ pkgs, ... }: {\n"
     f"  users.users.{username} = {{ isNormalUser = true; description = {nix_string(username)};\n"
     "    extraGroups = [ \"wheel\" \"networkmanager\" \"audio\" \"video\" \"storage\" ];\n"
@@ -174,5 +198,7 @@ if "experimental-features" in selected_options:
     lines.append(generated[1])
 if lines:
     text = text.replace(marker, marker + "\n" + "\n".join(lines), 1)
-with open(configuration, "w") as f:
-    f.write(text)
+
+atomic_write(os.path.join(target, "etc/nixos/hardware-configuration.nix"), hardware_configuration)
+atomic_write(os.path.join(target, "etc/nixos/sunshine-user.nix"), sunshine_user)
+atomic_write(configuration, text)

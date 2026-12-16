@@ -34,15 +34,17 @@ def make_eirwen_app_inputs(tmp_path, selected, package_overrides=None, dependenc
     return selection, catalogue
 
 
-def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencies=None):
+def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencies=None, create_home=False):
     target = tmp_path / "target"
     (target / "etc/nixos").mkdir(parents=True)
     (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
     (target / "boot/efi").mkdir(parents=True)
+    if create_home:
+        (target / "home").mkdir()
     selection, catalogue = make_eirwen_app_inputs(tmp_path, selected, package_overrides, dependencies)
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
-    make_command(fakebin, "findmnt", 'case "$*" in *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; *SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; esac\n')
+    make_command(fakebin, "findmnt", f'case "$*" in *TARGET*) echo {target};; *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; *SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; esac\n')
     make_command(fakebin, "blkid", 'echo "ROOT-UUID"\n')
     make_command(fakebin, "cryptsetup", "exit 1\n")
     make_command(fakebin, "lsblk", 'echo vda\n')
@@ -237,6 +239,7 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted,
         env=env,
     )
     hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    assert 'fileSystems."/home"' not in hardware
     configuration = (target / "etc/nixos/configuration.nix").read_text()
     assert ('nixpkgs.config.allowUnfree = true;' in configuration) is allow_unfree
     if experimental:
@@ -269,6 +272,7 @@ def test_eirwen_preserves_and_declares_a_separate_btrfs_home_mount(tmp_path):
     target = tmp_path / "target"
     (target / "etc/nixos").mkdir(parents=True)
     (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    (target / "home").mkdir()
     (target / "boot/efi").mkdir(parents=True)
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
@@ -295,6 +299,85 @@ def test_eirwen_preserves_and_declares_a_separate_btrfs_home_mount(tmp_path):
     nix_instantiate = shutil.which("nix-instantiate")
     if nix_instantiate:
         subprocess.run([nix_instantiate, "--parse", str(target / "etc/nixos/hardware-configuration.nix")], check=True, capture_output=True, text=True)
+
+
+def test_eirwen_does_not_declare_an_ordinary_home_directory_as_a_mount(tmp_path):
+    result, target = run_eirwen_configure(tmp_path, ["firefox"], create_home=True)
+    assert result.returncode == 0, result.stderr
+    hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    assert 'fileSystems."/home"' not in hardware
+
+
+def test_eirwen_rejects_ambiguous_successful_home_mount_lookup_before_writing(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    (target / "boot/efi").mkdir(parents=True)
+    (target / "home").mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    findmnt = (
+        f'case "$*" in *TARGET*home*) echo /unexpected;; *TARGET*) echo {target};; '
+        '*OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; '
+        '*SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; esac\n'
+    )
+    make_command(fakebin, "findmnt", findmnt)
+    make_command(fakebin, "blkid", 'echo ROOT-UUID\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "unexpected target /home mount" in result.stderr
+    assert not (target / "etc/nixos/hardware-configuration.nix").exists()
+    assert not (target / "etc/nixos/sunshine-user.nix").exists()
+
+
+def test_eirwen_invalid_configuration_markers_do_not_leave_partial_generated_files(tmp_path):
+    target = tmp_path / "target"
+    nixos = target / "etc/nixos"
+    nixos.mkdir(parents=True)
+    configuration = nixos / "configuration.nix"
+    configuration.write_text("{ ... }: { }\n")
+    (target / "boot/efi").mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "findmnt", (
+        'case "$*" in *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo /dev/vda1;; '
+        '*FSTYPE*boot/efi*) echo vfat;; *SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; esac\n'
+    ))
+    make_command(fakebin, "blkid", 'echo ROOT-UUID\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "configuration.nix is missing its app package insertion points" in result.stderr
+    assert configuration.read_text() == "{ ... }: { }\n"
+    assert not (nixos / "hardware-configuration.nix").exists()
+    assert not (nixos / "sunshine-user.nix").exists()
+
+
+def test_eirwen_rejects_unsafe_home_path_before_writing_configuration(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    (target / "boot/efi").mkdir(parents=True)
+    (target / "home").symlink_to(tmp_path, target_is_directory=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "findmnt", 'echo /dev/vda2\n')
+    make_command(fakebin, "blkid", 'echo ROOT-UUID\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "target /home is not a directory" in result.stderr
+    assert not (target / "etc/nixos/hardware-configuration.nix").exists()
 
 
 def test_eirwen_apps_are_declared_in_plain_configuration_without_network_or_arch_operations(tmp_path):
@@ -328,6 +411,12 @@ def test_eirwen_flavor_has_nixos_and_five_artworks():
     assert "primary system" in flavor["description"]
     assert "sunshine-art-eirwen" not in flavor["sunshine"]
     assert set(flavor["apps"]) == {"firefox", "libreoffice", "vlc", "gwenview"}
+
+
+def test_eirwen_runtime_configurator_matches_maintained_source():
+    source = ROOT / "nixos/eirwen/configure-install.py"
+    runtime = ROOT / "profile/airootfs/usr/share/sunshine/nixos/eirwen/configure-install.py"
+    assert runtime.read_bytes() == source.read_bytes()
     for n in range(1, 6):
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-3840x2160.jpg").is_file()
         assert (ROOT / f"nixos/eirwen/assets/wallpaper-{n}-1920x1080.jpg").is_file()
