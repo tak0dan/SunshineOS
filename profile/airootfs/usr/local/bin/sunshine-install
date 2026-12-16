@@ -599,8 +599,11 @@ if [ "$SWAP" != none ]; then
 fi
 if [ "$BOOT" = uefi ]; then
   cat >> "$MNT/root/.sunshine-chroot.sh" <<'EOS'
-grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck || echo "NVRAM entry failed (continuing with removable path)"
-grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+# an upgrade keeps the old EFI partition: do not replace the fallback loader of another system on it
+removable=; /usr/local/bin/sunshine-esp-fallback /boot/efi && removable=1
+nvram=1; grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --recheck || { nvram=; echo "NVRAM entry failed"; }
+if [ -n "$removable" ]; then grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+elif [ -z "$nvram" ]; then echo "No boot entry: EFI/BOOT/BOOTX64.EFI belongs to another system (SUNSHINE_REMOVABLE=1 replaces it)."; exit 1; fi
 EOS
 else
   echo "grub-install --target=i386-pc --recheck $DISK" >> "$MNT/root/.sunshine-chroot.sh"
