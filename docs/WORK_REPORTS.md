@@ -225,3 +225,17 @@ Projects shipped in the ISO, visual ones included, are not components of the dis
 **Following steps:** Publish with `sunshine-base` 0.9-65.
 
 **Additional:** Packages installed from their own repositories are still updated as packages.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Theme: adopt old unpackaged files only]-[sunshine-update: package an already present Plasma theme, never add a missing one]:
+
+`sunshine-update` manages the distro and every package from pacman, AUR and `[sunshine]`; external projects installed otherwise are left alone. The Plasma theme step is back only for systems that already have the unpackaged theme files.
+
+**Tests:** update run/report and system tools (49), `bash -n`.
+
+**Results:** Pass; the step itself was not run on an old install.
+
+**Dependencies:** `sunshine-plasma-theme` in `[sunshine]`.
+
+**Following steps:** Publish with `sunshine-base` 0.9-65.
+
+**Additional:** Replaces the removal in the previous report.
