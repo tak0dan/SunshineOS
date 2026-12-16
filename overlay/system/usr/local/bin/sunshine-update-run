@@ -146,6 +146,7 @@ snapshot_boot_gate() {   # the password again, then a random code of 10 characte
   read -r typed || return 1
   [ "$typed" = "$code" ] || { bad "$(loc "The code did not match: nothing was changed.")"; return 1; }
   SNAPSHOT_BOOT_OK=1
+  export SUNSHINE_SNAPSHOT_PACMAN=1   # the pacman guard hook would abort the transaction the user just allowed
 }
 # The updater updates itself first: its own packages (a tools sync cannot replace files a package owns), then it starts again from the new
 # copy, once (SUN_SELF_UPDATED), so a fixed updater is used by the run that fetched it, never only by the next one.
