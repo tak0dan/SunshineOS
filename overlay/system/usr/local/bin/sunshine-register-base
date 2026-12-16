@@ -3,6 +3,11 @@
 # updates. The files are already in place: --overwrite takes ownership. Lives in a script because Calamares substitutes $variables
 # in the YAML of a shellprocess command (a `for p in ...` loop there fails with "Missing variables: p,p"). Never fails the installation.
 set -u
+backend_record=${SUNSHINE_BACKEND_RECORD:-/var/lib/sunshine/installer-backend}
+if [ "$(cat "$backend_record" 2>/dev/null || true)" = nixos ]; then
+  echo "sunshine-register-base: Eirwen uses NixOS packages; skipping Arch package registration"
+  exit 0
+fi
 dir=${SUNSHINE_PKG_DIR:-/usr/share/sunshine/pkgs}                  # the variable is for tests
 pkgs=()
 # one offline-safe transaction: the base depends on its updater and opt-in SSH PQC profile
@@ -16,4 +21,5 @@ for name in sunshine-base sunshine-update sunshine-crypto-profile; do
 done
 pacman -U --noconfirm --overwrite '*' "${pkgs[@]}" || { echo "sunshine-register-base: could not register ${pkgs[*]}" >&2; exit 1; }
 rm -f /var/lib/sunshine/initramfs_error      # the state hook ran before the first initramfs existed: not a real problem
+spkg on || true
 exit 0

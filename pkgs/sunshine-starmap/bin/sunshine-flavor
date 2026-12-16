@@ -28,6 +28,7 @@ MOON = re.compile(r"[a-z0-9-]{1,30}")
 OPTION = re.compile(r"[a-z0-9-]{1,40}")
 APP = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 LISTS = ("packages", "sunshine", "apps")
+BACKENDS = {"arch", "nixos"}
 
 
 def names(value):
@@ -53,13 +54,17 @@ def valid_moons(data):
     return True
 
 
+def valid_backend(data):
+    return data.get("package_backend", "arch") in BACKENDS
+
+
 def flavors():
     out = {}
     for path in glob.glob(f"{DIR}/*.json"):
         try:
             with open(path) as f:
                 data = json.load(f)
-            if NAME.fullmatch(data["id"]) and valid_moons(data) and all(k not in data or names(data[k]) for k in LISTS):
+            if NAME.fullmatch(data["id"]) and valid_moons(data) and valid_backend(data) and all(k not in data or names(data[k]) for k in LISTS):
                 out[data["id"]] = data
             else:
                 raise ValueError("malformed")
@@ -182,6 +187,8 @@ def queue_apps(root, ids, catalogue):
 
 def selected_packages(flavor, moons, root="/"):
     """Return the unique repository packages selected by a Sun and its Moons, without changing the target."""
+    if flavor.get("package_backend", "arch") != "arch":
+        return []
     parts = [flavor] + moons
     packages = [p for part in parts for p in part.get("packages", []) + part.get("sunshine", []) if NAME.fullmatch(p)]
     catalogue = catalogue_apps(root)
@@ -207,6 +214,9 @@ def estimate(ident, moon_ids):
         raise SystemExit(f"sunshine-flavor: unknown or unreleased Sun {ident!r}")
     flavor = known[ident]
     moons = chosen_moons(flavor, moon_ids)
+    if flavor.get("package_backend", "arch") == "nixos":
+        print("online:0")
+        return
     packages = selected_packages(flavor, moons)
     if not packages or not reachable():
         print("offline:0")
@@ -369,9 +379,10 @@ def apply(ident, root, online, moon_ids=(), option_ids=()):
     parts = [flavor] + moons
     if flavor.get("after_packages") and not os.path.isdir(overlay):
         raise SystemExit(f"sunshine-flavor: the files of {flavor['name']} are missing ({overlay})")
-    own = [p for p in flavor.get("packages", []) if NAME.fullmatch(p)]
-    packages = [p for part in parts for p in part.get("packages", []) + part.get("sunshine", []) if NAME.fullmatch(p)]
-    apps = [a for part in parts for a in part.get("apps", [])]
+    nixos_backend = flavor.get("package_backend", "arch") == "nixos"
+    own = [] if nixos_backend else [p for p in flavor.get("packages", []) if NAME.fullmatch(p)]
+    packages = [] if nixos_backend else [p for part in parts for p in part.get("packages", []) + part.get("sunshine", []) if NAME.fullmatch(p)]
+    apps = [] if nixos_backend else [a for part in parts for a in part.get("apps", [])]
     packages += queue_apps(root, apps, catalogue_apps(root)) if apps else []
     packages = list(dict.fromkeys(packages))
     if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):

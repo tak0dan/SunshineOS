@@ -9,7 +9,7 @@ Every open task, with its owner decision, where the work lives in this repositor
 | 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Logo and five collection roles are published; theme/package/Starmap/site integration remains open. |
 | 04 | [Midra art: wire what exists](04-midra-art.md) | Five wallpapers, logo, and collection are published; package/installer/site integration remains open. |
 | 05 | [Betelgeuse: Fedora-level immutability](05-betelgeuse-immutability.md) | Research and design started; nothing merged. |
-| 06 | [Test all suns](06-suns-test.md) | 418 tests pass, 1 skipped; a six-Sun QEMU sample is running. Matrix is not exhaustive; Eirwen, Midra, and Priorus remain unverified end to end. |
+| 06 | [Test all suns](06-suns-test.md) | Six expected-success QEMU installs and two expected-failure edge cases passed; 33 focused unit tests pass. Eirwen's clean-target path is implemented but needs Calamares/QEMU proof. Matrix is not exhaustive; Sirius, Eirwen, Midra, and Priorus remain unverified end to end. |
 | 07 | [After the new ISO: site, READMEs, screenshots](07-after-iso-site.md) | Suns page and editions already list all suns (Priorus and Midra marked as not yet tested); screenshots missing. |
 | 08 | [Finish testing the features shipped untested in 1.9](08-release-tests.md) | Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM. |
 | 09 | [WSL root filesystem and Docker builder](09-wsl-docker.md) | Static checks pass; builds not rerun since the earlier fixes. |

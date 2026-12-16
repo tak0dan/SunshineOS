@@ -209,6 +209,10 @@ class CalamaresAppsView(unittest.TestCase):
             data = job.read_app_selection([], str(self.selection), str(self.choice))
         self.assertEqual(data["platform"], "nixos")
         self.assertEqual(data["packages"], ["firefox"])
+        target = self.root / "target"
+        target.mkdir()
+        job.record_backend(str(target), data)
+        self.assertEqual((target / "var/lib/sunshine/installer-backend").read_text(), "nixos\n")
         with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=["firefox"]), mock.patch.object(job, "load_apps", return_value=apps):
             with self.assertRaisesRegex(ValueError, "must not be sent through Calamares Arch"):
                 job.read_app_selection([{"try_install": ["firefox"]}], str(self.selection), str(self.choice))

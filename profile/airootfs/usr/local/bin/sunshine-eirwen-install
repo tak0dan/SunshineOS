@@ -18,6 +18,9 @@ username=$(awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {sub("/home/", 
 password_hash=$(awk -F: -v u="$username" '$1 == u {print $2}' "$target/etc/shadow")
 case "$password_hash" in ''|'!'|'!!'|'*') echo "Eirwen: no usable user password hash was installed" >&2; exit 1;; esac
 
+# Calamares stages every installation from the Arch live root. Eirwen must not
+# inherit that package database, base system, or user skeleton into NixOS.
+python3 /usr/local/lib/sunshine/eirwen_target.py "$target" --clear
 nixos="$target/etc/nixos"
 install -d -m755 "$nixos" "$target/etc/sunshine"
 cp -a /usr/share/sunshine/nixos/eirwen/. "$nixos/"
@@ -50,4 +53,8 @@ NIX_CONFIG=$'max-jobs = 1\ncores = 1' \
 
 chroot "$install_root" /nix/var/nix/profiles/system/init --version >/dev/null 2>&1 ||
   { echo "Eirwen: NixOS system closure was not installed or is incomplete" >&2; exit 1; }
+install -d -m755 "$target/var/lib/sunshine"
+printf 'eirwen\n' > "$target/var/lib/sunshine/flavor"
+: > "$target/var/lib/sunshine/moons"
+printf '%s\n' "$selected_options" | tr ',' '\n' | sed '/^$/d' > "$target/var/lib/sunshine/options"
 echo "Eirwen NixOS installation complete for $username"

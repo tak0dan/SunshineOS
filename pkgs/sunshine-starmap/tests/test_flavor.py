@@ -45,6 +45,18 @@ class Flavors(unittest.TestCase):
             packages = helpers["selected_packages"](flavor, [moon])
         self.assertEqual(packages, ["base", "sun-pkg", "moon-pkg", "moon-addon", "app-pkg", "app-addon"])
 
+    def test_nixos_backend_never_queues_arch_apps_or_calls_pacman(self):
+        result = self.run_("apply", "eirwen", "--root", self.root, "--online")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read("var/lib/sunshine/flavor"), "eirwen\n")
+        self.assertEqual(self.read("var/lib/sunshine/moons"), "")
+        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/wanted-packages"))
+        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/pending"))
+        self.assertFalse(os.path.exists(f"{self.w}/nix-installed"))
+        estimate = self.run_("estimate", "eirwen")
+        self.assertEqual(estimate.returncode, 0, estimate.stderr)
+        self.assertEqual(estimate.stdout.strip(), "online:0")
+
     def test_package_estimate_online_offline_invalid_and_database_failure(self):
         self.moon_flavor(apps=[])
         with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 0\n")
@@ -286,6 +298,7 @@ exit 2
             self.assertRegex(d["color"], r"^#[0-9a-fA-F]{6}$", name)
             for key in ("order", "x", "y", "magnitude"): self.assertIsInstance(d[key], (int, float), name)
             self.assertIsInstance(d["available"], bool); self.assertTrue(strings(d["features"]), name)
+            if "package_backend" in d: self.assertIn(d["package_backend"], {"arch", "nixos"}, name)
             if "network_required" in d: self.assertIsInstance(d["network_required"], bool, name)
             for key in ("packages", "sunshine", "apps", "after_packages"): self.assertTrue(key not in d or strings(d[key]), (name, key))
             if d["available"]: self.assertIn("tagline", d, name); self.assertTrue(2 <= len(d["features"]) <= 5, name)

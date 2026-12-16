@@ -23,6 +23,7 @@ VISUALS = "/usr/share/sunshine/visuals/profiles"
 PLASMA_LOOK = "plasma-look"
 PLASMA_LOOK_FOR = {"gnome", "xfce", "cosmic"}
 RECORD = "var/lib/sunshine/installer-apps.json"
+BACKEND_RECORD = "var/lib/sunshine/installer-backend"
 # Written by the "Database password" page: only a password hash, root-only, on the live system's memory file system
 LIVE_SECRET = "/run/sunshine-installer/db-auth"
 SECRET = "var/lib/sunshine/secrets/mariadb-user"
@@ -125,6 +126,16 @@ def record_selection(root, selection):
     with os.fdopen(fd, "w", encoding="utf-8") as out:
         json.dump(selection, out)
         out.write("\n")
+    return path
+
+
+def record_backend(root, selection):
+    """Leave the verified package backend available to later target-chroot jobs."""
+    path = os.path.join(root, BACKEND_RECORD)
+    os.makedirs(os.path.dirname(path), mode=0o755, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        out.write(selection["platform"] + "\n")
     return path
 
 
@@ -256,8 +267,9 @@ def run():
     try:
         selection = read_app_selection(operations)
         if selection["platform"] == "nixos":
-            # Eirwen's native installer consumes the root-only record directly;
-            # never add its Nix attributes to the Arch target or package job.
+            # Later target-chroot jobs need the verified backend, but Nix
+            # attributes must never enter Calamares' Arch package operations.
+            record_backend(root, selection)
             return None
         record_selection(root, selection)
     except (OSError, TypeError, ValueError, json.JSONDecodeError) as e:

@@ -15,7 +15,8 @@
 - Fresh unpublished zstd 1 test ISO: smoke suite passed 29/29.
 - Targeted QEMU matrix: negative Sirius with missing password failed before disk writes as expected; encrypted UEFI Sol install reached `SUNSHINE_INSTALL_OK`. A fresh Sirius UEFI/ext4 install reached `SUNSHINE_INSTALL_OK` and passed independent target checks (`pacman -Dk`, flavor metadata, boot artifacts). The remaining six Arch Suns are running one-by-one.
 - Negative QEMU checks now compare Linux block-device write-operation and sector counters for the whole target disk; regression tests cover writes beyond the first 4 MiB and unreadable counters. A new seven-Sun install sample is running; results are not yet available.
-- Eirwen’s own Calamares preflight now has direct regression coverage for offline rejection before partitioning and a no-op when another Sun is selected.
+- Eirwen's installer now clears the temporary Arch root before `nixos-install`, and the Starmap resolver skips Arch package operations for its NixOS backend. Unit tests cover mount-safe cleanup, symlink safety, package-manager separation, and negative input. A Calamares QEMU install/reboot still must verify the live mount namespace and final filesystem.
+- Six expected-success QEMU installs passed (Betelgeuse + Triton, Capella, Polaris + swapfile, Canopus, Sol, Eliz). Two expected-failure edge cases passed: undersized disk and empty password. This is a sample, not the full generated 300-case matrix. Sirius, Eirwen, Priorus, and Midra still need their own end-to-end proofs; Priorus and Midra remain disabled.
 - These results do not establish that every Sun, moon, package choice, network condition, or firmware/storage combination works. No official ISO release is approved by this evidence.
 
 ## Done when

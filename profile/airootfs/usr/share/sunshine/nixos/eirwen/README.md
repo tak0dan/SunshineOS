@@ -14,7 +14,12 @@ uses the traditional NixOS channel and `nixos-rebuild` workflow, without flakes.
 The desktop editor opens the system `configuration.nix` directly, and a separate
 desktop action runs `nixos-rebuild switch`. The Calamares installer requires a working network
 connection for the pinned Nixpkgs channel and system closure, and reuses the
-selected root and EFI partitions.
+selected root and EFI partitions. Calamares temporarily stages its live Arch
+system in the target; immediately before `nixos-install`, the Eirwen hook clears
+that staged root (including its pacman database and user skeleton) while
+preserving active `/dev`, `/proc`, `/sys`, and `/run` mounts. Eirwen app and Sun
+packages are resolved by the NixOS path and are never passed to pacman. A QEMU
+install and reboot check is still required before this path is considered ready.
 
 Fastfetch is built from the pinned Nixpkgs source with the same small upstream
 logo-alias patch as the Arch suns. Its default logo is Eirwen's PNG; setting
