@@ -55,10 +55,12 @@ def sweep(directories):
 
 def without_block(data):
     """File content with our marked block cut out; every other byte unchanged."""
-    start = data.find(BEGIN.encode())
-    end = data.find(END.encode(), start)
-    if start < 0 or end < 0:
+    begins, ends = data.count(BEGIN.encode()), data.count(END.encode())
+    if not begins:
         return data
+    start, end = data.find(BEGIN.encode()), data.find(END.encode())
+    if (begins, ends) != (1, 1) or end < start:
+        raise ValueError("damaged sunshine-crypto marker lines; remove that block by hand")
     return data[:start] + data[end + len(END) + 1:]
 
 
@@ -67,7 +69,10 @@ def set_block(path, text):
     if not path.exists() and text is None:
         return
     old = path.read_bytes() if path.exists() else b""
-    new = without_block(old)
+    try:
+        new = without_block(old)
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}") from None
     if text is not None:
         if new and not new.endswith(b"\n"):
             new += b"\n"

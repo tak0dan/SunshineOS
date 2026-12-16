@@ -40,15 +40,13 @@ def main():
         os.umask(0o022)
         with files.locked(manager.LOCK):
             name = ALIASES.get(args.profile, args.profile) if args.command == "set" else args.command
-            if name == "off":
-                manager.off()
-            elif args.command == "set":
-                manager.apply(name, args.yes)
+            if args.command == "set" and name != "off":
+                manager.reloading(manager.apply, name, args.yes)
             else:
-                getattr(manager, args.command)()
+                manager.reloading(getattr(manager, name))
         print("profile:", manager.current() or "off", "(running programs keep their old settings)")
         return 0
-    except (manager.ProfileError, OSError, UnicodeError) as error:
+    except (manager.ProfileError, OSError, ValueError) as error:
         print(f"sunshine-crypto: {error}", file=sys.stderr)
         return 1
 

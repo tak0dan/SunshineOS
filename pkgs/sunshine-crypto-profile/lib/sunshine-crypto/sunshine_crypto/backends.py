@@ -28,6 +28,22 @@ def candidate(text):
         yield pathlib.Path(stream.name)
 
 
+def _with_includes(path, include, seen):
+    """Text of a config file and of everything it includes, except files of ours."""
+    if path in seen or not path.is_file() or (path.is_symlink() and os.readlink(path).startswith(f"{STATE}/")):
+        return ""
+    seen.add(path)
+    text = files.without_block(path.read_bytes()).decode("utf-8", "surrogateescape")
+    for match in include.finditer(text):
+        for pattern in match[1].split():
+            target = path.parent / pattern.strip('"')  # absolute patterns stay absolute
+            found = sorted(target.parent.glob(target.name))
+            for item in found:
+                for one in sorted(item.iterdir()) if item.is_dir() else [item]:
+                    text += "\n" + _with_includes(one, include, seen)
+    return text
+
+
 class Backend:
     def changed(self):
         """Called after a successful switch if the wiring differs."""
@@ -52,6 +68,16 @@ class OpenSSH(Backend):
             raise Unavailable(f"{self.link} exists and is not ours")
         return ours
 
+    def respect(self):
+        """Our first-wins drop-in would override, and could widen, the admin's own list."""
+        text = _with_includes(self.main, re.compile(r"(?im)^[ \t]*include[ \t=]+(.+)$"), set())
+        if re.search(r"(?im)^[ \t]*kexalgorithms[ \t=]", text):
+            raise Unavailable(f"{self.main} or a file it includes already sets KexAlgorithms")
+
+    def check_allowed(self):
+        self.guard()
+        self.respect()
+
     def wire(self):
         files.link(self.link, str(CURRENT / self.fragment))
 
@@ -73,8 +99,15 @@ class OpenSSH(Backend):
 class Sshd(OpenSSH):
     def changed(self):
         # Reload only, and only if running; a chroot or container has no systemd.
-        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
-            subprocess.run(["systemctl", "try-reload-or-restart", "sshd.service"], capture_output=True, timeout=30)
+        try:
+            result = subprocess.run(["systemctl", "try-reload-or-restart", "sshd.service"],
+                                    capture_output=True, timeout=30)
+        except FileNotFoundError:
+            return
+        except (OSError, subprocess.TimeoutExpired) as error:
+            result = error
+        if getattr(result, "returncode", 1):
+            print("sunshine-crypto: WARNING: could not reload sshd; restart it to apply the change")
 
 
 class Block(Backend):
@@ -94,12 +127,13 @@ class Block(Backend):
         data = self.config.read_bytes() if self.config.exists() else b""
         return files.without_block(data).decode("utf-8", "surrogateescape")
 
-    def guard(self):
-        if self.conflict.search(self._foreign()):
-            raise Unavailable(f"{self.config} already sets its own policy")
+    def check_allowed(self):
+        include = re.compile(r"(?m)^[ \t]*\.include[ \t=]+(.+)$")
+        if self.conflict.search(_with_includes(self.config, include, set())):
+            raise Unavailable(f"{self.config} or a file it includes already sets its own policy")
 
     def wire(self):
-        self.guard()
+        self.check_allowed()
         files.set_block(self.config, self.content(CURRENT / self.fragment))
 
     def unwire(self):

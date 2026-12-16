@@ -241,6 +241,67 @@ class System(unittest.TestCase):
             self.ok("off")
             self.assert_pristine()
 
+    @unittest.skipUnless(MODERN, "no PQ TLS here")
+    def test_strict_refuses_tls12_even_when_the_program_allows_it(self):
+        self.ok("set", "strict", "--yes")
+        key, crt = "/tmp/k.pem", "/tmp/c.pem"
+        clean = dict(os.environ, OPENSSL_CONF="/dev/null")
+        sh("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", crt,
+           "-subj", "/CN=localhost", "-days", "1", env=clean)
+        server = subprocess.Popen(["openssl", "s_server", "-accept", "127.0.0.1:4001", "-cert", crt, "-key", key,
+                                   "-tls1_2", "-cipher", "kRSA+AESGCM"], env=clean, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.addCleanup(server.communicate)
+        self.addCleanup(server.kill)
+        while not server.stdout.readline().startswith("ACCEPT"):
+            pass
+        client = sh("openssl", "s_client", "-connect", "127.0.0.1:4001", "-min_protocol", "TLSv1.2", "-brief", input="")
+        self.assertNotEqual(client.returncode, 0, client.stderr)
+
+    def refused_and_untouched(self, path, extra, profile, word):
+        original = path.read_bytes()
+        path.write_bytes(original + extra.encode())
+        self.expected[path] = path.read_bytes()
+        result = crypto("set", profile)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn(word, result.stderr)
+        self.assert_pristine()
+
+    def test_admin_ssh_key_exchange_list_is_never_widened(self):
+        self.refused_and_untouched(P("/etc/ssh/ssh_config"), "KexAlgorithms curve25519-sha256\n", "compat", "ssh")
+        self.assertEqual(kex(), ["curve25519-sha256"])
+
+    def test_admin_tls_policy_behind_an_include_is_never_overridden(self):
+        included = P("/etc/ssl/admin.cnf")
+        included.write_text("[openssl_init]\nssl_conf = a\n[a]\nsystem_default = b\n[b]\nMinProtocol = TLSv1.3\n")
+        self.addCleanup(included.unlink)
+        self.refused_and_untouched(P("/etc/ssl/openssl.cnf"), f".include {included}\n", "compat", "openssl")
+
+    def test_damaged_block_keeps_admin_text_and_off_cleans_the_rest(self):
+        config = P("/etc/ssl/openssl.cnf")
+        self.ok("set", "compat")
+        config.write_text(config.read_text().replace("# <<< sunshine-crypto <<<\n", "") + "[admin_important]\n")
+        result = crypto("off")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("openssl.cnf", result.stderr)
+        self.assertIn("admin_important", config.read_text())
+        self.assertFalse(SSH_LINK.is_symlink())
+
+    def test_server_is_reloaded_when_the_hook_falls_back(self):
+        if not MODERN:
+            self.skipTest("strict needs PQ TLS")
+        stub, log = P("/usr/local/bin/systemctl"), P("/tmp/systemctl.log")
+        stub.write_text(f"#!/bin/sh\necho \"$@\" >>{log}\n")
+        stub.chmod(0o755)
+        self.addCleanup(stub.unlink)
+        self.ok("set", "strict", "--yes")
+        log.unlink()
+        config = P("/etc/ssl/openssl.cnf")
+        config.write_text(config.read_text() + "[openssl_init]\nssl_conf = mine\n[mine]\nsystem_default = d\n[d]\nCipherString = DEFAULT\n")
+        self.ok("revalidate")
+        self.assertIn("profile: hybrid", crypto("status").stdout)
+        self.assertIn("sshd", log.read_text())
+
     def test_non_root_cannot_change_but_can_read(self):
         nobody = lambda *a: sh("setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", CLI, *a)
         result = nobody("set", "compat")

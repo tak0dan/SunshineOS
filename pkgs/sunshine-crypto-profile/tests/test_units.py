@@ -13,7 +13,7 @@ class Levels(unittest.TestCase):
         for names, level in (
             ("mlkem768x25519-sha256,sntrup761x25519-sha512", "required"),
             ("mlkem768x25519-sha256,curve25519-sha256", "preferred"),
-            ("curve25519-sha256,mlkem768x25519-sha256", "classical"),
+            ("curve25519-sha256,mlkem768x25519-sha256", "mixed"),
             ("curve25519-sha256", "classical"),
         ):
             self.assertEqual(probes.level(names.split(",")), level, names)
@@ -50,6 +50,14 @@ class Files(unittest.TestCase):
             self.assertIn("x = 2", self.path.read_text())
             files.set_block(self.path, None)
             self.assertEqual(self.path.read_text().rstrip("\n"), original.rstrip("\n"))
+
+    def test_damaged_markers_are_never_cut(self):
+        for damaged in (f"{files.BEGIN}\nkeep\n", f"{files.BEGIN}\n{files.BEGIN}\nkeep\n{files.END}\n"):
+            self.path.write_text(damaged)
+            for text in (None, "x"):
+                with self.assertRaises(ValueError):
+                    files.set_block(self.path, text)
+            self.assertEqual(self.path.read_text(), damaged)
 
     def test_block_keeps_non_utf8_bytes_and_mode(self):
         self.path.write_bytes(b"caf\xe9\n")

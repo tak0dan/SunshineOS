@@ -88,7 +88,7 @@ def _select(generation):
         if not directives(text) or not backend.present():
             continue
         try:
-            backend.guard()
+            backend.check_allowed()
             level = backend.check(generation / backend.fragment)
             if not satisfies(level, want):
                 raise probes.ProbeError(f"would give {level}, profile needs {want}")
@@ -111,7 +111,6 @@ def apply(name, confirmed=False):
     _sweep()
     STATE.mkdir(parents=True, exist_ok=True)
     STATE.chmod(0o755)
-    before = [b.link.is_symlink() for b in BACKENDS if b is sshd]
     # A copy, so links stay valid if the package disappears without its scripts.
     generation = pathlib.Path(tempfile.mkdtemp(prefix=f"{name}.", dir=STATE))
     try:
@@ -138,20 +137,30 @@ def apply(name, confirmed=False):
         shutil.rmtree(generation, ignore_errors=True)
         raise
     _drop_generations(keep=generation.name)
-    if sshd in chosen or any(before):
-        sshd.changed()
+
+
+def reloading(action, *args):
+    """Run a change, then tell a running SSH server if its settings were or are ours."""
+    server = next(b for b in BACKENDS if b.name == "sshd")
+    had = server.link.is_symlink()
+    action(*args)
+    if had or server.link.is_symlink():
+        server.changed()
 
 
 def off():
     _sweep()
-    had_server = [b for b in BACKENDS if b.name == "sshd" and b.link.is_symlink()]
-    for backend in BACKENDS:
-        backend.unwire()
+    problems = []
+    for backend in BACKENDS:  # one damaged file must not keep the others configured
+        try:
+            backend.unwire()
+        except (OSError, ValueError) as error:
+            problems.append(str(error))
     _retire_legacy()
+    if problems:
+        raise ProfileError("; ".join(problems))
     CURRENT.unlink(missing_ok=True)
     shutil.rmtree(STATE, ignore_errors=True)
-    for backend in had_server:
-        backend.changed()
 
 
 def _apply_or_default(name):
@@ -216,6 +225,7 @@ def status():
             # An unmet preference only means this system cannot do it yet.
             healthy = healthy and want == "preferred"
             note = f"profile wants {want}: " + ("not protected" if want == "preferred" else "MISMATCH")
+            note += " (try: sudo sunshine-crypto revalidate)"
         lines.append(f"{backend.name:8} {level:10} {note}".rstrip())
         if backend.name == "ssh" and os.geteuid() != 0:
             try:
