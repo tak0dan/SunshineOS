@@ -46,7 +46,7 @@ if [ -e /var/lib/pacman/db.lck ]; then
 else ok "no lock file"; fi
 if [ -d /etc/pacman.d/gnupg ] && pacman-key --list-keys 2>/dev/null | grep -qi 'Arch Linux'; then ok "package keyring present"
 else bad "package keyring missing or empty"
-  [ $FIX = 1 ] && pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 && fx "keyring initialised"; fi
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-keyring-ensure >/dev/null && fx "keyring initialised"; fi
 if out=$(pacman -Dk 2>&1); then ok "package database consistent"; else bad "package database problem: $(echo "$out" | head -2 | tr '\n' ' ')"; fi
 for r in $(pacman-conf --repo-list 2>/dev/null); do
   db=/var/lib/pacman/sync/$r.db

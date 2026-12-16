@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Makes sure pacman has a usable keyring and never leaves the system without one: a new keyring is built and checked beside
+# the old one and only then swapped in. The old one is kept in /var/lib/sunshine/keyring-backup (the newest 3).
+# usage: sunshine-keyring-ensure [--root DIR] [--force]
+# exit: 0 usable (healthy, or rebuilt), 1 not rebuilt (the old keyring is unchanged), 2 usage
+args=("$@"); R=${SUNSHINE_ROOT:-}; force=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --force) force=1 ;;
+    --root) [ -n "${2:-}" ] || { echo "--root needs a directory" >&2; exit 2; }; R=${2%/}; shift ;;
+    *) sed -n 2,5p "$0" >&2; exit 2 ;;
+  esac
+  shift
+done
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "${args[@]}"
+
+G=$R/etc/pacman.d/gnupg                       # the live keyring
+K=$R/usr/share/pacman/keyrings                # what the keyring packages ship
+S=$R/var/lib/sunshine; BK=$S/keyring-backup; KEEP=3
+die() { echo "keyring: $*" >&2; exit 1; }
+pk() { local d=$1; shift; pacman-key --gpgdir "$d" --populate-from "$K" "$@"; }
+gpg_list() { gpg --homedir "$1" --batch --no-permission-warning --lock-never --with-colons "${@:2}" 2>/dev/null; }
+public_keys() { gpg_list "$1" --list-keys | awk -F: '$1=="pub"{v=$2; p=1} $1=="fpr"&&p{print $10, v; p=0}'; }   # "FINGERPRINT validity"
+stop_agents() { local d; for d in "$@"; do [ ! -d "$d" ] || gpgconf --homedir "$d" --kill all >/dev/null 2>&1; done; }
+
+healthy() { # keyring directory: lists, has its own master key, and every shipped trusted key is locally signed
+  local keys revoked fpr rest
+  [ -d "$1" ] && pk "$1" --list-keys >/dev/null 2>&1 || return 1
+  gpg_list "$1" --list-secret-keys | grep -q '^sec' || return 1
+  keys=$(public_keys "$1")
+  revoked=$(cat "$K"/*-revoked 2>/dev/null)
+  while IFS=: read -r fpr rest; do
+    [ -n "$fpr" ] || continue
+    grep -qiF "$fpr" <<<"$revoked" && continue
+    # f/u: signed by this machine's key; e/r: expired or revoked upstream, which a rebuild would not change
+    grep -qiE "^$fpr [fuer]$" <<<"$keys" || return 1
+  done < <(cat "$K"/*-trusted 2>/dev/null)
+}
+
+[ -s "$K/archlinux.gpg" ] && [ -s "$K/archlinux-trusted" ] || die "no Arch keyring files in $K (install archlinux-keyring): nothing changed"
+mkdir -p "$S" "${G%/*}" || die "cannot write to $S"
+exec 9>"$S/keyring.lock"
+flock -n 9 || die "another keyring repair is running"
+lock=$R/var/lib/pacman/db.lck
+if [ -e "$lock" ] && { pgrep -x pacman >/dev/null || [ -n "$(find /proc/[0-9]*/fd -lname "$lock" -print -quit 2>/dev/null)" ]; }; then
+  die "a package manager is running; close it first"
+fi
+if [ -d "$G.old" ]; then   # an earlier run stopped in the middle of the swap
+  if [ -n "$(ls -A "$G" 2>/dev/null)" ]; then rm -rf "$G.old"; else rm -rf "$G" && mv -T "$G.old" "$G"; fi
+fi
+if [ $force = 0 ] && healthy "$G"; then exit 0; fi
+
+# 1. a private copy of what is there now
+backup=; new=$G.new
+if [ -n "$(ls -A "$G" 2>/dev/null)" ]; then
+  backup=$BK/$(date -u +%Y%m%dT%H%M%S.%NZ)
+  stop_agents "$G"
+  install -d -m700 "$BK" && cp -a "$G" "$backup" && chmod 700 "$backup" && find "$backup" -type s -delete ||
+    { [ -z "$backup" ] || rm -rf "$backup" 2>/dev/null; die "cannot back up the keyring to $BK: nothing changed"; }
+fi
+# 2. the new keyring, beside the old one
+give_up() { stop_agents "$new"; rm -rf "$new"; [ -z "$backup" ] || rm -rf "$backup"; die "$*: the old keyring is unchanged"; }
+rm -rf "$new" && install -d -m755 "$new" || give_up "cannot create $new"
+pk "$new" --init >/dev/null 2>&1 || give_up "pacman-key --init failed"
+pk "$new" --populate >/dev/null 2>&1 || give_up "pacman-key --populate failed"
+healthy "$new" || give_up "the new keyring did not pass the check"
+# 3. swap
+stop_agents "$G" "$new"
+if mountpoint -q "$G"; then   # live session: the directory is a mount, so it is filled in place
+  { find "$G" -mindepth 1 -delete && cp -a "$new/." "$G/"; } ||
+    { find "$G" -mindepth 1 -delete; [ -z "$backup" ] || cp -a "$backup/." "$G/"; give_up "could not fill $G"; }
+elif [ ! -d "$G" ]; then
+  mv -T "$new" "$G" || give_up "could not move the new keyring into place"
+elif ! mv --exchange -T "$new" "$G" 2>/dev/null; then   # no atomic exchange on this file system
+  mv -T "$G" "$G.old" && { mv -T "$new" "$G" || { mv -T "$G.old" "$G"; false; }; } || give_up "could not move the new keyring into place"
+fi
+rm -rf "$new" "$G.old"
+
+echo "keyring: rebuilt and populated"
+if [ -n "$backup" ]; then
+  echo "keyring: the previous one is kept in $backup"
+  lost=$(comm -23 <(public_keys "$backup" | awk '$2!="u"{print $1}' | sort -u) <(public_keys "$G" | awk '{print $1}' | sort -u))
+  if [ -n "$lost" ]; then
+    echo "keyring: these keys are not in the new keyring; if you added them for a third-party repository, add and sign them again:"
+    printf '  %s\n' $lost
+  fi
+  ls -1d "$BK"/* | sort | head -n -$KEEP | while read -r old; do rm -rf "$old"; done
+fi
+exit 0

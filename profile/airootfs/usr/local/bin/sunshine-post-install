@@ -59,7 +59,7 @@ write_hooks() {
   echo "HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt$lvm filesystems$usr fsck)" > etc/mkinitcpio.conf.d/sunshine.conf
 }
 write_hooks
-pacman-key --init >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1
+/usr/local/bin/sunshine-keyring-ensure || echo "WARNING: the package keyring could not be built. After the first start run: sudo sunshine-fix-pacman --reset-keys" >&2
 # the live image runs systemd-networkd beside NetworkManager; on an installed desktop its wait-online unit only delays every boot by up to 2 minutes
 systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service NetworkManager-wait-online.service >/dev/null 2>&1
 systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1
