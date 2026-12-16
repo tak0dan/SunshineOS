@@ -265,6 +265,38 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted,
     assert 'hashedPasswordFile = "/etc/sunshine/user-hash"' in user
 
 
+def test_eirwen_preserves_and_declares_a_separate_btrfs_home_mount(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    (target / "boot/efi").mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    findmnt = (
+        'case "$*" in '
+        '*TARGET*home*) echo HOME_TARGET;; *TARGET*) echo ROOT_TARGET;; '
+        '*OPTIONS*home*) echo rw,subvol=@home;; *OPTIONS*) echo rw,subvol=@;; '
+        '*SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; '
+        '*SOURCE*home*) echo /dev/vda3;; *FSTYPE*home*) echo btrfs;; '
+        '*SOURCE*) echo /dev/vda2;; *FSTYPE*) echo btrfs;; esac\n'
+    ).replace("HOME_TARGET", str(target / "home")).replace("ROOT_TARGET", str(target))
+    make_command(fakebin, "findmnt", findmnt)
+    make_command(fakebin, "blkid", 'case "$*" in *vda1*) echo ESP-UUID;; *vda3*) echo HOME-UUID;; *) echo ROOT-UUID;; esac\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    make_command(fakebin, "lsblk", "echo vda\n")
+    subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        check=True,
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"),
+    )
+    hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    assert 'fileSystems."/home" = { device = "/dev/disk/by-uuid/HOME-UUID"; fsType = "btrfs";' in hardware
+    assert 'options = [ "subvol=@home" ];' in hardware
+    nix_instantiate = shutil.which("nix-instantiate")
+    if nix_instantiate:
+        subprocess.run([nix_instantiate, "--parse", str(target / "etc/nixos/hardware-configuration.nix")], check=True, capture_output=True, text=True)
+
+
 def test_eirwen_apps_are_declared_in_plain_configuration_without_network_or_arch_operations(tmp_path):
     selected = ["firefox", "libreoffice", "vlc", "gwenview"]
     result, target = run_eirwen_configure(tmp_path, selected, dependencies={"firefox": ["vlc"]})

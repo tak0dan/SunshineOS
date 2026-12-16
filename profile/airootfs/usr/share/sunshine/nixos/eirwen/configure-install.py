@@ -81,6 +81,24 @@ if root_fs == "btrfs" and subvol:
 root_lines.append("  };")
 root_lines.append('  boot.initrd.availableKernelModules = [ "ahci" "nvme" "xhci_pci" "usbhid" "sd_mod" "virtio_pci" "virtio_blk" ];')
 
+# Calamares can mount /home on a separate filesystem. The Arch staging root is
+# removed before NixOS is installed, so carry that mount into NixOS explicitly
+# and leave its user data intact.
+home_path = os.path.join(target, "home")
+home_mount = run("findmnt", "-nro", "TARGET", "-T", home_path)
+if home_mount == home_path:
+    home_source = run("findmnt", "-nro", "SOURCE", "-T", home_path).split("[", 1)[0]
+    home_fs = run("findmnt", "-nro", "FSTYPE", "-T", home_path)
+    home_uuid = run("blkid", "-s", "UUID", "-o", "value", home_source)
+    if not home_uuid:
+        raise SystemExit("Eirwen: could not identify the separate /home filesystem")
+    home_line = f'  fileSystems."/home" = {{ device = "/dev/disk/by-uuid/{home_uuid}"; fsType = {nix_string(home_fs)};'
+    home_options = run("findmnt", "-nro", "OPTIONS", "-T", home_path).split(",")
+    home_subvol = next((option for option in home_options if option.startswith("subvol=")), None)
+    if home_fs == "btrfs" and home_subvol:
+        home_line += f' options = [ {nix_string(home_subvol)} ];'
+    root_lines.append(home_line + " };")
+
 crypt = subprocess.run(["cryptsetup", "status", os.path.basename(root_source)], text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 raw_root = root_source
