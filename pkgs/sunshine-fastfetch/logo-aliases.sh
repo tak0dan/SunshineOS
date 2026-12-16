@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-fastfetch_bin=${1:?usage: logo-aliases.sh /path/to/fastfetch}
-fastfetch_bin=$(realpath "$fastfetch_bin")
+wrapper=${1:?usage: logo-aliases.sh /path/to/wrapper /path/to/upstream-fastfetch}
+wrapper=$(realpath "$wrapper")
+fastfetch_bin=$(realpath "${2:?usage: logo-aliases.sh /path/to/wrapper /path/to/upstream-fastfetch}")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -13,7 +14,7 @@ printf 'ALIAS_SOL_TEXT\n' > "$tmp/sol.txt"
 printf 'not a png\n' > "$tmp/sol.png"
 
 run() {
-    FASTFETCH_LOGO_ALIAS_DIR="$tmp" "$fastfetch_bin" "$@" --structure Title --pipe --show-errors
+    FASTFETCH_LOGO_ALIAS_DIR="$tmp" SUNSHINE_FASTFETCH_REAL="$fastfetch_bin" "$wrapper" "$@" --structure Title --pipe --show-errors
 }
 
 run --logo-type auto --logo SunshineOS > "$tmp/sunshineos.out" 2> "$tmp/sunshineos.err"
@@ -35,7 +36,7 @@ run --logo-type auto --logo ../sunshineos > "$tmp/traversal.out" 2> "$tmp/traver
 
 # Missing aliases and an unset alias directory are ordinary upstream fallback cases.
 run --logo-type auto --logo MissingSun > "$tmp/missing.out" 2> "$tmp/missing.err"
-env -u FASTFETCH_LOGO_ALIAS_DIR "$fastfetch_bin" --logo-type auto --logo SunshineOS --structure Title --pipe > "$tmp/unset.out" 2> "$tmp/unset.err"
+env -u FASTFETCH_LOGO_ALIAS_DIR SUNSHINE_FASTFETCH_REAL="$fastfetch_bin" "$wrapper" --logo-type auto --logo SunshineOS --structure Title --pipe > "$tmp/unset.out" 2> "$tmp/unset.err"
 ! grep -q 'ALIAS_SUNSHINEOS_TEXT' "$tmp/missing.out" "$tmp/unset.out"
 run > "$tmp/default.out" 2> "$tmp/default.err"
 ! grep -q 'ALIAS_' "$tmp/default.out"

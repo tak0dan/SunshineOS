@@ -3,9 +3,11 @@ import pathlib
 import shlex
 import signal
 import subprocess
+import sys
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "test"))
 SPEC = importlib.util.spec_from_file_location("install_matrix_runner", ROOT / "test/run_install_matrix.py")
 RUNNER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RUNNER)
@@ -74,6 +76,19 @@ def test_termination_signal_becomes_an_exception_so_case_cleanup_runs():
 
     with pytest.raises(KeyboardInterrupt, match="received signal"):
         RUNNER.interrupt(signal.SIGTERM, None)
+
+
+def test_install_command_timeout_has_host_side_transport_margin():
+    item = {
+        "password": "special", "encryption": "on", "moons": "luna,io",
+        "sun": "betelgeuse", "filesystem": "btrfs", "swap": "file",
+    }
+    password, command = RUNNER.install_command(item)
+    assert password == RUNNER.PASS["special"]
+    assert "SUNSHINE_MOONS='luna,io'" in command
+    assert "SUNSHINE_SWAP=swap" in command
+    assert f"timeout {RUNNER.INSTALL_TIMEOUT}s sunshine-install" in command
+    assert RUNNER.INSTALL_SSH_TIMEOUT > RUNNER.INSTALL_TIMEOUT
 
 
 def test_btrfs_install_verification_mounts_the_home_subvolume(monkeypatch):

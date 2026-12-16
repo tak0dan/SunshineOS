@@ -1,4 +1,4 @@
-"""The patched Fastfetch replaces the distro binary while keeping repository priority rules intact."""
+"""The Sunshine CLI adapter preserves upstream Fastfetch and Sun logo support."""
 import pathlib
 import unittest
 
@@ -20,11 +20,18 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn("sunshine-fastfetch", packages)
         self.assertNotIn("fastfetch", packages)
 
-    def test_patch_and_runtime_regressions_are_checked_by_package(self):
+    def test_cli_adapter_and_runtime_regressions_are_checked_by_package(self):
         text = PKGBUILD.read_text()
-        self.assertIn("fastfetch-logo-aliases.patch", text)
+        self.assertIn("sunshine-fastfetch", text)
+        self.assertIn('install -Dm755 "$srcdir/sunshine-fastfetch" "$pkgdir/usr/bin/fastfetch"', text)
+        self.assertIn("test_wrapper.py", text)
         self.assertIn("logo-aliases.sh", text)
         self.assertIn("ctest --test-dir build --output-on-failure", text)
+        self.assertNotIn("patch -p1", text)
+
+    def test_arch_adapter_keeps_eirwen_source_patch_available(self):
+        patch = ROOT / "pkgs/sunshine-fastfetch/fastfetch-logo-aliases.patch"
+        self.assertEqual((ROOT / "nixos/eirwen/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
 
     def test_eirwen_uses_the_same_patch_and_exposes_every_sun_alias(self):
         config = (EIRWEN / "configuration.nix").read_text()
@@ -33,8 +40,6 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn('environment.sessionVariables.FASTFETCH_LOGO_ALIAS_DIR = "/etc/sunshine/fastfetch/logos"', config)
         self.assertIn('environment.etc."xdg/fastfetch/config.jsonc".text', config)
         self.assertIn('"logo": { "type": "auto", "source": "Eirwen" }', config)
-        patch = ROOT / "pkgs/sunshine-fastfetch/fastfetch-logo-aliases.patch"
-        self.assertEqual((ROOT / "nixos/eirwen/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
         for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
             with self.subTest(sun=sun):
                 art = ROOT / f"pkgs/sunshine-starmap/flavors/{sun}/logo.png"

@@ -171,6 +171,16 @@ class ProfileTests(unittest.TestCase):
             manager.apply("require-hybrid", self.root, wrong_effective)
         self.assertEqual(self.config.read_bytes(), before)
 
+    def test_require_hybrid_rejects_effective_classical_fallback(self):
+        def inject_classical_fallback(args):
+            if args[1:3] == ["-G", "-F"]:
+                return f"kexalgorithms {HYBRID},curve25519-sha256\n"
+            return self.runner(args)
+
+        with self.assertRaisesRegex(manager.ProfileError, "still permits a non-hybrid"):
+            manager.apply("require-hybrid", self.root, inject_classical_fallback)
+        self.assertFalse(self.config.exists())
+
     def test_status_reports_malformed_owned_config(self):
         self.config.parent.mkdir(parents=True)
         self.config.write_text(manager.MARKER + "\nHost *\n")

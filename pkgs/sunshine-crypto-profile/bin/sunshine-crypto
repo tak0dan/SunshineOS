@@ -105,6 +105,13 @@ def apply(profile: str, root: pathlib.Path, runner=command) -> None:
         )
         if not expected:
             raise ProfileError("OpenSSH did not report the candidate key-exchange policy")
+        effective = expected.split(",")
+        if len(effective) != len(set(effective)):
+            raise ProfileError("OpenSSH produced duplicate key-exchange algorithms")
+        if profile == "require-hybrid" and not set(effective) <= set(hybrids):
+            raise ProfileError("OpenSSH candidate policy still permits a non-hybrid key exchange")
+        if profile == "prefer-hybrid" and effective[:len(hybrids)] != hybrids:
+            raise ProfileError("OpenSSH candidate policy did not put supported hybrid exchanges first")
     finally:
         candidate.unlink(missing_ok=True)
     if config.exists() and not config.read_text(encoding="utf-8").startswith(MARKER):

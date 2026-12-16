@@ -1,7 +1,24 @@
-# Fastfetch with logo aliases
+# Fastfetch Sun aliases
 
-This package replaces Arch’s upstream Fastfetch package and carries a small upstream-compatible patch to Fastfetch's normal `auto` logo resolver. When `FASTFETCH_LOGO_ALIAS_DIR` is set, a simple case-insensitive name such as `fastfetch --logo Sol` resolves to `<alias-dir>/sol.png`, then `<alias-dir>/sol.txt` if the PNG is absent. Existing built-in logo names keep their upstream behavior unless an alias of the same name is deliberately installed. Path-like names are never treated as aliases. Explicit `--logo-type` settings keep their existing behavior.
+This package ships the unmodified upstream Fastfetch binary and a small Bash
+adapter at `/usr/bin/fastfetch`. The upstream binary lives at
+`/usr/lib/sunshine-fastfetch/fastfetch`; all normal arguments and output are passed
+through unchanged unless `--logo NAME` or `--logo=NAME` names an installed Sun
+alias.
 
-The patch uses APIs present in upstream Fastfetch 2.15.0 and in 2.72.0; the package itself is built from the current 2.72.0 release. Runtime checks are provided in `logo-aliases.sh` and run during `makepkg check()`.
+The adapter checks `FASTFETCH_LOGO_ALIAS_DIR` (default:
+`/usr/share/sunshine/fastfetch/logos`) for `name.png`, then `name.txt`, using
+ASCII case-insensitive names containing only letters, digits, `_` and `-`.
+It converts a matched alias to an absolute file path and selects `auto` logo
+rendering. An explicitly supplied non-auto `--logo-type` is preserved. Names
+without an installed alias, path-like names and all unrelated arguments retain
+upstream handling. The system Fastfetch config points at the current Sun logo
+file directly, so the adapter does not need to parse or rewrite user config.
 
-SunshineOS exports `FASTFETCH_LOGO_ALIAS_DIR=/usr/share/sunshine/fastfetch/logos`. The alias directory contains the Sun PNGs and a `sunshineos.txt` link to the installer ASCII art. The user's default `current` logo link remains tied to their installed Sun.
+The adapter intentionally avoids patching Fastfetch internals. That keeps it
+independent of upstream C source layout and permits the same argument boundary
+to be tested against upstream releases from 2.15.0 through 2.72.0. The regular
+package build tests the pinned upstream binary; run
+`./test-upstream-compat.sh` to fetch, build and test the representative release
+matrix (2.15.0, 2.30.0, 2.45.0, 2.50.0, 2.60.0 and 2.72.0). This networked
+matrix is a maintainer test, not part of routine package builds.

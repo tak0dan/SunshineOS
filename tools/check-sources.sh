@@ -2,18 +2,29 @@
 # Source-first rule: a package may not go into an ISO or the repo channel with a version newer than its official source.
 # For every pkgs/*/PKGBUILD: (1) if its url is a tak0dan GitHub repo, the newest tag there must be >= pkgver;
 # (2) if the package name exists on the AUR, the AUR version must be >= pkgver-pkgrel; (3) if it is in the SAUR (Sunshine repo), the SAUR version must be >= pkgver-pkgrel.
-# Read-only (git ls-remote, AUR RPC). Exit 1 if anything is newer than its source. Usage: tools/check-sources.sh [pkg...]
+# Read-only (git ls-remote, AUR RPC, signed SAUR database). Exit 1 if anything is newer than its source or trusted channel metadata is unavailable. Usage: tools/check-sources.sh [pkg...]
 set -u
 cd "$(dirname "$0")/.."
 bad=0
 declare -A SRCREPO=([calamares]=calamares-sunshine)   # Sunshine-repo-only package: its source is this tak0dan repo, tag v<pkgver>-<pkgrel>; not on the AUR
 # SAUR = the Sunshine package repository (channel repo-2026d on tak0dan/sunshineos-repo): the official source of Sunshine-only packages.
-# A package in the ISO may never be newer than its SAUR version; it need not be on the AUR (calamares, suspcheck ... are SAUR-only).
+# Trust only a detached database signature made by the pinned repository key. Package contents are separately verified by pacman at install time.
 SAUR_DB=${SAUR_DB:-https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026d/sunshine.db}
+SAUR_SIGNER=${SAUR_SIGNER:-D529E172B85954614BE625CDA74372511A583EBA}
 declare -A SAUR=()
-saur_tmp=$(mktemp); if curl -fsSL "$SAUR_DB" -o "$saur_tmp" 2>/dev/null; then
-  while read -r entry; do n=${entry%/}; SAUR[${n%-*-*}]=${n#${n%-*-*}-}; done < <(bsdtar -tf "$saur_tmp" 2>/dev/null | grep '/$')
-fi; rm -f "$saur_tmp"
+saur_tmp=$(mktemp); saur_sig=$(mktemp)
+trap 'rm -f "$saur_tmp" "$saur_sig"' EXIT
+if ! curl -fsSL "$SAUR_DB" -o "$saur_tmp" 2>/dev/null || \
+   ! curl -fsSL "$SAUR_DB.sig" -o "$saur_sig" 2>/dev/null || \
+   ! python3 tools/verify-gpg-signer.py "$SAUR_SIGNER" "$saur_sig" "$saur_tmp"; then
+  echo "check-sources: refused unverified Sunshine repository database ($SAUR_DB)" >&2
+  exit 1
+fi
+if ! db_entries=$(bsdtar -tf "$saur_tmp" 2>/dev/null | grep '/$'); then
+  echo "check-sources: signed Sunshine repository database is unreadable or has no package entries" >&2
+  exit 1
+fi
+while read -r entry; do n=${entry%/}; SAUR[${n%-*-*}]=${n#${n%-*-*}-}; done <<< "$db_entries"
 pkgs=("$@"); [ ${#pkgs[@]} -gt 0 ] || mapfile -t pkgs < <(ls pkgs)
 for p in "${pkgs[@]}"; do
   f=pkgs/$p/PKGBUILD; [ -f "$f" ] || continue

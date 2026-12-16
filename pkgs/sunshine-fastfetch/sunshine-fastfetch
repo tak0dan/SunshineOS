@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Resolve Sunshine Sun names at the CLI boundary; the upstream binary stays unmodified.
+set -u
+
+real=${SUNSHINE_FASTFETCH_REAL:-/usr/lib/sunshine-fastfetch/fastfetch}
+alias_dir=${FASTFETCH_LOGO_ALIAS_DIR:-/usr/share/sunshine/fastfetch/logos}
+args=("$@")
+logo_type=auto
+type_was_set=0
+
+for ((i = 0; i < ${#args[@]}; ++i)); do
+    [[ ${args[i]} == -- ]] && break
+    case ${args[i]} in
+        --logo-type)
+            if ((i + 1 < ${#args[@]})); then
+                logo_type=${args[i + 1],,}
+                type_was_set=1
+                ((i += 1))
+            fi
+            ;;
+        --logo-type=*)
+            logo_type=${args[i]#*=}
+            logo_type=${logo_type,,}
+            type_was_set=1
+            ;;
+    esac
+done
+
+if [[ $logo_type == auto ]]; then
+    alias_used=0
+    for ((i = 0; i < ${#args[@]}; ++i)); do
+        [[ ${args[i]} == -- ]] && break
+        case ${args[i]} in
+            --logo|-l)
+                ((i + 1 < ${#args[@]})) || continue
+                value=${args[i + 1]}
+                value=${value,,}
+                [[ $value =~ ^[a-z0-9_-]+$ ]] || continue
+                if [[ -f $alias_dir/$value.png ]]; then
+                    args[i + 1]=$alias_dir/$value.png
+                    alias_used=1
+                elif [[ -f $alias_dir/$value.txt ]]; then
+                    args[i + 1]=$alias_dir/$value.txt
+                    alias_used=1
+                else
+                    alias_used=0
+                fi
+                ((i += 1))
+                ;;
+            --logo=*)
+                value=${args[i]#*=}
+                lower=${value,,}
+                [[ $lower =~ ^[a-z0-9_-]+$ ]] || continue
+                if [[ -f $alias_dir/$lower.png ]]; then
+                    args[i]=--logo=$alias_dir/$lower.png
+                    alias_used=1
+                elif [[ -f $alias_dir/$lower.txt ]]; then
+                    args[i]=--logo=$alias_dir/$lower.txt
+                    alias_used=1
+                else
+                    alias_used=0
+                fi
+                ;;
+        esac
+    done
+    # A configured non-auto logo type may exist in the user's config. For an
+    # explicit Sunshine alias, auto is required to render the selected file.
+    if ((alias_used && !type_was_set)); then
+        args+=(--logo-type auto)
+    fi
+fi
+
+exec "$real" "${args[@]}"

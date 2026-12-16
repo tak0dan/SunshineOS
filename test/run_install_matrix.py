@@ -20,6 +20,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 QVM = ROOT / "test/qvm.py"
 LOG_ROOT = ROOT / "test/matrix-logs"
 RUN_ROOT = pathlib.Path(os.environ.get("SUNSHINE_MATRIX_TMP", "/var/tmp/sunshine-qvm-matrix"))
+INSTALL_TIMEOUT = int(os.environ.get("SUNSHINE_INSTALL_TIMEOUT", "3600"))
+INSTALL_SSH_TIMEOUT = INSTALL_TIMEOUT + 120
 PASS = {
     "short": "a1",
     "long": "VeryLongInstallerPassword-2026",
@@ -40,8 +42,31 @@ def qvm(args, env, timeout=1800):
     )
 
 
-def guest(env, command):
-    return qvm(["ssh", command], env, timeout=1800)
+def guest(env, command, timeout=1800):
+    return qvm(["ssh", command], env, timeout=timeout)
+
+
+def install_command(case):
+    password = PASS[case["password"]]
+    pass_path = "/tmp/matrix-password"
+    env_args = f"SUNSHINE_PASS_FILE={pass_path}"
+    if case["encryption"] == "on":
+        env_args += " SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS_FILE=/tmp/matrix-luks.key"
+    moons = "" if case["moons"] == "none" else case["moons"]
+    swap = "swap" if case["swap"] == "file" else "none"
+    command = (
+        "SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/vda SUNSHINE_USER=tester SUNSHINE_HOSTNAME=matrix "
+        f"{env_args} SUNSHINE_FLAVOR={case['sun']} SUNSHINE_MOONS='{moons}' "
+        f"SUNSHINE_FS={case['filesystem']} SUNSHINE_SWAP={swap} "
+        f"timeout {INSTALL_TIMEOUT}s sunshine-install >/tmp/matrix-install.log 2>&1"
+    )
+    return password, command
+
+
+def timeout_text(value):
+    if value is None:
+        return ""
+    return value.decode(errors="replace") if isinstance(value, bytes) else str(value)
 
 
 def disk_write_stats(env):
@@ -168,21 +193,26 @@ def run_case(iso, case, boot_wait):
         before = disk_write_stats(env) if case["expected"] == "failure" else ""
         if case["expected"] == "failure" and not before:
             raise RuntimeError("could not read target-disk write counters before negative case")
-        password = PASS[case["password"]]
+        password, command = install_command(case)
         pass_path = "/tmp/matrix-password"
         guest(env, "printf '%s' '%s' >%s" % (password, password, pass_path))
-        env_args = f"SUNSHINE_PASS_FILE={pass_path}"
         if case["encryption"] == "on":
             guest(env, "printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
-            env_args += " SUNSHINE_ENCRYPT=yes SUNSHINE_LUKS_PASS_FILE=/tmp/matrix-luks.key"
-        swap = "swap" if case["swap"] == "file" else "none"
-        command = (
-            "SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/vda SUNSHINE_USER=tester SUNSHINE_HOSTNAME=matrix "
-            f"{env_args} SUNSHINE_FLAVOR={case['sun']} SUNSHINE_MOONS='{'' if case['moons'] == 'none' else case['moons']}' "
-            f"SUNSHINE_FS={case['filesystem']} SUNSHINE_SWAP={swap} "
-            "timeout 1800s sunshine-install >/tmp/matrix-install.log 2>&1"
-        )
-        result = guest(env, command)
+        try:
+            result = guest(env, command, timeout=INSTALL_SSH_TIMEOUT)
+        except subprocess.TimeoutExpired as error:
+            transcript = ""
+            try:
+                remote = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null", timeout=60)
+                transcript = remote.stdout + remote.stderr
+            except (subprocess.TimeoutExpired, OSError):
+                transcript = "Unable to retrieve guest logs after host-side SSH timeout.\n"
+            transcript += "\nHOST-SIDE INSTALL COMMAND TIMEOUT\n"
+            transcript += timeout_text(error.stdout) + timeout_text(error.stderr)
+            case_log = LOG_ROOT / f"{case['id']}.log"
+            case_log.write_text(transcript)
+            print(f"FAIL {case['id']} expected={case.get('expected', 'success').upper()} timeout>{INSTALL_SSH_TIMEOUT}s {case_log}", flush=True)
+            return False
         transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
         log = transcript.stdout + transcript.stderr
         case_log = LOG_ROOT / f"{case['id']}.log"
@@ -228,6 +258,8 @@ def main():
     parser.add_argument("--seed", type=int, default=7141, help="seed for --random-sample")
     parser.add_argument("--boot-wait", type=int, default=75, help="seconds for the live desktop to start")
     args = parser.parse_args()
+    if INSTALL_TIMEOUT < 1:
+        parser.error("SUNSHINE_INSTALL_TIMEOUT must be a positive number of seconds")
     for name in ("limit", "random_sample"):
         value = getattr(args, name)
         if value is not None and value < 1:

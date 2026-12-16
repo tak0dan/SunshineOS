@@ -1,8 +1,9 @@
 # Maintainer: SunshineOS maintainers
 pkgname=sunshine-fastfetch
 pkgver=2.72.0
-pkgrel=2
-pkgdesc="SunshineOS Fastfetch with upstream-compatible Sun logo aliases"
+pkgrel=3
+pkgdesc="Fastfetch with Sunshine Sun aliases through an upstream CLI adapter"
+# Keep the NixOS source patch for its separate adapter; this Arch package uses the version-independent CLI wrapper.
 arch=('x86_64')
 url="https://github.com/fastfetch-cli/fastfetch"
 license=('MIT')
@@ -32,16 +33,15 @@ optdepends=('chafa: Image output as ascii art'
             'vulkan-icd-loader: Vulkan module & fallback for GPU output'
             'zlib: Faster image output when using kitty graphics protocol')
 source=("fastfetch-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz"
-        'fastfetch-logo-aliases.patch'
-        'logo-aliases.sh')
+        'sunshine-fastfetch'
+        'logo-aliases.sh'
+        'test_wrapper.py'
+        'test-upstream-compat.sh')
 sha256sums=('7d5964e7e91a2bc04725cf8fb7f4b0481d528e797dbf2ef60a095cc1b82123e7'
-            '24f884a38c7330a03c4df041e3188b8f76856b6467c36e60b17208591d4d67e2'
-            'caaee5a8e4f57655a2fa7edde7a3fdc13aedebc2146b358791f5e038f0f42e80')
-
-prepare() {
-  cd "fastfetch-${pkgver}"
-  patch -p1 --forward < "$srcdir/fastfetch-logo-aliases.patch"
-}
+            '6f8f1660928ad1e1dd8e942586eebe7ca469c6d93e15fc9b6f2fd9bca078f4ce'
+            'eae607eb05a8f69f5541a69aa0ce08b94f5098cf0e17965c384037ab7bc5eb6a'
+            'c8af95dfd170f05e3600a7e01e113a38740e5973d7cf2fddf6f9f73165e63af8'
+            '1178d5308d3b586f17bd3fe38c0211feb2275af1d59a959ec4a25d2bb71b106c')
 
 build() {
   cmake -B build -S "fastfetch-${pkgver}" \
@@ -75,9 +75,12 @@ build() {
 
 check() {
   ctest --test-dir build --output-on-failure
-  bash "$srcdir/logo-aliases.sh" "$srcdir/build/fastfetch"
+  python "$srcdir/test_wrapper.py"
+  bash "$srcdir/logo-aliases.sh" "$srcdir/sunshine-fastfetch" "$srcdir/build/fastfetch"
 }
 
 package() {
   DESTDIR="${pkgdir}" cmake --install build
+  install -Dm755 "$pkgdir/usr/bin/fastfetch" "$pkgdir/usr/lib/sunshine-fastfetch/fastfetch"
+  install -Dm755 "$srcdir/sunshine-fastfetch" "$pkgdir/usr/bin/fastfetch"
 }

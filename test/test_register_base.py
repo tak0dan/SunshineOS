@@ -2,11 +2,20 @@
 """The installer registers the base, updater, and opt-in crypto profile in one offline transaction."""
 import os
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "overlay/system/usr/local/bin/sunshine-register-base"
+CRYPTO_RECIPE = pathlib.Path(__file__).resolve().parent.parent / "pkgs/sunshine-crypto-profile/PKGBUILD"
+
+
+def crypto_package_filename():
+    recipe = CRYPTO_RECIPE.read_text()
+    version = re.search(r"^pkgver=(.+)$", recipe, re.MULTILINE).group(1)
+    release = re.search(r"^pkgrel=(.+)$", recipe, re.MULTILINE).group(1)
+    return f"sunshine-crypto-profile-{version}-{release}-any.pkg.tar.zst"
 
 
 class Register(unittest.TestCase):
@@ -14,7 +23,7 @@ class Register(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             t = pathlib.Path(tmp)
             names = ["sunshine-base-0.9-9-any.pkg.tar.zst", "sunshine-update-1.0.0-3-x86_64.pkg.tar.zst",
-                     "sunshine-crypto-profile-0.1.0-4-any.pkg.tar.zst"]
+                     crypto_package_filename()]
             for name in names:
                 (t / name).touch()
             for name, body in (("pacman", 'echo "$@" >>"$T/calls"'), ("rm", "exit 0")):      # rm: the real script clears a state file
