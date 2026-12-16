@@ -20,9 +20,10 @@ except ImportError:
 ROOT = os.environ.get("SUNSHINE_ROOT", "")
 MARK_TOOL = os.environ.get("SUNSHINE_REBOOT_MARK_TOOL", "/usr/local/bin/sunshine-reboot-recommended")
 DISPLAY_MANAGERS = ("display-manager", "sddm", "gdm", "plasmalogin", "lightdm", "lxdm", "slim", "xdm", "greetd",
-                    "nodm", "ly", "lemurs")
-NEVER = DISPLAY_MANAGERS + ("systemd-logind", "dbus", "dbus-broker", "user", "getty", "serial-getty",
-                            "console-getty", "container-getty")
+                    "nodm", "ly", "lemurs", "emptty", "cosmic-greeter")
+# restarting one of these ends the running session: logins, seats, the message bus, terminals
+NEVER = DISPLAY_MANAGERS + ("systemd-logind", "elogind", "seatd", "dbus", "dbus-broker", "user", "getty", "serial-getty",
+                            "console-getty", "container-getty", "kmsconvt")
 NETWORK = ("NetworkManager", "wpa_supplicant", "iwd", "systemd-networkd")
 DELETED = " (deleted)"
 

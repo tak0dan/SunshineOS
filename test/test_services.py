@@ -78,6 +78,13 @@ class Services(unittest.TestCase):
         self.tool("restart")
         self.assertNotIn("try-restart", self.calls())
 
+    def test_seat_and_login_managers_are_never_restarted(self):
+        units = ["seatd.service", "elogind.service", "emptty.service", "cosmic-greeter.service", "kmsconvt@tty1.service"]
+        for i, unit in enumerate(units):
+            process(self.d, 40 + i, unit)
+        r = self.tool("restart")
+        self.assertNotIn("try-restart", self.calls(), r.stdout)
+
     def test_the_network_is_kept_in_an_ssh_session(self):
         process(self.d, 10, "NetworkManager.service")
         process(self.d, 11, "iwd.service")
