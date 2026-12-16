@@ -104,27 +104,63 @@ class Cd(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan(comp("a", "a", frm="Apps/Nothing"))
 
-    def test_cd_has_the_supplementary_descriptor_templeos_mounts(self):
-        # TempleOS ISOInit ignores the primary descriptor and throws at the terminator without a supplementary one
-        from temple import build_cd
-        tree(self.src / "a", {"f.HC": "1"})
-        out = build_cd.build([comp("a", "a")], self.src, self.src / "cd.iso")
-        data = out.read_bytes()
-        types = [data[i * 2048] for i in range(16, 24) if data[i * 2048 + 1:i * 2048 + 6] == b"CD001"]
-        self.assertIn(2, types[:types.index(255)])
-
     def test_cd_has_converter_list_and_payload_with_case_kept(self):
-        import subprocess
-        from temple import build_cd
+        from temple import build_cd, redsea
         tree(self.src / "a", {"Zed.HC": "z", "Sub/Abc.HC": "a"})
-        out = self.src / "cd.iso"
-        build_cd.build([comp("a", "a")], self.src, out)
-        x = self.src / "x"
-        x.mkdir()
-        subprocess.run(["xorriso", "-osirrox", "on", "-indev", str(out), "-extract", "/", str(x)], check=True, capture_output=True)
-        self.assertEqual((x / "Files.TXT").read_text(), "/Home/X/Sub/Abc.HC\n/Home/X/Zed.HC\n")
-        self.assertEqual((x / "Payload/Home/X/Sub/Abc.HC").read_text(), "a")
-        self.assertTrue((x / "Convert.HC").exists())
+        out = build_cd.build([comp("a", "a")], self.src, self.src / "cd.iso")
+        got = redsea.read(out)
+        self.assertEqual(got["Files.TXT"], b"/Home/X/Sub/Abc.HC\n/Home/X/Zed.HC\n")
+        self.assertEqual(got["Payload/Home/X/Sub/Abc.HC"], b"a")
+        self.assertIn("Convert.HC", got)
+
+    def test_rejects_name_templeos_cannot_hold(self):
+        for bad in ("a*b", "a:b", 'a"b', "a+b", "a;b"):
+            tree(self.src / "a", {bad: "x"})
+            with self.assertRaises(ValueError):
+                self.plan(comp("a", "a"))
+            (self.src / "a" / bad).unlink()
+
+
+class RedSea(unittest.TestCase):
+    """TempleOS V5.03 has no ISO9660 reader: a CD is a RedSea volume behind ISO descriptors."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.d = pathlib.Path(self.tmp.name)
+
+    def image(self, files):
+        from temple import redsea
+        tree(self.d / "in", files)
+        redsea.build(self.d / "in", self.d / "o.iso")
+        return (self.d / "o.iso").read_bytes()
+
+    def test_descriptors_templeos_mounts(self):
+        data = self.image({"f": "1"})
+        types = [data[i * 2048] for i in (16, 17, 18)]
+        self.assertEqual(types, [1, 2, 255])
+        self.assertEqual(data[17 * 2048 + 314:17 * 2048 + 330], b"TempleOS RedSea\0")
+        self.assertEqual(len(data) % 2048, 0)
+        boot = data[76 * 512:77 * 512]
+        self.assertEqual((boot[3], boot[510:]), (0x88, b"\x55\xaa"))
+
+    def test_round_trip_with_nested_large_empty_and_many(self):
+        files = {"a/b/c.HC": "x" * 1500, "empty": "", **{f"m/{i}": str(i) for i in range(40)}}
+        self.image(files)
+        from temple import redsea
+        self.assertEqual(redsea.read(self.d / "o.iso"), {k: v.encode() for k, v in files.items()})
+
+    def test_build_is_reproducible(self):
+        first = self.image({"a/f": "1"})
+        self.assertEqual(self.image({"a/f": "1"}), first)
+
+    def test_reader_reads_the_official_templeos_cd(self):
+        from temple import fetch, redsea
+        iso = fetch.CACHE / "templeos.iso"
+        if not iso.exists():
+            self.skipTest("templeos.iso not fetched")
+        self.assertIn("Kernel/BlkDev/DskCDDVD.HC.Z", redsea.read(iso))
+
 
 class Vm(unittest.TestCase):
     def test_qcodes_shifted(self):
