@@ -5,10 +5,17 @@ Operation = Remove
 Type = Package
 Target = nvidia
 Target = nvidia-lts
-Target = nvidia-open
-Target = nvidia-open-lts
-Target = nvidia-open-dkms
+Target = nvidia-open*
 Target = nvidia-dkms
+Target = nvidia-beta*
+Target = nvidia-[0-9]*xx
+Target = nvidia-[0-9]*xx-dkms
+Target = nvidia-[0-9]*xx-lts*
+Target = nvidia-[0-9]*xx-open*
+Target = linux-*-nvidia
+Target = linux-*-nvidia-open
+Target = linux-*-nvidia-[0-9]*xx
+Target = !linux-firmware-nvidia
 
 [Action]
 Description = Rebuilding the initramfs for the NVIDIA modules...

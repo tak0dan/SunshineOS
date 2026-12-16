@@ -423,3 +423,5 @@ The updater was updated: starting again with the new one	Засіб оновле
 The new version of the updater could not be downloaded: going on with the installed one.	Нову версію засобу оновлення не вдалося завантажити: іду далі зі встановленою.
 Configuration files waiting for review	Файли налаштувань, що чекають на перегляд
 Some configuration files were not reviewed; run sunshine-pacnew review later.	Деякі файли налаштувань не переглянуто; запустіть sunshine-pacnew review пізніше.
+Restart the computer to finish.	Перезавантажте комп’ютер, щоб завершити.
+The initramfs could not be rebuilt (run: sudo sunshine-boot-rebuild). Do not restart before that works.	Не вдалося перезібрати initramfs (виконайте: sudo sunshine-boot-rebuild). Не перезавантажуйте, доки це не вдасться.
