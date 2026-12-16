@@ -15,6 +15,10 @@ sunshine-crypto status
 
 The manager detects algorithms from the installed `ssh` binary and validates a candidate with `ssh -G` before atomically installing it. It refuses to overwrite an unowned file at `/etc/ssh/ssh_config.d/95-sunshine-pqc.conf`. System profile changes are global for the SSH client. This first adapter is for the Arch-based Suns; TLS and non-Arch adapters remain separate work and are not changed by this package.
 
+This is a wildcard default, not enforcement. OpenSSH keeps the first value it obtains, so an earlier matching rule in `~/.ssh/config` or another client config can override Sunshine's setting for a specific host.
+
+After an OpenSSH update, `status` distinguishes a malformed file from a managed profile whose selected hybrid method is no longer enabled. Reapply `prefer-hybrid` to select the currently enabled methods, or choose `automatic` to return to upstream policy.
+
 `status` reports a separate custom/unmanaged state if that drop-in path already contains another tool's configuration; it does not label external SSH settings as the Sunshine automatic profile.
 
 Ubuntu 26.04 LTS ships OpenSSL 3.5 and OpenSSH 10.2; compatible peers can negotiate hybrid X25519 + ML-KEM key exchange for TLS and SSH by default. This package adapts only the SSH client policy for Arch-based Sunshine Suns; it does not extend that policy to TLS. OpenSSH algorithm names vary by version, so it queries the installed client instead of assuming one version's capability. See [Canonical's overview](https://ubuntu.com/blog/ubuntu-post-quantum-cryptography).

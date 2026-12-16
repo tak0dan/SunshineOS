@@ -11,12 +11,13 @@ chmod -R a+rwX "$CACHE/pacman" 2>/dev/null || true   # the container's unprivile
 if [ $# -eq 0 ]; then mapfile -t pk < <(tools/aur-list.sh); set -- "${pk[@]}"; fi
 # is the package in ./repo still what its recipe builds? (file name: <name>-<ver>-<rel>-<arch>.pkg.tar.zst)
 current() {
-  local built recipe=pkgs/$1/PKGBUILD url head expected_rel
+  local built recipe=pkgs/$1/PKGBUILD url head expected_rel ambiguous=0
   [ -d "build/pkgs-override/$1" ] && return 1        # a local component override is always rebuilt
-  grep -qx "$1" tools/ambiguous-aur.txt 2>/dev/null && return 0   # in the AUR and the SAUR: the AUR copy is used (FORCE=1 rebuilds it)
+  grep -qx "$1" tools/ambiguous-aur.txt 2>/dev/null && ambiguous=1  # in AUR and SAUR: build the AUR recipe
+  if [ "$ambiguous" = 1 ] || [ ! -f "$recipe" ]; then recipe=aur/$1/PKGBUILD; fi
   built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+([.][0-9]+)?)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
   [ -n "$built" ] || return 1
-  [ -f "$recipe" ] || return 0                       # AUR recipes: FORCE=1 rebuilds
+  [ -f "$recipe" ] || return 1                       # missing source metadata means rebuild and refresh it
   if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
     expected_rel=0.1
     case "$1" in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck) expected_rel= ;; esac

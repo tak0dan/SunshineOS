@@ -124,16 +124,25 @@ def apply(profile: str, root: pathlib.Path, runner=command) -> None:
 
 
 def identify_profile(content: str, hybrids: list[str], defaults: list[str]) -> str:
+    configured = stored_profile(content)
+    if configured is None:
+        return "invalid (malformed Sunshine config)"
+    profile, algorithms = configured
+    if not set(algorithms) <= set(hybrids):
+        return f"{profile} (configured hybrid unavailable; refresh the profile)"
+    return profile
+
+
+def stored_profile(content: str) -> tuple[str, list[str]] | None:
+    """Recognize only this package's exact, bounded SSH policy syntax."""
     lines = content.splitlines()
     if len(lines) == 3 and lines[:2] == [MARKER, "Host *"] and lines[2].startswith("    KexAlgorithms "):
         configured = lines[2].split(None, 1)[1]
-        if configured == ",".join(hybrids):
-            return "require-hybrid"
-        if configured.startswith("^"):
-            preferred = configured[1:].split(",")
-            if preferred and len(preferred) == len(set(preferred)) and set(preferred) <= set(hybrids):
-                return "prefer-hybrid"
-    return "invalid (malformed Sunshine config)"
+        profile = "prefer-hybrid" if configured.startswith("^") else "require-hybrid"
+        algorithms = configured[1:].split(",") if profile == "prefer-hybrid" else configured.split(",")
+        if algorithms and len(algorithms) == len(set(algorithms)) and set(algorithms) <= set(HYBRID):
+            return profile, algorithms
+    return None
 
 
 def status(root: pathlib.Path, runner=command) -> str:
@@ -142,11 +151,15 @@ def status(root: pathlib.Path, runner=command) -> str:
     if config.exists():
         content = config.read_text(encoding="utf-8")
         if content.startswith(MARKER):
+            stored = stored_profile(content)
             try:
                 hybrids, defaults = capabilities(runner)
                 profile = identify_profile(content, hybrids, defaults)
             except ProfileError:
-                profile = "invalid (cannot verify Sunshine config)"
+                profile = (
+                    f"{stored[0]} (no enabled hybrid KEX; profile is ineffective)"
+                    if stored else "invalid (cannot verify Sunshine config)"
+                )
         else:
             profile = "custom (unmanaged SSH drop-in present)"
     try:

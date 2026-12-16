@@ -103,6 +103,28 @@ class ProfileTests(unittest.TestCase):
         self.assertTrue(set(defaults) <= set(actual))
         self.assertEqual(len(actual), len(set(actual)))
 
+    def test_explicit_host_policy_precedes_wildcard_default(self):
+        try:
+            hybrids, _ = manager.capabilities()
+        except manager.ProfileError as error:
+            self.skipTest(str(error))
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as config:
+            config.write(
+                "Host example.invalid\n"
+                "    KexAlgorithms curve25519-sha256\n"
+                "Host *\n"
+                f"    KexAlgorithms ^{','.join(hybrids)}\n"
+            )
+            config.flush()
+            explicit = manager.kexalgorithms(manager.command(
+                ["ssh", "-G", "-F", config.name, "example.invalid"]
+            )).split(",")
+            wildcard = manager.kexalgorithms(manager.command(
+                ["ssh", "-G", "-F", config.name, "other.invalid"]
+            )).split(",")
+        self.assertEqual(explicit, ["curve25519-sha256"])
+        self.assertEqual(wildcard[:len(hybrids)], hybrids)
+
     def test_required_contains_only_detected_hybrid_and_no_classical_fallback(self):
         manager.apply("require-hybrid", self.root, self.runner)
         self.assertTrue(self.config.read_text().endswith(f"KexAlgorithms {HYBRID}\n"))
@@ -163,6 +185,35 @@ class ProfileTests(unittest.TestCase):
         self.config.parent.mkdir(parents=True)
         self.config.write_text(manager.MARKER + "\nHost *\n    KexAlgorithms ^future-kex-example\n")
         self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root, self.runner))
+
+    def test_status_distinguishes_disabled_hybrid_from_malformed_policy(self):
+        manager.apply("prefer-hybrid", self.root, self.runner)
+
+        def classical_only(args):
+            if args[1:3] == ["-Q", "kex"]:
+                return "curve25519-sha256\n"
+            if args[1:3] == ["-G", "-F"]:
+                return DEFAULTS
+            return self.runner(args)
+
+        status = manager.status(self.root, classical_only)
+        self.assertIn("SSH profile: prefer-hybrid (no enabled hybrid KEX; profile is ineffective)", status)
+        self.assertIn("Hybrid key exchanges: none detected", status)
+
+    def test_status_marks_removed_configured_hybrid_as_unavailable(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text(manager.MARKER + f"\nHost *\n    KexAlgorithms ^{HYBRID}\n")
+        replacement = manager.HYBRID[1]
+
+        def removed(args):
+            if args[1:3] == ["-Q", "kex"]:
+                return f"curve25519-sha256\n{replacement}\n"
+            if args[1:3] == ["-G", "-F"]:
+                return f"kexalgorithms {replacement},curve25519-sha256\n"
+            return self.runner(args)
+
+        self.assertIn("SSH profile: prefer-hybrid (configured hybrid unavailable; refresh the profile)",
+                      manager.status(self.root, removed))
 
     def test_status_does_not_call_unmanaged_dropin_automatic(self):
         self.config.parent.mkdir(parents=True)

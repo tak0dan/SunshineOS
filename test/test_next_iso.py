@@ -105,18 +105,23 @@ class Greeting(Tmp):
 
 
 class BuildAur(Tmp):
-    def build(self, recipe, *built):
+    def build(self, recipe, *built, package="x", aur_recipe=None, ambiguous=False):
         work = self.tmp / "w"
-        (work / "pkgs/x").mkdir(parents=True, exist_ok=True)
+        (work / f"pkgs/{package}").mkdir(parents=True, exist_ok=True)
         (work / "repo").mkdir(exist_ok=True)
+        (work / f"aur/{package}").mkdir(parents=True, exist_ok=True)
+        (work / "tools").mkdir(exist_ok=True)
+        (work / "tools/ambiguous-aur.txt").write_text(f"{package}\n" if ambiguous else "")
+        if aur_recipe is not None:
+            (work / f"aur/{package}/PKGBUILD").write_text(aur_recipe)
         for old in (work / "repo").iterdir():
-            old.unlink()
+            if old.is_file(): old.unlink()
         for f in built:
-            (work / "repo" / f"x-{f}-any.pkg.tar.zst").touch()
+            (work / "repo" / f"{package}-{f}-any.pkg.tar.zst").touch()
         (work / "build-aur.sh").write_bytes((ROOT / "build-aur.sh").read_bytes())
-        (work / "pkgs/x/PKGBUILD").write_text(recipe)
+        (work / f"pkgs/{package}/PKGBUILD").write_text(recipe)
         script(self.bin / "docker", "exit 0")
-        r = subprocess.run(["bash", str(work / "build-aur.sh"), "x"], env=self.env(SUNSHINE_CACHE=str(self.tmp / "cache")), capture_output=True, text=True, check=True)
+        r = subprocess.run(["bash", str(work / "build-aur.sh"), package], env=self.env(SUNSHINE_CACHE=str(self.tmp / "cache")), capture_output=True, text=True, check=True)
         return "nothing to build" not in r.stdout
 
     def test_fixed_version_follows_the_recipe(self):
@@ -136,6 +141,24 @@ class BuildAur(Tmp):
         self.assertTrue(self.build(recipe, "r21.76cfcd0-1"))
         self.assertFalse(self.build(recipe, f"0.6.0.r45.g{head}-1"))
         self.assertFalse(self.build(recipe.replace(f"file://{up}", f"file://{up}-gone"), "r21.76cfcd0-1"))   # offline: keep
+
+    def test_ambiguous_package_uses_aur_recipe_freshness_not_the_sunshine_copy(self):
+        package = "sunshine-store-git"
+        stale_sunshine = f"pkgname={package}\npkgver=0.6.0\npkgrel=1\n"
+        current_aur = f"pkgname={package}\npkgver=1.2.0\npkgrel=1\n"
+        self.assertFalse(self.build(stale_sunshine, "1.2.0-1", package=package, aur_recipe=current_aur, ambiguous=True))
+        self.assertTrue(self.build(stale_sunshine, "0.6.0-1", package=package, aur_recipe=current_aur, ambiguous=True))
+
+    def test_ambiguous_package_without_cached_aur_recipe_is_rebuilt(self):
+        package = "sunshine-store-git"
+        self.assertTrue(self.build(f"pkgname={package}\npkgver=0.6.0\npkgrel=1\n", "1.2.0-1", package=package, ambiguous=True))
+
+    def test_aur_list_builds_uni_before_its_store_frontend(self):
+        script(self.bin / "docker", "printf 'sunshine-store-git\\nuni-pkg-git\\n'")
+        result = subprocess.run(["bash", str(ROOT / "tools/aur-list.sh")], env=self.env(),
+                                capture_output=True, text=True, check=True)
+        packages = result.stdout.splitlines()
+        self.assertLess(packages.index("uni-pkg-git"), packages.index("sunshine-store-git"))
 
 
 if __name__ == "__main__":

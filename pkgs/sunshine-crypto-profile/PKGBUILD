@@ -1,7 +1,7 @@
 # Maintainer: SunshineOS
 pkgname=sunshine-crypto-profile
 pkgver=0.1.0
-pkgrel=5
+pkgrel=7
 pkgdesc="Selectable hybrid post-quantum SSH key-exchange policy"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"

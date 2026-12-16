@@ -14,5 +14,11 @@ trap 'rm -f "${TMPDIR:-/tmp}/sunshine-all-pkgs.$$"' EXIT
     pacman -Si "${all[@]}" 2>&1 >/dev/null | grep -oP "package .\K[^'"'"']+" | while read -r p; do
       pacman -Sg "$p" 2>/dev/null | grep -q . || pacman -Ssq "^$p\$" >/dev/null 2>&1 || echo "$p"
     done' < "${TMPDIR:-/tmp}/sunshine-all-pkgs.$$"
-  for d in pkgs/*/PKGBUILD build/pkgs-override/*/PKGBUILD; do [ -f "$d" ] && basename "$(dirname "$d")"; done
-} | sort -u
+  for d in pkgs/*/PKGBUILD build/pkgs-override/*/PKGBUILD; do
+    if [ -f "$d" ]; then basename "$(dirname "$d")"; fi
+  done
+} | sort -u | awk '
+  $0 == "uni-pkg-git" { uni = $0; next }
+  { packages = packages $0 ORS }
+  END { if (uni) print uni; printf "%s", packages }
+'
