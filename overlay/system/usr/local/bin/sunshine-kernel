@@ -34,25 +34,37 @@ regen_menu() {
 }
 # Drivers that are not part of the kernel package. A kernel without them can start to a black screen (nouveau is blacklisted), so the
 # set that is installed follows every kernel (the idea of Manjaro's mhwd-kernel).
+# NVIDIA modules are found by what they provide (NVIDIA-MODULE: nvidia-open-zen, third-party names ...), the others by name.
 MODS='nvidia|nvidia-open|nvidia-[0-9]{3}xx|zfs|broadcom-wl'
-module_kinds() {
+module_packages() {
   local p k kernels
   kernels=$(installed)
-  for p in $(pacman -Qq 2>/dev/null); do
-    if [[ $p =~ ^($MODS)(-lts|-dkms)?$ ]]; then echo "${BASH_REMATCH[1]}"; continue; fi
-    for k in $kernels; do [[ $p =~ ^$k-($MODS)$ ]] && echo "${BASH_REMATCH[1]}"; done
-  done | sort -u
+  { LC_ALL=C pacman -Qi 2>/dev/null |
+      awk '/^Name +:/ { name = $3 } /^[A-Z]/ { field = /^Provides / } field && /(^| )NVIDIA-MODULE( |=|$)/ { print name }'
+    for p in $(pacman -Qq 2>/dev/null); do
+      if [[ $p =~ ^($MODS)(-lts|-zen|-hardened|-rt|-rt-lts|-dkms)?$ ]]; then echo "$p"; continue; fi
+      for k in $kernels; do [[ $p =~ ^$k-($MODS)$ ]] && echo "$p"; done
+    done; } | sort -u
 }
-prebuilt_name() {   # kernel, driver: the package with the module built for that kernel
-  case "$1:$2" in linux:nvidia|linux:nvidia-open) echo "$2" ;; linux-lts:nvidia|linux-lts:nvidia-open) echo "$2-lts" ;; *) echo "$1-$2" ;; esac
+family() {   # module package: its driver without the kernel part or -dkms
+  local p=${1%-dkms} s
+  [[ $p =~ ^linux.*-((nvidia|zfs|broadcom-wl).*)$ ]] && p=${BASH_REMATCH[1]}
+  for s in rt-lts lts zen hardened rt; do p=${p%-"$s"}; done
+  echo "$p"
 }
+module_kinds() { local p; for p in $(module_packages); do family "$p"; done | sort -u; }
+has_dkms() { local p; for p in $(module_packages); do [[ $p == *-dkms* && $(family "$p") == "$1" ]] && return 0; done; return 1; }
+prebuilt_names() {   # kernel, driver: the names a module built for that kernel can have
+  if [ "$1" = linux ]; then echo "$2"; else echo "$2-${1#linux-}"; fi
+  echo "$1-$2"
+}
+prebuilt_in_repo() { local p; for p in $(prebuilt_names "$1" "$2"); do pacman -Si "$p" >/dev/null 2>&1 && { echo "$p"; return 0; }; done; return 1; }
 plan_modules() {   # new kernel: fills add=(packages to install with it) and replaces=1 when DKMS must take over from a prebuilt module
   local m p h need_headers=0
   add=(); replaces=0
   for m in $(module_kinds); do
-    p=$(prebuilt_name "$1" "$m")
-    if pacman -Qq "$m-dkms" >/dev/null 2>&1; then need_headers=1
-    elif pacman -Si "$p" >/dev/null 2>&1; then add+=("$p")
+    if has_dkms "$m"; then need_headers=1
+    elif p=$(prebuilt_in_repo "$1" "$m"); then add+=("$p")
     elif pacman -Si "$m-dkms" >/dev/null 2>&1; then add+=("$m-dkms"); need_headers=1; replaces=1
     else bad "$1: $(loc "there is no driver module for this kernel in the enabled repositories"): $m"; return 1; fi
   done
@@ -63,9 +75,16 @@ plan_modules() {   # new kernel: fills add=(packages to install with it) and rep
     pacman -Si "$h-headers" >/dev/null 2>&1 && add+=("$h-headers")
   done
 }
+kernel_modules_of() {   # kernel: the installed module packages built only for it
+  local m p have
+  have=$(module_packages)
+  for m in $(module_kinds); do
+    for p in $(prebuilt_names "$1" "$m"); do grep -qxF -- "$p" <<< "$have" && echo "$p"; done
+  done | sort -u
+}
 missing_module() {   # new kernel: true when an NVIDIA driver is installed but this kernel got no module (a DKMS build can fail quietly)
   local f
-  module_kinds | grep -q '^nvidia' || return 1
+  module_kinds | grep -qvE '^(zfs|broadcom-wl)$' || return 1
   for f in /usr/lib/modules/*/pkgbase; do
     [ "$(cat "$f" 2>/dev/null)" = "$1" ] && [ -z "$(find "${f%/pkgbase}" -name 'nvidia.ko*' -print -quit)" ] && return 0
   done
@@ -109,9 +128,8 @@ case "$cmd" in
     [ "$k" = "$run" ] && { bad "$(loc "this is the running kernel: boot another one first")"; exit 1; }
     [ "$(installed | wc -l)" -le 1 ] && { bad "$(loc "that is the last kernel; the system would not boot")"; exit 1; }
     extra=()   # the headers and the modules built only for this kernel go with it (they depend on it)
-    for p in "$k-headers" $(for m in $(module_kinds); do prebuilt_name "$k" "$m"; done); do
-      pacman -Qq "$p" >/dev/null 2>&1 && extra+=("$p")
-    done
+    pacman -Qq "$k-headers" >/dev/null 2>&1 && extra+=("$k-headers")
+    for p in $(kernel_modules_of "$k"); do extra+=("$p"); done
     pacman -Rns --noconfirm "$k" "${extra[@]}" || { bad "$k: $(loc "could not be removed (see the message above)")"; regen_menu; exit 1; }
     ok "$k $(loc "removed")"; regen_menu ;;
   default)
