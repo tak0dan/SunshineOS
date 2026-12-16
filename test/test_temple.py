@@ -104,6 +104,15 @@ class Cd(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan(comp("a", "a", frm="Apps/Nothing"))
 
+    def test_cd_has_the_supplementary_descriptor_templeos_mounts(self):
+        # TempleOS ISOInit ignores the primary descriptor and throws at the terminator without a supplementary one
+        from temple import build_cd
+        tree(self.src / "a", {"f.HC": "1"})
+        out = build_cd.build([comp("a", "a")], self.src, self.src / "cd.iso")
+        data = out.read_bytes()
+        types = [data[i * 2048] for i in range(16, 24) if data[i * 2048 + 1:i * 2048 + 6] == b"CD001"]
+        self.assertIn(2, types[:types.index(255)])
+
     def test_cd_has_converter_list_and_payload_with_case_kept(self):
         import subprocess
         from temple import build_cd
