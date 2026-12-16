@@ -1,0 +1,42 @@
+==> Partitioning /dev/vda (uefi)
+Creating new GPT entries in memory.
+The operation has completed successfully.
+==> Formatting
+mke2fs 1.47.4 (6-Mar-2025)
+Copying Sunshine OS to disk ...
+✔ ☕ Copying Sunshine OS to disk
+==> Removing live-session configuration
+==> Configuring installed system
+Installing the Hyprland desktop ...
+✔ ☕ Installing the Hyprland desktop
+Preparing restore points ...
+✔ ☕ Preparing restore points
+Configuring the installed system ...
+✔ ☕ Configuring the installed system
+Getting packages from their sources ...
+✔ ☕ Getting packages from their sources
+Setting up the selected Sun and Moons ...
+✔ ☕ Setting up the selected Sun and Moons
+==> Done.
+SUNSHINE_INSTALL_OK
+==> Partitioning /dev/vda (uefi)
+Creating new GPT entries in memory.
+The operation has completed successfully.
+==> Formatting
+mke2fs 1.47.4 (6-Mar-2025)
+Copying Sunshine OS to disk ...
+✔ ☕ Copying Sunshine OS to disk
+==> Removing live-session configuration
+==> Configuring installed system
+Installing the Hyprland desktop ...
+✔ ☕ Installing the Hyprland desktop
+Preparing restore points ...
+✔ ☕ Preparing restore points
+Configuring the installed system ...
+✔ ☕ Configuring the installed system
+Getting packages from their sources ...
+✔ ☕ Getting packages from their sources
+Setting up the selected Sun and Moons ...
+✔ ☕ Setting up the selected Sun and Moons
+==> Done.
+SUNSHINE_INSTALL_OK

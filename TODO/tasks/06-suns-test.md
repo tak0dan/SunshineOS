@@ -10,10 +10,12 @@
 
 ## State (2026-12-16)
 
-- Scoped source suite: `python3 -m pytest -q test` — 413 passed, 1 skipped, 35 subtests passed. One upstream AnyIO deprecation warning.
+- Scoped source suite: `python3 -m pytest -q test` — 418 passed, 1 skipped, 35 subtests passed. One upstream AnyIO deprecation warning.
 - PQC TLS integration: a loopback TLS 1.3 exchange negotiated `X25519MLKEM768` using OpenSSL's default on this build host; this does not represent every application or peer.
 - Fresh unpublished zstd 1 test ISO: smoke suite passed 29/29.
-- Targeted QEMU matrix: negative Sirius with missing password failed before disk writes as expected; encrypted UEFI Sol install reached `SUNSHINE_INSTALL_OK`. Matrix summary: 2 passed, 0 failed.
+- Targeted QEMU matrix: negative Sirius with missing password failed before disk writes as expected; encrypted UEFI Sol install reached `SUNSHINE_INSTALL_OK`. A fresh Sirius UEFI/ext4 install reached `SUNSHINE_INSTALL_OK` and passed independent target checks (`pacman -Dk`, flavor metadata, boot artifacts). The remaining six Arch Suns are running one-by-one.
+- Negative QEMU checks now compare Linux block-device write-operation and sector counters for the whole target disk; regression tests cover writes beyond the first 4 MiB and unreadable counters. A new seven-Sun install sample is running; results are not yet available.
+- Eirwen’s own Calamares preflight now has direct regression coverage for offline rejection before partitioning and a no-op when another Sun is selected.
 - These results do not establish that every Sun, moon, package choice, network condition, or firmware/storage combination works. No official ISO release is approved by this evidence.
 
 ## Done when

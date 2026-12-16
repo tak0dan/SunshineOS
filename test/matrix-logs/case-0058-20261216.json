@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-16",
+  "iso": "out/fast/sunshineos-2026.12.16-x86_64.iso",
+  "iso_sha256": "5e0b218624bee12ffe0a2bfc7c62e4bf64903f6ee1a9a75ad40f5c0b1b5cf137",
+  "case": "case-0058",
+  "sun": "sirius",
+  "firmware": "uefi",
+  "filesystem": "ext4",
+  "encryption": "off",
+  "swap": "none",
+  "result": "PASS",
+  "install_marker": "SUNSHINE_INSTALL_OK",
+  "post_install_checks": [
+    "target flavor metadata",
+    "user home",
+    "kernel/initramfs",
+    "UEFI fallback bootloader",
+    "pacman -Dk"
+  ],
+  "log": "case-0058-20261216.log"
+}

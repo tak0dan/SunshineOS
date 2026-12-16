@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Check Eirwen's network and Nix tooling before Calamares partitions the disk.
 set -euo pipefail
-[ "$(head -n1 /run/sunshine-flavor 2>/dev/null || true)" = eirwen ] || exit 0
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+[ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ] || exit 0
 command -v nix >/dev/null || { echo "Eirwen requires Nix in the live installer" >&2; exit 1; }
 curl -fsS --max-time 15 https://cache.nixos.org/nix-cache-info >/dev/null || {
   echo "Eirwen installs NixOS over the network. Connect to the internet before continuing; the selected disk has not been changed." >&2
@@ -20,7 +21,8 @@ nixos_tools=$(nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link) || {
   echo "Eirwen preflight did not find nixos-install; the selected disk has not been changed." >&2
   exit 1
 }
-nix-instantiate --parse /usr/share/sunshine/nixos/eirwen/configuration.nix >/dev/null
+configuration=${SUNSHINE_EIRWEN_CONFIGURATION:-/usr/share/sunshine/nixos/eirwen/configuration.nix}
+nix-instantiate --parse "$configuration" >/dev/null
 app_selection=${SUNSHINE_APP_SELECTION_FILE:-/run/sunshine-installer/apps.json}
 app_catalogue=${SUNSHINE_APP_CATALOGUE_FILE:-/usr/share/sunshine/apps.json}
 nix_app_expr=$(python3 - "$app_selection" "$app_catalogue" <<'PY'

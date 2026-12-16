@@ -53,6 +53,54 @@ def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencie
     return result, target
 
 
+def test_eirwen_preflight_rejects_offline_before_partitioning_or_nix_build(tmp_path):
+    choice = tmp_path / "choice"
+    choice.write_text("eirwen\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    for tool in ("bash", "head"):
+        (fakebin / tool).symlink_to(shutil.which(tool))
+    make_command(fakebin, "nix", "exit 0\n")
+    curl_log = tmp_path / "curl.log"
+    make_command(fakebin, "curl", f'echo called >> "{curl_log}"\nexit 7\n')
+    build_log = tmp_path / "nix-build.log"
+    make_command(fakebin, "nix-build", f'echo called >> "{build_log}"\nexit 99\n')
+    target_marker = tmp_path / "target-partitioned"
+
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-preflight")],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_FLAVOR_FILE=str(choice)),
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "the selected disk has not been changed" in result.stderr
+    assert curl_log.read_text().splitlines() == ["called"]
+    assert not build_log.exists()
+    assert not target_marker.exists()
+
+
+def test_eirwen_preflight_is_a_noop_when_another_sun_is_selected(tmp_path):
+    choice = tmp_path / "choice"
+    choice.write_text("sol\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    (fakebin / "head").symlink_to(shutil.which("head"))
+    curl_log = tmp_path / "curl.log"
+    make_command(fakebin, "curl", f'echo called >> "{curl_log}"\nexit 7\n')
+
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-preflight")],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_FLAVOR_FILE=str(choice)),
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert not curl_log.exists()
+
+
 @pytest.mark.parametrize("sun", ["sirius", "eirwen"])
 def test_nix_suns_fail_preflight_offline_before_disk_changes(tmp_path, sun):
     choice = tmp_path / "choice"

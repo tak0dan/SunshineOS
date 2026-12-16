@@ -1,6 +1,7 @@
 import importlib.util
 import pathlib
 import shlex
+import signal
 import subprocess
 
 
@@ -41,6 +42,38 @@ def test_negative_case_fails_if_installer_succeeds_writes_disk_or_reports_wrong_
     assert not RUNNER.expected_failure(
         {"expected": "success", "reason": "empty-password"}, result(1), "Empty password.", "same", "same",
     )
+
+
+def test_disk_write_counters_cover_target_writes_after_the_first_mebibyte(monkeypatch):
+    responses = iter(("  0 0 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0", "0 0 4096 1 1 0 8 2 0 0 0 0 0 0 0 0 0"))
+
+    def fake_guest(env, command):
+        assert command == "cat /sys/block/vda/stat"
+        return subprocess.CompletedProcess([], 0, next(responses), "")
+
+    monkeypatch.setattr(RUNNER, "guest", fake_guest)
+    before = RUNNER.disk_write_stats({})
+    after = RUNNER.disk_write_stats({})
+    assert before == "0 0"
+    assert after == "1 8"
+    assert not RUNNER.expected_failure(
+        {"expected": "failure", "reason": "empty-password"},
+        result(1), "Empty password.", before, after,
+    )
+
+
+def test_disk_write_counter_read_failure_is_not_treated_as_no_writes(monkeypatch):
+    monkeypatch.setattr(
+        RUNNER, "guest", lambda env, command: subprocess.CompletedProcess([], 1, "", "ssh failed"),
+    )
+    assert RUNNER.disk_write_stats({}) == ""
+
+
+def test_termination_signal_becomes_an_exception_so_case_cleanup_runs():
+    import pytest
+
+    with pytest.raises(KeyboardInterrupt, match="received signal"):
+        RUNNER.interrupt(signal.SIGTERM, None)
 
 
 def test_btrfs_install_verification_mounts_the_home_subvolume(monkeypatch):

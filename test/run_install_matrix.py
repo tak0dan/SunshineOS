@@ -8,6 +8,7 @@ import pathlib
 import random
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -42,9 +43,16 @@ def guest(env, command):
     return qvm(["ssh", command], env, timeout=1800)
 
 
-def disk_digest(env):
-    result = guest(env, "dd if=/dev/vda bs=1M count=4 status=none | sha256sum")
-    return result.stdout.strip() if result.returncode == 0 else ""
+def disk_write_stats(env):
+    """Return Linux block write counters for the whole test target disk."""
+    result = guest(env, "cat /sys/block/vda/stat")
+    if result.returncode != 0:
+        return ""
+    fields = result.stdout.split()
+    # Linux block stat fields 5 and 7 are completed writes and sectors written.
+    if len(fields) < 7 or not all(field.isdecimal() for field in fields):
+        return ""
+    return " ".join((fields[4], fields[6]))
 
 
 def verification_script(case):
@@ -156,7 +164,9 @@ def run_case(iso, case, boot_wait):
         if setup.returncode != 0:
             raise RuntimeError(setup.stderr or setup.stdout)
 
-        before = disk_digest(env) if case["expected"] == "failure" else ""
+        before = disk_write_stats(env) if case["expected"] == "failure" else ""
+        if case["expected"] == "failure" and not before:
+            raise RuntimeError("could not read target-disk write counters before negative case")
         password = PASS[case["password"]]
         pass_path = "/tmp/matrix-password"
         guest(env, "printf '%s' '%s' >%s" % (password, password, pass_path))
@@ -176,7 +186,7 @@ def run_case(iso, case, boot_wait):
         log = transcript.stdout + transcript.stderr
         case_log = LOG_ROOT / f"{case['id']}.log"
         if case["expected"] == "failure":
-            after = disk_digest(env)
+            after = disk_write_stats(env)
             ok = expected_failure(case, result, log, before, after)
         else:
             marker = guest(env, "tail -n 5 /tmp/matrix-install.log")
@@ -201,7 +211,13 @@ def run_case(iso, case, boot_wait):
             case_dir.cleanup()
 
 
+def interrupt(signum, _frame):
+    raise KeyboardInterrupt(f"received signal {signum}")
+
+
 def main():
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, interrupt)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=pathlib.Path)
     parser.add_argument("cases", type=pathlib.Path)
