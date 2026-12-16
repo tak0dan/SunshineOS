@@ -93,3 +93,17 @@ The handover list now names only packages that live in git (SunshineOS and end-4
 **Following steps:** Build ISO and repository, then publish both together: the new handover list relies on the repository no longer carrying the copies.
 
 **Additional:** Systems already installed keep their old list and behaviour. The Store and UNI stay in `[sunshine]`.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Installer options for the end-4 dots; native touchpad taps]-[dots: choices script, native taps with fallback daemon (Sunshine_end4_Dots 4a27f6b)]:
+
+New `scripts/configure.sh` in Sunshine_end4_Dots asks about keyboard layouts, terminal/close keys (sun or end4 preset), autorotation (Lenovo only, off by default), fastfetch logo, wallpapers and which apps take wallpaper colours; `install.sh` runs it and `services.sh` respects the choices. The patch now uses libinput's native tap-to-click and tap-and-drag; `tak0-touchpad-taps` is an opt-in fallback offered on libinput 1.33.0.
+
+**Tests:** `tests/test-configure.sh` (throwaway home); on LAPTOP-TAK0 the end4 key preset and a layout list applied to the live config, checked with `hyprctl binds` / `configerrors`, then restored; logo and theming on a copy of the config.
+
+**Results:** All pass; user files restored identical. `install.sh` as a whole was not run.
+
+**Dependencies:** `chafa` for a sun logo, `spicetify-cli` for Spotify colours, `iio-hyprland-git` for autorotation without `sunshine-autorotate`; installed only when chosen.
+
+**Following steps:** Run `install.sh` on a clean system or VM; push.
+
+**Additional:** With native tapping a bottom-right *tap* is not a right click (two-finger tap or physical press is). libinput 1.33.0 can abort Hyprland.
