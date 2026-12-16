@@ -32,6 +32,16 @@ Chosen at boot, switchable by a command. Temple DE is the default. Hyprland itse
 ## First milestone (part 1) is done when
 The ISO builds from pinned commits with one command, installs to an empty VM disk, reboots from that disk, and TOOM starts and responds to input. Each is checked by screenshot.
 
+## Donor code (owner: an unholy merge of holy distros)
+All public domain.
+| Source | Take | Note |
+|---|---|---|
+| ZealOS (Unlicense, active) | base: kernel, compiler, installer, graphics work | renamed APIs compared with TempleOS |
+| Shrine (public domain, archived 2020) | TCP/IP stack, Lsh shell, Pkg downloader, Mfa file access | replaces writing networking and the package tool from zero; old TempleOS APIs |
+| TinkerOS (Unlicense, active) | bare-metal and USB boot fixes, higher-resolution letterboxing, apps and games | keeps the TempleOS API |
+Record the origin and pinned commit of every transplanted file.
+Open choice: ZealOS as base (decided so far) or TinkerOS as base, which would take TOOM, the Temple DE and Shrine's code with far less porting.
+
 ## Approaches considered
 - A: Arch underneath with a temple look and EXODUS. Cheapest; rejected, not real.
 - B: TempleOS in a full-screen VM on a tiny Linux host. Authentic; rejected, little integration.
