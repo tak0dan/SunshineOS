@@ -442,6 +442,27 @@ def test_nix_only_remains_in_nixos_flavors(tmp_path, flavor, keep_nix):
     assert (socket_wants / "nix-daemon.socket").is_symlink() is keep_nix
 
 
+def test_eirwen_skips_arch_identity_and_visuals_on_nixos_staging_root(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc").mkdir(parents=True)
+    (target / "var/lib/sunshine").mkdir(parents=True)
+    (target / "var/lib/sunshine/installer-backend").write_text("nixos\n")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    calls = tmp_path / "calls"
+    make_command(fakebin, "sunshine-flavor", "exit 0\n")
+    for command in ("sunshine-identity", "sunshine-visuals"):
+        make_command(fakebin, command, f"echo {command} >> '{calls}'; exit 1\n")
+    subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "eirwen"],
+        check=True,
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"),
+        capture_output=True,
+        text=True,
+    )
+    assert not calls.exists()
+
+
 def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     target = tmp_path / "target"
     (target / "etc").mkdir(parents=True)
