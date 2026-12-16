@@ -44,7 +44,7 @@ module_kinds() {
   done | sort -u
 }
 prebuilt_name() {   # kernel, driver: the package with the module built for that kernel
-  case "$1:$2" in linux:nvidia*) echo "$2" ;; linux-lts:nvidia|linux-lts:nvidia-open) echo "$2-lts" ;; *) echo "$1-$2" ;; esac
+  case "$1:$2" in linux:nvidia|linux:nvidia-open) echo "$2" ;; linux-lts:nvidia|linux-lts:nvidia-open) echo "$2-lts" ;; *) echo "$1-$2" ;; esac
 }
 plan_modules() {   # new kernel: fills add=(packages to install with it) and replaces=1 when DKMS must take over from a prebuilt module
   local m p h need_headers=0

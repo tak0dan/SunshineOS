@@ -56,6 +56,11 @@ class KernelModules(Case):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.transaction()[0], ["linux-zen", "linux-zen-headers", "linux-zen-nvidia-open"])
 
+    def test_the_legacy_driver_of_the_stock_kernel_has_a_prefixed_name(self):
+        self.put("nobuild")
+        self.kernel("remove", "linux", installed=["linux", "linux-zen", "linux-nvidia-580xx"])
+        self.assertEqual(self.calls("-Rns"), [["--noconfirm", "linux", "linux-nvidia-580xx"]])
+
     def test_a_kernel_that_would_have_no_driver_is_refused(self):
         for installed, repo in ((["linux", "nvidia-open"], ["linux-zen", "linux-zen-headers"]),
                                 (["linux", "nvidia-open-dkms"], ["linux-zen", "nvidia-open-dkms"])):   # no headers: DKMS cannot build
