@@ -117,6 +117,23 @@ class Cd(unittest.TestCase):
         self.assertEqual((x / "Payload/Home/X/Sub/Abc.HC").read_text(), "a")
         self.assertTrue((x / "Convert.HC").exists())
 
+class Vm(unittest.TestCase):
+    def test_qcodes_shifted(self):
+        from temple import vm
+        self.assertEqual(vm.qcodes('A;"'), [["shift", "a"], ["semicolon"], ["shift", "apostrophe"]])
+
+    def test_qcodes_covers_holyc_punctuation(self):
+        from temple import vm
+        self.assertEqual(len(vm.qcodes('#include "T:/C.HC";\n{}()<>*&_-+=|!?.,\'`~^%$@[]\\ 0')),
+                         len('#include "T:/C.HC";\n{}()<>*&_-+=|!?.,\'`~^%$@[]\\ 0'))
+
+    def test_command_is_bios_pc_without_network(self):
+        from temple import vm
+        cmd = " ".join(vm.command("/x/a.iso", "/x/d.qcow2"))
+        for want in ("-machine pc", "-nic none", "-m 1g", "-smp 4", "-display none", "if=ide", "/x/a.iso"):
+            self.assertIn(want, cmd)
+        self.assertNotIn("virtio", cmd)
+
 
 if __name__ == "__main__":
     unittest.main()
