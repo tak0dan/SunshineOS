@@ -1,24 +1,52 @@
-# SunshineOS Crypto Profiles
+# sunshine-crypto-profile
 
-This package provides an opt-in SSH key-exchange policy for Arch-based Sunshine Suns. It does not change package-signing keys, TLS certificate trust, Secure Boot, disk encryption, or SSH server settings.
-
-Hybrid key exchange can protect SSH traffic recorded today from later decryption by a cryptographically capable quantum computer, when the peer negotiates the same hybrid method. It does not make SSH host keys, signatures, repositories, or other network applications post-quantum.
+Post-quantum key exchange protects traffic recorded today from being decrypted
+later by a quantum computer, when **both ends** support it. These profiles say
+how strongly this system insists on it.
 
 ```sh
-sudo sunshine-crypto set prefer-hybrid
-sudo sunshine-crypto set require-hybrid
-sudo sunshine-crypto set automatic
-sunshine-crypto status
+sunshine-crypto status              # what is effective now (not what was asked)
+sudo sunshine-crypto set hybrid     # default
+sudo sunshine-crypto set strict --yes
+sudo sunshine-crypto off            # remove every setting of ours
 ```
 
-`automatic` removes the Sunshine-owned SSH client drop-in and uses the installed OpenSSH defaults. `prefer-hybrid` uses OpenSSH's `^` list operator to move supported hybrid exchanges to the front of the live default list. This preserves current and future default fallbacks without copying a version-specific list into the Sunshine config. Algorithms reported as implemented by OpenSSH but disabled by its active defaults stay disabled. `require-hybrid` permits only hybrid exchanges that the installed client supports and enables; connections to peers without a common hybrid exchange fail. It does not claim that every connection or application uses PQC.
+| profile | effect |
+|---|---|
+| `hybrid` | Post-quantum first, classical fallback. SSH and OpenSSL already do this upstream; the one change is GnuTLS. Never blocks a connection. |
+| `strict` | Only post-quantum key exchange, TLS 1.3 only, for SSH client, SSH server, OpenSSL and GnuTLS. **Many websites and servers will fail, and SSH clients without it cannot log in.** |
+| `strict-client` | Outgoing SSH is strict; everything else as `hybrid`. |
+| `compat` | No post-quantum key exchange, for broken middleboxes. Weaker. |
+| `off` | Nothing of ours on the system. |
 
-The manager detects algorithms from the installed `ssh` binary and validates a candidate with `ssh -G` before atomically installing it. It refuses to overwrite an unowned file at `/etc/ssh/ssh_config.d/95-sunshine-pqc.conf`. System profile changes are global for the SSH client. This first adapter is for the Arch-based Suns; TLS and non-Arch adapters remain separate work and are not changed by this package.
+`status` exits with 2 if a tool is broken or a strict or compat promise is not
+met. `not protected` next to a preference means the installed tool cannot do it.
 
-This is a wildcard default, not enforcement. OpenSSH keeps the first value it obtains, so an earlier matching rule in `~/.ssh/config` or another client config can override Sunshine's setting for a specific host.
+## What it changes
 
-After an OpenSSH update, `status` distinguishes a malformed file from a managed profile whose selected hybrid method is no longer enabled. Reapply `prefer-hybrid` to select the currently enabled methods, or choose `automatic` to return to upstream policy.
+* links `ssh_config.d/10-sunshine-crypto.conf` and `sshd_config.d/10-sunshine-crypto.conf`;
+* a marked block in `/etc/ssl/openssl.cnf` and `/etc/gnutls/config`;
+* state in `/var/lib/sunshine-crypto`.
 
-`status` reports a separate custom/unmanaged state if that drop-in path already contains another tool's configuration; it does not label external SSH settings as the Sunshine automatic profile.
+Only what a profile needs is wired. Every fragment is tested with the installed
+tool first and the whole switch is undone if the system does not end up as
+asked. A library that already has its own `ssl_conf` or `[overrides]` is never
+touched. After openssh, openssl or gnutls upgrades a pacman hook tests again and
+falls back to `hybrid` if needed. Removing the package runs `off`; before
+downgrading it to 0.1.x run `off` yourself.
 
-Ubuntu 26.04 LTS ships OpenSSL 3.5 and OpenSSH 10.2; compatible peers can negotiate hybrid X25519 + ML-KEM key exchange for TLS and SSH by default. This package adapts only the SSH client policy for Arch-based Sunshine Suns; it does not extend that policy to TLS. OpenSSH algorithm names vary by version, so it queries the installed client instead of assuming one version's capability. See [Canonical's overview](https://ubuntu.com/blog/ubuntu-post-quantum-cryptography).
+An earlier drop-in, or your `~/.ssh/config`, wins over these files (`status`
+shows it). Programs that are already running keep their old settings.
+
+## Not covered
+
+No profile makes signatures post-quantum: host and user keys, certificates,
+packages, Secure Boot, kernel modules. Also not covered: disks, VPNs, and
+programs with their own crypto settings (browsers, Go, Java, rustls, NSS).
+
+## Development
+
+Profiles are data in `share/sunshine-crypto/profiles/`; the first line of each
+fragment states the level it promises. Run `tests/run-in-docker.sh`; never run
+`tests/test_system.py` on a real system. The static-fragments-plus-one-link
+layout follows Canonical's crypto-config; no code is shared.

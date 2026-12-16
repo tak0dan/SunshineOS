@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = openssh
+Target = openssl
+Target = gnutls
+
+[Action]
+Description = Testing the SunshineOS crypto profile against the new libraries...
+When = PostTransaction
+Exec = /usr/bin/sunshine-crypto revalidate
