@@ -421,3 +421,5 @@ Files of sunshine-base copied by an older tools sync are taken over by the packa
 The updater could not be updated first: going on with the installed one.	Засіб оновлення спершу оновити не вдалося: іду далі зі встановленим.
 The updater was updated: starting again with the new one	Засіб оновлення оновлено: запускаю знову вже новий
 The new version of the updater could not be downloaded: going on with the installed one.	Нову версію засобу оновлення не вдалося завантажити: іду далі зі встановленою.
+Configuration files waiting for review	Файли налаштувань, що чекають на перегляд
+Some configuration files were not reviewed; run sunshine-pacnew review later.	Деякі файли налаштувань не переглянуто; запустіть sunshine-pacnew review пізніше.

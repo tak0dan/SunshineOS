@@ -450,11 +450,6 @@ run_update() {
   return "$rc"
 }
 if grep -qE 'subvol=@?/.snapshots/[0-9]+/snapshot' /proc/cmdline; then snapshot_boot_gate || { bad "You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update."; finish 1; }; fi
-# preinstalled packages are one-time copies: at the first update each one moves to its real source (Arch, Chaotic-AUR, AUR or its git)
-if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then
-  say "Preinstalled packages: moving them to their own sources"
-  sunshine-sources apply ${REAL_USER:+--user "$REAL_USER"} || bad "Some preinstalled packages could not be moved yet; they are tried again next time."
-fi
 # with a release source: one checked, journaled and reversible transaction instead of the plain pacman run
 # keep a copy of the working system first (does nothing unless the boot guard is switched on)
 [ ! -x /usr/local/bin/sunshine-bootguard ] || [ -n "${SUNSHINE_IN_RESCUE:-}" ] || /usr/local/bin/sunshine-bootguard arm || bad "This update is not protected by the boot guard (reason above); it goes on without it."
@@ -532,6 +527,11 @@ if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ]; then
   fi
 fi
 
+# preinstalled packages are one-time copies: after the last upgrade whatever is still one moves to its real source (Arch, Chaotic-AUR, AUR or its git)
+if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then
+  say "Preinstalled packages: moving them to their own sources"
+  sunshine-sources apply ${REAL_USER:+--user "$REAL_USER"} || bad "Some preinstalled packages could not be moved yet; they are tried again next time."
+fi
 say "Tidying up"
 command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
 orph=$(pacman -Qdtq 2>/dev/null || true)
@@ -553,6 +553,11 @@ say "Health check"
 if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; else ok "$(t all_done "All done")"; fi
 [ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update >/dev/null 2>&1 &
 [ "$(sun_conf visuals_on_update off 2>/dev/null)" = on ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-restore-visuals >/dev/null 2>&1
+# Config files waiting for a decision are asked about here, before the update says it is done (only with a person at the terminal).
+if [ -t 0 ] && [ -x /usr/local/bin/sunshine-pacnew ] && [ -n "$(find /etc -xdev -name '*.pacnew' -print -quit 2>/dev/null)" ]; then
+  say "Configuration files waiting for review"
+  /usr/local/bin/sunshine-pacnew review || bad "Some configuration files were not reviewed; run sunshine-pacnew review later."
+fi
 # The logo animation ends with the tool-specific message (night: a blue/pink logo and a rest message).
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done

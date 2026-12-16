@@ -51,3 +51,17 @@ Created this file and linked it from the tools README source. Copied the owner's
 **Following steps:** Publish so the link works.
 
 **Additional:** Commit c9514c5.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Config merge prompt before the final animation; handover after the last upgrade]-[sunshine-update: review waiting config files before the end; hand preinstalled packages over after the upgrades]:
+
+`sunshine-update` now runs `sunshine-pacnew review` (keep mine / take new / merge / skip, per file) before the final animation when `.pacnew` files are waiting and a person is at the terminal. `sunshine-sources apply` moved from before the system upgrade to after the last upgrade (after the AUR step). Two Ukrainian strings added.
+
+**Tests:** 55 unit tests (update run, update report, end-4 update, UI fallbacks, system tools), `guardrails.sh`, `skip-broken.sh`.
+
+**Results:** All pass. No full update run on a machine yet.
+
+**Dependencies:** `sunshine-pacnew` (already shipped).
+
+**Following steps:** Run a real `sunshine-update` on this PC after review; publish the tools release.
+
+**Additional:** Handover should become unneeded once prepacked packages ship one upstream version behind.
