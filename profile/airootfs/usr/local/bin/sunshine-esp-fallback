@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# sunshine-esp-fallback ESPDIR: may GRUB write ESPDIR/EFI/BOOT/BOOTX64.EFI (grub-install --removable)? Status 0 = yes.
+# Ask BEFORE reinstalling GRUB. That path is shared by every system on the partition, so it is only written when it is free,
+# is a copy of our own loader, or nothing else is installed there. SUNSHINE_REMOVABLE=1 overrides.
+[ "${SUNSHINE_REMOVABLE:-0}" != 1 ] || exit 0
+efi=${1:?usage: sunshine-esp-fallback ESPDIR}/EFI
+[ -s "$efi/BOOT/BOOTX64.EFI" ] || exit 0
+cmp -s "$efi/BOOT/BOOTX64.EFI" "$efi/SunshineOS/grubx64.efi" && exit 0
+shopt -s nullglob nocasematch      # FAT: names may come in any case
+for dir in "$efi"/*/; do
+  dir=${dir%/}
+  case "${dir##*/}" in boot|sunshineos) ;; *) exit 1 ;; esac
+done
+exit 0

@@ -13,9 +13,7 @@ FUNCTIONS = set(re.findall(r"^\s*([a-z]\w*)\s*\(\)", UI, re.M))
 LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
 
 # What is still missing today; remove an entry together with the fix.
-KNOWN = {
-    "profile/airootfs/usr/local/bin/sunshine-boot-repair": ["sec"],      # boot repair belongs to the self-repair work
-}
+KNOWN = {}
 
 
 def tools():
