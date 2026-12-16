@@ -46,8 +46,16 @@ for app_id in selection.get("selected", []):
         raise SystemExit(f"Eirwen app selection is missing a dependency for {app_id}")
 if set(attrs) != expected or len(attrs) != len(expected):
     raise SystemExit("Eirwen selected Nixpkgs attributes do not match selected app IDs")
-checks = " ".join(f"builtins.isAttrs pkgs.{attr}" for attr in attrs)
-print(f"let pkgs = import <nixpkgs> {{}}; in [ {checks} ]")
+checks = []
+for attr in attrs:
+    path = "pkgs"
+    steps = []
+    for part in attr.split("."):
+        quoted = json.dumps(part)
+        steps.append(f"builtins.hasAttr {quoted} {path}")
+        path = f"builtins.getAttr {quoted} {path}"
+    checks.append("(" + " && ".join(steps) + ")")
+print(f"let pkgs = import <nixpkgs> {{}}; in [ {' '.join(checks)} ]")
 PY
 ) || {
   echo "Eirwen could not validate the selected Nix apps; the selected disk has not been changed." >&2
