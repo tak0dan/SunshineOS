@@ -1,0 +1,40 @@
+Subject: [PATCH] partition: report the Next state after loading the choice page
+
+ChoicePage::init() emits nextStatusChanged before the step connects to it, so with a preset choice
+Next could stay disabled.
+
+SPDX-FileCopyrightText: the Garuda Linux developers
+SPDX-License-Identifier: GPL-3.0-or-later
+Adapted from garuda-linux/pkgbuilds@27e502a calamares-garuda/0002-partition-report-Next-state-after-loading.patch,
+modified for SunshineOS 2026-12-17
+---
+diff --git a/src/modules/partition/PartitionViewStep.cpp b/src/modules/partition/PartitionViewStep.cpp
+index 1636f2d..a5b5f81 100644
+--- a/src/modules/partition/PartitionViewStep.cpp
++++ b/src/modules/partition/PartitionViewStep.cpp
+@@ -5,8 +5,12 @@
+  *   SPDX-FileCopyrightText: 2018-2019 2020, Adriaan de Groot <groot@kde.org>
+  *   SPDX-FileCopyrightText: 2019 Collabora Ltd <arnaud.ferraris@collabora.com>
+  *   SPDX-FileCopyrightText: 2020 Anke Boersma <demm@kaosx.us
++ *   SPDX-FileCopyrightText: the Garuda Linux developers
+  *   SPDX-License-Identifier: GPL-3.0-or-later
+  *
++ *   Next button handling adapted from garuda-linux/pkgbuilds@27e502a
++ *   calamares-garuda/0002-partition-report-Next-state-after-loading.patch, modified for SunshineOS 2026-12-17
++ *
+  *   Calamares is Free Software: see the License-Identifier above.
+  *
+  */
+@@ -100,6 +104,12 @@ PartitionViewStep::continueLoading()
+ 
+     connect( m_core, &PartitionCoreModule::hasRootMountPointChanged, this, &PartitionViewStep::nextPossiblyChanged );
+     connect( m_choicePage, &ChoicePage::nextStatusChanged, this, &PartitionViewStep::nextPossiblyChanged );
++
++    // ChoicePage::init() already applied the initial partitioning choice and
++    // emitted nextStatusChanged before the connection above existed. Report
++    // the current state now, otherwise Next stays disabled until the user
++    // changes the choice, and autoProceed never proceeds.
++    nextPossiblyChanged( true );
+ }
+ 
+ PartitionViewStep::~PartitionViewStep()
