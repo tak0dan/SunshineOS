@@ -430,3 +430,19 @@ Configuration files waiting for review	Файли налаштувань, що �
 Some configuration files were not reviewed; run sunshine-pacnew review later.	Деякі файли налаштувань не переглянуто; запустіть sunshine-pacnew review пізніше.
 Restart the computer to finish.	Перезавантажте комп’ютер, щоб завершити.
 The initramfs could not be rebuilt (run: sudo sunshine-boot-rebuild). Do not restart before that works.	Не вдалося перезібрати initramfs (виконайте: sudo sunshine-boot-rebuild). Не перезавантажуйте, доки це не вдасться.
+Nothing was updated: set the clock first, then update again.	Нічого не оновлено: спершу встановіть годинник, а потім оновіть ще раз.
+Signatures fail because the clock is wrong: no downloaded file was deleted. Set the clock, then update again.	Перевірка підписів не проходить через неправильний годинник: жоден завантажений файл не видалено. Встановіть годинник і оновіть ще раз.
+The clock could not be checked (no time synchronisation, nothing to compare with).	Годинник перевірити не вдалося (немає синхронізації часу й немає з чим порівняти).
+The clock of this computer is wrong: installed software is newer than today's date.	Годинник цього комп'ютера неправильний: встановлені програми новіші за сьогоднішню дату.
+The clock shows:	Годинник показує:
+Connect to the internet, or set the time yourself:	Підключіться до інтернету або встановіть час самостійно:
+Not enough free space on the system disk: no system package was upgraded. Free some space (sunshine-cleanup), then update again.	Замало вільного місця на системному диску: жоден системний пакунок не оновлено. Звільніть місце (sunshine-cleanup) і оновіть ще раз.
+Free:	Вільно:
+Needed:	Потрібно:
+Services still using the old libraries	Служби, що досі використовують старі бібліотеки
+Restart these services now?	Перезапустити ці служби зараз?
+Some services could not be restarted; restart the computer when convenient.	Деякі служби не вдалося перезапустити; перезавантажте комп'ютер, коли буде зручно.
+services still using replaced libraries (restart them or the computer):	служби, що досі використовують замінені бібліотеки (перезапустіть їх або комп'ютер):
+restarted	перезапущено
+could not be restarted	не вдалося перезапустити
+restart the computer	перезавантажте комп'ютер
