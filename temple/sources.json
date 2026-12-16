@@ -1,0 +1,17 @@
+{
+  "templeos": {
+    "url": "https://templeos.org/Downloads/TOS_Distro.ISO",
+    "sha256": "3c68ca395d0b64f779f1ffa330e2685798b17862e3c36ae4e349537fd676b40b",
+    "license": "public domain"
+  },
+  "toom": {
+    "url": "https://github.com/Church-of-Templeos/TOOM.git",
+    "commit": "9d24014e749fee376396c8a6a4acca152e48a250",
+    "license": "none"
+  },
+  "tinkeros": {
+    "url": "https://github.com/tinkeros/TinkerOS.git",
+    "commit": "a888f18b330f650b05bcbba880da0f1d145427dd",
+    "license": "Unlicense"
+  }
+}
