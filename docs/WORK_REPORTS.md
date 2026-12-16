@@ -267,3 +267,17 @@ Built packages are made readable for pacman's download user (a default ACL broke
 **Following steps:** Build the AUR packages in a new tree (some in the old one are stale previous versions), then the ISO.
 
 **Additional:** `release-channels.sh` still leaves `calamares` out; it was signed in by hand again.
+
+## [DESKTOP]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak_0]-[2026-12-17]-[Install on BIOS or ext4 failed at the boot guard step]-[installers: skip the boot guard on BIOS and ext4 instead of failing]:
+
+`sunshine-bootguard enable` exits 3 on a system it cannot protect; both installers skip that and still report other failures. Self-repair tests 1 and 3 follow the renumbered migrations. `sunshine-base` 0.9-66.
+
+**Tests:** `pytest test`, `test/static.sh`, `bootguard.sh`, the new `bootguard-installers.sh`, self-repair stages 1, 2, 3 and 5 and the other container-free shell tests.
+
+**Results:** Pass. No VM install was run.
+
+**Dependencies:** None new.
+
+**Following steps:** Publish `sunshine-base` 0.9-66 and a tools release, then install on BIOS and on UEFI with ext4 in a VM.
+
+**Additional:** `test/desktop-sessions.sh` (needs a disposable container) and `test/desktop-groups.sh` (needs arguments) were not run.
