@@ -439,6 +439,20 @@ class TransformTests(Fake):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.stub_state()["installed"], ["base", "installed-later"])
 
+    def test_rollback_is_not_stopped_by_holdpkg(self):
+        """pacman --noconfirm answers the HoldPkg question with no, so the removal the user asked for would abort."""
+        self.finished_conversion()
+        conf = self.root / "etc/pacman.conf"
+        conf.write_text(conf.read_text().replace("[options]\n", "[options]\nHoldPkg = added-by-us\n"))
+        stub = (self.bin / "pacman").read_text()
+        self.stub("pacman-real", stub)
+        self.stub("pacman", "#!/bin/sh\ncase \"$*\" in *-R*) c=/etc/pacman.conf; [ \"$1\" != --config ] || c=$2\n"
+                            f"  grep -q '^HoldPkg' \"$c\" 2>/dev/null && exit 1; [ \"$1\" = --config ] || exit 1;; esac\n"
+                            f"exec {self.bin}/pacman-real \"$@\"\n")
+        code, out = self.run_cli("--rollback", "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("added-by-us", self.stub_state()["installed"])
+
     def test_the_users_file_survives_an_interrupted_payload(self):
         self.write("etc/app.conf", "payload")
         self.write("etc/app.conf.pre-sunshine", "mine")

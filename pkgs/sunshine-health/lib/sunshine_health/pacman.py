@@ -335,6 +335,12 @@ class Pacman:
         done = set(kept) - set(left)
         self.save_pending([e for e in self.pending() if e not in done])
 
+    def without_hold(self):
+        """A pacman.conf without HoldPkg, for a removal the user asked for: --noconfirm answers that question with no."""
+        path = f"{self.state}/pacman-remove.conf"
+        self.sys.write(path, re.sub(r"^\s*HoldPkg\s*=.*\n", "", self.sys.read("/etc/pacman.conf"), flags=re.M))
+        return str(self.sys.path(path))
+
     # ---- the transaction
     def transaction(self, args, targets=(), keep_conflicts=False, max_attempts=10):
         """pacman ARGS --noconfirm TARGETS with remedies. keep_conflicts: when a package conflicts with an installed one,
