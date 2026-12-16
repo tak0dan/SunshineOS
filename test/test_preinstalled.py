@@ -14,6 +14,15 @@ class Preinstalled(unittest.TestCase):
             with open(out, "rb") as f:
                 self.assertEqual([p["name"] for p in tomllib.load(f)["package"]], ["wlogout"])
 
+    def test_illogical_impulse_comes_from_end_4(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "illogical-impulse-microtex-git-1-1-any.pkg.tar.zst"), "w").close()
+            out = os.path.join(d, "out", "preinstalled.toml")
+            subprocess.run([sys.executable, GEN, d, out, d], check=True, capture_output=True)
+            with open(out, "rb") as f:
+                entry = tomllib.load(f)["package"][0]
+            self.assertEqual((entry["git"], entry["subdir"]), ("https://github.com/end-4/dots-hyprland.git", "sdata/dist-arch/illogical-impulse-microtex-git"))
+
 
 if __name__ == "__main__":
     unittest.main()
