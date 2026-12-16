@@ -21,8 +21,10 @@ size() {
 }
 
 check() { # root gib other_bytes
-  local avail need
-  avail=$(df -B1 --output=avail "$1" | tail -1 | tr -dc 0-9)
+  local avail need probe
+  probe=$(df -B1 --output=avail "$1" 2>/dev/null) || die "cannot determine free space for $1"
+  avail=$(printf '%s\n' "$probe" | awk 'NR > 1 && $1 ~ /^[0-9]+$/ {value=$1} END {if (value == "") exit 1; print value}') \
+    || die "cannot determine free space for $1"
   need=$(( $2 * GiB + $3 ))
   [ "$avail" -ge "$need" ] || die "not enough room for $2 GiB of swap: the target has $(( avail / GiB )) GiB free and needs $(( (need + GiB - 1) / GiB )) GiB. Choose no disk swap or a bigger disk."
 }

@@ -15,6 +15,7 @@ spec.loader.exec_module(job)
 HOOKS = "HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck)\n"
 CRYPT = 'GRUB_CMDLINE_LINUX="cryptdevice=UUID=aaaa:cryptroot root=/dev/mapper/cryptroot cryptkey=rootfs:/crypto_keyfile.bin"'
 STUBS = {
+    "df": 'printf "Avail\\n%s\\n" "${FAKE_DF_AVAIL:-53687091200}"',
     "findmnt": 'case "$2" in FSTYPE) echo $FAKE_FS;; UUID) echo 1111-2222;; SOURCE) echo "/dev/fake[/@]";; esac',
     "mountpoint": "exit 1",
     "mount": 'echo "mount $*" >> $LOG',
@@ -45,7 +46,7 @@ class Base(unittest.TestCase):
         self.put("etc/default/grub", 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6"\nGRUB_CMDLINE_LINUX=""\n')
         self.log = t / "log"
         self.env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", SUNSHINE_MEMINFO=str(t / "meminfo"),
-                        FAKE_FS="ext4", LOG=str(self.log))
+                        FAKE_FS="ext4", FAKE_DF_AVAIL="53687091200", LOG=str(self.log))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -80,6 +81,16 @@ class Sizes(Base):
         self.assertIn("not enough room", self.tool("apply", self.root, 1, "swap", ok=False))
         self.assertEqual(self.get("etc/fstab"), before)
         self.assertFalse((self.root / "swapfile").exists())
+
+    def test_unavailable_or_malformed_space_probe_fails_closed(self):
+        before = self.get("etc/fstab")
+        df = self.root.parent / "bin/df"
+        for body in ("exit 1", 'printf "Avail\\nunknown\\n"'):
+            df.write_text("#!/usr/bin/env bash\\n" + body + "\\n")
+            df.chmod(0o755)
+            self.assertIn("cannot determine free space", self.tool("apply", self.root, 1, "swap", ok=False))
+            self.assertEqual(self.get("etc/fstab"), before)
+            self.assertFalse((self.root / "swapfile").exists())
 
 
 class Config(Base):
