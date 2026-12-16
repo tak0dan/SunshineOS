@@ -64,6 +64,7 @@ log "2/4 AUR packages"
 # sunshine-base and sunshine-update are packages of this repository (pkgs/): their sources are staged from this checkout and they are built
 # with all the others into ./repo, which is the [sunshine] repository. The converter scripts come from SUNSHINE_REPO_SRC (see tools/stage-base.sh).
 tools/sync-overlay.sh && tools/apply-components.sh apply && tools/stage-base.sh >"$LOG/stage-base.log" 2>&1 || { tail -5 "$LOG/stage-base.log"; die "staging sunshine-base failed"; }
+tools/end4-recipes.sh || die "end-4 package recipes could not be fetched"
 python3 tools/catalogue.py packages pkgs || die "app catalogue: the Sunshine app packages could not be generated"   # web-app launchers etc., built below with the rest
 [ $CLEAN = 1 ] && export FORCE=1
 for t in $(seq $TRIES); do

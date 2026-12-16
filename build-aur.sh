@@ -61,7 +61,7 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
       # Only local Sunshine-owned recipes retain normal release versions. Every
       # third-party prepacked copy keeps its name with a lower package release.
       if { [ -d /pkgs/$p ] && ! grep -qx $p /tools/ambiguous-aur.txt 2>/dev/null; } || [ -d /pkgs-override/$p ]; then
-        case $p in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck) flags+=(--native) ;; esac
+        case $p in illogical-impulse-*|sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck) flags+=(--native) ;; esac
       fi
       BUILDDIR=/tmp/makepkg-build SRCDEST=/srcdest MAKEFLAGS=-j\$(nproc) bash /tools/build-prepacked.sh \"\${flags[@]}\"
       for f in *.pkg.tar.zst; do

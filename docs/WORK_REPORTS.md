@@ -135,3 +135,15 @@ Hyprland crashed again (17:02) with native tapping on, then restarted in safe mo
 **Following steps:** Log out and in (the session is in safe mode).
 
 **Additional:** Replaces the native-first setup reported above.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[ISO build from end-4's newest recipes]-[build: take the illogical-impulse recipes from end-4's current HEAD]:
+
+Merged the readme-todo branches into main and pushed (no rebase needed): SunshineOS 1511e73, sunshineos-repo 8e18e68, Sunshine_end4_Dots a7db0a7.
+New tools/end4-recipes.sh puts end-4's HEAD recipes (cbd6bd0) into build/pkgs-override for quickshell-git, microtex-git and bibata; they keep end-4's pkgrel.
+The one local edit: qt6-avif-image-plugin (not in the official repositories) is replaced by kimageformats + libavif, as before. git.outfoxxed.me answers again, so the GitHub mirror is not used.
+
+Tests: the script was run once; the dependency replacement is present in the fetched recipe.
+Results: package build follows in the next report.
+Dependencies: network access to github.com and git.outfoxxed.me.
+Following steps: publishing needs the secret half of the 2026-D key (D529E172...), which is not in ~/.gnupg, signing or signing-2026 on this PC.
+Additional: the ISO payload installs the official quickshell package, not illogical-impulse-quickshell-git.
