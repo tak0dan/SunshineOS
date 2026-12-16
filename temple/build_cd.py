@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Build the Temple conversion CD from the fetched sources. Source files are copied, never run."""
+import fnmatch
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+MAX_NAME = 37   # TempleOS directory entries
+
+
+def plan(manifest, sources_dir):
+    """Return sorted (host file, target path under C:) pairs, or raise ValueError."""
+    out, seen = [], {}
+    for c in manifest:
+        base = pathlib.Path(sources_dir) / c["source"] / c["from"]
+        if not base.is_dir():
+            raise ValueError(f"{c['name']}: no directory {base}")
+        for f in sorted(base.rglob("*")):
+            rel = f.relative_to(base)
+            if any(fnmatch.fnmatch(part, pat) for part in rel.parts for pat in c["exclude"]):
+                continue
+            if f.is_symlink():
+                raise ValueError(f"{c['name']}: {rel} is a symlink")
+            if f.is_dir():
+                continue
+            target = f"{c['to'].rstrip('/')}/{rel.as_posix()}"
+            long = [p for p in target.split("/") if len(p) > MAX_NAME]
+            if long:
+                raise ValueError(f"{c['name']}: name over {MAX_NAME} characters: {long[0]}")
+            if target.lower() in seen:
+                raise ValueError(f"{c['name']} and {seen[target.lower()]} both write {target}")
+            seen[target.lower()] = c["name"]
+            out.append((f, target))
+    return sorted(out, key=lambda pair: pair[1])
+
+
+def build(manifest, sources_dir, out_iso):
+    files = plan(manifest, sources_dir)
+    out_iso = pathlib.Path(out_iso)
+    out_iso.parent.mkdir(parents=True, exist_ok=True)
+    for c in manifest:
+        if c["license"] == "none":
+            print(f"warning: {c['name']} has no licence: keep this CD local, do not publish it", file=sys.stderr)
+    with tempfile.TemporaryDirectory() as d:
+        stage = pathlib.Path(d)
+        for f in sorted((HERE / "cd").glob("*.HC")):
+            shutil.copyfile(f, stage / f.name)
+        for f, target in files:
+            dest = stage / "Payload" / target.lstrip("/")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, dest)
+        (stage / "Files.TXT").write_text("".join(f"{t}\n" for _, t in files))
+        # -U keeps names as they are (case, length, dots): HolyC includes are spelled exactly
+        subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-iso-level", "3", "-U", "-V", "TEMPLE",
+                        "-o", str(out_iso), str(stage)], check=True, capture_output=True)
+    return out_iso
+
+
+if __name__ == "__main__":
+    import fetch
+    manifest = json.loads((HERE / "components.json").read_text())
+    for name in sorted({c["source"] for c in manifest}):
+        fetch.fetch(name)
+    print(build(manifest, fetch.CACHE, sys.argv[1]))
