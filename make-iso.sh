@@ -137,7 +137,8 @@ for n in sunshine-base sunshine-update sunshine-crypto-profile; do
   [ -n "$pass_file" ] && [ -r "$pass_file" ] || die "SUNSHINE_PASSPHRASE_FILE must point to the signing passphrase file to sign $n"
   GNUPGHOME="$sign_home" gpg --batch --yes --pinentry-mode loopback --passphrase-file "$pass_file" \
     --local-user "$sign_key" --detach-sign --output "$f.sig" "$f" || die "could not sign $n with $sign_key"
-  GNUPGHOME="$sign_home" gpg --batch --verify "$f.sig" "$f" >/dev/null 2>&1 || die "$n package signature is invalid or cannot be verified"
+  GNUPGHOME="$sign_home" python3 tools/verify-gpg-signer.py "$sign_key" "$f.sig" "$f" \
+    || die "$n package signature is invalid or was not made by $sign_key"
   cp "$f" "$f.sig" $PKGS_DIR/ && log "for the installer: $(basename "$f") (signed)"
 done
 rm -f $OUTDIR/*.iso
