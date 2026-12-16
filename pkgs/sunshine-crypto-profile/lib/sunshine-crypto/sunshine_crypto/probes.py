@@ -25,10 +25,12 @@ def is_pq(name):
 
 
 def level(algorithms):
-    """required: only PQ; preferred: PQ first; classical: anything else."""
-    if not algorithms or not is_pq(algorithms[0]):
+    """required: only PQ; preferred: PQ first; classical: no PQ; mixed: PQ offered, not first."""
+    if not any(map(is_pq, algorithms)):
         return "classical"
-    return "required" if all(map(is_pq, algorithms)) else "preferred"
+    if all(map(is_pq, algorithms)):
+        return "required"
+    return "preferred" if is_pq(algorithms[0]) else "mixed"
 
 
 def _environment(extra=None):
@@ -72,12 +74,10 @@ def sshd_kex(config):
         return _kex(run([which("sshd"), "-T", "-h", str(key), "-f", str(config)]))
 
 
-def _handshake(client, env, directory, server_groups=None):
+def _handshake(client, env, directory, server_options=()):
     """Run one local TLS connection; return the client's report."""
     server_args = [which("openssl"), "s_server", "-accept", "127.0.0.1:0", "-naccept", "1",
-                   "-cert", str(directory / "crt"), "-key", str(directory / "key")]
-    if server_groups:
-        server_args += ["-groups", server_groups]
+                   "-cert", str(directory / "crt"), "-key", str(directory / "key"), *server_options]
     with subprocess.Popen(server_args, env=_environment({"OPENSSL_CONF": "/dev/null"}), stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as server:
         try:
@@ -89,10 +89,14 @@ def _handshake(client, env, directory, server_groups=None):
             server.kill()
 
 
+# Peers without PQ. The RSA-only TLS 1.2 one catches policies that only restrict TLS 1.3 groups.
+CLASSICAL_SERVERS = (("-groups", "x25519:secp256r1:secp384r1"), ("-tls1_2", "-cipher", "kRSA+AESGCM"))
+
+
 def tls_level(client, env=None):
     with tempfile.TemporaryDirectory(prefix="sunshine-crypto-") as temporary:
         directory = pathlib.Path(temporary)
-        run([which("openssl"), "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+        run([which("openssl"), "req", "-x509", "-newkey", "rsa:2048", "-nodes",
              "-keyout", str(directory / "key"), "-out", str(directory / "crt"), "-subj", "/CN=localhost",
              "-days", "1"], {"OPENSSL_CONF": "/etc/ssl/openssl.cnf"} if not env else None)
         report = _handshake(client, env, directory)
@@ -100,15 +104,19 @@ def tls_level(client, env=None):
                                if re.search(r"(?i)group:|temp key:|description:", x))
         if not is_pq(negotiated):
             return "classical"
-        try:
-            _handshake(client, env, directory, "x25519:secp256r1:secp384r1")
-        except ProbeError:
-            return "required"
-        return "preferred"
+        for options in CLASSICAL_SERVERS:
+            try:
+                _handshake(client, env, directory, options)
+                return "preferred"
+            except ProbeError:
+                pass
+        return "required"
 
 
 def openssl_level(env=None):
-    return tls_level(lambda port: [which("openssl"), "s_client", "-connect", f"127.0.0.1:{port}", "-brief"], env)
+    # Programs such as curl and Python set their own minimum version; so does the probe.
+    return tls_level(lambda port: [which("openssl"), "s_client", "-connect", f"127.0.0.1:{port}", "-brief",
+                                   "-min_protocol", "TLSv1.2"], env)
 
 
 def gnutls_level(env=None):

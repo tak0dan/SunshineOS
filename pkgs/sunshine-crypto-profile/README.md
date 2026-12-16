@@ -33,7 +33,13 @@ tool first and the whole switch is undone if the system does not end up as
 asked. A library that already has its own `ssl_conf` or `[overrides]` is never
 touched. After openssh, openssl or gnutls upgrades a pacman hook tests again and
 falls back to `hybrid` if needed. Removing the package runs `off`; before
-downgrading it to 0.1.x run `off` yourself.
+downgrading it to 0.1.x run `off` yourself. After
+merging a `.pacnew` of `openssl.cnf` or `gnutls/config`, run
+`sudo sunshine-crypto revalidate`; do the same if the install ran without a
+loopback network and `status` shows `not protected`.
+
+`strict` also ends TLS 1.2 and DTLS for OpenSSL programs. A system with its own
+`KexAlgorithms` line refuses profiles that restrict SSH.
 
 An earlier drop-in, or your `~/.ssh/config`, wins over these files (`status`
 shows it). Programs that are already running keep their old settings.
