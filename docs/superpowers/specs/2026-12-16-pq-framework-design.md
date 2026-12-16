@@ -20,7 +20,7 @@ SSH lists are only ever subtracted (`KexAlgorithms -pattern`), so a removed or
 new algorithm name never stops ssh from starting.
 
 ## Switching
-1. Copy the profile to `/var/lib/sunshine-crypto/<name>.<random>`.
+1. Copy the profile to `/etc/sunshine-crypto/<name>.<random>`.
 2. Test every non-inert fragment with the installed tool (ssh -G, sshd -T, a
    localhost TLS handshake). Failure: `preferred` backend is skipped, any other
    level aborts with nothing changed.
@@ -28,8 +28,8 @@ new algorithm name never stops ssh from starting.
 
 Wiring: `ssh_config.d` / `sshd_config.d` links into `current/`; one marked block
 in `openssl.cnf` (`.include`) and in `gnutls/config` (a copy, no include exists).
-The copies in `/var/lib` keep links valid if the package is removed without
-scripts (a dangling sshd Include stops sshd).
+The copies in `/etc` keep links valid if the package is removed without scripts
+or `/var` is rolled back (a dangling sshd Include stops sshd).
 
 ## Safety
 - A profile that restricts sshd needs `--yes`.

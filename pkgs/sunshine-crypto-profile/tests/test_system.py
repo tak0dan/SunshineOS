@@ -11,7 +11,7 @@ CLI = "/usr/bin/sunshine-crypto"
 SSH_LINK = P("/etc/ssh/ssh_config.d/10-sunshine-crypto.conf")
 SSHD_LINK = P("/etc/ssh/sshd_config.d/10-sunshine-crypto.conf")
 LEGACY = P("/etc/ssh/ssh_config.d/95-sunshine-pqc.conf")
-STATE = P("/var/lib/sunshine-crypto")
+STATE = P("/etc/sunshine-crypto")
 EDITED = [P("/etc/ssh/ssh_config"), P("/etc/ssh/sshd_config"), P("/etc/ssl/openssl.cnf"), P("/etc/gnutls/config")]
 HEAD = "# Managed by sunshine-crypto-profile; do not edit.\nHost *\n    KexAlgorithms "
 MODERN = os.path.exists("/etc/arch-release")  # PQ TLS available
@@ -301,6 +301,63 @@ class System(unittest.TestCase):
         self.ok("revalidate")
         self.assertIn("profile: hybrid", crypto("status").stdout)
         self.assertIn("sshd", log.read_text())
+
+    def test_links_into_lost_state_are_removed(self):
+        self.ok("set", "strict-client")
+        shutil.rmtree(STATE)
+        status = crypto("status")
+        self.assertEqual(status.returncode, 2, status.stdout)
+        self.ok("revalidate")
+        self.assert_pristine()
+
+    def test_leftover_strict_block_is_not_healthy(self):
+        if not MODERN:
+            self.skipTest("strict needs PQ TLS")
+        self.ok("set", "hybrid")
+        config = P("/etc/gnutls/config")
+        config.write_text(config.read_text().replace("+GROUP-ALL", ""))
+        self.assertEqual(crypto("status").returncode, 2)
+        self.ok("revalidate")
+        self.ok("status")
+
+    def test_damaged_block_shows_in_status(self):
+        config = P("/etc/ssl/openssl.cnf")
+        config.write_text(config.read_text() + "# >>> sunshine-crypto >>>\n")
+        status = crypto("status")
+        self.assertEqual(status.returncode, 2, status.stdout)
+        self.assertNotIn("Traceback", status.stderr)
+
+    def test_uncheckable_library_is_named(self):
+        tool = P(shutil.which("gnutls-cli"))
+        tool.rename(tool.with_suffix(".away"))
+        self.addCleanup(tool.with_suffix(".away").rename, tool)
+        self.ok("set", "compat")
+        self.assertRegex(self.ok("set", "hybrid"), "gnutls is NOT covered")
+        self.assertRegex(self.ok("status"), r"gnutls\s+uncovered")
+
+    def test_broken_server_config_is_not_hidden_from_users(self):
+        config = P("/etc/ssh/sshd_config")
+        config.write_text(config.read_text() + "BogusDirective yes\n")
+        result = sh("setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", CLI, "status")
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("BROKEN", result.stdout)
+
+    def test_another_user_cannot_block_changes(self):
+        self.ok("set", "hybrid")
+        lock = P("/run/sunshine-crypto.lock")
+        self.assertEqual(lock.stat().st_mode & 0o777, 0o600)
+
+    def test_symlinked_system_config_stays_a_symlink(self):
+        config, real = P("/etc/ssl/openssl.cnf"), P("/root/real.cnf")
+        real.write_bytes(config.read_bytes())
+        config.unlink()
+        config.symlink_to(real)
+        self.addCleanup(lambda: (config.unlink(), real.unlink(), config.write_bytes(self.originals[config])))
+        self.ok("set", "compat")
+        self.assertTrue(config.is_symlink())
+        self.assertIn(b"sunshine-crypto", real.read_bytes())
+        self.ok("off")
+        self.assertEqual(real.read_bytes(), self.originals[config])
 
     def test_non_root_cannot_change_but_can_read(self):
         nobody = lambda *a: sh("setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", CLI, *a)

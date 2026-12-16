@@ -26,7 +26,7 @@ met. `not protected` next to a preference means the installed tool cannot do it.
 
 * links `ssh_config.d/10-sunshine-crypto.conf` and `sshd_config.d/10-sunshine-crypto.conf`;
 * a marked block in `/etc/ssl/openssl.cnf` and `/etc/gnutls/config`;
-* state in `/var/lib/sunshine-crypto`.
+* state in `/etc/sunshine-crypto`.
 
 Only what a profile needs is wired. Every fragment is tested with the installed
 tool first and the whole switch is undone if the system does not end up as

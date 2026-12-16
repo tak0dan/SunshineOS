@@ -19,7 +19,7 @@ docker run --rm --network none -v "$here:/src:ro" -v "$old:/old:ro" sunshine-cry
   pacman -U --noconfirm /tmp/new/*.pkg.tar.zst >/dev/null   # reinstall: revalidate
   sunshine-crypto set strict --yes
   pacman -R --noconfirm sunshine-crypto-profile
-  test ! -e /var/lib/sunshine-crypto
+  test ! -e /etc/sunshine-crypto
   test -z "$(find /etc/ssh /usr/lib/sunshine-crypto /usr/share/sunshine-crypto -name "*sunshine*" 2>/dev/null)"
   sha256sum -c --quiet /tmp/sums
   pacman -U --noconfirm /tmp/new/*.pkg.tar.zst
