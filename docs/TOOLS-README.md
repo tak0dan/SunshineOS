@@ -1,5 +1,70 @@
 # sunshine-tools
 
+### TODO :
+prepack packages from AUR from their original source and original repo, AUR-first with priority over sunshineos-repo with version n-1.
+Fix sunshine-update by preloading the illogical-impulse from end4 repository instead of tak0dan's repository.
+- The fuck is this?:
+```
+☀ Restore points
+  ✔ snapper configured for /
+  ✔ snapper-timeline.timer enabled
+  ✔ snapper-cleanup.timer enabled
+  ✔ grub-btrfsd.service enabled
+  ✔ 12 restore point(s) available
+  ✔ Snapper limits keep the boot menu short
+  ✔ no old restore points
+  ✔ 12 restore point(s): within the 20 that are kept
+  ✔ automatic snapshot before/after every update (snap-pac)
+  ✔ snapshots appear in the GRUB menu
+
+☀ System health checks (garuda-health)
+  ✔ no problems found by the other checks
+
+1 problem(s) found
+```
+and
+
+```
+
+☀ Identity
+  ✘ system identity was changed (an update replaced os-release/issue)
+ln: failed to create symbolic link ''$'\033''[31m/etc/os-release': No such file or directory
+Identity could not be restored
+```
+^
+|__ OS: Sunshine OS x86_64 (Sol) is long supported identity and, on top of that, it is a default MAIN identity of the system. (To fix the check and database of identities).
+
+
+- sunshine-update before displaying the animation HAS to run the merge of packages. (!!!)
+
+- Need to update the .patch for end4 Hyprland Dotfiles or switch it to bootstrap that will add:
+1. Language selection.
+2. Setting of the default keybinds:
+    Call button (Enter/Q(def))  <__. -- Dependency of the selection so those can be packed into a presets (end4/sun) 
+    Kill button (Q/C(def)) ________|
+   Add AUTOROTATION? (For users of Lenovo Yoga 9) (if lenovo detected, never setted up automatically)
+   Enables per-window switcher and language usage tracker on default.
+   Fastfetch logo?:
+     Current (Logo that user uses)
+     Sun (Current logo for the project)
+     SunshineOS (Default ASCII logo for SunshineOS_Sol)
+     Suns (calls submenu with presets for suns)
+
+3. Install additional wallpapers? <-- Pulls the sunshineos-wallpapers repo into the default wallpapers directory
+4. wallust color generation enable?
+    (Y   /   n)
+     ^
+     |______Calls a submenu of the selection (supports multiple choices):
+                     btop
+                     spotify (installs spicetify, runs setup script)
+                     icons
+
+5. Other changes that are not listed here are to be preserved.
+6. tap-to-click enabled on default
+7. right click and right tap replaces two fingers tap to call RBM actions.
+
+
+   
 The tools of [Sunshine OS](https://github.com/tak0dan/SunshineOS), laid out exactly as they are installed (`usr/local/bin/...`).
 Every Sunshine OS system pulls them with `sunshine-toolsync`, which `sunshine-update` runs first: a repair tool fixed today works on
 every installed system tomorrow, without a new ISO and without waiting for a package.
@@ -43,3 +108,8 @@ The earlier release `tools` stays as it is, for systems that still trust the ear
 ## Licence
 
 Code: GPL-3.0-or-later ([text](https://github.com/tak0dan/SunshineOS/blob/main/LICENSE)). Third-party material keeps its own notices.
+
+## Work reports
+
+Every action on these tools is reported in [WORK_REPORTS.md](https://github.com/tak0dan/SunshineOS/blob/main/docs/WORK_REPORTS.md), and new reports are written there.
+One line per action: `[Device]-[git local name]-[email]-[user]-[date]-[task]-[commit message]`.
