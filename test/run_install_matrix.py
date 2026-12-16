@@ -260,7 +260,7 @@ def attempt_case(iso, case, boot_wait, results):
         outcome, detail = "ERROR", f"{type(error).__name__}: {error}"[-500:]
         print(f"ERROR {case['id']} {detail}", flush=True)
     if results is not None:
-        row = {**case, "result": outcome, "seconds": round(time.monotonic() - started, 1),
+        row = {**case, "iso": str(iso) if iso else "", "result": outcome, "seconds": round(time.monotonic() - started, 1),
                "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": detail}
         with results.open("a") as stream:
             stream.write(json.dumps(row, sort_keys=True) + "\n")
