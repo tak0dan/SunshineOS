@@ -121,3 +121,17 @@ Live config only. `general.lua`: `tap_to_click` and `tap_and_drag` on; `tak0-tou
 **Following steps:** Log out and in; try tap, double-tap-drag and multi-finger gestures.
 
 **Additional:** The owner accepted the risk of the libinput 1.33.0 crash. Backups: `~/sunshineos-build/backups/taps-telegram-20261216-165746`.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Touchpad taps: bottom-right right click, automatic fallback; on the ISO too]-[touchpad: tap daemon is the handler, native tapping its automatic fallback; enable it on the ISO]:
+
+Hyprland crashed again (17:02) with native tapping on, then restarted in safe mode, which defaults to native tapping. The tap daemon is now the handler: tap = left click, bottom-right tap = right click, tap then hold = drag. When the service stops or fails, native tapping switches on automatically, except on libinput 1.33.0 (notification instead). The daemon switches native tapping off again when a new Hyprland instance appears. `import-end4.sh` enables the service on the ISO. Sunshine_end4_Dots a7db0a7.
+
+**Tests:** `tests/test-taps.py` (simulated events), `tests/test-configure.sh`; on LAPTOP-TAK0 start/stop of the service with `hyprctl getoption`.
+
+**Results:** Pass. Physical touch and a fresh login not checked. The safe-mode guard was not exercised with a real restart.
+
+**Dependencies:** `ydotool` service; libinput 1.33.0-1 installed here.
+
+**Following steps:** Log out and in (the session is in safe mode).
+
+**Additional:** Replaces the native-first setup reported above.

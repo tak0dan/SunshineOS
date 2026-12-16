@@ -38,6 +38,9 @@ install -Dm755 $SU/extras/cpmatrix "$SKEL/.local/bin/cpmatrix"
 install -Dm644 $SU/systemd/tak0-per-window-switch.service "$SKEL/.config/systemd/user/tak0-per-window-switch.service"
 mkdir -p "$SKEL/.config/systemd/user/default.target.wants"
 ln -sf ../tak0-per-window-switch.service "$SKEL/.config/systemd/user/default.target.wants/tak0-per-window-switch.service"
+# touchpad taps (bottom-right tap = right click); native tapping is its fallback
+install -Dm644 $SU/systemd/tak0-touchpad-taps.service "$SKEL/.config/systemd/user/tak0-touchpad-taps.service"
+ln -sf ../tak0-touchpad-taps.service "$SKEL/.config/systemd/user/default.target.wants/tak0-touchpad-taps.service"
 # end-4: the user ydotool service (virtual keyboard for the on-screen keyboard and widgets)
 ln -sf /usr/lib/systemd/user/ydotool.service "$SKEL/.config/systemd/user/default.target.wants/ydotool.service"
 
