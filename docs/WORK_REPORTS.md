@@ -253,3 +253,17 @@ Projects shipped in the ISO, visual ones included, are not components of the dis
 **Following steps:** Publish with `sunshine-base` 0.9-65 and `sunshine-update` 1.0.0-11.
 
 **Additional:** A normal update does not resolve profiles, so an old install with unpackaged theme files gets the package only when the engine resolves Plasma.
+
+## [LAPTOP-TAK0]-[Tak on Laptop ([Thinkpad T480] [GarudaOS] [user [tak]])]-[tmtroshko@gmail.com]-[tak]-[2026-12-16]-[Package builder: readable files and epoch check; publish 0.9-65]-[build-aur: copied packages are readable, epoch versions count as built]:
+
+Built packages are made readable for pacman's download user (a default ACL broke `illogical-impulse-microtex-git`), and an epoch no longer makes a package rebuild on every pass. `sunshine-base` 0.9-65, `sunshine-update` 1.0.0-11 and tools 2026.12.16.674 are published to the 2026-D channels, built in a separate tree.
+
+**Tests:** package diffs against the previous release (only the intended files); a clean container with `SigLevel = Required` downloaded both packages and `calamares`; tools manifest version.
+
+**Results:** Pass.
+
+**Dependencies:** 2026-D key.
+
+**Following steps:** Build the AUR packages in a new tree (some in the old one are stale previous versions), then the ISO.
+
+**Additional:** `release-channels.sh` still leaves `calamares` out; it was signed in by hand again.

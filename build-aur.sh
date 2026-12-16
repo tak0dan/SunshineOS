@@ -15,7 +15,7 @@ current() {
   [ -d "build/pkgs-override/$1" ] && return 1        # a local component override is always rebuilt
   grep -qx "$1" tools/ambiguous-aur.txt 2>/dev/null && ambiguous=1  # in AUR and SAUR: build the AUR recipe
   if [ "$ambiguous" = 1 ] || [ ! -f "$recipe" ]; then recipe=aur/$1/PKGBUILD; fi
-  built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+([.][0-9]+)?)-(any|x86_64)\.pkg\.tar\.zst$/\1/p")
+  built=$(ls repo | sed -nE "s/^$1-([^-]+-[0-9]+([.][0-9]+)?)-(any|x86_64)\.pkg\.tar\.zst$/\1/p" | sed 's/^[0-9]*://')   # without the epoch
   [ -n "$built" ] || return 1
   [ -f "$recipe" ] || return 1                       # missing source metadata means rebuild and refresh it
   if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
@@ -68,7 +68,7 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
         n=\$(echo \$f | sed -E \"s/-[^-]+-[^-]+-[^-]+[.]pkg[.]tar[.]zst//\")
         [ \$n != $p ] && [ -d /pkgs/\$n-git ] && continue   # a split recipe also builds what a local -git recipe provides: the two conflict
         ls /repo | grep -E \"^\$n-[^-]+-[0-9]+([.][0-9]+)?-(any|x86_64)[.]pkg[.]tar[.]zst\" | sed s,^,/repo/, | xargs -r rm -f   # one version per package, or the database may keep the old one
-        cp -f \$f /repo/
+        cp -f \$f /repo/ && chmod a+r /repo/\$f   # a default ACL would leave it unreadable for pacman download user
       done" || { echo "### FAILED: $p"; failed+=("$p"); }
     # the database must follow every build: a later package installs earlier ones from here (a rebuilt file with a stale entry is a download error)
     (cd /repo && rm -f sunshine.db* sunshine.files* && repo-add -q sunshine.db.tar.gz $(ls *.pkg.tar.zst | grep -v -- "-debug-")) >/dev/null 2>&1
