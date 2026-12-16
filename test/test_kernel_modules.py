@@ -10,6 +10,7 @@ op=$1; shift
 case "$op" in
   -Qq) [ $# = 0 ] && exec cat $d/installed; has "$1" installed && echo "$1" || exit 1 ;;
   -Q) echo "$1 1-1" ;;
+  -Qi) while read -r p; do echo "Name            : $p"; if has "$p" provides; then echo "Provides        : other  NVIDIA-MODULE"; else echo "Provides        : None"; fi; done < $d/installed ;;
   -Si) has "$1" repo ;;
   -S) [ -e $d/fail ] && exit 1
       for a; do case "$a" in -*) continue;; esac; echo "$a" >> $d/installed; done
@@ -20,7 +21,8 @@ esac'''
 
 
 class KernelModules(Case):
-    def kernel(self, *args, installed=(), repo=()):
+    def kernel(self, *args, installed=(), repo=(), provides=()):
+        self.put("provides", "".join(f"{p}\n" for p in provides))
         self.put("installed", "".join(f"{p}\n" for p in installed))
         self.put("repo", "".join(f"{p}\n" for p in repo))
         self.stub("pkexec", "exit 1")   # like sudo (stubbed by Case): a test must never reach the real one
@@ -85,6 +87,29 @@ class KernelModules(Case):
         run = self.kernel("remove", "linux-lts", installed=["linux", "linux-lts", "linux-lts-headers", "nvidia-open", "nvidia-open-lts"])
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.calls("-Rns"), [["--noconfirm", "linux-lts", "linux-lts-headers", "nvidia-open-lts"]])
+
+    def test_a_suffixed_prebuilt_module_is_recognised_by_what_it_provides(self):
+        run = self.kernel("install", "linux-lts", installed=["linux-zen", "nvidia-open-zen"], provides=["nvidia-open-zen"],
+                          repo=["linux-lts", "linux-lts-headers", "nvidia-open-lts"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.transaction()[0], ["linux-lts", "linux-lts-headers", "nvidia-open-lts"])
+
+    def test_the_suffixed_name_is_preferred_to_dkms(self):
+        run = self.kernel("install", "linux-zen", installed=["linux", "nvidia-open"], provides=["nvidia-open"],
+                          repo=["linux-zen", "linux-zen-headers", "nvidia-open-zen", "nvidia-open-dkms"])
+        self.assertEqual(self.transaction()[0], ["linux-zen", "linux-zen-headers", "nvidia-open-zen"], run.stdout)
+
+    def test_a_suffixed_module_goes_with_its_kernel(self):
+        run = self.kernel("remove", "linux-zen", installed=["linux", "linux-zen", "nvidia-open", "nvidia-open-zen"],
+                          provides=["nvidia-open", "nvidia-open-zen"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.calls("-Rns"), [["--noconfirm", "linux-zen", "nvidia-open-zen"]])
+
+    def test_a_provider_with_an_unknown_name_is_still_a_driver(self):
+        run = self.kernel("install", "linux-zen", installed=["linux", "geforce-mod"], provides=["geforce-mod"],
+                          repo=["linux-zen", "linux-zen-headers"])
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertEqual(self.calls("-S"), [])
 
     def test_a_failed_removal_is_not_a_success(self):
         self.put("fail")
