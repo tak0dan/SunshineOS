@@ -4,14 +4,21 @@
 #   sunshine-drivers install       install it (asks nothing; needs internet; a restore point is made first on btrfs)
 #   sunshine-drivers auto          like install, quietly, only for real hardware; used after the first start (never in a virtual machine for GPU drivers)
 #   sunshine-drivers update        the sunshine-update step: shows what is missing and asks before installing
+#   sunshine-drivers cleanup       remove the NVIDIA settings when the NVIDIA driver is gone
 #   sunshine-drivers installer     the step of the installer, inside the new system; never makes the installation fail
 # The work is done by sunshine-hwdetect (device profiles, boot safety checks); the simple built-in plan below is only used while that package is missing.
 # Covers: NVIDIA (open kernel modules for Turing and newer, DKMS for every installed kernel, Wayland/modeset settings, PRIME for hybrid laptops),
 # Broadcom Wi-Fi, laptop power and thermal helpers, network discovery for printers and shares, virtual machine guest tools.
-[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+[ "$(id -u)" -eq 0 ] || [ -n "${SUNSHINE_ROOT:-}" ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/nvidia.sh" || exit 1
 cmd=${1:-detect}
+if [ "$cmd" = cleanup ]; then
+  nv_reconcile; rc=$?
+  if [ "$NV_CHANGED" -gt 0 ]; then nv_rebuild || rc=1; echo "$(loc "Restart the computer to finish.")"; fi
+  exit $rc
+fi
 [ -d /run/archiso ] && [ "$cmd" != installer ] && { bad "$(loc "Run this on the installed system.")"; exit 1; }
 if command -v sunshine-hwdetect >/dev/null; then
   free=(); grep -qw 'driver=free' /proc/cmdline 2>/dev/null && free=(--free)   # a "free drivers" boot entry carries this into the installer
@@ -21,7 +28,7 @@ if command -v sunshine-hwdetect >/dev/null; then
     auto) exec sunshine-hwdetect apply --yes --gpu --quiet "${free[@]}" ;;
     update) exec sunshine-hwdetect apply --hook ;;
     installer) sunshine-hwdetect apply --yes --gpu "${free[@]}" || echo "drivers will be checked again after the first start"; exit 0 ;;
-    *) sed -n 2,10p "$0"; exit 2 ;;
+    *) sed -n 2,11p "$0"; exit 2 ;;
   esac
 fi
 case "$cmd" in update|installer) exit 0 ;; esac   # without sunshine-hwdetect these never install anything
@@ -79,7 +86,8 @@ detect() {
   plan | while IFS=$'\t' read -r p why; do pacman -Qq "$p" >/dev/null 2>&1 && st="${G}$(loc "installed")${N}" || st=; printf '  %-24s %-60s %s\n' "$p" "$why" "$st"; done
 }
 install_() {
-  local want=() p why
+  local want=() p why rc=0 log=$R/tmp/sunshine-drivers.log
+  mkdir -p "${log%/*}"
   while IFS=$'\t' read -r p why; do pacman -Qq "$p" >/dev/null 2>&1 || want+=("$p"); done < <(plan)
   [ ${#want[@]} -eq 0 ] && { say_ "$(loc "Everything this computer needs is already installed.")"; return 0; }
   local avail=() miss=()
@@ -88,15 +96,15 @@ install_() {
   [ ${#avail[@]} -gt 0 ] || return 0
   if [ "$(findmnt -no FSTYPE /)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then snapper -c root create -d "before sunshine-drivers" >/dev/null 2>&1; fi
   say_ "$(loc "Installing"): ${avail[*]}"
-  pacman -S --noconfirm --needed "${avail[@]}" >/tmp/sunshine-drivers.log 2>&1 || { [ $QUIET = 1 ] || { bad "$(loc "installation failed")"; tail -5 /tmp/sunshine-drivers.log; }; return 1; }
+  pacman -S --noconfirm --needed "${avail[@]}" >"$log" 2>&1 || { [ $QUIET = 1 ] || { bad "$(loc "installation failed")"; tail -5 "$log"; }; return 1; }
   if printf '%s\n' "${avail[@]}" | grep -q '^nvidia'; then
     # Wayland needs kernel mode setting; nouveau must not grab the card first
-    printf 'options nvidia_drm modeset=1 fbdev=1\noptions nvidia NVreg_PreserveVideoMemoryAllocations=1\n' > /etc/modprobe.d/sunshine-nvidia.conf
-    printf 'blacklist nouveau\n' > /etc/modprobe.d/sunshine-nouveau.conf
+    nv_write /etc/modprobe.d/sunshine-nvidia.conf
+    nv_write /etc/modprobe.d/sunshine-nouveau.conf
     systemctl enable nvidia-suspend.service nvidia-resume.service nvidia-hibernate.service >/dev/null 2>&1
     # the graphics modules load in the initramfs: no flicker, and Wayland starts on the right driver from the first frame
-    mkdir -p /etc/mkinitcpio.conf.d; printf 'MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)\n' > /etc/mkinitcpio.conf.d/sunshine-nvidia.conf
-    mkinitcpio -P >>/tmp/sunshine-drivers.log 2>&1
+    nv_write /etc/mkinitcpio.conf.d/sunshine-nvidia.conf
+    nv_rebuild >>"$log" 2>&1 || rc=1
   fi
   if printf '%s\n' "${avail[@]}" | grep -q '^avahi$'; then
     systemctl enable --now avahi-daemon.service >/dev/null 2>&1
@@ -105,11 +113,12 @@ install_() {
   printf '%s\n' "${avail[@]}" | grep -q '^thermald$' && systemctl enable --now thermald.service >/dev/null 2>&1
   case "$VIRT" in oracle) systemctl enable --now vboxservice.service >/dev/null 2>&1;; vmware) systemctl enable --now vmtoolsd.service >/dev/null 2>&1;; kvm|qemu) systemctl enable --now qemu-guest-agent.service >/dev/null 2>&1;; esac
   printf '%s\n' "${avail[@]}" | grep -q '^fprintd$' && true
+  [ $rc = 0 ] || { bad "$(loc "The initramfs could not be rebuilt (run: sudo sunshine-boot-rebuild). Do not restart before that works.")"; return 1; }
   ok "$(loc "Drivers installed.") $(printf '%s\n' "${avail[@]}" | grep -q '^nvidia' && loc "Restart to use the NVIDIA driver.")"
 }
 case "$cmd" in
   detect) detect ;;
   install) install_ ;;
   auto) install_ ;;
-  *) sed -n 2,10p "$0"; exit 2 ;;
+  *) sed -n 2,11p "$0"; exit 2 ;;
 esac
