@@ -16,7 +16,13 @@ class MissingPackage(unittest.TestCase):
             fake = f"{bin_dir}/arch-chroot"
             # arch-chroot ROOT pacman ...: refuses any transaction that names the package nobody has
             with open(fake, "w") as f:
-                f.write(f'#!/bin/sh\nshift\necho "$*" >> {work}/calls\ncase " $* " in *" sunshine-art-sirius "*) exit 1;; esac\n')
+                f.write(
+                    f'#!/bin/sh\nshift\necho "$*" >> {work}/calls\n'
+                    'case " $* " in '
+                    '*" -Si "*) echo "Name : nix";; '
+                    '*" sunshine-art-sirius "*) exit 1;; '
+                    'esac\n'
+                )
             os.chmod(fake, 0o755)
             env = dict(os.environ, SUNSHINE_FLAVORS=f"{HERE}/../flavors", PATH=f"{bin_dir}:{os.environ['PATH']}")
             run = subprocess.run([sys.executable, f"{HERE}/../bin/sunshine-flavor", "apply", "sirius", "--root", root, "--online"],
