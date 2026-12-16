@@ -1,0 +1,179 @@
+Subject: [PATCH] keyboard: apply the layout in the live session as the live user
+
+Calamares runs as root and the live session is Plasma Wayland, which follows neither setxkbmap nor
+locale1. Write kxkbrc of the live user with kwriteconfig6 --notify. Only the KWin path is taken over.
+
+SPDX-FileCopyrightText: the Garuda Linux developers
+SPDX-License-Identifier: GPL-3.0-or-later
+Adapted from garuda-linux/pkgbuilds@27e502a calamares-garuda/0006-keyboard-apply-layout-as-live-user.patch,
+modified for SunshineOS 2026-12-17
+---
+diff --git a/src/modules/keyboard/Config.cpp b/src/modules/keyboard/Config.cpp
+index a7c8160..39b6bca 100644
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -2,8 +2,12 @@
+  *
+  *   SPDX-FileCopyrightText: 2019-2020 Adriaan de Groot <groot@kde.org>
+  *   SPDX-FileCopyrightText: 2020 Camilo Higuita <milo.h@aol.com> *
++ *   SPDX-FileCopyrightText: the Garuda Linux developers
+  *   SPDX-License-Identifier: GPL-3.0-or-later
+  *
++ *   Live session handling adapted from garuda-linux/pkgbuilds@27e502a
++ *   calamares-garuda/0006-keyboard-apply-layout-as-live-user.patch, modified for SunshineOS 2026-12-17
++ *
+  *   Calamares is Free Software: see the License-Identifier above.
+  *
+  */
+@@ -26,7 +30,6 @@
+ #include <QGuiApplication>
+ #include <QProcess>
+ #include <QRegularExpression>
+-#include <QStandardPaths>
+ #include <QTimer>
+ 
+ #include <QDBusConnection>
+@@ -297,81 +300,66 @@ applyLocale1( const BasicLayoutInfo& settings, AdditionalLayoutInfo& extra )
+     }
+ }
+ 
+-// In a config-file's list of lines, replace lines <key>=<something> by <key>=<value>
++// Calamares runs as root, which has no connection to the session bus of the live user
+ static void
+-replaceKey( QStringList& content, const QString& key, const QString& value )
++runAsLiveUser( const QStringList& command )
+ {
+-    for ( int i = 0; i < content.length(); ++i )
++    static constexpr int liveUID = 1000;  // Assume this is the live-cd user-id
++    const QStringList arguments
++        = QStringList { QStringLiteral( "-H" ),
++                        QStringLiteral( "-u" ),
++                        QStringLiteral( "#%1" ).arg( liveUID ),
++                        QStringLiteral( "XDG_RUNTIME_DIR=/run/user/%1" ).arg( liveUID ),
++                        QStringLiteral( "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%1/bus" ).arg( liveUID ) }
++        + command;
++    const int status = QProcess::execute( QStringLiteral( "sudo" ), arguments );
++    if ( status != 0 )
+     {
+-        if ( content.at( i ).startsWith( key ) )
+-        {
+-            content[ i ] = key + value;
+-        }
++        cWarning() << "Live session keyboard not changed, status" << status << "from sudo" << arguments;
+     }
+ }
+ 
+-static bool
+-rewriteKWin( const QString& path, const QString& model, const QString& layouts, const QString& variants )
++void
++applyKWin( const BasicLayoutInfo& settings, AdditionalLayoutInfo& extra )
+ {
+-    if ( !QFile::exists( path ) )
++    if ( settings.selectedLayout.isEmpty() )
+     {
+-        return false;
++        return;  // Nothing was detected, so there is nothing to restore
+     }
+ 
+-    QFile config( path );
+-    if ( !config.open( QIODevice::ReadOnly ) )
+-    {
+-        return false;
+-    }
+-    QStringList content = []( QFile& f )
+-    {
+-        QTextStream s( &f );
+-        return s.readAll().split( '\n' );
+-    }( config );
+-    config.close();
++    // The latin layout comes first, so that it is the active one for passwords
++    const bool hasExtra = !extra.additionalLayout.isEmpty();
++    auto join = [ hasExtra ]( const QString& additionalValue, const QString& selectedValue )
++    { return hasExtra ? QStringLiteral( "%1,%2" ).arg( additionalValue, selectedValue ) : selectedValue; };
+ 
+-    if ( !config.open( QIODevice::WriteOnly ) )
++    QString options = extra.groupSwitcher;
++    if ( hasExtra && options.isEmpty() )
+     {
+-        return false;
++        options = QStringLiteral( "grp:alt_shift_toggle" );
+     }
+ 
+-    replaceKey( content, QStringLiteral( "Model=" ), model );
+-    replaceKey( content, QStringLiteral( "LayoutList=" ), layouts );
+-    replaceKey( content, QStringLiteral( "VariantList=" ), variants );
+-
+-    config.write( content.join( '\n' ).toUtf8() );
+-    config.close();
+-
+-    return true;
+-}
+-
+-void
+-applyKWin( const BasicLayoutInfo& settings, AdditionalLayoutInfo& extra )
+-{
+-    const auto paths = QStandardPaths::standardLocations( QStandardPaths::ConfigLocation );
+-
+-    auto join = [ &additional = extra.additionalLayout ]( const QString& s1, const QString& s2 )
+-    { return additional.isEmpty() ? s1 : QStringLiteral( "%1,%2" ).arg( s1, s2 ); };
+-
+-    const QString layouts = join( settings.selectedLayout, extra.additionalLayout );
+-    const QString variants = join( settings.selectedVariant, extra.additionalVariant );
+-
+-    bool updated = false;
+-    for ( const auto& path : paths )
+-    {
+-        const QString candidate = path + QStringLiteral( "/kxkbrc" );
+-        if ( rewriteKWin( candidate, settings.selectedModel, layouts, variants ) )
+-        {
+-            updated = true;
+-            break;
+-        }
+-    }
++    // LayoutList goes last: the other values are already in place when the layouts change
++    const QList< QPair< QString, QString > > entries {
++        { QStringLiteral( "Use" ), QStringLiteral( "true" ) },
++        { QStringLiteral( "Model" ), settings.selectedModel },
++        { QStringLiteral( "VariantList" ), join( extra.additionalVariant, settings.selectedVariant ) },
++        { QStringLiteral( "ResetOldOptions" ), QStringLiteral( "true" ) },  // else KWin ignores Options
++        { QStringLiteral( "Options" ), options },
++        { QStringLiteral( "LayoutList" ), join( extra.additionalLayout, settings.selectedLayout ) },
++    };
+ 
+-    if ( updated )
++    // KWin reloads the layout on the change notification of KConfig
++    for ( const auto& [ key, value ] : entries )
+     {
+-        auto kwin = QDBusMessage::createSignal(
+-            QStringLiteral( "/Layouts" ), QStringLiteral( "org.kde.keyboard" ), QStringLiteral( "reloadConfig" ) );
+-        QDBusConnection::sessionBus().send( kwin );
++        runAsLiveUser( { QStringLiteral( "kwriteconfig6" ),
++                         QStringLiteral( "--file" ),
++                         QStringLiteral( "kxkbrc" ),
++                         QStringLiteral( "--group" ),
++                         QStringLiteral( "Layout" ),
++                         QStringLiteral( "--key" ),
++                         key,
++                         QStringLiteral( "--notify" ),
++                         value } );
+     }
+ }
+ 
+@@ -651,7 +639,7 @@ Config::detectCurrentKeyboardLayout()
+ void
+ Config::cancel()
+ {
+-    const auto extra = getAdditionalLayoutInfo( m_original.selectedLayout );
++    auto extra = getAdditionalLayoutInfo( m_original.selectedLayout );
+     if ( m_configureXkb )
+     {
+         applyXkb( m_original, m_additionalLayoutInfo );
+@@ -662,7 +650,7 @@ Config::cancel()
+     }
+     if ( m_configureKWin )
+     {
+-        applyKWin( m_original, m_additionalLayoutInfo );
++        applyKWin( m_original, extra );
+     }
+     if ( m_configureGnome )
+     {
