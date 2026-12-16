@@ -34,7 +34,7 @@ def kex(tool="ssh"):
             sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key))
         out = sh(shutil.which("sshd"), "-T", "-h", str(key))
     assert out.returncode == 0, out.stderr
-    return next(x.split()[1] for x in out.stdout.splitlines() if x.startswith("kexalgorithms")).split(",")
+    return next(x.split()[1] for x in out.stdout.splitlines() if x.lower().startswith("kexalgorithms ")).split(",")
 
 
 def is_pq(name):
@@ -45,6 +45,7 @@ def is_pq(name):
 class System(unittest.TestCase):
     def setUp(self):
         self.originals = {p: p.read_bytes() for p in EDITED if p.exists()}
+        self.expected = dict(self.originals)
         self.addCleanup(self.clean)
 
     def clean(self):
@@ -64,16 +65,13 @@ class System(unittest.TestCase):
 
     def assert_pristine(self):
         self.assertFalse(SSH_LINK.is_symlink() or SSHD_LINK.is_symlink())
-        for path, data in self.originals.items():
+        for path, data in self.expected.items():
             self.assertEqual(path.read_bytes(), data, path)
 
     def drop_include(self):
         config = P("/etc/ssh/ssh_config")
         config.write_text("".join(x for x in config.read_text().splitlines(True) if not x.startswith("Include")))
-        changed = config.read_bytes()
-        original = self.originals[config]
-        self.originals[config] = changed
-        self.addCleanup(config.write_bytes, original)
+        self.expected[config] = config.read_bytes()
 
     def test_default_hybrid_never_restricts_ssh(self):
         before = kex(), kex("sshd")
