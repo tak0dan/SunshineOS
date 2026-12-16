@@ -31,6 +31,8 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn("pkgs.fastfetch-unwrapped.overrideAttrs", config)
         self.assertIn("pkgs.fastfetch.override", config)
         self.assertIn('environment.sessionVariables.FASTFETCH_LOGO_ALIAS_DIR = "/etc/sunshine/fastfetch/logos"', config)
+        self.assertIn('environment.etc."xdg/fastfetch/config.jsonc".text', config)
+        self.assertIn('"logo": { "type": "auto", "source": "Eirwen" }', config)
         patch = ROOT / "pkgs/sunshine-fastfetch/fastfetch-logo-aliases.patch"
         self.assertEqual((ROOT / "nixos/eirwen/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
         for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
