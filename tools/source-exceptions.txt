@@ -1,5 +1,5 @@
 # Packages that may be newer than their official source for now. Every line needs a reason and an owner decision; remove it when resolved.
-sunshine-art-collection   # tag collection-4 carries the reviewed five-role assets; pkgver 1.2.0 is tracked by PKGBUILD.
+sunshine-art-collection   # Published wallpaper commit d7b1d79 contains the recomposed Eliz/Eirwen/Midra collections; PKGBUILD is 1.2.0-3.
 illogical-impulse-bibata-modern-classic-bin # prepacked ISO copy intentionally uses pkgrel 0.1; build-prepacked.sh keeps AUR's newer release above it
 illogical-impulse-microtex-git             # prepacked ISO copy intentionally uses pkgrel 0.1; build-prepacked.sh keeps AUR's newer release above it
 illogical-impulse-quickshell-git           # prepacked ISO copy intentionally uses pkgrel 0.1; build-prepacked.sh keeps AUR's newer release above it

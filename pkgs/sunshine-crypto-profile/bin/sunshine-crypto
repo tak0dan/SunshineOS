@@ -55,12 +55,14 @@ def kexalgorithms(output: str) -> str:
 
 def render(profile: str, hybrids: list[str], defaults: list[str]) -> str:
     if profile == "prefer-hybrid":
-        algorithms = hybrids + [name for name in defaults if name not in hybrids]
+        # OpenSSH's ^ operator moves selected algorithms ahead of its live
+        # defaults. This keeps future OpenSSH defaults and fallbacks intact.
+        algorithms = "^" + ",".join(hybrids)
     elif profile == "require-hybrid":
-        algorithms = hybrids
+        algorithms = ",".join(hybrids)
     else:
         raise ProfileError(f"unknown profile: {profile}")
-    return f"{MARKER}\nHost *\n    KexAlgorithms {','.join(algorithms)}\n"
+    return f"{MARKER}\nHost *\n    KexAlgorithms {algorithms}\n"
 
 
 def atomic_write(path: pathlib.Path, content: str) -> None:
@@ -85,6 +87,8 @@ def atomic_write(path: pathlib.Path, content: str) -> None:
 
 def apply(profile: str, root: pathlib.Path, runner=command) -> None:
     config = root / CONFIG
+    if profile not in {"automatic", "prefer-hybrid", "require-hybrid"}:
+        raise ProfileError(f"unknown profile: {profile}")
     if profile == "automatic":
         if config.exists() and not config.read_text(encoding="utf-8").startswith(MARKER):
             raise ProfileError(f"refusing to replace unowned config: {config}")
@@ -96,7 +100,11 @@ def apply(profile: str, root: pathlib.Path, runner=command) -> None:
         stream.write(content)
         candidate = pathlib.Path(stream.name)
     try:
-        runner(["ssh", "-G", "-F", str(candidate), "sunshine-pqc-probe.invalid"])
+        expected = kexalgorithms(
+            runner(["ssh", "-G", "-F", str(candidate), "sunshine-pqc-probe.invalid"])
+        )
+        if not expected:
+            raise ProfileError("OpenSSH did not report the candidate key-exchange policy")
     finally:
         candidate.unlink(missing_ok=True)
     if config.exists() and not config.read_text(encoding="utf-8").startswith(MARKER):
@@ -105,8 +113,6 @@ def apply(profile: str, root: pathlib.Path, runner=command) -> None:
     atomic_write(config, content)
     try:
         actual = kexalgorithms(runner(["ssh", "-G", "sunshine-pqc-probe.invalid"]))
-        expected = next(x.split(None, 1)[1] for x in content.splitlines()
-                        if x.startswith("    KexAlgorithms "))
         if actual.split(",") != expected.split(","):
             raise ProfileError("system ssh_config does not apply the requested Sunshine profile")
     except Exception:
@@ -118,10 +124,15 @@ def apply(profile: str, root: pathlib.Path, runner=command) -> None:
 
 
 def identify_profile(content: str, hybrids: list[str], defaults: list[str]) -> str:
-    if content == render("require-hybrid", hybrids, defaults):
-        return "require-hybrid"
-    if content == render("prefer-hybrid", hybrids, defaults):
-        return "prefer-hybrid"
+    lines = content.splitlines()
+    if len(lines) == 3 and lines[:2] == [MARKER, "Host *"] and lines[2].startswith("    KexAlgorithms "):
+        configured = lines[2].split(None, 1)[1]
+        if configured == ",".join(hybrids):
+            return "require-hybrid"
+        if configured.startswith("^"):
+            preferred = configured[1:].split(",")
+            if preferred and len(preferred) == len(set(preferred)) and set(preferred) <= set(hybrids):
+                return "prefer-hybrid"
     return "invalid (malformed Sunshine config)"
 
 

@@ -11,7 +11,7 @@ sudo sunshine-crypto set automatic
 sunshine-crypto status
 ```
 
-`automatic` removes the Sunshine-owned SSH client drop-in and uses the installed OpenSSH defaults. `prefer-hybrid` places ML-KEM or SNTRUP exchanges first while retaining the other algorithms currently enabled by OpenSSH defaults as compatibility fallbacks. Algorithms reported as implemented by OpenSSH but disabled by its active defaults stay disabled. `require-hybrid` permits only hybrid exchanges that the installed client supports and enables; connections to peers without a common hybrid exchange fail. It does not claim that every connection or application uses PQC.
+`automatic` removes the Sunshine-owned SSH client drop-in and uses the installed OpenSSH defaults. `prefer-hybrid` uses OpenSSH's `^` list operator to move supported hybrid exchanges to the front of the live default list. This preserves current and future default fallbacks without copying a version-specific list into the Sunshine config. Algorithms reported as implemented by OpenSSH but disabled by its active defaults stay disabled. `require-hybrid` permits only hybrid exchanges that the installed client supports and enables; connections to peers without a common hybrid exchange fail. It does not claim that every connection or application uses PQC.
 
 The manager detects algorithms from the installed `ssh` binary and validates a candidate with `ssh -G` before atomically installing it. It refuses to overwrite an unowned file at `/etc/ssh/ssh_config.d/95-sunshine-pqc.conf`. System profile changes are global for the SSH client. This first adapter is for the Arch-based Suns; TLS and non-Arch adapters remain separate work and are not changed by this package.
 

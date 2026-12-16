@@ -35,19 +35,73 @@ class ProfileTests(unittest.TestCase):
         if args[1:3] == ["-Q", "kex"]:
             return f"curve25519-sha256\n{HYBRID}\n"
         if args[1:3] == ["-G", "-F"]:
-            return DEFAULTS
+            if args[3] == "/dev/null":
+                return DEFAULTS
+            config = pathlib.Path(args[3]).read_text()
+            directive = next(line.split(None, 1)[1] for line in config.splitlines()
+                             if line.startswith("    KexAlgorithms "))
+            defaults = manager.kexalgorithms(DEFAULTS).split(",")
+            if directive.startswith("^"):
+                preferred = directive[1:].split(",")
+                algorithms = preferred + [item for item in defaults if item not in preferred]
+            else:
+                algorithms = directive.split(",")
+            return f"kexalgorithms {','.join(algorithms)}\n"
         if args[1:2] == ["-G"]:
             line = next((x.split(None, 1)[1] for x in self.config.read_text().splitlines()
                          if x.startswith("    KexAlgorithms ")), "")
+            defaults = manager.kexalgorithms(DEFAULTS).split(",")
+            if line.startswith("^"):
+                preferred = line[1:].split(",")
+                line = ",".join(preferred + [item for item in defaults if item not in preferred])
             return f"kexalgorithms {line}\n"
         return ""
 
     def test_prefer_moves_hybrid_first_and_keeps_fallbacks(self):
         manager.apply("prefer-hybrid", self.root, self.runner)
         content = self.config.read_text()
-        self.assertIn(f"KexAlgorithms {HYBRID},curve25519-sha256,diffie-hellman-group14-sha256", content)
+        self.assertIn(f"KexAlgorithms ^{HYBRID}", content)
+        effective = manager.kexalgorithms(self.runner(["ssh", "-G", "sunshine-pqc-probe.invalid"]))
+        self.assertEqual(effective.split(",")[0], HYBRID)
+        self.assertIn("curve25519-sha256", effective)
         self.assertNotIn(DISABLED_HYBRID, content)
         self.assertEqual(manager.status(self.root, self.runner).splitlines()[0], "SSH profile: prefer-hybrid")
+
+    def test_prefer_keeps_new_upstream_defaults_after_upgrade(self):
+        manager.apply("prefer-hybrid", self.root, self.runner)
+        new_default = "future-kex-example"
+
+        def upgraded(args):
+            if args[1:3] == ["-Q", "kex"]:
+                return f"curve25519-sha256\n{HYBRID}\n"
+            if args[1:3] == ["-G", "-F"]:
+                if args[3] == "/dev/null":
+                    return f"kexalgorithms {HYBRID},{new_default},curve25519-sha256\n"
+                config = pathlib.Path(args[3]).read_text()
+                self.assertIn(f"KexAlgorithms ^{HYBRID}", config)
+                return f"kexalgorithms {HYBRID},{new_default},curve25519-sha256\n"
+            if args[1:2] == ["-G"]:
+                return f"kexalgorithms {HYBRID},{new_default},curve25519-sha256\n"
+            return ""
+
+        self.assertEqual(manager.status(self.root, upgraded).splitlines()[0], "SSH profile: prefer-hybrid")
+        manager.apply("prefer-hybrid", self.root, upgraded)
+        self.assertIn(f"KexAlgorithms ^{HYBRID}", self.config.read_text())
+
+    def test_prefer_uses_native_openssh_prefix_and_keeps_effective_defaults(self):
+        try:
+            hybrids, defaults = manager.capabilities()
+        except manager.ProfileError as error:
+            self.skipTest(str(error))
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8") as config:
+            config.write(manager.render("prefer-hybrid", hybrids, defaults))
+            config.flush()
+            actual = manager.kexalgorithms(
+                manager.command(["ssh", "-G", "-F", config.name, "sunshine-pqc-probe.invalid"])
+            ).split(",")
+        self.assertEqual(actual[:len(hybrids)], hybrids)
+        self.assertTrue(set(defaults) <= set(actual))
+        self.assertEqual(len(actual), len(set(actual)))
 
     def test_required_contains_only_detected_hybrid_and_no_classical_fallback(self):
         manager.apply("require-hybrid", self.root, self.runner)
@@ -105,6 +159,11 @@ class ProfileTests(unittest.TestCase):
         self.config.write_text(manager.MARKER + f"\nHost *\n    KexAlgorithms {HYBRID},curve25519-sha256\n")
         self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root, self.runner))
 
+    def test_status_rejects_unknown_preferred_algorithm(self):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text(manager.MARKER + "\nHost *\n    KexAlgorithms ^future-kex-example\n")
+        self.assertIn("invalid (malformed Sunshine config)", manager.status(self.root, self.runner))
+
     def test_status_does_not_call_unmanaged_dropin_automatic(self):
         self.config.parent.mkdir(parents=True)
         self.config.write_text("Host example.org\n  KexAlgorithms curve25519-sha256\n")
@@ -117,11 +176,8 @@ class ProfileTests(unittest.TestCase):
             defaults = classical[:]
             rng.shuffle(defaults)
             content = manager.render("prefer-hybrid", [HYBRID], defaults)
-            actual = next(x.split(None, 1)[1] for x in content.splitlines()
-                          if x.startswith("    KexAlgorithms ")).split(",")
-            self.assertEqual(actual[0], HYBRID)
-            self.assertEqual(actual[1:], defaults)
-            self.assertEqual(len(actual), len(set(actual)))
+            self.assertIn(f"KexAlgorithms ^{HYBRID}", content)
+            self.assertEqual(content, manager.render("prefer-hybrid", [HYBRID], list(reversed(defaults))))
 
     def test_cli_rejects_profile_changes_without_root(self):
         error = StringIO()

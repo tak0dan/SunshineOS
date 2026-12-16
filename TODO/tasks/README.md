@@ -9,7 +9,7 @@ Every open task, with its owner decision, where the work lives in this repositor
 | 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Logo and five collection roles are published; theme/package/Starmap/site integration remains open. |
 | 04 | [Midra art: wire what exists](04-midra-art.md) | Five wallpapers, logo, and collection are published; package/installer/site integration remains open. |
 | 05 | [Betelgeuse: Fedora-level immutability](05-betelgeuse-immutability.md) | Research and design started; nothing merged. |
-| 06 | [Test all suns](06-suns-test.md) | Six expected-success QEMU installs and two expected-failure edge cases passed; 33 focused unit tests pass. Eirwen's clean-target path is implemented but needs Calamares/QEMU proof. Matrix is not exhaustive; Sirius, Eirwen, Midra, and Priorus remain unverified end to end. |
+| 06 | [Test all suns](06-suns-test.md) | Full suite 1,128 passed; fresh zstd 1 ISO smoke 29/29; Eirwen Calamares install and boot passed. The 301-case Arch Sun matrix is in progress; Eirwen Fastfetch config fix needs fresh-install verification. Midra/Priorus remain disabled and unverified. |
 | 07 | [After the new ISO: site, READMEs, screenshots](07-after-iso-site.md) | Suns page and editions already list all suns (Priorus and Midra marked as not yet tested); screenshots missing. |
 | 08 | [Finish testing the features shipped untested in 1.9](08-release-tests.md) | Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM. |
 | 09 | [WSL root filesystem and Docker builder](09-wsl-docker.md) | Static checks pass; builds not rerun since the earlier fixes. |
@@ -30,4 +30,4 @@ See also: [Suns roadmap](../suns-roadmap.md), [Starmap suns](../../pkgs/sunshine
 | 02 Midra | [midra prototype](https://github.com/tak0dan/midra) | hostile audit: Stage 3 extraction prototype only; no installer path, trusted release pin, bootable target, recovery, or VM proof. |
 | 06 Sun tests | branch [`wip/suntest`](https://github.com/tak0dan/SunshineOS/tree/wip/suntest) (test logs and QEMU boot/install helpers) | no results yet |
 | 05 Betelgeuse | research only (no code yet) | not started in code |
-| 03, 04 Art | [sunshineos-wallpapers](https://github.com/tak0dan/sunshineos-wallpapers) (`collection-4`) | assets published; OS package or installer wiring, Starmap and site integration still open. |
+| 03, 04 Art | [sunshineos-wallpapers](https://github.com/tak0dan/sunshineos-wallpapers) (`d7b1d79`) | Eliz/Eirwen/Midra collections recomposed and published; wallpaper package and Eirwen fetcher pins updated locally, signed repository publication and next ISO integration remain. |

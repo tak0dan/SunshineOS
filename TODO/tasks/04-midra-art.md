@@ -9,7 +9,7 @@
 
 ## State
 
-Published asset set: `collection-4` / commit `833dc3a`. This includes the five classic wallpapers, a transparent logo, and minimal/ASCII/professional/unique/abstract collections at both published sizes. No installable art package or site mapping yet; Midra remains disabled pending the Gentoo installer.
+Published asset set: classic wallpapers and transparent logo from `collection-4`; the five Midra collection roles were recomposed and published at commit `d7b1d79` (1920×1080 and 3840×2160). The SunshineOS package pin is updated locally to `sunshine-art-collection` 1.2.0-3; the signed package repository and site mapping still need publication. Midra remains disabled pending the Gentoo installer.
 
 ## Done when
 

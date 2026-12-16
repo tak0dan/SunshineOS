@@ -10,7 +10,7 @@
 
 ## State (2026-12-16)
 
-Priorus has a transparent purple-and-gold logo and all five collection roles published in `sunshineos-wallpapers` at commit `833dc3a`. The logo was cleaned to remove visible stray pixels and all PNG variants retain alpha transparency. No Priorus art package, shared Starmap integration, or site assets are published; the sun itself remains WIP and unverified.
+Priorus has a transparent purple-and-gold logo and all five collection roles published in `sunshineos-wallpapers`; the latest art repository revision is `d7b1d79` (it recomposes Eliz/Eirwen/Midra collections without changing Priorus assets). The logo was cleaned to remove visible stray pixels and all PNG variants retain alpha transparency. No Priorus art package, shared Starmap integration, or site assets are published; the sun itself remains WIP and unverified.
 
 ## Done when
 

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from matrix_schema import load_cases
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -227,10 +228,19 @@ def main():
     parser.add_argument("--seed", type=int, default=7141, help="seed for --random-sample")
     parser.add_argument("--boot-wait", type=int, default=75, help="seconds for the live desktop to start")
     args = parser.parse_args()
+    for name in ("limit", "random_sample"):
+        value = getattr(args, name)
+        if value is not None and value < 1:
+            parser.error(f"--{name.replace('_', '-')} must be a positive integer")
+    if args.boot_wait < 0:
+        parser.error("--boot-wait must be zero or greater")
     if not args.iso.is_file():
         parser.error(f"ISO not found: {args.iso}")
     LOG_ROOT.mkdir(parents=True, exist_ok=True)
-    cases = [json.loads(line) for line in args.cases.read_text().splitlines() if line]
+    try:
+        cases = load_cases(args.cases)
+    except (OSError, ValueError) as error:
+        parser.error(f"invalid case file: {error}")
     if args.sun:
         selected = set(args.sun)
         cases = [case for case in cases if case["sun"] in selected]

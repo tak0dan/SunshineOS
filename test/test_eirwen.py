@@ -608,7 +608,7 @@ exit 0
     assert (dest / "logo.png").is_file()
     assert (dest / "LICENSE").read_text() == "SunshineOS image license\n"
     assert (dest / "wallpaper-5-3840x2160.jpg").is_file()
-    assert "833dc3a60be7d5f1f03c5a0156f971d054ddcfd4" in result.stdout
+    assert "d7b1d7970e3378314b2b21f2e1cce251f5d63df2" in result.stdout
     for style in ("professional", "ascii", "minimal", "abstract", "unique"):
         assert (dest / "collection" / f"{style}-3840x2160.jpg").is_file()
         assert (dest / "collection" / f"{style}-1920x1080.jpg").is_file()
