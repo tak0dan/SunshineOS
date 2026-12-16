@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# sunshine-update-space [--floor | pacman -Su options]: is the system disk large enough for the pending update?
+# Needed = download + installed size of the new packages (old files may stay in restore points), plus a margin of
+# max(1 GiB, 10 %), and never less than 1.5 GB free. Run after the databases are synced. --floor asks only for the 1.5 GB.
+# Exit 0: enough (or it cannot be told); 2: not enough, nothing should be installed.
+set -uo pipefail
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || loc() { printf '%s' "$*"; }
+FLOOR=$((1500 * 1048576)); GIB=$((1024 * 1048576))
+
+free_bytes() {
+  local v=
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" != btrfs ] ||
+    v=$(LC_ALL=C btrfs filesystem usage -b / 2>/dev/null | awk '/Free \(estimated\):/ { print $3; exit }')
+  [[ $v =~ ^[0-9]+$ ]] || v=$(df --output=avail -B1 / 2>/dev/null | tail -1 | tr -d ' ')
+  [[ $v =~ ^[0-9]+$ ]] && printf '%s' "$v"
+}
+
+# bytes the transaction writes; fails when pacman cannot say for every package
+transaction_bytes() {
+  local plan installed
+  plan=$(LC_ALL=C pacman -Sup --print-format '%r/%n %s' "$@" 2>/dev/null | grep -E '^[^ /]+/[^ ]+ [0-9]+$') || return 1
+  installed=$(cut -d' ' -f1 <<< "$plan" | LC_ALL=C xargs pacman -Si 2>/dev/null | awk -v want="$(wc -l <<< "$plan")" '
+    BEGIN { unit["B"] = 1; unit["KiB"] = 1024; unit["MiB"] = 1024^2; unit["GiB"] = 1024^3 }
+    /^Installed Size *:/ && ($NF in unit) { sum += $(NF-1) * unit[$NF]; seen++ }
+    END { if (seen != want) exit 1; printf "%.0f", sum }') || return 1
+  awk -v installed="$installed" '{ sum += $2 } END { printf "%.0f", sum + installed }' <<< "$plan"
+}
+
+gib() { LC_ALL=C awk -v b="$1" -v g="$GIB" 'BEGIN { printf "%.1f GiB", b / g }'; }
+
+free=$(free_bytes) || exit 0
+required=$FLOOR
+if [ "${1:-}" != --floor ] && needed=$(transaction_bytes "$@"); then
+  margin=$((needed / 10)); [ "$margin" -ge "$GIB" ] || margin=$GIB
+  [ $((needed + margin)) -le "$required" ] || required=$((needed + margin))
+fi
+[ "$free" -lt "$required" ] || exit 0
+printf '%s\n' "$(loc "Not enough free space on the system disk: no system package was upgraded. Free some space (sunshine-cleanup), then update again.")"
+printf '  %s %s\n  %s %s\n' "$(loc "Free:")" "$(gib "$free")" "$(loc "Needed:")" "$(gib "$required")"
+exit 2
