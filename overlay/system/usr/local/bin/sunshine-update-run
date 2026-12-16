@@ -79,6 +79,30 @@ ask_yes() { local a=; read -t "$1" -n 1 -r a || a=; echo; [ "${a,,}" = y ]; }
 guard_secs() { local v; v=$(sun_conf "$1" "$2"); case $v in ''|*[!0-9]*) v=$2;; esac; printf '%s' "$v"; }
 have_tty() { [ -t 0 ]; }
 
+# --- helper commands: clock, disk space, services; each is skipped where it is not installed ---
+CLOCK=${SUNSHINE_CLOCK:-/usr/local/bin/sunshine-clock}
+SPACE=${SUNSHINE_SPACE:-/usr/local/bin/sunshine-update-space}
+SERVICES=${SUNSHINE_SERVICES:-/usr/local/bin/sunshine-services}
+# signatures and TLS need a usable clock; only an implausible one (status 2) stops the update
+clock_wrong() { [ -x "$CLOCK" ] || return 1; "$CLOCK" "${1:-check}"; [ $? = 2 ]; }
+clock_gate() { if clock_wrong ensure; then bad "$(loc "Nothing was updated: set the clock first, then update again.")"; finish 1; fi; }
+# $@: --floor, or the options of the coming pacman -Su
+space_ok() { [ -x "$SPACE" ] || return 0; "$SPACE" "$@"; [ $? != 2 ]; }
+# after the package step: services that still run replaced libraries; restarting them is asked, never assumed
+offer_service_restart() {
+  [ -x "$SERVICES" ] || return 0
+  local units rc a
+  units=$("$SERVICES" list --mark); rc=$?
+  [ "$rc" = 10 ] || return 0
+  say "Services still using the old libraries"
+  printf '  %s\n' $units
+  [ -t 0 ] || return 0
+  read -rp "$(loc "Restart these services now?") [y/N] " a || return 0
+  [ "${a,,}" = y ] || return 0
+  "$SERVICES" restart || bad "$(loc "Some services could not be restarted; restart the computer when convenient.")"
+}
+# --- end of helper commands ---
+
 # the names of the checks of sunshine-preflight that block, one per line
 preflight_blockers() {
   sunshine-preflight check --json 2>/dev/null | python3 -c '
@@ -231,6 +255,9 @@ printf '%sGood to know:%s while the update runs you may see lines such as "WARNI
 # key that is already trusted; nothing else widens trust), so the signed tools release below can be verified. A failure is not fatal here: the
 # check of the update sources further down repeats it and stops the update.
 # Status 4 or 5 of the hook: what the repository serves is signed by a key this system does not trust (old key found, new key not found).
+[ -n "${SUN_INHIBITED:-}" ] || {
+  clock_gate   # before the first download
+}
 key_hook=/usr/lib/sunshine/pre-update.d/10-repo-keys
 if [ -z "${SUN_INHIBITED:-}" ] && [ -x "$key_hook" ]; then
   say "Signing keys"
@@ -363,8 +390,7 @@ refresh_mirrors() {   # rate-mirrors ranks the mirrors by speed; the old list is
 refresh_mirrors
 
 say "Updating system packages"
-free_mb=$(df --output=avail -BM / | tail -1 | tr -dc 0-9)
-if [ "${free_mb:-9999}" -lt 1500 ]; then bad "Less than 1.5 GB is free on the system disk: the update could fail halfway. Free some space first (sunshine-cleanup)."; finish 1; fi
+space_ok --floor || finish 1
 # the keyring first: a system that was off for months cannot verify new packages with its old keyring
 # A failed sync must end the update: pacman -Su on old databases finds nothing to do and would look like success.
 if ! pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1; then
@@ -378,6 +404,7 @@ run_update() {
   local log rc reason clean conflicts path unknown clean_cmd
   local -a extra=() cmd
   DEP_RETRY=0
+  space_ok "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" || return 1   # sized to this transaction, the databases are synced
   mkdir -p /var/log/sunshine; log=$(mktemp)
   cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
@@ -391,6 +418,7 @@ run_update() {
   fi
   case "$reason" in
     "invalid or corrupted package"*|*"PGP signature"*|*"unknown public key"*|*"key not found"*|*"not trusted"*)
+      if clock_wrong; then rm -f "$log"; bad "$(loc "Signatures fail because the clock is wrong: no downloaded file was deleted. Set the clock, then update again.")"; return 1; fi
       bad "A package signature or cached package failed verification. Refreshing Sunshine and Arch keys, clearing only damaged downloads, and retrying once."
       printf '%s\n' "$clean" | grep -oP '[^ ]+\.pkg\.tar\.[a-z]+' | sort -u | while read -r f; do rm -f "/var/cache/pacman/pkg/$(basename "$f")" "/var/cache/pacman/pkg/$(basename "$f").sig"; done
       /usr/local/bin/sunshine-repo ensure --quiet || { rm -f "$log"; return 1; }
@@ -533,6 +561,7 @@ pn=$(find /etc -name '*.pacnew' 2>/dev/null | head -5)
 if [ -d /usr/lib/modules ] && ! [ -d "/usr/lib/modules/$(uname -r)" ]; then
   printf '\n%sThe kernel was updated. Please restart your computer when convenient.%s\n' "$Y" "$N"
 fi
+offer_service_restart
 say "Apps you chose"
 # Stream AUR builds live instead of hiding hours of work behind `tail`. sunshine-apps writes the
 # full record to /var/log/sunshine/apps.log and prints the same progress here.
