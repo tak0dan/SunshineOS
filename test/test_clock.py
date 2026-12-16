@@ -44,6 +44,16 @@ class Clock(unittest.TestCase):
         r = self.check("check", packages=((BUILT, "pgp"), (BUILT + 10 ** 8, "none")))
         self.assertEqual(r.returncode, 0)
 
+    def test_one_future_dated_package_is_ignored(self):
+        normal = tuple((BUILT, "pgp") for _ in range(3))
+        r = self.check("check", packages=normal + ((BUILT + 10 ** 8, "pgp"),))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.check("check", packages=normal + ((BUILT + 10 ** 8, "pgp"),), now=Y2000).returncode, 2)
+
+    def test_checksum_and_signature_validation_counts_as_signed(self):
+        packages = ((BUILT, "sha256\npgp"),) * 3 + ((BUILT + 10 ** 8, "none"),) * 3
+        self.assertEqual(self.check("check", packages=packages).returncode, 0)
+
     def test_check_changes_nothing(self):
         r = self.check("check", timedatectl='echo "$*" >> $SUNSHINE_ROOT/log; echo no')
         self.assertNotIn("set-ntp", r.log)

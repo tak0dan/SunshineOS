@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# sunshine-update-space [--floor | pacman -Su options]: is the system disk large enough for the pending update?
-# Needed = download + installed size of the new packages (old files may stay in restore points), plus a margin of
-# max(1 GiB, 10 %), and never less than 1.5 GB free. Run after the databases are synced. --floor asks only for the 1.5 GB.
-# Exit 0: enough (or it cannot be told); 2: not enough, nothing should be installed.
+# sunshine-update-space [pacman -Su options]: is the system disk large enough for the pending update?
+# Needed = download + growth of the installed size (new minus replaced), plus a margin of max(1 GiB, 10 %), and never less
+# than 1.5 GB. Run after the databases are synced. Nothing to update needs nothing. It only reports: the caller asks.
+# Exit 0: enough (or it cannot be told); 2: probably not enough.
 set -uo pipefail
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || loc() { printf '%s' "$*"; }
 FLOOR=$((1500 * 1048576)); GIB=$((1024 * 1048576))
@@ -15,26 +15,35 @@ free_bytes() {
   [[ $v =~ ^[0-9]+$ ]] && printf '%s' "$v"
 }
 
-# bytes the transaction writes; fails when pacman cannot say for every package
-transaction_bytes() {
-  local plan installed
-  plan=$(LC_ALL=C pacman -Sup --print-format '%r/%n %s' "$@" 2>/dev/null | grep -E '^[^ /]+/[^ ]+ [0-9]+$') || return 1
-  installed=$(cut -d' ' -f1 <<< "$plan" | LC_ALL=C xargs pacman -Si 2>/dev/null | awk -v want="$(wc -l <<< "$plan")" '
-    BEGIN { unit["B"] = 1; unit["KiB"] = 1024; unit["MiB"] = 1024^2; unit["GiB"] = 1024^3 }
+# stdin: pacman -Si or -Qi; prints the sum of "Installed Size"; fails when fewer than $1 packages had one
+installed_size() {
+  awk -v want="${1:-0}" 'BEGIN { unit["B"] = 1; unit["KiB"] = 1024; unit["MiB"] = 1024^2; unit["GiB"] = 1024^3 }
     /^Installed Size *:/ && ($NF in unit) { sum += $(NF-1) * unit[$NF]; seen++ }
-    END { if (seen != want) exit 1; printf "%.0f", sum }') || return 1
-  awk -v installed="$installed" '{ sum += $2 } END { printf "%.0f", sum + installed }' <<< "$plan"
+    END { if (seen < want) exit 1; printf "%.0f", sum }'
+}
+
+# bytes the transaction adds to the disk; status 3: nothing to do; 1: pacman cannot say for every package
+transaction_bytes() {
+  local out plan names new old
+  out=$(LC_ALL=C pacman -Sup --print-format '%r/%n %s' "$@" 2>/dev/null) || return 1
+  plan=$(grep -E '^[^ /]+/[^ ]+ [0-9]+$' <<< "$out") || { grep -qvE '^(::.*| there is nothing to do)?$' <<< "$out" && return 1; return 3; }
+  names=$(cut -d' ' -f1 <<< "$plan")
+  new=$(LC_ALL=C xargs pacman -Si <<< "$names" 2>/dev/null | installed_size "$(wc -l <<< "$plan")") || return 1
+  old=$(sed 's|.*/||' <<< "$names" | LC_ALL=C xargs pacman -Qi 2>/dev/null | installed_size)   # a new package is not listed
+  awk -v new="$new" -v old="${old:-0}" '{ sum += $2 } END { printf "%.0f", sum + (new > old ? new - old : 0) }' <<< "$plan"
 }
 
 gib() { LC_ALL=C awk -v b="$1" -v g="$GIB" 'BEGIN { printf "%.1f GiB", b / g }'; }
 
 free=$(free_bytes) || exit 0
 required=$FLOOR
-if [ "${1:-}" != --floor ] && needed=$(transaction_bytes "$@"); then
-  margin=$((needed / 10)); [ "$margin" -ge "$GIB" ] || margin=$GIB
-  [ $((needed + margin)) -le "$required" ] || required=$((needed + margin))
-fi
+needed=$(transaction_bytes "$@")
+case $? in
+  0) margin=$((needed / 10)); [ "$margin" -ge "$GIB" ] || margin=$GIB
+     [ $((needed + margin)) -le "$required" ] || required=$((needed + margin)) ;;
+  3) exit 0 ;;
+esac
 [ "$free" -lt "$required" ] || exit 0
-printf '%s\n' "$(loc "Not enough free space on the system disk: no system package was upgraded. Free some space (sunshine-cleanup), then update again.")"
+printf '%s\n' "$(loc "The system disk may not have enough free space for this update. You can free some space first (sunshine-cleanup).")"
 printf '  %s %s\n  %s %s\n' "$(loc "Free:")" "$(gib "$free")" "$(loc "Needed:")" "$(gib "$required")"
 exit 2

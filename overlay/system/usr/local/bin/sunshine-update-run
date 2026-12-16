@@ -83,11 +83,28 @@ have_tty() { [ -t 0 ]; }
 CLOCK=${SUNSHINE_CLOCK:-/usr/local/bin/sunshine-clock}
 SPACE=${SUNSHINE_SPACE:-/usr/local/bin/sunshine-update-space}
 SERVICES=${SUNSHINE_SERVICES:-/usr/local/bin/sunshine-services}
-# signatures and TLS need a usable clock; only an implausible one (status 2) stops the update
-clock_wrong() { [ -x "$CLOCK" ] || return 1; "$CLOCK" "${1:-check}"; [ $? = 2 ]; }
-clock_gate() { if clock_wrong ensure; then bad "$(loc "Nothing was updated: set the clock first, then update again.")"; finish 1; fi; }
-# $@: --floor, or the options of the coming pacman -Su
-space_ok() { [ -x "$SPACE" ] || return 0; "$SPACE" "$@"; [ $? != 2 ]; }
+# confirm SETTING QUESTION: a question only a person at the terminal can answer with yes (tools.conf SETTING: seconds to answer)
+confirm() {
+  have_tty || return 1
+  printf '%s [y/N] (%s) ' "$2" "$(loc "no answer means no")"
+  ask_yes "$(guard_secs "$1" 30)"
+}
+# signatures and TLS need a usable clock; only an implausible one (status 2) holds the update back, and the user may overrule it
+clock_wrong() { [ -x "$CLOCK" ] || return 1; "$CLOCK" "${@:-check}"; [ $? = 2 ]; }
+clock_gate() {   # time synchronisation is only switched on when the clock is wrong and the user says so
+  clock_wrong || return 0
+  if confirm clock_timeout "$(loc "Switch on time synchronisation and try to set the clock?")"; then clock_wrong ensure --wait 5 || return 0; fi
+  confirm clock_timeout "$(loc "Update anyway?")" && return 0
+  bad "$(loc "Nothing was updated: set the clock first, then update again.")"; finish 1
+}
+# $@: the options of the coming pacman -Su; too little space is asked about once per run
+SPACE_OK=
+space_ok() {
+  [ -x "$SPACE" ] && [ -z "$SPACE_OK" ] || return 0
+  "$SPACE" "$@"; [ $? = 2 ] || return 0
+  confirm disk_space_timeout "$(loc "Update anyway?")" || return 1
+  SPACE_OK=1
+}
 # after the package step: services that still run replaced libraries; restarting them is asked, never assumed
 offer_service_restart() {
   [ -x "$SERVICES" ] || return 0
@@ -386,7 +403,6 @@ refresh_mirrors() {   # sunshine-mirrors ranks, checks and keeps the old list wh
 refresh_mirrors
 
 say "Updating system packages"
-space_ok --floor || finish 1
 # the keyring first: a system that was off for months cannot verify new packages with its old keyring
 # A failed sync must end the update: pacman -Su on old databases finds nothing to do and would look like success.
 if ! pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1; then
@@ -488,7 +504,7 @@ update_resolving() {
   return 1
 }
 system_update() {
-  if [ -n "$STATE_UPDATES" ]; then sunshine-state apply; else update_resolving; fi
+  if [ -n "$STATE_UPDATES" ]; then space_ok && sunshine-state apply; else update_resolving; fi
 }
 if system_update; then ok "System packages are up to date"
   # after the full update, never before: packages a flavor is still waiting for, then its remaining setup

@@ -2,8 +2,8 @@
 # sunshine-clock [check|ensure] [--wait SECONDS]: is the clock usable for signatures and TLS?
 #   check   read only. 0: synchronised or plausible; 1: nothing to compare with; 2: wrong (behind the installed packages)
 #   ensure  switch time synchronisation on, wait at most --wait seconds (default 30), then answer like check
-# The lower bound is the newest build date of the installed packages with a verified signature: set by the build
-# servers, not by this computer's clock. The time is never set by guessing.
+# The lower bound is the third newest build date of the installed packages with a verified signature (so one or two
+# future-dated packages do not count): set by the build servers, not by this computer's clock. The time is never set by guessing.
 set -u
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || loc() { printf '%s' "$*"; }
 
@@ -13,13 +13,21 @@ synced() {   # 0: yes, 1: not yet, 2: cannot tell (no timedatectl: chroot, live 
   [ "$v" = yes ]
 }
 
-lower_bound() {
-  awk 'function take() { if (built > any) any = built; if (signed && built > best) best = built; built = signed = 0 }
-       FNR == 1 { take() }
-       key == "%BUILDDATE%" { built = $0 + 0 }
+# "s DATE" for a package with a verified signature, "u DATE" for any other
+build_dates() {
+  awk 'function take() { if (built) print (signed ? "s" : "u"), built; built = signed = 0 }
+       FNR == 1 { take(); key = "" }
+       /^%[A-Z0-9]+%$/ { key = $0; next }
+       key == "%BUILDDATE%" && $0 { built = $0 + 0 }
        key == "%VALIDATION%" && $0 == "pgp" { signed = 1 }
-       { key = $0 }
-       END { take(); if (best || any) printf "%d", best ? best : any }' "${SUNSHINE_ROOT:-}"/var/lib/pacman/local/*/desc 2>/dev/null
+       END { take() }' "${SUNSHINE_ROOT:-}"/var/lib/pacman/local/*/desc 2>/dev/null
+}
+
+lower_bound() {   # signed packages; without any, all of them
+  local dates picked
+  dates=$(build_dates)
+  picked=$(grep '^s ' <<< "$dates") || picked=$dates
+  awk '{ print $2 }' <<< "$picked" | sort -rn | head -n 3 | tail -n 1
 }
 
 verdict() {
