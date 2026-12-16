@@ -128,3 +128,16 @@ def test_encrypted_install_verification_reuses_live_root_mapping(monkeypatch):
     assert 'cryptsetup close "$MAPPER"' in source
     assert "cryptsetup status cryptroot" in source
     assert "cryptroot does not map the test target" in source
+
+
+def test_harness_error_is_recorded_retried_and_does_not_abort_the_matrix(monkeypatch, tmp_path):
+    def broken(*_args):
+        raise RuntimeError("no ssh")
+
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setattr(RUNNER, "run_case", broken)
+    assert not RUNNER.attempt_case(None, {"id": "case-0001"}, 0, results)
+    assert RUNNER.passed_ids(results) == set()
+    monkeypatch.setattr(RUNNER, "run_case", lambda *_args: True)
+    assert RUNNER.attempt_case(None, {"id": "case-0001"}, 0, results)
+    assert RUNNER.passed_ids(results) == {"case-0001"}

@@ -242,6 +242,31 @@ def run_case(iso, case, boot_wait):
             case_dir.cleanup()
 
 
+def passed_ids(results):
+    """Case ids already recorded as PASS or FAIL, so a restarted matrix skips them. ERROR cases are retried."""
+    if results is None or not results.is_file():
+        return set()
+    rows = (json.loads(line) for line in results.read_text().splitlines() if line.strip())
+    return {row["id"] for row in rows if row["result"] in ("PASS", "FAIL")}
+
+
+def attempt_case(iso, case, boot_wait, results):
+    """Run one case; a harness or VM error is recorded and must not abort the remaining matrix."""
+    started = time.monotonic()
+    detail = ""
+    try:
+        outcome = "PASS" if run_case(iso, case, boot_wait) else "FAIL"
+    except Exception as error:
+        outcome, detail = "ERROR", f"{type(error).__name__}: {error}"[-500:]
+        print(f"ERROR {case['id']} {detail}", flush=True)
+    if results is not None:
+        row = {**case, "result": outcome, "seconds": round(time.monotonic() - started, 1),
+               "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": detail}
+        with results.open("a") as stream:
+            stream.write(json.dumps(row, sort_keys=True) + "\n")
+    return outcome == "PASS"
+
+
 def interrupt(signum, _frame):
     raise KeyboardInterrupt(f"received signal {signum}")
 
@@ -257,6 +282,8 @@ def main():
     parser.add_argument("--random-sample", type=int, help="sample N cases from the selected input")
     parser.add_argument("--seed", type=int, default=7141, help="seed for --random-sample")
     parser.add_argument("--boot-wait", type=int, default=75, help="seconds for the live desktop to start")
+    parser.add_argument("--results", type=pathlib.Path,
+                        help="append one JSON result per case here; cases already PASS/FAIL there are skipped")
     args = parser.parse_args()
     if INSTALL_TIMEOUT < 1:
         parser.error("SUNSHINE_INSTALL_TIMEOUT must be a positive number of seconds")
@@ -284,9 +311,11 @@ def main():
         cases = cases[:args.limit]
     if not cases:
         parser.error("no cases selected")
+    done = passed_ids(args.results)
+    cases = [case for case in cases if case["id"] not in done]
     passed = failed = 0
     for case in cases:
-        if run_case(args.iso.resolve(), case, args.boot_wait):
+        if attempt_case(args.iso.resolve(), case, args.boot_wait, args.results):
             passed += 1
         else:
             failed += 1
