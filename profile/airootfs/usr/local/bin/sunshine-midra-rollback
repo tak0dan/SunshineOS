@@ -5,6 +5,8 @@ top=${1:?top-level mount}; snap=${2:?snapshot id}; sub=${MIDRA_ROOT_SUBVOL:-@}
 [[ $snap =~ ^midra-pre-[0-9-]+$ ]] || { echo "not a Midra snapshot id" >&2; exit 1; }
 src=$top/$sub/.snapshots/$snap; [ -d "$src" ] || src=$top/.snapshots/$snap
 [ -d "$src" ] || { echo "snapshot not found under $top" >&2; exit 1; }
-mv "$top/$sub" "$top/$sub.broken-$(date +%s)"
-btrfs subvolume snapshot "$src" "$top/$sub" >/dev/null
-echo "rolled back to $snap; the old root is kept as $sub.broken-*"
+old=$top/$sub.broken-$(date +%s)
+mv "$top/$sub" "$old"
+# if the restore fails the system must not be left without a root: put the old one back
+btrfs subvolume snapshot "$src" "$top/$sub" >/dev/null || { mv "$old" "$top/$sub"; echo "restoring the snapshot failed; the root was left as it was" >&2; exit 1; }
+echo "rolled back to $snap; the old root is kept as ${old##*/}"

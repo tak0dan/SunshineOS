@@ -7,109 +7,158 @@ ENVF=${MIDRA_ENV:-/root/.midra-install.env}; [ -f "$ENVF" ] && . "$ENVF"
 P=${MIDRA_PORTAGE:-/etc/portage}                 # overridable so unit tests run on a fake root
 STATE=${MIDRA_STATE:-/var/lib/sunshine/midra}
 LOG=${MIDRA_LOG:-/var/log/sunshine-midra.log}
-STEPS=(portage_conf sync profile binhost kernel boot_tools network plasma sddm user services sunshine_tools update_tools)
+STEPS=(portage_conf sync profile binhost precheck locale kernel initramfs boot_tools network plasma sddm user services sunshine_tools update_tools verify)
+# the whole package set in one place: the precheck, the install steps and `plan` all use it
+K_PKGS=(sys-kernel/installkernel sys-kernel/gentoo-kernel-bin sys-kernel/dracut sys-kernel/linux-firmware sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/dosfstools sys-fs/e2fsprogs)
+B_PKGS=(sys-boot/grub sys-boot/efibootmgr sys-boot/os-prober)
+N_PKGS=(net-misc/networkmanager net-misc/chrony app-admin/sudo sys-apps/man-db sys-process/cronie app-shells/bash-completion)
+P_PKGS=(kde-plasma/plasma-meta kde-apps/dolphin kde-apps/konsole kde-apps/kate kde-apps/ark www-client/firefox-bin media-fonts/noto media-fonts/noto-emoji)
+# packages whose source build takes hours: the precheck refuses the install when the binary host does not carry them
+HEAVY='(sys-devel/(gcc|llvm|clang)|dev-lang/(rust|go)|dev-qt/qtwebengine|net-libs/nodejs|sys-kernel/gentoo-kernel[^-]|www-client/firefox[^-])'
+[ "${1:-}" = source ] && return 0   # `. midra-chroot.sh source` only reads STEPS and the package lists
 mkdir -p "$STATE/stamps" "$(dirname "$LOG")" 2>/dev/null
 say() { echo "Midra [$1]: $2" | tee -a "$LOG"; }
 die() { say "$1" "FAILED: $2" >&2; exit 1; }
 
-# emerge with resume: a killed or failed emerge continues where it stopped (3 tries, then fail loudly)
+# emerge, then rerun the same command up to 3 times: --noreplace skips what is already installed, so only the missing part is fetched again
 emerge_retry() {
   local n=0
-  emerge "$@" >>"$LOG" 2>&1 && return 0
-  while [ $n -lt 3 ]; do
-    n=$((n+1)); say emerge "retry $n: emerge --resume (keeps what is already installed)"
-    emerge --resume --skipfirst=n >>"$LOG" 2>&1 && return 0
-    emerge --resume >>"$LOG" 2>&1 && return 0
+  while :; do
+    emerge --noreplace "$@" >>"$LOG" 2>&1 && return 0
+    [ $n -lt 3 ] || return 1
+    n=$((n+1)); say emerge "retry $n (what is already installed is kept)"
     sleep "${MIDRA_RETRY_SLEEP:-5}"
   done
-  return 1
 }
 EM=(--getbinpkg --usepkg --quiet-build=y --with-bdeps=n)
+[ -n "${MIDRA_DRY:-}" ] && EM+=(--pretend)   # dry run: resolve and print, install nothing
 
 step_portage_conf() {
   local mk=$P/make.conf
-  install -d "$P/package.use" "$P/package.accept_keywords" "$P/package.license" "$P/repos.conf" "$P/binrepos.conf"
-  # generic -O2: the binary host builds for x86-64, so only the CPU_FLAGS_X86 hint is machine specific (no -march=native, no rebuilds)
-  python3 - "$mk" "${CPU_FLAGS:-}" "${MAKEOPTS:--j2}" "${JOBS:-1}" <<'PY' 
-import re,sys
-mk,flags,mo,jobs=sys.argv[1:5]
-t=open(mk).read() if __import__('os').path.exists(mk) else ""
+  install -d "$P/package.use" "$P/package.license" "$P/repos.conf" "$P/binrepos.conf"
+  # Measured (research/410-midra.md): CPU_FLAGS_X86 or extra USE flags make the binary host's packages mismatch and turn
+  # 11 source builds into 20+, so make.conf only gets jobs, licences and the binary-package features. The stage3's CFLAGS stay.
+  python3 - "$mk" "${MAKEOPTS:--j2}" "${JOBS:-1}" <<'PY'
+import os,re,sys
+mk,mo,jobs=sys.argv[1:4]
+t=open(mk).read() if os.path.exists(mk) else ""
 t=re.sub(r"# sunshine-midra begin.*?# sunshine-midra end\n","",t,flags=re.S)
-t+=f'''# sunshine-midra begin
+t+=f"""# sunshine-midra begin
 MAKEOPTS="{mo}"
 EMERGE_DEFAULT_OPTS="--jobs={jobs} --load-average={mo[2:] if mo.startswith("-j") else 2}"
 FEATURES="${{FEATURES}} getbinpkg binpkg-request-signature"
-CPU_FLAGS_X86="{flags}"
-GRUB_PLATFORMS="efi-64 pc"
 ACCEPT_LICENSE="-* @FREE @BINARY-REDISTRIBUTABLE"
-VIDEO_CARDS="amdgpu intel nouveau radeon virgl vesa fbdev"
-INPUT_DEVICES="libinput"
+GRUB_PLATFORMS="efi-64 pc"
 # sunshine-midra end
-'''
+"""
 open(mk,"w").write(t)
 PY
   grep -q 'sunshine-midra begin' "$mk" || die portage_conf "cannot write make.conf"
-  printf 'sys-kernel/installkernel dracut grub\nsys-boot/grub mount device-mapper\nsys-fs/cryptsetup -argon2-openssl\nsys-apps/systemd boot\n' > "$P/package.use/sunshine-midra"
+  # installkernel: dracut builds the initramfs, grub gets the entry; minizip-ng compat is the one change Plasma's dependency tree needs
+  printf 'sys-kernel/installkernel dracut grub\nsys-boot/grub mount device-mapper\n>=sys-libs/minizip-ng-4.2.1 compat\n' > "$P/package.use/sunshine-midra"
   printf 'sys-kernel/linux-firmware linux-fw-redistributable no-source-code\nsys-firmware/intel-microcode intel-ucode\n' > "$P/package.license/sunshine-midra"
 }
 
 step_sync() {
-  # webrsync verifies the signed snapshot with Gentoo's release keys (getuto/gemato); faster and safer than a plain rsync of the full tree
+  # webrsync verifies the signed snapshot (getuto/gemato keys); the stage3 already carries a tree, so this only refreshes it
   command -v getuto >/dev/null && getuto >>"$LOG" 2>&1
-  [ -n "$(ls -A "${MIDRA_REPO:-/var/db/repos/gentoo}" 2>/dev/null)" ] && [ -z "${MIDRA_FORCE_SYNC:-}" ] || emerge-webrsync >>"$LOG" 2>&1 || emerge --sync >>"$LOG" 2>&1 || die sync "no snapshot could be fetched"
+  emerge-webrsync >>"$LOG" 2>&1 || emerge --sync >>"$LOG" 2>&1 || [ -n "$(ls -A "${MIDRA_REPO:-/var/db/repos/gentoo}" 2>/dev/null)" ] || die sync "no Portage tree available"
 }
 
 step_profile() {
   local want
   want=$(eselect profile list | awk '{print $2}' | grep -E '^default/linux/amd64/[0-9.]+/desktop/plasma/systemd$' | sort -V | tail -1)
-  [ -n "$want" ] || want=$(eselect profile list | awk '{print $2}' | grep -E '^default/linux/amd64/[0-9.]+/desktop/systemd$' | sort -V | tail -1)
-  [ -n "$want" ] || die profile "no Plasma/desktop systemd profile in this tree"
+  [ -n "$want" ] || die profile "no Plasma/systemd profile in this tree"
   eselect profile set "$want" >>"$LOG" 2>&1 || die profile "eselect failed for $want"
   say profile "$want"
 }
 
 step_binhost() {
-  local f=$P/binrepos.conf/gentoobinhost.conf ver=${MIDRA_BINHOST_VER:-}
+  local ver=${MIDRA_BINHOST_VER:-}
+  # the stage3 ships binrepos.conf/gentoo.conf (with verify-signature); only write one when no file has a sync-uri
+  grep -qs '^sync-uri' "$P"/binrepos.conf/*.conf && return 0
   [ -n "$ver" ] || ver=$(readlink "$P/make.profile" 2>/dev/null | grep -oE 'amd64/[0-9.]+' | head -1 | cut -d/ -f2)
-  [ -n "$ver" ] || ver=23.0
-  # a stage3 ships this file already; only rewrite it when it is missing so Gentoo's own choice of sub-tree stays
-  [ -s "$f" ] || printf '[gentoobinhost]\npriority = 1\nsync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/%s/x86-64/\n' "$ver" > "$f"
-  grep -q '^sync-uri' "$f" || die binhost "binrepos.conf has no sync-uri"
+  printf '[gentoo]\npriority = 1\nsync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/%s/x86-64/\nverify-signature = true\nlocation = /var/cache/binhost/gentoo\n' "${ver:-23.0}" > "$P/binrepos.conf/gentoo.conf"
+}
+
+all_pkgs() { printf '%s\n' "${K_PKGS[@]}" "${B_PKGS[@]}" "${N_PKGS[@]}" "${P_PKGS[@]}"; }
+
+# resolve the whole install without installing anything; refuse when the binary host would not cover a heavy package
+step_precheck() {
+  local out=$STATE/plan.txt bin src
+  emerge --pretend --verbose --getbinpkg --usepkg --with-bdeps=n --noreplace $(all_pkgs) >"$out" 2>&1 || { tail -30 "$out" | tee -a "$LOG" >&2; die precheck "Portage cannot resolve the package set (see $out)"; }
+  bin=$(grep -c '^\[binary' "$out"); src=$(grep -c '^\[ebuild' "$out")
+  say precheck "$bin binary packages, $src built from source"
+  if grep '^\[ebuild' "$out" | grep -Eq "$HEAVY" && [ -z "${MIDRA_ALLOW_SOURCE:-}" ]; then
+    grep '^\[ebuild' "$out" | grep -E "$HEAVY" | tee -a "$LOG" >&2
+    die precheck "the binary host does not carry a heavy package right now; refusing a multi-hour source build (MIDRA_ALLOW_SOURCE=1 overrides)"
+  fi
+}
+
+step_locale() {
+  # Calamares wrote /etc/locale.gen and /etc/locale.conf for the Arch target; Gentoo still has to generate the locales
+  grep -qE '^en_US.UTF-8' /etc/locale.gen 2>/dev/null || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+  locale-gen >>"$LOG" 2>&1 || die locale "locale-gen failed"
+  [ -s /etc/locale.conf ] || echo 'LANG=en_US.UTF-8' > /etc/locale.conf
 }
 
 step_kernel() {
-  emerge_retry "${EM[@]}" sys-kernel/installkernel sys-kernel/gentoo-kernel-bin sys-kernel/linux-firmware sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/dosfstools sys-fs/e2fsprogs || die kernel "emerge failed"
+  emerge_retry "${EM[@]}" "${K_PKGS[@]}" || die kernel "emerge failed"
+  if [ "${LUKS:-0}" = 1 ]; then   # as oddlama/gentoo-install does: systemd needs cryptsetup support for an encrypted root
+    echo 'sys-apps/systemd cryptsetup' > "$P/package.use/sunshine-midra-luks"
+    emerge_retry "${EM[@]}" --changed-use --oneshot sys-apps/systemd || die kernel "systemd with cryptsetup support failed"
+  fi
 }
 
+# built after cryptsetup and btrfs-progs are installed, with the modules the Calamares layout needs
+step_initramfs() {
+  install -d /etc/dracut.conf.d
+  { echo 'hostonly="no"'; echo 'add_dracutmodules+=" btrfs "'
+    if [ "${LUKS:-0}" = 1 ]; then echo 'add_dracutmodules+=" crypt "'; echo 'install_items+=" /etc/crypttab /crypto_keyfile.bin "'; fi
+  } > /etc/dracut.conf.d/10-sunshine-midra.conf
+  [ -n "${MIDRA_DRY:-}" ] && return 0
+  dracut --regenerate-all --force >>"$LOG" 2>&1 || die initramfs "dracut failed"
+  ls /boot/initramfs-*.img >/dev/null 2>&1 || die initramfs "no initramfs was written to /boot"
+}
+
+# encrypted root: unlock every device of crypttab inside the initramfs
+midra_luks_cmdline() { awk '!/^#/ && $2 ~ /^UUID=/ {sub("UUID=","",$2); printf "rd.luks.uuid=%s ", $2}' /etc/crypttab 2>/dev/null; }
+
 step_boot_tools() {
-  emerge_retry "${EM[@]}" sys-boot/grub sys-boot/efibootmgr sys-boot/os-prober || die boot "grub emerge failed"
-  [ "${LUKS:-0}" = 1 ] && { grep -q '^GRUB_ENABLE_CRYPTODISK' /etc/default/grub 2>/dev/null || echo 'GRUB_ENABLE_CRYPTODISK=y' >> /etc/default/grub; }
-  local id=${MIDRA_BOOT_ID:-Sunshine-Midra}
+  emerge_retry "${EM[@]}" "${B_PKGS[@]}" || die boot "grub emerge failed"
+  [ -n "${MIDRA_DRY:-}" ] && return 0
+  local g=${MIDRA_GRUB_DEFAULT:-/etc/default/grub} cmd=
+  [ "${LUKS:-0}" = 1 ] && cmd=$(midra_luks_cmdline)
+  { echo 'GRUB_DISTRIBUTOR="Sunshine Midra"'; echo 'GRUB_TIMEOUT=5'
+    [ "${LUKS:-0}" = 1 ] && echo 'GRUB_ENABLE_CRYPTODISK=y'
+    echo "GRUB_CMDLINE_LINUX=\"${cmd% }\""; } > "$g"
+  local id=${MIDRA_BOOT_ID:-SunshineOS}
   if [ "${BOOT_MODE:-uefi}" = uefi ]; then
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" --removable >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
+    # the loader id Calamares used, so the firmware entry now starts this GRUB; the removable path is the fallback
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable >>"$LOG" 2>&1 || die boot "grub-install (UEFI fallback) failed"
   else
     [ -n "${BOOT_DISK:-}" ] || die boot "BIOS install without a target disk"
     grub-install --target=i386-pc "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS) failed"
   fi
-  sed -i 's/^#\?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Sunshine Midra"/' /etc/default/grub 2>/dev/null || true
   grub-mkconfig -o /boot/grub/grub.cfg >>"$LOG" 2>&1 || die boot "grub-mkconfig failed"
-  grep -q 'vmlinuz' /boot/grub/grub.cfg || die boot "grub.cfg lists no kernel"
+  { grep -q 'vmlinuz' /boot/grub/grub.cfg && grep -q 'initrd' /boot/grub/grub.cfg; } || die boot "grub.cfg lists no kernel with an initramfs"
 }
 
 step_network() {
-  emerge_retry "${EM[@]}" net-misc/networkmanager net-misc/chrony app-admin/sudo sys-apps/man-db sys-process/cronie app-shells/bash-completion || die network "emerge failed"
-  systemctl enable NetworkManager.service chronyd.service >>"$LOG" 2>&1 || true
+  emerge_retry "${EM[@]}" "${N_PKGS[@]}" || die network "emerge failed"
+  [ -n "${MIDRA_DRY:-}" ] && return 0
+  systemctl enable NetworkManager.service chronyd.service cronie.service >>"$LOG" 2>&1 || die network "enabling NetworkManager failed"
 }
 
-step_plasma() {
-  emerge_retry "${EM[@]}" kde-plasma/plasma-meta kde-apps/dolphin kde-apps/konsole kde-apps/kate kde-apps/ark www-client/firefox-bin media-fonts/noto media-fonts/noto-emoji || die plasma "emerge failed"
-}
+step_plasma() { emerge_retry "${EM[@]}" "${P_PKGS[@]}" || die plasma "emerge failed"; }
 
 step_sddm() {
-  emerge_retry "${EM[@]}" gui-apps/sddm || true     # already a plasma-meta dependency; the call only makes sure
-  systemctl enable sddm.service >>"$LOG" 2>&1 || ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
+  [ -n "${MIDRA_DRY:-}" ] && return 0
+  systemctl enable sddm.service >>"$LOG" 2>&1 || die sddm "enabling sddm failed"
   install -d /etc/sddm.conf.d
-  printf '[Theme]\nCurrent=sunrise\n' > /etc/sddm.conf.d/sunshine.conf
+  # the Sunshine theme only when the live ISO shipped it (sunshine-midra-install copies it); else the Plasma default stays
+  if [ -d /usr/share/sddm/themes/sunrise ]; then printf '[Theme]\nCurrent=sunrise\n' > /etc/sddm.conf.d/sunshine.conf; fi
 }
 
 step_user() {
@@ -117,25 +166,38 @@ step_user() {
   [[ $MIDRA_USER =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die user "invalid user name"
   getent group wheel >/dev/null || groupadd wheel
   for g in video audio input users; do getent group $g >/dev/null || groupadd -r $g; done
-  id "$MIDRA_USER" >/dev/null 2>&1 || useradd -m -s /bin/bash -G wheel,video,audio,input,users "$MIDRA_USER" || die user "useradd failed"
+  # the uid/gid Calamares gave the user: an existing /home (separate partition or subvolume) keeps matching ownership
+  local ids=()
+  [ -n "${MIDRA_UID:-}" ] && ids=(-u "$MIDRA_UID")
+  if [ -n "${MIDRA_GID:-}" ]; then getent group "$MIDRA_GID" >/dev/null || groupadd -g "$MIDRA_GID" "$MIDRA_USER"; ids+=(-g "$MIDRA_GID"); fi
+  id "$MIDRA_USER" >/dev/null 2>&1 || useradd -m -s /bin/bash "${ids[@]}" -G wheel,video,audio,input,users "$MIDRA_USER" || die user "useradd failed"
   usermod -p "$(head -1 "$MIDRA_HASHFILE")" "$MIDRA_USER" || die user "setting the password hash failed"
   install -d -m750 /etc/sudoers.d; echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel; chmod 440 /etc/sudoers.d/10-wheel
   passwd -l root >>"$LOG" 2>&1 || true
 }
 
 step_services() {
-  systemd-machine-id-setup >>"$LOG" 2>&1 || true
+  [ -s /etc/machine-id ] || systemd-machine-id-setup >>"$LOG" 2>&1 || true
   [ -s /etc/hostname ] || echo midra > /etc/hostname
-  echo "NAME=\"Sunshine OS (Midra)\"" > /etc/sunshine-edition 2>/dev/null
   install -d /etc/sunshine /var/lib/sunshine; echo midra > /var/lib/sunshine/flavor; echo Midra > /etc/sunshine/edition
   systemctl set-default graphical.target >>"$LOG" 2>&1 || ln -sf /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
-  systemctl preset-all >>"$LOG" 2>&1 || true
+  # Gentoo's preset is "disable *": enable-only never switches off what the steps above enabled
+  systemctl preset-all --preset-mode=enable-only >>"$LOG" 2>&1 || true
 }
 
-# the Sunshine tools were copied from the live ISO by sunshine-midra-install (scripts and data only); here: make them usable
+# sunshine-portage (the pacman-style interpreter), pinned to a commit
+SP_COMMIT=${MIDRA_SP_COMMIT:-8f7bc64}
 step_sunshine_tools() {
-  [ -x /usr/local/bin/sunshine-portage ] && ln -sf sunshine-portage /usr/local/bin/pacman
-  say sunshine_tools "interpreter: $( [ -x /usr/local/bin/sunshine-portage ] && echo sunshine-portage || echo 'not provided by this ISO (use emerge directly)')"
+  local src=${MIDRA_SP_SRC:-} tmp
+  if [ -z "$src" ] && [ -z "${MIDRA_DRY:-}" ]; then
+    tmp=$(mktemp -d); curl -fsSL --max-time 60 "https://github.com/tak0dan/sunshine-portage/archive/$SP_COMMIT.tar.gz" | tar xz -C "$tmp" 2>>"$LOG" && src=$(echo "$tmp"/sunshine-portage-*)
+  fi
+  if [ -n "$src" ] && [ -d "$src/sunshine_portage" ]; then
+    install -d /usr/local/lib/sunshine-portage; cp -a "$src/sunshine_portage" "$src/bin" /usr/local/lib/sunshine-portage/
+    ln -sf /usr/local/lib/sunshine-portage/bin/sunshine-portage /usr/local/bin/sunshine-portage
+    ln -sf sunshine-portage /usr/local/bin/pacman
+    say sunshine_tools "pacman-style interpreter installed ($SP_COMMIT)"
+  else say sunshine_tools "interpreter not installed (download failed): use emerge directly"; fi
 }
 
 step_update_tools() {
@@ -143,14 +205,29 @@ step_update_tools() {
   install -m755 /usr/local/lib/sunshine/midra-update.sh /usr/local/sbin/sunshine-midra-update 2>/dev/null || die update_tools "midra-update.sh is missing"
 }
 
-run_step() {
-  local s=$1
-  [ -e "$STATE/stamps/$s" ] && { say "$s" "already done, skipping"; return 0; }
-  say "$s" "start $(date +%T)"
-  "step_$s" || die "$s" "step returned an error"
-  : > "$STATE/stamps/$s"; say "$s" "done $(date +%T)"
+# the last step checks the result instead of trusting the earlier ones
+step_verify() {
+  [ -n "${MIDRA_DRY:-}" ] && return 0
+  local bad=() f
+  ls /boot/vmlinuz-* >/dev/null 2>&1 || bad+=(kernel)
+  ls /boot/initramfs-*.img >/dev/null 2>&1 || bad+=(initramfs)
+  grep -q initrd /boot/grub/grub.cfg 2>/dev/null || bad+=(grub.cfg)
+  [ -e /etc/systemd/system/multi-user.target.wants/NetworkManager.service ] || bad+=(NetworkManager-not-enabled)
+  [ -e /etc/systemd/system/display-manager.service ] || bad+=(sddm-not-enabled)
+  id "$MIDRA_USER" >/dev/null 2>&1 || bad+=(user)
+  [ -e /usr/lib/locale/locale-archive ] || ls /usr/lib/locale/*/LC_CTYPE >/dev/null 2>&1 || bad+=(locale)
+  [ -x /usr/bin/startplasma-wayland ] || [ -x /usr/bin/startplasma-x11 ] || bad+=(plasma)
+  [ ${#bad[@]} -eq 0 ] || die verify "missing: ${bad[*]}"
 }
 
-if [ "${1:-}" = source ]; then return 0 2>/dev/null || exit 0; fi
+run_step() {
+  local s=$1
+  [ -z "${MIDRA_DRY:-}" ] && [ -e "$STATE/stamps/$s" ] && { say "$s" "already done, skipping"; return 0; }
+  say "$s" "start $(date +%T)"
+  "step_$s" || die "$s" "step returned an error"
+  [ -n "${MIDRA_DRY:-}" ] || : > "$STATE/stamps/$s"   # a dry run never marks a step as done
+  say "$s" "done $(date +%T)"
+}
+
 want=("$@"); { [ ${#want[@]} -eq 0 ] || [ "${want[0]}" = all ]; } && want=("${STEPS[@]}")
 for s in "${want[@]}"; do declare -F "step_$s" >/dev/null || die "$s" "unknown step"; run_step "$s"; done

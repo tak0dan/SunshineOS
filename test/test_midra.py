@@ -1,4 +1,4 @@
-import json, os, subprocess, tarfile, textwrap, pathlib
+import hashlib, json, os, subprocess, tarfile, textwrap, pathlib
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -43,13 +43,17 @@ def sign(env, key, path, clear=False):
     subprocess.run(args + [str(path)], env=env, check=True, capture_output=True)
 
 
-def mirror(tmp, env, key, name, tamper=False, asc=True):
-    m = tmp / name; d = m / "releases/amd64/autobuilds/20260101T000000Z"; d.mkdir(parents=True)
-    tb = d / "stage3-amd64-systemd-20260101T000000Z.tar.xz"
+def mirror(tmp, env, key, name, tamper=False, asc=True, digest=True, build="20260101T000000Z"):
+    m = tmp / name; d = m / f"releases/amd64/autobuilds/{build}"; d.mkdir(parents=True)
+    tb = d / f"stage3-amd64-systemd-{build}.tar.xz"
     tb.write_bytes(b"stage3-bytes" * 100)
     sign(env, key, tb)
+    dg = d / (tb.name + ".DIGESTS")
+    dg.write_text("# SHA512 HASH\n" + hashlib.sha512(tb.read_bytes()).hexdigest() + "  " + tb.name + "\n")
+    sign(env, key, dg, clear=True); os.replace(str(dg) + ".signed", dg)
+    if not digest: dg.unlink()
     idx = m / "releases/amd64/autobuilds/idx"
-    idx.write_text("# x\n20260101T000000Z/stage3-amd64-systemd-20260101T000000Z.tar.xz 1200\n")
+    idx.write_text(f"# x\n{build}/stage3-amd64-systemd-{build}.tar.xz 1200\n")
     sign(env, key, idx, clear=True)
     os.replace(str(idx) + ".signed", m / "releases/amd64/autobuilds/latest-stage3-amd64-systemd.txt")
     if tamper: tb.write_bytes(b"EVIL" + tb.read_bytes()[4:])
@@ -58,7 +62,7 @@ def mirror(tmp, env, key, name, tamper=False, asc=True):
 
 
 def lib(share, mirrors, body, env):
-    return sh(f'export MIDRA_SHARE={share} MIDRA_MIRRORS="{mirrors}"; . {LIB}; {body}', env)
+    return sh(f'export MIDRA_SHARE={share} MIDRA_MIRRORS="{mirrors}" MIDRA_KEY_URL=; . {LIB}; {body}', env)
 
 
 def test_good_download_verifies(tmp_path, keys):
@@ -107,6 +111,47 @@ def test_tampered_mirror_then_good_mirror(tmp_path, keys):
     assert r.returncode == 0 and "BAD" in r.stderr
 
 
+def test_unsigned_lines_around_a_signed_index_are_ignored(tmp_path, keys):
+    """A mirror can put an unsigned, newer-looking line before the signed block; only the signed text may be parsed."""
+    env, share, f = keys
+    m = mirror(tmp_path, env, f[0], "m1")
+    idx = tmp_path / "m1/releases/amd64/autobuilds/latest-stage3-amd64-systemd.txt"
+    idx.write_text("29990101T000000Z/stage3-amd64-systemd-29990101T000000Z.tar.xz 1\n" + idx.read_text())
+    r = lib(share, m, f"midra_pick_stage3 {tmp_path}/w", env)
+    assert r.returncode == 0 and "20260101T000000Z" in r.stdout and "2999" not in r.stdout
+
+
+def test_stage3_older_than_the_pinned_floor_is_refused(tmp_path, keys):
+    env, share, f = keys
+    (share / "stage3-floor").write_text("20270101\n")
+    r = lib(share, mirror(tmp_path, env, f[0], "m1"), f"midra_get_stage3 {tmp_path}/w", env)
+    assert r.returncode != 0 and "older than this installer" in r.stderr
+
+
+def test_digest_must_match_the_downloaded_file(tmp_path, keys):
+    """A validly signed tarball with other content (replay of another build) fails the signed DIGESTS check."""
+    env, share, f = keys
+    m = mirror(tmp_path, env, f[0], "m1")
+    tb = tmp_path / "m1/releases/amd64/autobuilds/20260101T000000Z/stage3-amd64-systemd-20260101T000000Z.tar.xz"
+    tb.write_bytes(b"another genuine, signed build"); sign(env, f[0], tb)
+    r = lib(share, m, f"midra_get_stage3 {tmp_path}/w", env)
+    assert r.returncode != 0 and "BAD" in r.stderr and not list((tmp_path / "w").glob("*.tar.xz"))
+
+
+def test_missing_digests_refused(tmp_path, keys):
+    env, share, f = keys
+    r = lib(share, mirror(tmp_path, env, f[0], "m1", digest=False), f"midra_get_stage3 {tmp_path}/w", env)
+    assert r.returncode != 0
+
+
+def test_pin_may_name_the_primary_key_of_a_signing_subkey(tmp_path):
+    st = "[GNUPG:] GOODSIG AA x\n[GNUPG:] VALIDSIG SUBFPR 2026-01-01 1 0 4 0 1 10 01 PRIMFPR\n"
+    (tmp_path / "gentoo-release-fingerprints").write_text("PRIMFPR\n")
+    assert lib(tmp_path, "", f"midra_pinned_status '{st}'", {}).returncode == 0
+    (tmp_path / "gentoo-release-fingerprints").write_text("OTHER\n")
+    assert lib(tmp_path, "", f"midra_pinned_status '{st}'", {}).returncode != 0
+
+
 def test_unpinned_key_removed_from_keyring(tmp_path, keys):
     env, share, f = keys
     r = lib(share, "", f'midra_gpg_home {tmp_path}/k; GNUPGHOME={tmp_path}/k gpg --list-keys --with-colons | grep "^fpr" | wc -l', env)
@@ -149,17 +194,21 @@ def test_make_conf_binhost_flags_and_idempotent(tmp_path):
         r = run_ch(env, "portage_conf"); assert r.returncode == 0, r.stderr
     mk = (tmp_path / "etc-portage/make.conf").read_text()
     assert mk.count("sunshine-midra begin") == 1
-    for want in ('CPU_FLAGS_X86="avx2 sse4_2"', 'MAKEOPTS="-j4"', "getbinpkg", "--jobs=2", "binpkg-request-signature", "GRUB_PLATFORMS"): assert want in mk
-    assert "-march=native" not in mk
+    for want in ('MAKEOPTS="-j4"', "getbinpkg", "--jobs=2", "binpkg-request-signature", "GRUB_PLATFORMS"): assert want in mk
+    # measured: these make the binary host's packages mismatch and force source builds
+    assert "-march=native" not in mk and "CPU_FLAGS_X86" not in mk and "VIDEO_CARDS" not in mk
+    assert "minizip-ng" in (tmp_path / "etc-portage/package.use/sunshine-midra").read_text()
 
 
 def test_binhost_conf_kept_if_stage3_shipped_it_else_written(tmp_path):
     env = chroot_env(tmp_path); d = tmp_path / "etc-portage/binrepos.conf"; d.mkdir(parents=True)
-    (d / "gentoobinhost.conf").write_text("[gentoobinhost]\nsync-uri = https://example/keep/\n")
-    assert run_ch(env, "binhost").returncode == 0 and "keep" in (d / "gentoobinhost.conf").read_text()
-    (d / "gentoobinhost.conf").unlink(); (tmp_path / "state/stamps/binhost").unlink()
+    (d / "gentoo.conf").write_text("[gentoo]\nsync-uri = https://example/keep/\n")
+    assert run_ch(env, "binhost").returncode == 0 and not (d / "gentoobinhost.conf").exists()
+    (d / "gentoo.conf").unlink(); (tmp_path / "state/stamps/binhost").unlink()
     env["MIDRA_BINHOST_VER"] = "23.0"
-    assert run_ch(env, "binhost").returncode == 0 and "binpackages/23.0/x86-64" in (d / "gentoobinhost.conf").read_text()
+    assert run_ch(env, "binhost").returncode == 0
+    c = (d / "gentoo.conf").read_text()
+    assert "binpackages/23.0/x86-64" in c and "verify-signature = true" in c
 
 
 def test_profile_picks_newest_plasma_systemd(tmp_path):
@@ -179,7 +228,7 @@ def test_interrupted_emerge_resumes_and_steps_are_stamped(tmp_path):
         "emerge": f'echo "$@" >> {tmp_path}/calls; case "$1" in --resume) exit 0;; esac; [ -e {cnt} ] && exit 0; touch {cnt}; exit 1',
         "systemctl": "exit 0"})
     r = run_ch(env, "network"); assert r.returncode == 0, r.stdout + r.stderr
-    assert "--resume" in (tmp_path / "calls").read_text()
+    assert (tmp_path / "calls").read_text().count("--noreplace") == 2   # the failed run is repeated, never a bare --resume
     assert (tmp_path / "state/stamps/network").exists()
     (tmp_path / "calls").unlink()
     assert "already done" in run_ch(env, "network").stdout and not (tmp_path / "calls").exists()
@@ -195,7 +244,7 @@ def test_kernel_step_installs_kernel_bin_firmware_dracut(tmp_path):
     env = chroot_env(tmp_path, {"emerge": f'echo "$@" >> {tmp_path}/calls'})
     assert run_ch(env, "kernel").returncode == 0
     c = (tmp_path / "calls").read_text()
-    for w in ("gentoo-kernel-bin", "linux-firmware", "--getbinpkg", "btrfs-progs", "cryptsetup"): assert w in c
+    for w in ("gentoo-kernel-bin", "linux-firmware", "--getbinpkg", "btrfs-progs", "cryptsetup", "dracut"): assert w in c
 
 
 def test_plasma_via_binhost(tmp_path):
@@ -238,15 +287,15 @@ def test_unknown_step_rejected(tmp_path):
 
 
 # ---- live-side installer guards ----
-def run_install(tmp_path, flavor="midra", passwd=True, minfree="1", extra=None):
+def run_install(tmp_path, flavor="midra", passwd=True, minfree="1", extra=None, args=()):
     T = tmp_path / "T"; (T / "etc").mkdir(parents=True); (T / "boot").mkdir(exist_ok=True)
     if passwd:
         (T / "etc/passwd").write_text("root:x:0:0::/root:/bin/bash\nalice:x:1000:1000::/home/alice:/bin/bash\n")
         (T / "etc/shadow").write_text("alice:$6$s$h:1::::::\n")
     ch = tmp_path / "choice"; ch.write_text(flavor + "\n")
-    e = dict(os.environ, SUNSHINE_FLAVOR_FILE=str(ch), MIDRA_LIB=str(LIB), MIDRA_MIN_FREE_MIB=minfree, MIDRA_MIRRORS="file:///nonexistent", MIDRA_SHARE=str(AR / "usr/share/sunshine/midra"))
+    e = dict(os.environ, SUNSHINE_FLAVOR_FILE=str(ch), MIDRA_LIB=str(LIB), MIDRA_MIN_FREE_MIB=minfree, MIDRA_ALLOW_NONMOUNT="1", MIDRA_MIRRORS="file:///nonexistent", MIDRA_SHARE=str(AR / "usr/share/sunshine/midra"))
     e.update(extra or {})
-    return subprocess.run(["bash", str(AR / "usr/local/bin/sunshine-midra-install"), str(T)], capture_output=True, text=True, env=e), T
+    return subprocess.run(["bash", str(AR / "usr/local/bin/sunshine-midra-install"), *args, str(T)], capture_output=True, text=True, env=e), T
 
 
 def test_install_ignores_other_suns(tmp_path):
@@ -273,7 +322,7 @@ def test_install_fails_on_hash_locked(tmp_path):
     T = tmp_path / "T"; (T / "etc").mkdir(parents=True); (T / "boot").mkdir()
     (T / "etc/passwd").write_text("alice:x:1000:1000::/home/alice:/bin/bash\n"); (T / "etc/shadow").write_text("alice:!:1::::::\n")
     ch = tmp_path / "c"; ch.write_text("midra\n")
-    r = subprocess.run(["bash", str(AR / "usr/local/bin/sunshine-midra-install"), str(T)], capture_output=True, text=True, env=dict(os.environ, SUNSHINE_FLAVOR_FILE=str(ch), MIDRA_LIB=str(LIB)))
+    r = subprocess.run(["bash", str(AR / "usr/local/bin/sunshine-midra-install"), str(T)], capture_output=True, text=True, env=dict(os.environ, SUNSHINE_FLAVOR_FILE=str(ch), MIDRA_LIB=str(LIB), MIDRA_ALLOW_NONMOUNT="1"))
     assert r.returncode != 0 and "password hash" in r.stderr
 
 
@@ -318,3 +367,35 @@ def test_rollback_validates_ids(tmp_path):
     p = AR / "usr/local/bin/sunshine-midra-rollback"
     assert subprocess.run(["bash", str(p), str(tmp_path), "../x"], capture_output=True).returncode != 0
     assert subprocess.run(["bash", str(p), str(tmp_path), "midra-pre-20260101-000000"], capture_output=True).returncode != 0
+
+
+def test_install_refuses_root_and_unmounted_targets(tmp_path):
+    r, _ = run_install(tmp_path, extra={"MIDRA_ALLOW_NONMOUNT": ""})
+    assert r.returncode != 0 and "not a mounted filesystem" in r.stderr
+    ch = tmp_path / "c"; ch.write_text("midra\n")
+    r = subprocess.run(["bash", str(AR / "usr/local/bin/sunshine-midra-install"), "/"], capture_output=True, text=True, env=dict(os.environ, SUNSHINE_FLAVOR_FILE=str(ch), MIDRA_LIB=str(LIB)))
+    assert r.returncode != 0 and "refusing" in r.stderr
+
+
+def test_install_dry_run_verifies_but_changes_nothing(tmp_path, keys):
+    env, share, f = keys
+    m = mirror(tmp_path, env, f[0], "m1")
+    r, T = run_install(tmp_path, args=("--dry-run",), extra={"MIDRA_MIRRORS": m, "MIDRA_SHARE": str(share), "MIDRA_KEY_URL": "", "MIDRA_DRY_DIR": str(tmp_path)})
+    assert r.returncode == 0, r.stderr
+    assert "verified stage3-amd64-systemd" in r.stdout and "Midra dry run" in r.stdout and "precheck" in r.stdout
+    assert (T / "etc/passwd").exists() and not (T / "etc/portage").exists()
+    assert not list((T / ".midra-fetch").glob("*"))   # the verified file lives in a temporary directory, not on the target
+
+
+def test_dry_run_chroot_never_stamps_or_installs(tmp_path):
+    env = chroot_env(tmp_path, {"emerge": f'echo "$@" >> {tmp_path}/calls'}); env["MIDRA_DRY"] = "1"
+    assert run_ch(env, "kernel", "network", "plasma", "precheck").returncode == 0
+    assert not list((tmp_path / "state/stamps").glob("*"))
+    assert "--pretend" in (tmp_path / "calls").read_text()
+
+
+def test_services_step_uses_enable_only_preset(tmp_path):
+    env = chroot_env(tmp_path, {"systemctl": f'echo "$@" >> {tmp_path}/sc', "systemd-machine-id-setup": "exit 0"})
+    run_ch(env, "services")
+    sc = (tmp_path / "sc").read_text() if (tmp_path / "sc").exists() else ""
+    assert "preset-all --preset-mode=enable-only" in sc   # Gentoo's preset is "disable *"; a plain preset-all would switch NetworkManager and SDDM off
