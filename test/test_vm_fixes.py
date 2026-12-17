@@ -341,11 +341,11 @@ class VMFixes(unittest.TestCase):
         self.assertIn("wait", run.stdout)
 
     def test_text_installer_only_adds_encrypt_hook_for_encrypted_installs(self):
+        hooks = PROFILE.parent / "lib/sunshine/hooks.sh"
         script = (PROFILE / "sunshine-install").read_text()
-        start = script.index("{ echo 'HOOKS=(base udev")
-        end = script.index('> "$MNT/etc/mkinitcpio.conf.d/sunshine.conf"', start)
-        end = script.index("\n", end)
-        snippet = script[start:end]
+        self.assertIn("sunshine_hooks \"$MNT\" encrypt", script)
+        self.assertIn("sunshine_hooks \"$MNT\"\n", script)
+        snippet = '. "' + str(hooks) + '"; if [ "$ENCRYPT" = yes ]; then sunshine_hooks "$MNT" encrypt; else sunshine_hooks "$MNT"; fi'
         outputs = {}
         for encrypted in ("no", "yes"):
             mount = self.d / encrypted
