@@ -33,3 +33,12 @@ class Branding(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoStaleVersion(unittest.TestCase):
+    def test_calamares_wording_has_no_old_version_number(self):
+        import pathlib
+        text = (pathlib.Path(__file__).resolve().parent.parent / "profile/airootfs/etc/calamares/branding/sunshine/branding.desc").read_text()
+        for key in ("versionedName", "shortVersionedName"):
+            line = next(l for l in text.splitlines() if l.strip().startswith(key + ":"))
+            self.assertNotRegex(line, r"\d", line)

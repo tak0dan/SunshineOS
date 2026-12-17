@@ -7,6 +7,10 @@ SEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/rollback-notice-seen
 KNOTE=${SUNSHINE_ROOT:-}/var/lib/sunshine/keyring-notice; KSEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/keyring-notice-seen
 if [ -s "$KNOTE" ] && [ "$KNOTE" -nt "$KSEEN" ] && notify-send -a "Sunshine OS" -i dialog-warning -u critical \
     "The package keyring needs repair" "$(cat "$KNOTE")"; then mkdir -p "${KSEEN%/*}" && touch "$KSEEN"; fi
+# what the installer could not do (no internet): said once per user, until the update or the doctor removes the notice
+INOTE=${SUNSHINE_ROOT:-}/var/lib/sunshine/install-notice; ISEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/install-notice-seen
+if [ -s "$INOTE" ] && [ "$INOTE" -nt "$ISEEN" ] && notify-send -a "Sunshine OS" -i dialog-information -u normal \
+    "Finish the installation" "$(cat "$INOTE")"; then mkdir -p "${ISEEN%/*}" && touch "$ISEEN"; fi
 if [ -s "$NOTICE" ] && [ "$NOTICE" -nt "$SEEN" ]; then
   if notify-send -a "Sunshine OS" -i dialog-warning -u critical \
       "System restored after a failed update" "$(cat "$NOTICE")"; then

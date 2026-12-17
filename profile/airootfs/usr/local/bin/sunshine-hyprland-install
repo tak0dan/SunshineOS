@@ -8,7 +8,7 @@
 # usage: sunshine-hyprland-install <target-root>
 set -u
 ROOT=${1:?target root}
-PAY=/usr/share/sunshine/hyprland
+PAY=${SUNSHINE_HYPR_PAY:-/usr/share/sunshine/hyprland}   # the variable is for tests
 LOGDIR="$ROOT/var/log/sunshine"; mkdir -p "$LOGDIR"
 exec > >(tee -a "$LOGDIR/hyprland-install.log") 2>&1
 echo "== Sunshine Hyprland install into $ROOT ($(date))"
@@ -37,6 +37,23 @@ awk -v server="file://$PAY/repo" '
   /^\[options\]/ { print "HookDir = /etc/pacman.d/hooks/\nHookDir = /tmp/sunshine-hypr-hooks/" }
   END { offline() }' "$ROOT/etc/pacman.conf" > "$ROOT/tmp/pm-hypr.conf"
 CH() { chroot "$ROOT" "$@"; }
+# A link that is up but has no way out (router without WAN, captive portal) used to hold this step for ever: pacman ran with
+# --disable-download-timeout. Now a short probe decides first, the database refresh keeps pacman's own timeouts, and every run is bounded.
+reachable() {
+  local u
+  for u in https://geo.mirror.pkgbuild.com/ https://archlinux.org/ https://mirrors.kernel.org/archlinux/; do
+    curl -fsI --max-time "${SUNSHINE_PROBE_SECONDS:-8}" "$u" >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
+OFFLINE=0
+if ! reachable; then
+  OFFLINE=1
+  echo "NO INTERNET: the package servers cannot be reached (the link may be up without a way out). The Hyprland packages come from them, so this step is skipped"
+  echo "and the system keeps Plasma. Later, with internet: sudo sunshine-doctor --fix installs Hyprland."
+  mkdir -p "$ROOT/var/lib/sunshine"
+  echo "The installer had no internet, so the Hyprland desktop and the apps you chose are not installed yet. Connect to the internet, then run: sudo sunshine-update (or sudo sunshine-doctor --fix)." > "$ROOT/var/lib/sunshine/install-notice"
+fi
 CH pacman-key --init >/dev/null 2>&1; CH pacman-key --populate >/dev/null 2>&1
 fails=()
 # what the system already has is left alone
@@ -44,11 +61,16 @@ mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$' | grep
 # Fully automatic: no prompts and NO package is ever removed or overwritten to make room. Install the list as one
 # transaction first: this lets pacman resolve dependencies once and avoids 100+ separate database/network operations.
 # If something blocks the transaction, refresh once and retry, then halve the list until only the culprits are left out.
-PM="pacman --config /tmp/pm-hypr.conf --noconfirm --disable-download-timeout"
+PM="pacman --config /tmp/pm-hypr.conf --noconfirm"
+REFRESH_SECONDS=${SUNSHINE_REFRESH_SECONDS:-240}; INSTALL_SECONDS=${SUNSHINE_INSTALL_SECONDS:-2700}
 PLOG=$LOGDIR/hyprland-pacman.log      # every pacman run, complete; never overwritten
 pm() { # pm ARGS...: one pacman run; on failure its error lines also go into the install log
   local out=$ROOT/tmp/pm-hypr.out rc
-  CH $PM "$@" >"$out" 2>&1; rc=$?
+  case "$1" in
+    -Sy|-Syy) CH timeout "$REFRESH_SECONDS" $PM "$@" >"$out" 2>&1; rc=$? ;;          # pacman's own download timeouts stay on here
+    *) CH timeout "$INSTALL_SECONDS" $PM --disable-download-timeout "$@" >"$out" 2>&1; rc=$? ;;   # big packages on a slow line, but not for ever
+  esac
+  [ $rc != 124 ] || echo "pacman $1 did not finish in time and was stopped"
   { echo "== pacman $1, $(($# - 1)) arguments, exit $rc"; cat "$out"; } >>"$PLOG"
   [ $rc = 0 ] || grep -iE '^error|^warning: failed|conflict|exists in filesystem' "$out" | head -n 15
   return $rc
@@ -60,18 +82,21 @@ isolate() { # isolate PKG...: these failed together; install each half, descend 
   install "${@:1:half}" || isolate "${@:1:half}"
   install "${@:half+1}" || isolate "${@:half+1}"
 }
-if pm -Sy && install "${PKGS[@]}"; then
+if [ "$OFFLINE" = 1 ]; then
+  echo "skipping the package transaction (offline)"
+elif pm -Sy && install "${PKGS[@]}"; then
   echo "Installed all ${#PKGS[@]} Hyprland packages in one pacman transaction."
 else
   echo "Bulk transaction failed (full output: /var/log/sunshine/hyprland-pacman.log); refreshing package databases and retrying once."
-  pm -Syy
-  if install "${PKGS[@]}"; then
+  if ! pm -Syy; then echo "The package databases cannot be refreshed: giving up on Hyprland for now."; fails+=("(no internet)")
+  elif install "${PKGS[@]}"; then
     echo "Installed all ${#PKGS[@]} Hyprland packages after database refresh."
   else
     echo "Bulk retry failed; narrowing down the packages that block it."
     isolate "${PKGS[@]}"
   fi
 fi
+[ "$OFFLINE" = 0 ] || fails=("${PKGS[@]}")      # the doctor lists what is missing and --fix installs it
 echo "failed packages: ${fails[*]:-none}"
 
 # groups end-4 needs (brightness, input devices); the user is added to them by the users step

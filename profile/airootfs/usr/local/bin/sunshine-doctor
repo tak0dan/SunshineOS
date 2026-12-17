@@ -105,6 +105,10 @@ fi
 if [ -s /var/lib/sunshine/hyprland-failed ]; then
   still=(); for p in $(cat /var/lib/sunshine/hyprland-failed); do pacman -Qq "$p" >/dev/null 2>&1 || still+=("$p"); done
   if [ ${#still[@]} -eq 0 ]; then ok "the earlier incomplete Hyprland install is complete now"; [ $FIX = 1 ] && rm -f /var/lib/sunshine/hyprland-failed
+  elif [ -s /var/lib/sunshine/install-notice ]; then
+    # the installer had no internet: expected on such an install, not a fault; --fix finishes it when online
+    warn "the Hyprland desktop was not installed (the installer had no internet): ${#still[@]} package(s) are waiting. $(cat /var/lib/sunshine/install-notice)"
+    if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pacman -Sy --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed /var/lib/sunshine/install-notice; fx "Hyprland packages installed"; fi
   else bad "the Hyprland desktop is incomplete: ${#still[@]} package(s) missing (${still[*]:0:6} ...)"
     if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pacman -S --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed; fx "Hyprland packages installed"; fi
   fi
