@@ -146,7 +146,7 @@ def live_ssh(password=None):
         def log_message(self, *a):
             pass
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Once)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Once)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     # Keyboard launcher shortcuts are not reliable in the live session: they
     # can leave focus on the preselected "Install" icon and start Calamares.
@@ -158,7 +158,7 @@ def live_ssh(password=None):
     time.sleep(1)
     click(int(w * 0.525), int(h * 0.953))
     time.sleep(5)
-    type_text("curl -s 10.0.2.2:8765 | sudo sh\n")
+    type_text("curl -s 10.0.2.2:%d | sudo sh\n" % server.server_port)
     if password:
         time.sleep(4)
         type_text(password + "\n")
