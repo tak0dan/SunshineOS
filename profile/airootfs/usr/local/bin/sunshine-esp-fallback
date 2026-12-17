@@ -1,14 +1,32 @@
 #!/usr/bin/env bash
-# sunshine-esp-fallback ESPDIR: may GRUB write ESPDIR/EFI/BOOT/BOOTX64.EFI (grub-install --removable)? Status 0 = yes.
-# Ask BEFORE reinstalling GRUB. That path is shared by every system on the partition, so it is only written when it is free,
-# is a copy of our own loader, or nothing else is installed there. SUNSHINE_REMOVABLE=1 overrides.
-[ "${SUNSHINE_REMOVABLE:-0}" != 1 ] || exit 0
-efi=${1:?usage: sunshine-esp-fallback ESPDIR}/EFI
-[ -s "$efi/BOOT/BOOTX64.EFI" ] || exit 0
-cmp -s "$efi/BOOT/BOOTX64.EFI" "$efi/SunshineOS/grubx64.efi" && exit 0
-shopt -s nullglob nocasematch      # FAT: names may come in any case
-for dir in "$efi"/*/; do
-  dir=${dir%/}
-  case "${dir##*/}" in boot|sunshineos) ;; *) exit 1 ;; esac
-done
-exit 0
+# sunshine-esp-fallback [--record|--install] ESPDIR: ESPDIR/EFI/BOOT/BOOTX64.EFI is shared by every system on the partition.
+#   (no option)  may GRUB write it (grub-install --removable)? Status 0 = yes, 1 = it is another system's. Ask BEFORE reinstalling GRUB.
+#   --record     remember it as ours; only a copy of our loader is remembered. Call after writing it.
+#   --install    copy our loader there where that is allowed, and remember it.
+# A loader there is kept unless there is proof that it is ours: a copy of EFI/SunshineOS/grubx64.efi, or the recorded checksum.
+# A file that is no EFI program is nobody's. SUNSHINE_REMOVABLE=1 overrides.
+set -u
+mode=; case "${1:-}" in --record|--install) mode=$1; shift ;; esac
+[ $# = 1 ] || { echo "usage: sunshine-esp-fallback [--record|--install] ESPDIR" >&2; exit 2; }
+fallback=$1/EFI/BOOT/BOOTX64.EFI
+loader=$1/EFI/SunshineOS/grubx64.efi
+record=$1/EFI/SunshineOS/fallback.sha256
+may_write() {
+  [ "${SUNSHINE_REMOVABLE:-0}" != 1 ] || return 0
+  [ -s "$fallback" ] || return 0
+  [ -r "$fallback" ] || return 1
+  [ "$(head -c2 "$fallback" | tr -d '\0')" = MZ ] || return 0
+  cmp -s "$fallback" "$loader" && return 0
+  [ -f "$record" ] && [ "$(sha256sum < "$fallback")" = "$(cat "$record")" ]
+}
+remember() { ! cmp -s "$fallback" "$loader" || sha256sum < "$fallback" > "$record"; }
+case "$mode" in
+  '') may_write ;;
+  --record) remember ;;
+  --install)
+    [ -f "$loader" ] || exit 0
+    may_write || { echo "EFI/BOOT/BOOTX64.EFI belongs to another system on this partition: left as it is."; exit 0; }
+    mkdir -p "${fallback%/*}" && cp "$loader" "$fallback.new" && cmp -s "$loader" "$fallback.new" && mv -f "$fallback.new" "$fallback" ||
+      { rm -f "$fallback.new"; echo "sunshine-esp-fallback: cannot write $fallback" >&2; exit 2; }
+    remember ;;
+esac
