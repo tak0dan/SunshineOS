@@ -102,9 +102,19 @@ def _select(generation):
     return chosen
 
 
-def apply(name, confirmed=False):
+def restricts_web(name):
+    """True if the profile allows only post-quantum TLS for OpenSSL or GnuTLS programs: curl, pacman, Python, browsers' helpers."""
+    return any(wanted(PROFILES / name, b)[0] == "required" for b in BACKENDS if b.name in ("openssl", "gnutls"))
+
+
+def apply(name, confirmed=False, check_web=True):
     if name not in profiles():
         raise ProfileError(f"unknown profile {name!r}; choose from: {', '.join(profiles())}")
+    if restricts_web(name) and not confirmed:
+        raise ProfileError(f"{name} also stops HTTPS to every server without post-quantum key exchange, which is nearly all of "
+                           "them: curl, pacman and system updates would fail. Undo with: sudo sunshine-crypto off. "
+                           "If you want this anyway, repeat with --yes")
+    web = probes.https_works() if check_web and restricts_web(name) else None   # None: offline or not restricted, nothing to compare
     sshd = next(b for b in BACKENDS if b.name == "sshd")
     if wanted(PROFILES / name, sshd)[0] == "required" and sshd.present() and not confirmed:
         raise ProfileError(f"{name} makes this SSH server refuse clients without post-quantum key exchange. "
@@ -144,6 +154,10 @@ def apply(name, confirmed=False):
                         raise ProfileError(f"{backend.name}: {error}; nothing changed") from error
                     print(f"sunshine-crypto: skipping {backend.name}: {error}")
                     backend.unwire()
+            if web and not probes.https_works([web]):
+                raise ProfileError(f"{name} would stop HTTPS to ordinary servers ({web} works now and would not): curl, pacman "
+                                   "and updates would fail; nothing changed. Use hybrid or strict-client, or repeat with "
+                                   "--skip-web-check if you accept that")
     except BaseException:
         if not (CURRENT.is_symlink() and os.readlink(CURRENT) == generation.name):  # a failed restore
             shutil.rmtree(generation, ignore_errors=True)

@@ -23,7 +23,9 @@ def main():
     commands.add_parser("status", help="what is effective now")
     change = commands.add_parser("set", help="switch profile")
     change.add_argument("profile", help=", ".join(manager.profiles()))
-    change.add_argument("--yes", action="store_true", help="accept restricting the SSH server")
+    change.add_argument("--yes", action="store_true", help="accept restricting the SSH server and, for strict, HTTPS")
+    change.add_argument("--skip-web-check", action="store_true",
+                        help="do not undo a profile that stops HTTPS to ordinary servers (strict)")
     commands.add_parser("off", help="remove every setting of ours")
     commands.add_parser("revalidate", help="test again after upgrades (pacman hook)")
     commands.add_parser("migrate", help="first install or upgrade from 0.1.x (package script)")
@@ -41,7 +43,7 @@ def main():
         with files.locked(manager.LOCK):
             name = ALIASES.get(args.profile, args.profile) if args.command == "set" else args.command
             if args.command == "set" and name != "off":
-                manager.reloading(manager.apply, name, args.yes)
+                manager.reloading(manager.apply, name, args.yes, not args.skip_web_check)
             else:
                 manager.reloading(getattr(manager, name))
         print("profile:", manager.current() or "off", "(running programs keep their old settings)")

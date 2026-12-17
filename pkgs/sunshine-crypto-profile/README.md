@@ -40,6 +40,9 @@ merging a `.pacnew` of `openssl.cnf` or `gnutls/config`, run
 `sudo sunshine-crypto revalidate`; do the same if the install ran without a
 loopback network and `status` shows `not protected`.
 
+`strict` asks for `--yes`, and it is tested against a real HTTPS server (archlinux.org, github.com): if HTTPS worked before
+and does not with the profile, the switch is undone (`--skip-web-check` overrides; offline nothing can be compared). Undo: `sudo sunshine-crypto off`.
+
 `strict` also ends TLS 1.2 and DTLS for OpenSSL programs. A system with its own
 `KexAlgorithms` line refuses profiles that restrict SSH.
 

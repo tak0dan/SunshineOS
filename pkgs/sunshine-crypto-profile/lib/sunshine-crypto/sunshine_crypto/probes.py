@@ -121,3 +121,22 @@ def openssl_level(env=None):
 
 def gnutls_level(env=None):
     return tls_level(lambda port: [which("gnutls-cli"), "--insecure", "-p", port, "127.0.0.1"], env)
+
+
+WEB_HOSTS = ("archlinux.org:443", "github.com:443")
+
+
+def https_works(hosts=None):
+    """The first ordinary HTTPS server that completes a handshake under this system's TLS settings, or None (offline).
+
+    Unlike the loopback probes above this talks to a real server that does what nearly every real server does, so it shows what
+    a profile does to curl and pacman. SUNSHINE_CRYPTO_WEB_HOSTS (host:port list) replaces the hosts, for tests.
+    """
+    hosts = hosts or os.environ.get("SUNSHINE_CRYPTO_WEB_HOSTS", "").split() or WEB_HOSTS
+    for host in hosts:
+        try:
+            run([which("openssl"), "s_client", "-connect", host, "-servername", host.rsplit(":", 1)[0], "-brief"])
+            return host
+        except ProbeError:
+            continue
+    return None

@@ -113,6 +113,43 @@ class System(unittest.TestCase):
         self.assertIn("openssl", result.stderr)
         self.assert_pristine()
 
+    def web_server(self, port):
+        """A web server without post-quantum key exchange, like nearly every real one (the probe host)."""
+        key, crt = f"/tmp/web{port}.key", f"/tmp/web{port}.crt"
+        clean = dict(os.environ, OPENSSL_CONF="/dev/null")
+        sh("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", crt,
+           "-subj", "/CN=localhost", "-days", "1", env=clean)
+        server = subprocess.Popen(["openssl", "s_server", "-accept", f"127.0.0.1:{port}", "-cert", crt, "-key", key,
+                                   "-groups", "x25519:secp256r1"], env=clean, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.addCleanup(server.communicate)
+        self.addCleanup(server.kill)
+        while not server.stdout.readline().startswith("ACCEPT"):
+            pass
+        return dict(os.environ, SUNSHINE_CRYPTO_WEB_HOSTS=f"127.0.0.1:{port}")
+
+    @unittest.skipUnless(MODERN, "no PQ TLS here")
+    def test_strict_that_stops_https_is_rolled_back(self):
+        """B2 of research/210: strict made curl and pacman fail on every ordinary server and nothing said so."""
+        env = self.web_server(4002)
+        result = sh(CLI, "set", "strict", "--yes", env=env)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("HTTPS", result.stderr)
+        self.assertIn("nothing changed", result.stderr)
+        self.assert_pristine()
+        self.assertEqual(sh(CLI, "status").stdout.splitlines()[0], "profile: off")
+
+    @unittest.skipUnless(MODERN, "no PQ TLS here")
+    def test_strict_can_be_forced_past_the_web_check(self):
+        env = self.web_server(4003)
+        result = sh(CLI, "set", "strict", "--yes", "--skip-web-check", env=env)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(MODERN, "no PQ TLS here")
+    def test_strict_confirmation_names_https_even_without_an_ssh_server(self):
+        result = crypto("set", "strict")
+        self.assertIn("HTTPS", result.stderr)
+
     def test_compat_removes_pq(self):
         self.ok("set", "compat")
         self.assertFalse(any(map(is_pq, kex())), kex())

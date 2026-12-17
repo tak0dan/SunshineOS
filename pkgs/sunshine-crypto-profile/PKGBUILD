@@ -1,7 +1,7 @@
 # Maintainer: SunshineOS
 pkgname=sunshine-crypto-profile
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Togglable post-quantum key-exchange profiles for SSH, OpenSSL and GnuTLS"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
