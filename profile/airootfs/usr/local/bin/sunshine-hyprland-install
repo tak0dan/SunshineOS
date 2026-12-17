@@ -119,8 +119,7 @@ if [ $broken = 1 ]; then
   rm -f "$ROOT/var/lib/sddm/state.conf"
   printf '[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\n' > "$ROOT/var/lib/sddm/state.conf"
   mkdir -p "$ROOT/var/lib/sunshine"; echo "${fails[*]}" > "$ROOT/var/lib/sunshine/hyprland-failed"
-  # a Plasma-only home: drop the Hyprland dotfiles from the skeleton
-  rm -rf "$ROOT/etc/skel/.config/hypr" "$ROOT/etc/skel/.config/quickshell"
+  # the skeleton keeps the Hyprland dots: a Hyprland installed later (sunshine-doctor --fix) finds them (sunshine-hyprland-dots gives them to the homes)
 fi
 # the login screen follows what is really installed (a Hyprland installed later, from any source, appears by itself)
 SUNSHINE_ROOT="$([ "$ROOT" = / ] || echo "$ROOT")" /usr/local/bin/sunshine-sessions sync 2>/dev/null || true
