@@ -17,6 +17,9 @@ def sub(path, old, new, count=1):
         sys.exit(f"edit failed, text not found in {path}: {old[:60]!r}")
     open(path, "w").write(s.replace(old, new, count))
 
+# 0. the shell is started by a watcher: a shell that did not start leaves a black screen (research/360 B3)
+sub(os.path.join(cfg, "hypr/hyprland/execs.lua"), 'hl.exec_cmd("qs -c $qsConfig")', 'hl.exec_cmd("/usr/local/bin/sunshine-shell-watch $qsConfig")   -- starts the shell, restarts it, and says so when it cannot run')
+
 # 1. startup apps: Sunshine Welcome on workspace 1, the browser on 2, foot running btop on 3, then back to workspace 1
 p = os.path.join(cfg, "hypr/hyprland/execs.lua"); s = open(p).read()
 a = s.index("    -- Startup apps:"); b = s.index("    -- Core components")

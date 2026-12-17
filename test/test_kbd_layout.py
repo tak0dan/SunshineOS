@@ -47,3 +47,25 @@ class Kbd(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShellWatch(unittest.TestCase):
+    def test_the_shell_is_started_by_the_watcher(self):
+        patch = (ROOT / "hyprland/patches/sunshineos.patch").read_text(errors="replace")
+        self.assertIn("sunshine-shell-watch $qsConfig", patch)
+        self.assertIn("sunshine-shell-watch", (ROOT / "tools/sunshineos-edits.py").read_text())
+
+    def test_it_restarts_then_says_so(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "qs").write_text("#!/bin/sh\necho crash >> $T/ran\nexit 3\n")
+            (d / "notify-send").write_text("#!/bin/sh\necho \"$*\" > $T/notified\n")
+            for n in ("qs", "notify-send"):
+                (d / n).chmod(0o755)
+            env = {"PATH": f"{d}:/usr/bin:/bin", "T": str(d), "HOME": str(d), "SUNSHINE_SHELL_TRIES": "2"}
+            # no sleeping in a test: the pause is tries*3 s, so run only two tries
+            r = subprocess.run(["bash", str(ROOT / "hyprland/root/usr/local/bin/sunshine-shell-watch")], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 1)
+            self.assertEqual((d / "ran").read_text().split(), ["crash", "crash"])
+            self.assertIn("did not start", (d / "notified").read_text())

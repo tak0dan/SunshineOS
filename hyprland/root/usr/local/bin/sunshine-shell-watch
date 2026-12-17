@@ -1,0 +1,26 @@
+#!/bin/bash
+# Starts the Quickshell desktop shell (bar, wallpaper, launcher) and keeps it alive.
+# On a small computer (2 GiB) the shell was seen missing: black screen, nothing said (research/360 B3). Here it is started again when it dies
+# (at most 5 times, with a pause), the reason goes to the session log, and when it cannot run a notification says so and offers the way out.
+#   sunshine-shell-watch [config name]      default "ii"
+cfg=${1:-ii}
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/session.log"
+mkdir -p "$(dirname "$LOG")"
+say() { echo "$(date '+%F %T') shell-watch: $*" >>"$LOG"; }
+tries=0
+while [ "$tries" -lt "${SUNSHINE_SHELL_TRIES:-5}" ]; do
+  tries=$((tries + 1))
+  avail=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo 2>/dev/null)
+  say "start $tries (memory available: ${avail:-?} MB)"
+  began=$(date +%s)
+  qs -c "$cfg" >>"$LOG" 2>&1
+  rc=$?
+  say "the shell ended with $rc after $(( $(date +%s) - began )) s"
+  [ $rc -eq 0 ] && exit 0            # closed on purpose (qs kill)
+  [ $(( $(date +%s) - began )) -gt 300 ] && tries=0    # it ran for a while: a new problem, count again
+  sleep $((tries * 3))
+done
+say "giving up"
+notify-send -a "Sunshine OS" -i dialog-warning -u critical "The desktop shell did not start" \
+  "The bar and the wallpaper could not run (this computer has ${avail:-little} MB of free memory). Try again with: qs -c $cfg. Details: $LOG. Sign out and choose the Plasma session if it keeps failing." 2>/dev/null
+exit 1
