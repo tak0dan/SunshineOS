@@ -15,12 +15,18 @@ build_image() {   # kernel-version image [mkinitcpio options]: the old image sta
   if mkinitcpio -k "$kv" -g "$tmp" "$@" >"$log" 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "$image" && echo "initramfs rebuilt: ${image##*/}"
   else rm -f "$tmp"; tail -5 "$log"; fail "mkinitcpio failed (the old initramfs is untouched): ${image##*/}"; fi
 }
+copy_kernel() {   # source image: like build_image, the old kernel stays unless the new copy is complete
+  local tmp
+  tmp=$(mktemp "$S/boot/.vmlinuz.XXXXXX")
+  if cp --sparse=never --reflink=never "$1" "$tmp" && cmp -s "$1" "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$2"; then return 0; fi
+  rm -f "$tmp"; fail "cannot write ${2##*/} (is /boot full?); the old kernel is untouched"
+}
 sec "Kernel and initramfs"
 n=0
 for k in "$S"/usr/lib/modules/*/; do
   [ -f "$k/vmlinuz" ] || continue
   kv=$(basename "$k"); base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
-  cp --sparse=never --reflink=never "$k/vmlinuz" "$S/boot/vmlinuz-$base" && chmod 644 "$S/boot/vmlinuz-$base" && echo "$(loc "kernel image rewritten"): $base"
+  copy_kernel "$k/vmlinuz" "$S/boot/vmlinuz-$base" && echo "$(loc "kernel image rewritten"): $base"
   build_image "$kv" "$S/boot/initramfs-$base.img"
   fallback=$S/boot/initramfs-$base-fallback.img
   if [ -f "$fallback" ] || grep -qs "^PRESETS=.*fallback" "$S/etc/mkinitcpio.d/$base.preset"; then
@@ -33,11 +39,14 @@ sec "GRUB"
 if [ -d "$S/sys/firmware/efi" ]; then
   esp=$S/boot/efi
   mountpoint -q "$esp" || mount "$esp" 2>/dev/null || fail "EFI partition is not mounted at /boot/efi"
-  removable=; sunshine-esp-fallback "$esp" && removable=1      # asked before our own loader is rewritten
+  esp_fallback=0; sunshine-esp-fallback "$esp" || esp_fallback=$?      # asked before our own loader is rewritten
   nvram=1
   grub-install --target=x86_64-efi --efi-directory="$esp" --bootloader-id=SunshineOS --recheck >"$LOG" 2>&1 || { nvram=; echo "NVRAM entry could not be written"; }
-  if [ -n "$removable" ]; then
+  if [ "$esp_fallback" = 0 ]; then
     grub-install --target=x86_64-efi --efi-directory="$esp" --removable --recheck >>"$LOG" 2>&1 || { tail -3 "$LOG"; fail "grub-install failed"; }
+    sunshine-esp-fallback --record "$esp" || echo "the fallback loader was not recorded"
+  elif [ "$esp_fallback" != 1 ]; then
+    fail "sunshine-esp-fallback could not run (status $esp_fallback): EFI/BOOT/BOOTX64.EFI was not touched. Reinstall sunshine-base."
   else
     echo "EFI/BOOT/BOOTX64.EFI belongs to another system on this partition: left as it is."
     [ -n "$nvram" ] || fail "No boot entry was written. To replace that loader anyway: SUNSHINE_REMOVABLE=1 sunshine-boot-repair"
