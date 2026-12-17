@@ -51,7 +51,13 @@ sec "$(t repair_mirrors 'Mirrors')"            # ranked and checked by sunshine-
 if command -v sunshine-mirrors >/dev/null; then
   sunshine-mirrors refresh all --now || fail "could not refresh the mirror list (the current one is kept)"
 else echo "$(loc "mirror ranking was not possible (no tool, or no network): keeping the current list")"; fi
-grep -q '^Server' /etc/pacman.d/mirrorlist || { echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' >> /etc/pacman.d/mirrorlist; bad "no usable mirror: added the Arch geo mirror"; }
+# whatever ranked (or did not): at least one of the first three servers must answer, otherwise the Arch geo mirror goes first
+mirror_answers() { local u; u=${1//\$repo/core}; u=${u//\$arch/x86_64}; curl -fsS --max-time 12 -r 0-1023 -o /dev/null "$u/core.db" 2>/dev/null; }
+alive=0; while read -r s; do mirror_answers "$s" && { alive=1; break; }; done < <(sed -n 's/^[[:space:]]*Server[[:space:]]*=[[:space:]]*//p' /etc/pacman.d/mirrorlist | head -3)
+if [ $alive = 0 ]; then
+  { echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch'; cat /etc/pacman.d/mirrorlist; } > /etc/pacman.d/mirrorlist.new && mv -f /etc/pacman.d/mirrorlist.new /etc/pacman.d/mirrorlist
+  bad "no mirror of the list answered: put the Arch geo mirror first"
+fi
 
 sec "Sunshine repository"
 /usr/local/bin/sunshine-repo ensure && ok "[sunshine] repository is configured" || fail "could not configure the [sunshine] repository"
