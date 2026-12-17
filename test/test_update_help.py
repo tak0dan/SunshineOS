@@ -24,6 +24,11 @@ class Help(unittest.TestCase):
                    "SUNSHINE_UPDATE_RUN": str(t / "none")}
             return subprocess.run(["bash", str(WRAPPER), *args], env=env, capture_output=True, text=True, timeout=30)
 
+    def test_help_starts_with_the_plain_update(self):
+        r = self.run_wrapper("--help")
+        self.assertIn("sunshine-update --window", r.stdout)
+        self.assertIn("the full update", r.stdout)
+
     def test_help_prints_usage_only(self):
         for flag in ("--help", "-h"):
             r = self.run_wrapper(flag)

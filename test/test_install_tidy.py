@@ -56,6 +56,10 @@ class Tidy(unittest.TestCase):
         self.assertEqual(self.run_tidy("state").returncode, 0)
         self.assertFalse(marker.exists())
 
+    def test_state_marks_the_installation_complete(self):
+        self.assertEqual(self.run_tidy("state").returncode, 0)
+        self.assertTrue((self.target / "var/lib/sunshine/install-complete").exists())
+
     def test_state_tells_the_health_check_the_installation_is_complete(self):
         log = self.target / "var/log/pacman.log"
         log.parent.mkdir(parents=True)

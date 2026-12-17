@@ -512,3 +512,4 @@ Enter one of these names. The current password is not needed; this sets a new pa
 Account name: 	Ім'я облікового запису: 
 kernel image rewritten	образ ядра перезаписано
 No answer (there is no terminal): nothing was changed. Run it in a terminal, or add --yes.	Немає відповіді (немає термінала): нічого не змінено. Запустіть у терміналі або додайте --yes.
+This installation never finished (it stopped half way): there is nothing to repair. Start the installer and install again.	Встановлення не завершилося (воно зупинилося на півдорозі): нічого ремонтувати. Запустіть встановлювач і встановіть знову.
