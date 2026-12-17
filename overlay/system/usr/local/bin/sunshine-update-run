@@ -248,6 +248,9 @@ offer_report() {   # at the moment something failed: say where the help is, and 
 
 # A terminal asks for the password in that terminal; only a desktop launcher uses the polkit prompt.
 [ "$(id -u)" -eq 0 ] || sun_exec_priv "$0" "$@"
+# ONE restore point per update run (research/300 B6): the first transaction makes it, the packages this run rebuilds and installs one by one share it
+export SUNSHINE_ONE_RESTORE_POINT=1
+rm -f /run/sunshine/restore-point-session
 REAL_USER=${SUDO_USER:-}                            # sudo keeps the invoking user here
 if [ -z "$REAL_USER" ] && [ -n "${PKEXEC_UID:-}" ]; then REAL_USER=$(getent passwd "$PKEXEC_UID" | cut -d: -f1); fi  # polkit uses PKEXEC_UID
 

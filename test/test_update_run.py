@@ -150,3 +150,10 @@ class RestorePoints(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneRestorePoint(unittest.TestCase):
+    def test_the_run_marks_its_session_for_the_snapshot_hook(self):
+        text = Path(SCRIPT).read_text()
+        self.assertIn("export SUNSHINE_ONE_RESTORE_POINT=1", text)
+        self.assertIn("rm -f /run/sunshine/restore-point-session", text)
