@@ -34,6 +34,7 @@ if [ $FIX = 1 ] && [ $LIVE = 0 ]; then
   [ $NET = 1 ] || printf '  %s!%s %s\n' "$Y" "$N" "$(loc "no internet: the repairs that download packages are skipped. Connect, then run this again.")"
 fi
 pac() { if [ "$NET" = 0 ]; then return 1; fi; timeout 900 pacman "$@"; }
+[ $NET = 1 ] || export SUNSHINE_NO_NET=1
 [ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
 
 # a restore-point tool saved for another file system (and the other tool's timers and pacman hooks) is put right first, by the tool that owns the setting

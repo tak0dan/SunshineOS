@@ -53,7 +53,7 @@ source+=("0012-partition-summary-says-encrypted.patch")
 # Sunshine: a kept ESP (Windows, 100-550 MiB) only has to reach the minimum size, not the 2 GiB that the installer makes for a new one
 source+=("0013-partition-kept-esp-minimum-size.patch")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
-source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.0")
+source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.1")
 sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 # Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours

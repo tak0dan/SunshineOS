@@ -472,7 +472,24 @@ def damaged_databases(ctx):
     return bad
 
 
+def internet_or_error(ctx):
+    """research/330 B3: a network that is up without a way out held `pacman -Sy` for minutes (10 s for each of hundreds of mirrors).
+    The doctor says SUNSHINE_NO_NET=1 when its own test already failed; otherwise three short probes decide. Without curl the answer is unknown: go on."""
+    if os.environ.get("SUNSHINE_NO_NET"):
+        raise FixError("no internet: connect, then run the repair again")
+    last = None
+    for url in ("https://geo.mirror.pkgbuild.com/", "https://archlinux.org/", "https://mirrors.kernel.org/archlinux/"):
+        r = ctx.sys.run(["curl", "-fsI", "--max-time", "6", url], timeout=12)
+        if r.code == 127:
+            return
+        if r.ok:
+            return
+        last = r
+    raise FixError("no internet: the package servers cannot be reached (the connection may be up without a way out). Connect, then run the repair again")
+
+
 def fix_databases(ctx, iss):
+    internet_or_error(ctx)
     for repo in iss.details["repos"]:
         ctx.sys.remove(f"/var/lib/pacman/sync/{repo}.db")
         ctx.sys.remove(f"/var/lib/pacman/sync/{repo}.db.sig")

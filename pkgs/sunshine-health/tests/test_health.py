@@ -177,6 +177,28 @@ class NeverDownloaded(Fake):
         self.assertNotEqual(code, 0, out)
 
 
+class NoUplink(Fake):
+    """B3 of research/330: the repair of the package lists ran `pacman -Sy` for minutes on a network without uplink."""
+    def setUp(self):
+        super().setUp()
+        for repo in ("core", "extra", "multilib"):
+            (self.root / f"var/lib/pacman/sync/{repo}.db").unlink()
+
+    def test_no_answer_from_the_servers_stops_the_repair_before_pacman(self):
+        self.stub("curl", "#!/bin/sh\nexit 28\n")
+        code, out = self.run_cli("--fix", "--optional", "--only", "sync_databases")
+        self.assertIn("no internet", out)
+        state = json.loads((self.root / "stub.json").read_text())
+        self.assertEqual(state.get("calls", []), [], "pacman must not run")
+
+    def test_the_doctors_own_result_is_honoured(self):
+        os.environ["SUNSHINE_NO_NET"] = "1"
+        self.addCleanup(os.environ.pop, "SUNSHINE_NO_NET", None)
+        code, out = self.run_cli("--fix", "--optional", "--only", "sync_databases")
+        self.assertIn("no internet", out)
+        self.assertEqual(json.loads((self.root / "stub.json").read_text()).get("calls", []), [])
+
+
 class FixTests(Fake):
     def test_fix_repairs_lock_and_config_then_second_run_does_nothing(self):
         self.write("var/lib/pacman/db.lck", "")

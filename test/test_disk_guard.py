@@ -102,3 +102,34 @@ class EfiSize(unittest.TestCase):
         text = (SRC / "profile/airootfs/etc/calamares/modules/partition.conf").read_text()
         self.assertRegex(text, r"(?m)^efi:\n(    .*\n)*    minimumSize: 100MiB")
         self.assertRegex(text, r"(?m)^    recommendedSize: 2G$")
+
+
+class NetProbe(unittest.TestCase):
+    """B3 of research/330: a network that is up without uplink held the packages step for 14 minutes and then failed the install."""
+    def load(self):
+        spec = importlib.util.spec_from_file_location("netprobe", SRC / "profile/airootfs/usr/lib/calamares/modules/sunshinenetprobe/main.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def test_no_answer_means_no_internet(self):
+        import subprocess
+        m = self.load()
+        fake = lambda *a, **k: subprocess.CompletedProcess(a, 28)
+        self.assertFalse(m.probe(runner=fake))
+
+    def test_one_answer_is_enough(self):
+        import subprocess
+        m = self.load()
+        calls = []
+
+        def fake(cmd, **k):
+            calls.append(cmd[-1])
+            return subprocess.CompletedProcess(cmd, 0 if len(calls) == 2 else 28)
+        self.assertTrue(m.probe(runner=fake))
+        self.assertEqual(len(calls), 2)
+
+    def test_the_job_runs_before_the_packages_and_a_failed_refresh_is_not_fatal(self):
+        text = (SRC / "profile/airootfs/etc/calamares/settings.conf").read_text()
+        self.assertLess(text.index("  - sunshinenetprobe\n"), text.index("  - packages\n"))
+        self.assertIn("ignore_update_db_error: true", (SRC / "profile/airootfs/etc/calamares/modules/packages.conf").read_text())
