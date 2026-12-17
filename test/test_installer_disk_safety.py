@@ -15,7 +15,8 @@ def cut(first, last):
     return TEXT[start:TEXT.index(last, start)]
 
 
-RELEASE = cut("# ---------- partition ----------", "if ! release_disk; then")
+RELEASE = cut("# ---------- partition ----------", "# every refusal comes before the first change")
+ERASE = cut("# ---------- partition ----------", 'sgdisk --zap-all "$DISK"')
 LIVE = cut("# never allow installing onto the medium", "HOSTNAME_=${")
 SANITY = cut("# sanity checks before declaring success", 'if [ -n "${SUNSHINE_POST_HOOK')
 QUIET = ("umount swapoff mountpoint cryptsetup dmsetup losetup fuser wipefs blockdev partprobe partx udevadm "
@@ -54,10 +55,58 @@ class Release(StubCase):
         self.assertEqual([c for c in calls if c.startswith("swapoff")], ["swapoff /mnt/mine/swapfile"])
 
 
+class Refusals(StubCase):
+    """Nothing on the target may be released, killed or wiped before the installer knows that it may erase the disk."""
+
+    DESTRUCTIVE = ("wipefs", "umount", "swapoff", "fuser", "cryptsetup close", "dmsetup remove", "partprobe")
+
+    def erase(self, holder="", above="", fs="", pvs="", cryptroot=False, encrypt="no"):
+        for name in QUIET + ["pvs", "sgdisk"]:
+            self.stub(name)
+        self.stub("pvs", f'printf "{pvs}"')
+        self.stub("dmsetup", f'[ "$1" != info ] || exit {0 if cryptroot else 1}')
+        tree = "/dev/sdz disk\\n/dev/sdz1 part\\n" + holder
+        self.stub("lsblk", f'case "$*" in *-snrpo*) printf "{above}" ;; *NAME,FSTYPE,UUID*) printf "{fs}" ;; *MOUNTPOINTS*) ;; '
+                           f'*NAME,TYPE*) printf "{tree}" ;; *) printf "{tree}" | cut -d" " -f1 ;; esac')
+        self.write("proc/mounts", "/dev/sdz1 /mnt/data ext4 rw 0 0\n")
+        self.write("proc/swaps", "Filename Type Size Used Priority\n")
+        return self.bash("-c", f'set -uo pipefail\nDISK=/dev/sdz MNT={self.d}/target BOOT=uefi ENCRYPT={encrypt}\ninfo() {{ :; }}\n'
+                               f'die() {{ echo "DIE $*"; exit 1; }}\n{ERASE}echo ERASED', SUNSHINE_PROC=str(self.d / "proc")).stdout
+
+    def refused(self, **disk):
+        out = self.erase(**disk)
+        self.assertIn("DIE", out)
+        self.assertIn("No disk changes were made", out)
+        self.assertEqual([c for c in self.calls() if c.startswith(self.DESTRUCTIVE)], [])
+
+    def test_a_foreign_cryptroot_is_refused_before_anything_is_wiped(self):
+        self.refused(cryptroot=True, encrypt="yes")
+
+    def test_half_of_a_raid_is_left_alone(self):
+        self.refused(holder="/dev/md0 raid1\\n", above="/dev/md0 raid1\\n/dev/sdz1 part\\n/dev/sdz disk\\n/dev/sdy1 part\\n/dev/sdy disk\\n")
+
+    def test_one_path_of_a_multipath_disk_is_left_alone(self):
+        self.refused(holder="/dev/mapper/mpatha mpath\\n", above="/dev/mapper/mpatha mpath\\n/dev/sdz disk\\n/dev/sdy disk\\n")
+
+    def test_a_volume_group_reaching_another_disk_is_left_alone(self):
+        self.refused(pvs="  vg /dev/sdz1\\n  vg /dev/sdy1\\n")
+
+    def test_a_filesystem_or_inactive_array_spanning_another_disk_is_left_alone(self):
+        for kind in ("btrfs", "linux_raid_member"):
+            with self.subTest(kind):
+                self.refused(fs=f"/dev/sdz1 {kind} U1\\n/dev/sdy1 {kind} U1\\n")
+
+    def test_stacks_that_stay_on_the_target_are_erased(self):
+        out = self.erase(holder="/dev/mapper/mine crypt\\n", above="/dev/mapper/mine crypt\\n/dev/sdz1 part\\n/dev/sdz disk\\n",
+                         fs="/dev/sdz1 btrfs U1\\n/dev/sdy1 btrfs U2\\n/dev/sdy2 ext4 U1\\n", pvs="  vg /dev/sdz1\\n  other /dev/sdy2\\n")
+        self.assertIn("ERASED", out)
+        self.assertIn("wipefs -af /dev/sdz", self.calls())
+
+
 class LiveMedium(StubCase):
     """The USB stick is sdz; the internal disk is sdy."""
 
-    def guard(self, disk, mounts=None, cmdline="", blkid="", loop=""):
+    def guard(self, disk, mounts=None, cmdline="", blkid="", loop="", prepared=0):
         cases = "".join(f'*"{k}") echo "{v}" ;; ' for k, v in (mounts or {}).items())
         self.stub("findmnt", f'case "$*" in {cases}*) exit 1 ;; esac')
         self.stub("blkid", f'echo "{blkid}"')
@@ -67,7 +116,7 @@ class LiveMedium(StubCase):
                            '/dev/loop0) echo "$dev loop" ;; /dev/sdz1) printf "%s\\n" "$dev part" "/dev/sdz disk" ;; '
                            '*) echo "$dev disk" ;; esac ;; esac')
         self.write("cmdline", cmdline)
-        return self.bash("-c", f'set -uo pipefail\ndie() {{ echo "DIE $*"; exit 1; }}\nDISK={disk} PREPARED=0\n{LIVE}echo ALLOWED',
+        return self.bash("-c", f'set -uo pipefail\ndie() {{ echo "DIE $*"; exit 1; }}\nDISK={disk} PREPARED={prepared} BOOT=bios\n{LIVE}echo ALLOWED $DISK',
                          SUNSHINE_CMDLINE=str(self.d / "cmdline")).stdout
 
     def check(self, **boot):
@@ -87,8 +136,20 @@ class LiveMedium(StubCase):
     def test_copy_to_ram_with_nothing_left_mounted(self):
         self.check(cmdline="quiet archisosearchuuid=2026-12-17-00", blkid="/dev/sdz1")
 
+    def test_another_disk_with_the_same_iso_can_be_installed_to(self):
+        self.check(mounts={"/run/archiso/bootmnt": "/dev/sdz1"}, cmdline="archisosearchuuid=2026-12-17-00", blkid="/dev/sdz1\n/dev/sdy")
+
+    def test_a_prepared_logical_volume_root_gets_the_whole_disk(self):
+        # sunshine-upgrade passes the parent of the root device, which is a partition under LVM
+        self.assertIn("ALLOWED /dev/sdz\n", self.guard("/dev/sdz1", prepared=1))
+
     def test_img_dev_on_the_command_line(self):
         self.check(cmdline="img_dev=UUID=abcd img_loop=/s.iso", blkid="/dev/sdz1")
+
+
+class Chroot(unittest.TestCase):
+    def test_the_fallback_initramfs_is_built(self):
+        self.assertRegex(TEXT, r"(?m)^mkinitcpio .*-g /boot/initramfs-linux-fallback\.img -S autodetect")
 
 
 class Initramfs(StubCase):
