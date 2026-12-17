@@ -141,15 +141,12 @@ U0 TempleUndoEnd(U8 *root)
 
 U0 TempleUndo(U8 *root="C:")
 {//Also works after a reboot as: #include "C:/Temple/Undo";
-  U8 *undo=MStrPrint("%s/Temple/Undo.HC",root),
-     *done=MStrPrint("%s/Temple/Done",root);
-  if (TempleIsFile(undo)) {
-    TempleRm(done);
+  U8 *undo=MStrPrint("%s/Temple/Undo.HC",root);
+  if (TempleIsFile(undo))
     ExeFile(undo);
-  } else
+  else
     "Temple: nothing to undo.\n";
   Free(undo);
-  Free(done);
 }
 
 Bool TemplePlan(U8 *cd,U8 *root,U8 *list)
@@ -202,8 +199,8 @@ Bool TemplePlan(U8 *cd,U8 *root,U8 *list)
     Free(bak);
   }
   if (ok) {
-    script=MStrPrint("#include \"%s/Temple/Lib.HC\";\n%s%s%sTempleUndoEnd(\"%s\");\n",
-		     root,rm,dirs,restore,root);
+    script=MStrPrint("#include \"%s/Temple/Lib.HC\";\nTempleRm(\"%s/Temple/Done\");\n"
+		     "%s%s%sTempleUndoEnd(\"%s\");\n",root,root,rm,dirs,restore,root);
     dst=MStrPrint("%s/Temple/Undo.HC",root);
     ok=TempleWrite(dst,script,StrLen(script));
     if (!ok) {
