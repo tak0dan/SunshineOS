@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes sure pacman has a usable keyring and never leaves the system without one: a new keyring is built and checked beside
-# the old one and only then swapped in. The old one is kept in /var/lib/sunshine/keyring-backup (the newest 3).
+# the old one and only then swapped in. The old one is kept in /var/lib/sunshine/keyring-backup (the first one ever made and the newest 3).
 # usage: sunshine-keyring-ensure [--root DIR] [--force]
 # exit: 0 usable (healthy, or rebuilt), 1 not rebuilt (the old keyring is unchanged), 2 usage
 args=("$@"); R=${SUNSHINE_ROOT:-}; force=0
@@ -58,12 +58,17 @@ if [ -n "$(ls -A "$G" 2>/dev/null)" ]; then
   install -d -m700 "$BK" && cp -a "$G" "$backup" && chmod 700 "$backup" && find "$backup" -type s -delete ||
     { [ -z "$backup" ] || rm -rf "$backup" 2>/dev/null; die "cannot back up the keyring to $BK: nothing changed"; }
 fi
-# 2. the new keyring, beside the old one
+# 2. the new keyring, beside the old one: first the old one populated (it keeps the keys you added), a fresh one only when that fails
 give_up() { stop_agents "$new"; rm -rf "$new"; [ -z "$backup" ] || rm -rf "$backup"; die "$*: the old keyring is unchanged"; }
-rm -rf "$new" && install -d -m755 "$new" || give_up "cannot create $new"
-pk "$new" --init >/dev/null 2>&1 || give_up "pacman-key --init failed"
-pk "$new" --populate >/dev/null 2>&1 || give_up "pacman-key --populate failed"
-healthy "$new" || give_up "the new keyring did not pass the check"
+rm -rf "$new"
+if [ $force = 0 ] && [ -n "$backup" ] && cp -a "$backup" "$new" && chmod 755 "$new" && pk "$new" --populate >/dev/null 2>&1 && healthy "$new"; then :
+else
+  stop_agents "$new"; rm -rf "$new"
+  install -d -m755 "$new" || give_up "cannot create $new"
+  pk "$new" --init >/dev/null 2>&1 || give_up "pacman-key --init failed"
+  pk "$new" --populate >/dev/null 2>&1 || give_up "pacman-key --populate failed"
+  healthy "$new" || give_up "the new keyring did not pass the check"
+fi
 # 3. swap
 stop_agents "$G" "$new"
 if mountpoint -q "$G"; then   # live session: the directory is a mount, so it is filled in place
@@ -84,6 +89,6 @@ if [ -n "$backup" ]; then
     echo "keyring: these keys are not in the new keyring; if you added them for a third-party repository, add and sign them again:"
     printf '  %s\n' $lost
   fi
-  ls -1d "$BK"/* | sort | head -n -$KEEP | while read -r old; do rm -rf "$old"; done
+  ls -1d "$BK"/* | sort | sed 1d | head -n -$KEEP | while read -r old; do rm -rf "$old"; done
 fi
 exit 0

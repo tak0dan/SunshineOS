@@ -100,7 +100,7 @@ class Keyring(unittest.TestCase):
         self.keyring(f"{ARCH} -")
         before = self.snapshot()
         (self.fake / flag).touch()
-        r = self.run_tool()
+        r = self.run_tool("--force")   # populating alone would succeed without init
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.made(), [])
@@ -149,13 +149,29 @@ class Keyring(unittest.TestCase):
         self.assertIn("LOCAL u", (self.made()[0] / "pub").read_text())
         self.assertIn(str(self.made()[0]), r.stdout)
 
-    def test_only_the_newest_three_backups_stay(self):
+    def test_populating_is_enough_and_keeps_the_keys_you_added(self):
+        self.keyring("LOCAL u", f"{ARCH} f", f"{SUN} -", "D" * 40 + " f")
+        r = self.run_tool()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("--init", self.calls())
+        pub = (self.g / "pub").read_text()
+        self.assertIn("D" * 40, pub)
+        self.assertIn(f"{SUN} f", pub)
+
+    def test_a_failed_populate_of_the_copy_falls_back_to_a_rebuild_only_when_it_works(self):
+        self.keyring("LOCAL u", f"{ARCH} f", f"{SUN} -", "D" * 40 + " f")
+        before = self.snapshot()
+        (self.fake / "fail-populate").touch()
+        self.assertEqual(self.run_tool().returncode, 1)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_the_first_backup_is_never_pruned(self):
         self.good()
         names = []
-        for _ in range(4):
+        for _ in range(6):
             self.assertEqual(self.run_tool("--force").returncode, 0)
             names.append(self.made()[-1].name)
-        self.assertEqual([p.name for p in self.made()], names[1:])
+        self.assertEqual([p.name for p in self.made()], [names[0], *names[-3:]])
 
     def test_keys_that_are_gone_are_named(self):
         third = "C" * 40
