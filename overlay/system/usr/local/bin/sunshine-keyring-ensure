@@ -48,7 +48,7 @@ fi
 if [ -d "$G.old" ]; then   # an earlier run stopped in the middle of the swap
   if [ -n "$(ls -A "$G" 2>/dev/null)" ]; then rm -rf "$G.old"; else rm -rf "$G" && mv -T "$G.old" "$G"; fi
 fi
-if [ $force = 0 ] && healthy "$G"; then exit 0; fi
+if [ $force = 0 ] && healthy "$G"; then rm -f "$S/keyring-notice"; exit 0; fi
 
 # 1. a private copy of what is there now
 backup=; new=$G.new
@@ -81,6 +81,7 @@ elif ! mv --exchange -T "$new" "$G" 2>/dev/null; then   # no atomic exchange on 
 fi
 rm -rf "$new" "$G.old"
 
+rm -f "$S/keyring-notice"
 echo "keyring: rebuilt and populated"
 if [ -n "$backup" ]; then
   echo "keyring: the previous one is kept in $backup"

@@ -280,7 +280,10 @@ class ExecutorTests(unittest.TestCase):
         result = execute_plan(plan, self.root, tracked, checkpoint=callback)
 
         self.assertEqual(result.status, "success", result.recovery_report)
-        self.assertIn("pacman -Rs --noconfirm vim", [c for kind, c in events if kind == "cmd"])
+        cmds = [c for kind, c in events if kind == "cmd"]
+        self.assertIn("pacman -Rs --noconfirm vim", cmds)
+        # held packages must not be taken along (HoldPkg makes a --noconfirm removal abort)
+        self.assertLess(cmds.index("sunshine-hold-explicit"), cmds.index("pacman -Rs --noconfirm vim"))
         cp_index = next(i for i, (kind, _) in enumerate(events) if kind == "checkpoint")
         rm_index = next(i for i, (kind, cmd) in enumerate(events)
                         if kind == "cmd" and cmd.startswith("pacman -Rs"))
