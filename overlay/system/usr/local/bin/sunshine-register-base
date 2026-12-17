@@ -31,7 +31,7 @@ done
 unmet=""
 [ "${#want[@]}" -eq 0 ] || unmet=$(pacman -T "${want[@]}" 2>/dev/null | tr '\n' ' ') || true
 if [ -n "${unmet// /}" ]; then
-  echo "sunshine-register-base: cannot register the Sunshine tools offline: ${unmet% } is neither installed nor shipped in $dir (this image is incomplete; please report it)" >&2
+  echo "sunshine-register-base: cannot register the Sunshine tools offline, missing dependencies: ${unmet% } (neither installed nor shipped in $dir; this image is incomplete, please report it)" >&2
   exit 1
 fi
 pacman -U --noconfirm --overwrite '*' "${pkgs[@]}" || { echo "sunshine-register-base: could not register ${pkgs[*]}" >&2; exit 1; }
