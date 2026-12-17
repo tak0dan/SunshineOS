@@ -28,7 +28,10 @@ public:
     void setConfigurationMap( const QVariantMap& configurationMap ) override;
 
 private:
+    // Nothing to set: the page is passed over in the direction the user was going (never when that cannot be told, so nobody is trapped)
+    void skipIfNothingToSet();
     DbPassPage* m_page;
+    int m_lastStep = -1;  // the page shown before this one was activated (updated at every currentStepChanged)
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION( DbPassViewStepFactory )

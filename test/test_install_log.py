@@ -61,3 +61,56 @@ class Report(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FinishNote(unittest.TestCase):
+    """research/360 N3, 390 item 2: the Calamares finish page shows what the installer left out."""
+    def run_keep(self, files):
+        d = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, d)
+        target = d / "target"
+        (target / "var/lib/sunshine").mkdir(parents=True)
+        for name, text in files.items():
+            (target / "var/lib/sunshine" / name).write_text(text)
+        note = d / "run/finish-note"
+        note.parent.mkdir()
+        r = subprocess.run(["bash", str(KEEP), str(target)], env={**os.environ, "SUNSHINE_LOG_ROOT": str(d), "SUNSHINE_NOTE_FILE": str(note)}, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return note
+
+    def test_offline_install_leaves_a_note(self):
+        note = self.run_keep({"install-notice": "no internet, Hyprland waits\n"})
+        self.assertIn("Hyprland waits", note.read_text())
+
+    def test_failed_packages_leave_a_note(self):
+        note = self.run_keep({"hyprland-failed": "foo bar\n"})
+        self.assertIn("foo bar", note.read_text())
+
+    def test_a_clean_install_leaves_none(self):
+        self.assertFalse(self.run_keep({}).exists())
+
+    def test_the_patch_reads_the_same_file_and_is_wired(self):
+        patch = (REPO / "pkgs/calamares/0014-finished-show-installer-note.patch").read_text()
+        self.assertIn("/run/sunshine-installer/finish-note", patch)
+        self.assertIn("m_widget->retranslate()", patch)
+        self.assertIn("/run/sunshine-installer/finish-note", KEEP.read_text())
+        pkgbuild = (REPO / "pkgs/calamares/PKGBUILD").read_text()
+        for n in ("0014-finished-show-installer-note", "0015-partition-reserve-choice-space"):
+            self.assertIn(f'source+=("{n}.patch")', pkgbuild)
+            self.assertIn(f'patch -Np1 -i "$srcdir/{n}.patch"', pkgbuild)
+
+
+class CancelNote(unittest.TestCase):
+    def test_the_slideshow_says_why_cancel_is_grey(self):
+        qml = (REPO / "profile/airootfs/etc/calamares/branding/sunshine/show.qml").read_text()
+        self.assertIn("Cancel is off while the installation writes", qml)
+        settings = (REPO / "profile/airootfs/etc/calamares/settings.conf").read_text()
+        self.assertIn("disable-cancel-during-exec: true", settings)
+
+    def test_the_slideshow_parses(self):
+        import shutil
+        if not shutil.which("qmllint"):
+            self.skipTest("no qmllint")
+        qml = REPO / "profile/airootfs/etc/calamares/branding/sunshine/show.qml"
+        r = subprocess.run(["qmllint", str(qml)], capture_output=True, text=True)
+        self.assertNotIn("Syntax", r.stdout + r.stderr, r.stdout + r.stderr)

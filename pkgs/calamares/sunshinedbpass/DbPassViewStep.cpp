@@ -5,7 +5,12 @@
 
 #include "GlobalStorage.h"
 #include "JobQueue.h"
+#include "ViewManager.h"
+
 #include "utils/Logger.h"
+
+#include <QPointer>
+#include <QTimer>
 
 CALAMARES_PLUGIN_FACTORY_DEFINITION( DbPassViewStepFactory, registerPlugin< DbPassViewStep >(); )
 
@@ -17,6 +22,13 @@ DbPassViewStep::DbPassViewStep( QObject* parent )
     , m_page( new DbPassPage )
 {
     connect( m_page, &DbPassPage::completeChanged, this, [ this ] { emit nextStatusChanged( isNextEnabled() ); } );
+    if ( auto* views = Calamares::ViewManager::instance() )  // without it the direction stays unknown and the page is simply shown
+    {
+        connect( views,
+                 &Calamares::ViewManager::currentStepChanged,
+                 this,
+                 [ this, views ] { m_lastStep = views->currentStepIndex(); } );
+    }
 }
 
 DbPassViewStep::~DbPassViewStep()
@@ -42,6 +54,36 @@ void DbPassViewStep::onActivate()
     const auto* storage = Calamares::JobQueue::instance()->globalStorage();
     m_page->setNeeded( DbPassPage::needsPassword( storage->value( QStringLiteral( "packageOperations" ) ) ) );
     emit nextStatusChanged( isNextEnabled() );
+    if ( !m_page->needed() )
+    {
+        skipIfNothingToSet();
+    }
+}
+
+void DbPassViewStep::skipIfNothingToSet()
+{
+    // onActivate runs before currentStepChanged: m_lastStep is still the page the user came from
+    auto* views = Calamares::ViewManager::instance();
+    if ( !views )
+    {
+        return;
+    }
+    const int mine = views->currentStepIndex();
+    if ( m_lastStep < 0 || m_lastStep == mine )
+    {
+        return;  // direction unknown: the page stays and says there is nothing to set
+    }
+    const bool forward = m_lastStep < mine;
+    QPointer< Calamares::ViewManager > guard( views );
+    QTimer::singleShot( 0,
+                        views,
+                        [ guard, forward, mine ]
+                        {
+                            if ( guard && guard->currentStepIndex() == mine )  // still on this page: nobody moved meanwhile
+                            {
+                                forward ? guard->next() : guard->back();
+                            }
+                        } );
 }
 
 void DbPassViewStep::onLeave()

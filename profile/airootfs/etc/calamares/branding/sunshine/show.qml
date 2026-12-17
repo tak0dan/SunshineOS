@@ -4,6 +4,10 @@ import calamares.slideshow 1.0
 Presentation {
     id: presentation
     Rectangle { anchors.fill: parent; color: "#1d1526"; z: -10 }   // no white margin around the slides
+    // The Cancel button is grey while files are written (stopping half way leaves an unusable system): say why, on every slide (research/360, 390)
+    Text { z: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width - 40
+        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#c9b99f"; font.pixelSize: 13
+        text: "Cancel is off while the installation writes to your disk: stopping half way would leave an unusable system. Please wait until it ends." }
     Timer { interval: 6000; running: true; repeat: true; onTriggered: presentation.goToNextSlide() }
     Slide { anchors.fill: parent; Rectangle { anchors.fill: parent; color: "#1d1526"
         Column { anchors.centerIn: parent; spacing: 14

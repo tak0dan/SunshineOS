@@ -140,7 +140,7 @@ diff --git a/dots/.config/hypr/hyprland/execs.lua b/dots/.config/hypr/hyprland/e
 index 10bea22..2e12765 100644
 --- a/dots/.config/hypr/hyprland/execs.lua
 +++ b/dots/.config/hypr/hyprland/execs.lua
-@@ -50,19 +50,25 @@ hl.on("hyprland.start", function ()
+@@ -50,19 +50,27 @@ hl.on("hyprland.start", function ()
 -    hl.exec_cmd("qs -c $qsConfig")
 +    hl.exec_cmd("/usr/local/bin/sunshine-shell-watch $qsConfig")   -- starts the shell, restarts it, and says so when it cannot run
      hl.exec_cmd("$HOME/.config/hypr/custom/scripts/__restore_video_wallpaper.sh")
@@ -154,19 +154,22 @@ index 10bea22..2e12765 100644
 -    end
 +    -- Sunshine OS startup apps, each placed on its workspace at launch only:
 +    -- 1 Sunshine Welcome, 2 the browser, 3 foot running btop; then back to workspace 1
-+    hl.exec_cmd("/usr/local/bin/sunshine-welcome --autostart", { workspace = 1 })
++    -- Sequence (research/390): the browser and btop open first and silent (no focus, no jump), Welcome opens last on workspace 1 and keeps
++    -- the focus, the Pet waits for it: the windows no longer pile up over Welcome
 +    local web = first_available(browser)
      if web then
-         hl.exec_cmd(web, { workspace = 2 })
+-        hl.exec_cmd(web, { workspace = 2 })
++        hl.exec_cmd(web, { workspace = "2 silent" })
      end
      if on_path("Telegram") then   -- silent: login does not jump to its workspace
          hl.exec_cmd("Telegram", { workspace = "7 silent" })
      end
 +    if on_path("foot") and on_path("btop") then
-+        hl.exec_cmd("foot -e btop", { workspace = 3 })
++        hl.exec_cmd("foot -e btop", { workspace = "3 silent" })
 +    end
-+    hl.exec_cmd("sleep 7; hyprctl dispatch 'hl.dsp.focus({workspace=1})'")
-+    hl.exec_cmd("/usr/local/bin/sunshine-pet --background")
++    hl.exec_cmd("sleep 6; /usr/local/bin/sunshine-welcome --autostart", { workspace = 1 })
++    hl.exec_cmd("sleep 10; hyprctl dispatch 'hl.dsp.focus({workspace=1})'")
++    hl.exec_cmd("sleep 12; /usr/local/bin/sunshine-pet --background")
 +    hl.exec_cmd("systemctl --user start librepods.service")
 +    hl.exec_cmd("/usr/local/bin/sunshine-pods --background")
 +    hl.exec_cmd("kdeconnect-indicator")

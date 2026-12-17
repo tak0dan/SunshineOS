@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=24
+pkgrel=25
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -52,9 +52,13 @@ source+=("0011-users-select-suggestion-on-focus.patch")
 source+=("0012-partition-summary-says-encrypted.patch")
 # Sunshine: a kept ESP (Windows, 100-550 MiB) only has to reach the minimum size, not the 2 GiB that the installer makes for a new one
 source+=("0013-partition-kept-esp-minimum-size.patch")
+# Sunshine: the finish page shows what the installer left out (no internet: Hyprland and the apps)
+source+=("0014-finished-show-installer-note.patch")
+# Sunshine: the choice buttons of the partition page keep their place while the disks are scanned
+source+=("0015-partition-reserve-choice-space.patch")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
 source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.3")
-sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 # Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours
 prepare() {
@@ -71,6 +75,8 @@ prepare() {
   patch -Np1 -i "$srcdir/0011-users-select-suggestion-on-focus.patch"
   patch -Np1 -i "$srcdir/0012-partition-summary-says-encrypted.patch"
   patch -Np1 -i "$srcdir/0013-partition-kept-esp-minimum-size.patch"
+  patch -Np1 -i "$srcdir/0014-finished-show-installer-note.patch"
+  patch -Np1 -i "$srcdir/0015-partition-reserve-choice-space.patch"
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
   cp -r "$startdir/sunshinestars" src/modules/
   cp -r "$startdir/sunshineappsview" src/modules/

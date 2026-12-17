@@ -25,18 +25,20 @@ p = os.path.join(cfg, "hypr/hyprland/execs.lua"); s = open(p).read()
 a = s.index("    -- Startup apps:"); b = s.index("    -- Core components")
 s = s[:a] + '''    -- Sunshine OS startup apps, each placed on its workspace at launch only:
     -- 1 Sunshine Welcome, 2 the browser, 3 foot running btop; then back to workspace 1
-    hl.exec_cmd("/usr/local/bin/sunshine-welcome --autostart", { workspace = 1 })
+    -- Sequence (research/390): the browser and btop open first and silent (no focus, no jump), Welcome opens last on workspace 1 and keeps
+    -- the focus, the Pet waits for it: the windows no longer pile up over Welcome
     local web = first_available(browser)
     if web then
-        hl.exec_cmd(web, { workspace = 2 })
+        hl.exec_cmd(web, { workspace = "2 silent" })
     end
     if on_path("Telegram") then   -- silent: login does not jump to its workspace
         hl.exec_cmd("Telegram", { workspace = "7 silent" })
     end
     if on_path("foot") and on_path("btop") then
-        hl.exec_cmd("foot -e btop", { workspace = 3 })
+        hl.exec_cmd("foot -e btop", { workspace = "3 silent" })
     end
-    hl.exec_cmd("sleep 7; hyprctl dispatch 'hl.dsp.focus({workspace=1})'")
+    hl.exec_cmd("sleep 6; /usr/local/bin/sunshine-welcome --autostart", { workspace = 1 })
+    hl.exec_cmd("sleep 10; hyprctl dispatch 'hl.dsp.focus({workspace=1})'")
 
 ''' + s[b:]
 open(p, "w").write(s)
@@ -146,8 +148,8 @@ hl.window_rule({match = {class = "^(sunshine-pet)$" },              size = {"380
 ''')
 
 # 11. Sunshine Pet starts in the tray (its window opens from the tray icon)
-sub(os.path.join(cfg, "hypr/hyprland/execs.lua"), "    hl.exec_cmd(\"sleep 7; hyprctl dispatch 'hl.dsp.focus({workspace=1})'\")\n",
-    "    hl.exec_cmd(\"sleep 7; hyprctl dispatch 'hl.dsp.focus({workspace=1})'\")\n    hl.exec_cmd(\"/usr/local/bin/sunshine-pet --background\")\n"
+sub(os.path.join(cfg, "hypr/hyprland/execs.lua"), "    hl.exec_cmd(\"sleep 10; hyprctl dispatch 'hl.dsp.focus({workspace=1})'\")\n",
+    "    hl.exec_cmd(\"sleep 10; hyprctl dispatch 'hl.dsp.focus({workspace=1})'\")\n    hl.exec_cmd(\"sleep 12; /usr/local/bin/sunshine-pet --background\")\n"
     "    hl.exec_cmd(\"systemctl --user start librepods.service\")\n"
     "    hl.exec_cmd(\"/usr/local/bin/sunshine-pods --background\")\n"
     "    hl.exec_cmd(\"kdeconnect-indicator\")\n")

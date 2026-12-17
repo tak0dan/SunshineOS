@@ -69,3 +69,17 @@ class ShellWatch(unittest.TestCase):
             self.assertEqual(r.returncode, 1)
             self.assertEqual((d / "ran").read_text().split(), ["crash", "crash"])
             self.assertIn("did not start", (d / "notified").read_text())
+
+
+class FirstLoginSequence(unittest.TestCase):
+    """research/390 item 4: browser and btop silent first, Welcome last on top, the Pet waits."""
+    def test_edits_and_patch_agree(self):
+        edits = (ROOT / "tools/sunshineos-edits.py").read_text()
+        patch = (ROOT / "hyprland/patches/sunshineos.patch").read_text(errors="replace")
+        for text in (edits, patch):
+            self.assertIn('hl.exec_cmd(web, { workspace = "2 silent" })', text)
+            self.assertIn('"sleep 6; /usr/local/bin/sunshine-welcome --autostart", { workspace = 1 }', text)
+            self.assertIn('sleep 12; /usr/local/bin/sunshine-pet --background', text)
+            self.assertLess(text.index('workspace = "2 silent"'), text.index("sunshine-welcome --autostart"))
+            self.assertLess(text.index("sunshine-welcome --autostart"), text.index("sunshine-pet --background"))
+        self.assertNotIn('sunshine-welcome --autostart", { workspace = 1 })\n    local web', edits)

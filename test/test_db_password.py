@@ -178,3 +178,23 @@ class Setup(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SkipPage(unittest.TestCase):
+    """research/390 item 3: with nothing to set the page is passed over in the direction of travel, and never when the direction is unknown."""
+    SRC = (SRC / "pkgs/calamares/sunshinedbpass/DbPassViewStep.cpp").read_text()
+
+    def test_direction_comes_from_the_page_shown_before(self):
+        self.assertIn("m_lastStep < mine", self.SRC)
+        self.assertIn("&Calamares::ViewManager::currentStepChanged", self.SRC)
+
+    def test_unknown_direction_never_skips(self):
+        self.assertIn("m_lastStep < 0 || m_lastStep == mine", self.SRC)
+        self.assertIn("if ( !views )", self.SRC)
+
+    def test_back_goes_back_and_next_goes_on_only_if_nobody_moved(self):
+        self.assertIn("forward ? guard->next() : guard->back()", self.SRC)
+        self.assertIn("guard->currentStepIndex() == mine", self.SRC)
+
+    def test_only_when_nothing_is_to_be_set(self):
+        self.assertRegex(self.SRC, r"if \( !m_page->needed\(\) \)\s*\{\s*skipIfNothingToSet\(\);")

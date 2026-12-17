@@ -1,0 +1,65 @@
+Subject: [PATCH] finished: show the installer note (no internet, Hyprland not installed)
+
+The finish page said "All done." after an install that had skipped Hyprland and the apps (research/360 N3, 390). The last job writes
+/run/sunshine-installer/finish-note; the page shows it when it is activated.
+---
+diff --git a/src/modules/finished/FinishedPage.cpp b/src/modules/finished/FinishedPage.cpp
+index a31595f..00dd635 100644
+--- a/src/modules/finished/FinishedPage.cpp
++++ b/src/modules/finished/FinishedPage.cpp
+@@ -19,6 +19,7 @@
+ #include "compat/CheckBox.h"
+ #include "utils/Retranslator.h"
+ 
++#include <QFile>
+ #include <QFocusEvent>
+ 
+ 
+@@ -63,6 +64,25 @@ FinishedPage::onInstallationFailed( const QString& message, const QString& detai
+     retranslate();
+ }
+ 
++// Sunshine: what the installer could not do (no internet: Hyprland and the chosen apps left out) is written by the last job to this file of
++// the live system; the page shows it, so the user does not find out at the first login (research/360 N3).
++static QString
++sunshineFinishNote()
++{
++    QFile f( QStringLiteral( "/run/sunshine-installer/finish-note" ) );
++    if ( !f.open( QIODevice::ReadOnly | QIODevice::Text ) )
++    {
++        return QString();
++    }
++    const QString text = QString::fromUtf8( f.read( 4000 ) ).trimmed();
++    if ( text.isEmpty() )
++    {
++        return QString();
++    }
++    return QStringLiteral( "<br/><p style=\"color:#ffb86b;\"><strong>%1</strong> %2</p>" )
++        .arg( QObject::tr( "Please note:" ), text.toHtmlEscaped().replace( QLatin1Char( '\n' ), QStringLiteral( "<br/>" ) ) );
++}
++
+ void
+ FinishedPage::retranslate()
+ {
+@@ -93,7 +113,8 @@ FinishedPage::retranslate()
+                                        "You may now restart into your new system, or continue "
+                                        "using the %2 Live environment.",
+                                        "@info" )
+-                                       .arg( branding->versionedName(), branding->productName() ) );
++                                       .arg( branding->versionedName(), branding->productName() )
++                                       + sunshineFinishNote() );
+             ui->restartCheckBox->setToolTip( tr( "<html><head/><body>"
+                                                  "<p>When this box is checked, your system will "
+                                                  "restart immediately when you click on "
+diff --git a/src/modules/finished/FinishedViewStep.cpp b/src/modules/finished/FinishedViewStep.cpp
+index 6fe1687..7cf6f7e 100644
+--- a/src/modules/finished/FinishedViewStep.cpp
++++ b/src/modules/finished/FinishedViewStep.cpp
+@@ -85,6 +85,7 @@ FinishedViewStep::isAtEnd() const
+ void
+ FinishedViewStep::onActivate()
+ {
++    m_widget->retranslate();  // Sunshine: the note of the installer exists only now
+     m_config->doNotify();
+     connect( qApp, &QApplication::aboutToQuit, m_config, qOverload<>( &Config::doRestart ) );
+ }
