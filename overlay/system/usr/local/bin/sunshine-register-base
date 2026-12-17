@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Installer step (runs in the new system): register the shipped sunshine-base package with pacman, so tool updates arrive through normal
 # updates. The files are already in place: --overwrite takes ownership. Lives in a script because Calamares substitutes $variables
-# in the YAML of a shellprocess command (a `for p in ...` loop there fails with "Missing variables: p,p"). Never fails the installation.
+# in the YAML of a shellprocess command (a `for p in ...` loop there fails with "Missing variables: p,p").
+# Exit 1 only when an offline registration is impossible (a package of the installer set or one of its dependencies is missing): the network is
+# already down here (netdown), so pacman could only fail late and with a confusing DNS error. Calamares then stops the installation.
 set -u
 backend_record=${SUNSHINE_BACKEND_RECORD:-/var/lib/sunshine/installer-backend}
 if [ "$(cat "$backend_record" 2>/dev/null || true)" = nixos ]; then
@@ -19,6 +21,19 @@ for name in sunshine-base sunshine-update sunshine-crypto-profile; do
   fi
   pkgs+=("${matches[0]}")
 done
+# pre-flight: every dependency must be installed (the live system was copied) or be one of these packages; `pacman -T` lists what is not
+want=()
+for f in "${pkgs[@]}"; do
+  for dep in $(pacman -Qpi "$f" 2>/dev/null | sed -n 's/^Depends On *: *//p'); do
+    case "$dep" in None|sunshine-base|sunshine-base[\<\>=]*|sunshine-update|sunshine-update[\<\>=]*|sunshine-crypto-profile|sunshine-crypto-profile[\<\>=]*) ;; *) want+=("$dep") ;; esac
+  done
+done
+unmet=""
+[ "${#want[@]}" -eq 0 ] || unmet=$(pacman -T "${want[@]}" 2>/dev/null | tr '\n' ' ') || true
+if [ -n "${unmet// /}" ]; then
+  echo "sunshine-register-base: cannot register the Sunshine tools offline: ${unmet% } is neither installed nor shipped in $dir (this image is incomplete; please report it)" >&2
+  exit 1
+fi
 pacman -U --noconfirm --overwrite '*' "${pkgs[@]}" || { echo "sunshine-register-base: could not register ${pkgs[*]}" >&2; exit 1; }
 rm -f /var/lib/sunshine/initramfs_error      # the state hook ran before the first initramfs existed: not a real problem
 spkg on || true
