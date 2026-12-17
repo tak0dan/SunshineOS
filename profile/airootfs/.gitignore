@@ -35,6 +35,7 @@
 /usr/local/bin/sunshine-game-run
 /usr/local/bin/sunshine-gaming
 /usr/local/bin/sunshine-health-scan
+/usr/local/bin/sunshine-hold-explicit
 /usr/local/bin/sunshine-kernel
 /usr/local/bin/sunshine-keyring-ensure
 /usr/local/bin/sunshine-live-setup
