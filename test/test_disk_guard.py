@@ -95,3 +95,10 @@ class Fit(unittest.TestCase):
     def test_the_message_of_the_swap_tool_does_not_speak_of_zero_gib_of_swap(self):
         text = (SRC / "profile/airootfs/usr/local/bin/sunshine-swap").read_text()
         self.assertIn("not enough room for the system", text)
+
+
+class EfiSize(unittest.TestCase):
+    def test_an_existing_esp_of_100_mib_is_enough_while_a_new_one_is_made_2g(self):
+        text = (SRC / "profile/airootfs/etc/calamares/modules/partition.conf").read_text()
+        self.assertRegex(text, r"(?m)^efi:\n(    .*\n)*    minimumSize: 100MiB")
+        self.assertRegex(text, r"(?m)^    recommendedSize: 2G$")

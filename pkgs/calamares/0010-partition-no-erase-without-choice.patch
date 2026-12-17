@@ -4,7 +4,7 @@ The preset choice (initialPartitioningChoice: erase) stayed active when the Eras
 physical volume counts as in use): the page showed only Manual partitioning with nothing selected, Next was enabled and the
 summary announced "Erase disk". Now the choice is cleared when its button is not offered, Next stays off until a visible choice is
 made, a stale preview is reverted, a disk with LVM/RAID members never offers erase, and the erase target is published (sunshineEraseDevice)
-for the job-level refusal.
+for the job-level refusal. A disk that holds any partition, and a RAID array, never has Erase preselected (research/300 B3, B9).
 ---
 diff --git a/src/modules/partition/PartitionViewStep.cpp b/src/modules/partition/PartitionViewStep.cpp
 index a5b5f81..32a55f3 100644
@@ -19,15 +19,25 @@ index a5b5f81..32a55f3 100644
      }
      publishRootSize( m_core );
 diff --git a/src/modules/partition/gui/ChoicePage.cpp b/src/modules/partition/gui/ChoicePage.cpp
-index 3c49443..535fa54 100644
+index 3c49443..2dc5a61 100644
 --- a/src/modules/partition/gui/ChoicePage.cpp
 +++ b/src/modules/partition/gui/ChoicePage.cpp
-@@ -458,6 +458,18 @@ ChoicePage::continueApplyDeviceChoice()
+@@ -404,6 +404,8 @@ ChoicePage::checkInstallChoiceRadioButton( InstallChoice c )
+  *      updateDeviceStatePreview()) and finally sets up the available actions and their
+  *      text by calling ChoicePage::setupActions().
+  */
++static bool deviceNeedsExplicitChoice( Device* device );  // Sunshine, defined below
++
+ void
+ ChoicePage::applyDeviceChoice()
+ {
+@@ -458,6 +460,19 @@ ChoicePage::continueApplyDeviceChoice()
          checkInstallChoiceRadioButton( m_config->installChoice() );
      }
  
 +    // Sunshine: a preset choice whose button is not offered for this device (erase on a disk with LVM) is no choice at all
-+    if ( choiceIsHidden( m_config->installChoice() ) )
++    if ( choiceIsHidden( m_config->installChoice() )
++         || ( m_config->installChoice() == Config::InstallChoice::Erase && deviceNeedsExplicitChoice( currd ) ) )
 +    {
 +        m_grp->setExclusive( false );
 +        for ( auto* b : m_grp->buttons() )
@@ -41,7 +51,7 @@ index 3c49443..535fa54 100644
      Q_EMIT actionChosen();
      Q_EMIT deviceChosen();
  }
-@@ -609,6 +621,18 @@ ChoicePage::applyActionChoice( InstallChoice choice )
+@@ -609,6 +624,18 @@ ChoicePage::applyActionChoice( InstallChoice choice )
          }
          break;
      case InstallChoice::NoChoice:
@@ -60,7 +70,7 @@ index 3c49443..535fa54 100644
          break;
      }
      updateNextEnabled();
-@@ -1306,6 +1330,22 @@ describePartitionTypes( const QStringList& types )
+@@ -1306,6 +1333,41 @@ describePartitionTypes( const QStringList& types )
   *      device picker. Sets up the text and visibility of the partitioning actions based
   *      on the currently selected Device*, bootloader and os-prober output.
   */
@@ -80,10 +90,29 @@ index 3c49443..535fa54 100644
 +    return false;
 +}
 +
++/** Sunshine: a disk that already holds partitions (another system, data) or a RAID array is never erased because of a preset: the user has to
++ *  click "Erase disk" himself. */
++static bool
++deviceNeedsExplicitChoice( Device* device )
++{
++    if ( device->type() == Device::Type::SoftwareRAID_Device )
++    {
++        return true;
++    }
++    for ( auto it = PartitionIterator::begin( device ); it != PartitionIterator::end( device ); ++it )
++    {
++        if ( !( *it )->roles().has( PartitionRole::Unallocated ) )
++        {
++            return true;
++        }
++    }
++    return false;
++}
++
  void
  ChoicePage::setupActions()
  {
-@@ -1425,6 +1465,15 @@ ChoicePage::setupActions()
+@@ -1425,6 +1487,15 @@ ChoicePage::setupActions()
          force_uncheck( m_grp, m_alongsideButton );
      }
  
@@ -99,7 +128,7 @@ index 3c49443..535fa54 100644
      if ( !atLeastOneIsMounted && !isInactiveRAID )
      {
          m_eraseButton->show();  // None mounted
-@@ -1508,9 +1557,41 @@ ChoicePage::isNextEnabled() const
+@@ -1508,9 +1579,41 @@ ChoicePage::isNextEnabled() const
      return m_nextEnabled;
  }
  
