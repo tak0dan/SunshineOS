@@ -47,6 +47,27 @@ class Release(StubCase):
         self.assertIn("cryptsetup close mine", calls)
         self.assertFalse([c for c in calls if "foreign" in c])
 
+    def test_a_swap_file_with_a_space_in_its_path_is_switched_off(self):
+        self.stub("findmnt", 'case "$*" in *"-T /mnt/with space/swapfile"*) echo /dev/sdz1 ;; esac')
+        self.write("proc/swaps", "Filename Type Size Used Priority\n/mnt/with\\040space/swapfile file 1 0 -2\n")
+        self.write("proc/mounts", "")
+        for name in QUIET:
+            self.stub(name)
+        self.stub("lsblk", 'case "$*" in *NAME,TYPE*) printf "%s\\n" "/dev/sdz disk" "/dev/sdz1 part" ;; *) printf "%s\\n" /dev/sdz /dev/sdz1 ;; esac')
+        r = self.bash("-c", f"set -uo pipefail\nDISK=/dev/sdz MNT={self.d}/target BOOT=uefi\ninfo() {{ :; }}\n{RELEASE}release_disk",
+                      SUNSHINE_PROC=str(self.d / "proc"))
+        self.assertIn("swapoff /mnt/with space/swapfile", self.calls(), r.stderr)
+
+    def test_an_array_on_the_target_is_stopped(self):
+        for name in QUIET:
+            self.stub(name)
+        self.write("proc/mounts", "")
+        self.write("proc/swaps", "Filename Type Size Used Priority\n")
+        self.stub("lsblk", 'case "$*" in *NAME,TYPE*) printf "%s\\n" "/dev/sdz disk" "/dev/sdz1 part" "/dev/md127 raid1" ;; *) printf "%s\\n" /dev/sdz /dev/sdz1 /dev/md127 ;; esac')
+        self.bash("-c", f"set -uo pipefail\nDISK=/dev/sdz MNT={self.d}/target BOOT=uefi\ninfo() {{ :; }}\n{RELEASE}release_disk",
+                  SUNSHINE_PROC=str(self.d / "proc"))
+        self.assertIn("mdadm --stop /dev/md127", self.calls())
+
     def test_only_mounts_and_swap_of_the_target_disk_are_released(self):
         calls = self.run_release()
         self.assertIn("umount -R /mnt/mine", calls)
@@ -132,6 +153,16 @@ class LiveMedium(StubCase):
     def test_iso_file_booted_over_a_loop_device(self):
         self.check(mounts={"/run/archiso/bootmnt": "/dev/loop0", "-T /run/archiso/img_dev/s.iso": "/dev/sdz1"},
                    loop="/run/archiso/img_dev/s.iso")
+
+    def test_the_loop_device_of_the_live_iso_is_not_a_target(self):
+        mounts = {"/run/archiso/bootmnt": "/dev/loop0", "-T /run/archiso/img_dev/s.iso": "/dev/sdz1"}
+        self.assertIn("live boot medium", self.guard("/dev/loop0", mounts=mounts, loop="/run/archiso/img_dev/s.iso"))
+
+    def test_a_glob_character_on_the_command_line_is_not_expanded(self):
+        (self.d / "archisolabel=EVIL").write_text("")
+        self.stub("blkid", 'echo "blkid $*" >> /dev/null')
+        self.guard("/dev/sdy", cmdline="quiet *")
+        self.assertEqual([c for c in self.calls() if "EVIL" in c], [])
 
     def test_copy_to_ram_with_nothing_left_mounted(self):
         self.check(cmdline="quiet archisosearchuuid=2026-12-17-00", blkid="/dev/sdz1")

@@ -112,7 +112,7 @@ disks_under() { # device
   while read -r name type; do
     case "$type" in
       part|dm) ;;
-      loop) back=$(losetup -nO BACK-FILE "$name" 2>/dev/null)
+      loop) echo "$name"; back=$(losetup -nO BACK-FILE "$name" 2>/dev/null)
             [ -z "$back" ] || disks_under "$(findmnt -no SOURCE -T "$back" 2>/dev/null | sed 's/\[.*//')" ;;
       *) echo "$name" ;;
     esac
@@ -124,6 +124,7 @@ mounted_sources() {
 }
 named_sources() {   # by identity from the command line: any disk carrying the same ISO answers to it
   local word value
+  set -f   # a word such as * must stay a word
   for word in $(cat "${SUNSHINE_CMDLINE:-/proc/cmdline}" 2>/dev/null); do
     value=${word#*=}
     case "$word" in
@@ -358,6 +359,7 @@ on_disk() { # device path
 release_swap_and_mounts() {
   local source target rest proc=${SUNSHINE_PROC:-/proc}
   while read -r source rest; do
+    printf -v source '%b' "$source"     # /proc/swaps escapes a space as \040
     case "$rest" in
       partition*) on_disk "$source" && swapoff "$source" 2>/dev/null ;;
       file*) on_disk "$(findmnt -no SOURCE -T "$source" 2>/dev/null | sed 's/\[.*//')" && swapoff "$source" 2>/dev/null ;;
@@ -413,7 +415,7 @@ release_disk() {
   # children come after their parents in the list: close from the end
   for ((i = ${#tree[@]} - 1; i >= 0; i--)); do
     read -r name type <<<"${tree[i]}"
-    case "$type" in disk|part|loop) continue ;; esac
+    case "$type" in disk|part|loop) continue ;; raid*) mdadm --stop "$name" 2>/dev/null || true; continue ;; esac
     cryptsetup close "${name##*/}" 2>/dev/null || dmsetup remove --force --deferred "${name##*/}" 2>/dev/null || true
   done
   for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do
