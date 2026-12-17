@@ -213,3 +213,11 @@ class Job(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PageHidesHibernation(unittest.TestCase):
+    def test_the_page_hides_hibernation_where_the_tool_would_not_set_it_up(self):
+        cpp = (SRC / "pkgs/calamares/sunshineswap/SwapPage.cpp").read_text()
+        self.assertIn("m_hibernate->hide()", cpp)
+        for needle in ("systemd-detect-virt", "[integrity]", "[confidentiality]", "/sys/power/state"):
+            self.assertIn(needle, cpp)

@@ -112,6 +112,40 @@ class Fstab(Tidy):
         self.assertIn("sunshine-install-tidy fstab", POST.read_text())
 
 
+class InstallerRemoved(Tidy):
+    def test_calamares_is_taken_off_the_installed_system(self):
+        r = self.run_tidy("packages", "bash calamares")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(any("-Rns" in c and "calamares" in c for c in self.calls_made()), self.calls_made())
+
+
+class Vconsole(Tidy):
+    """B10 of research/300: KEYMAP=cn made systemd-vconsole-setup fail at every boot."""
+    def conf(self, keymap):
+        (self.target / "etc").mkdir(exist_ok=True)
+        (self.target / "etc/vconsole.conf").write_text(f"KEYMAP={keymap}\nFONT=eurlatgr\n")
+        d = self.target / "usr/share/kbd/keymaps/i386/qwerty"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "us.map.gz").write_text("")
+
+    def test_an_unknown_keymap_becomes_us(self):
+        self.conf("cn")
+        r = self.run_tidy("vconsole")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.target / "etc/vconsole.conf").read_text(), "KEYMAP=us\nFONT=eurlatgr\n")
+        self.assertIn("cn", r.stdout)
+
+    def test_a_known_keymap_is_left_alone(self):
+        self.conf("us")
+        before = (self.target / "etc/vconsole.conf").read_text()
+        self.run_tidy("vconsole")
+        self.assertEqual((self.target / "etc/vconsole.conf").read_text(), before)
+
+    def test_both_installers_run_it(self):
+        self.assertIn("sunshine-install-tidy vconsole", SETTINGS.parent.joinpath("modules/shellprocess-tidy.conf").read_text())
+        self.assertIn("tidy vconsole", INSTALL.read_text())
+
+
 class Wiring(unittest.TestCase):
     def test_script_installer_sets_a_sane_umask_before_it_writes_anything(self):
         text = INSTALL.read_text()

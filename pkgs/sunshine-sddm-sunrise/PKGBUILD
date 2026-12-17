@@ -1,6 +1,6 @@
 # Maintainer: tak0dan
 pkgname=sunshine-sddm-sunrise
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="SunshineOS 'Sunrise' SDDM login theme, derived from KDE Plasma's Breeze"
 arch=('any')

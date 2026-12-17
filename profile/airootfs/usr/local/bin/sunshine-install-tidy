@@ -3,6 +3,7 @@
 #   sunshine-install-tidy packages [ROOT]   remove what only the live session needs (it would otherwise stay on the installed system)
 #   sunshine-install-tidy repos [ROOT]      pacman.conf gets the repositories that /etc/sunshine/repos.conf promises ([chaotic-aur])
 #   sunshine-install-tidy fstab [ROOT]      every btrfs subvolume the installer mounted is in /etc/fstab (without it /home is an empty directory)
+#   sunshine-install-tidy vconsole [ROOT]   a console keymap that does not exist is replaced by "us" (systemd-vconsole-setup would fail at every boot)
 #   sunshine-install-tidy state [ROOT]      forget the "partial upgrade" mark: the installer's own pacman -U after a database sync is not one
 # ROOT is the installed system (default /: already inside it). "state" runs after the last pacman transaction of the installation.
 root=${2:-/}
@@ -13,7 +14,11 @@ case "$mode" in
     # mkinitcpio-archiso blocks `pacman -R mkinitcpio` (archiso hooks), syslinux and livecd-sounds are the live medium's boot loader and sounds
     have=$(pacman -r "$root" -Qq 2>/dev/null || true); drop=()
     for p in mkinitcpio-archiso livecd-sounds syslinux; do grep -qx -- "$p" <<<"$have" && drop+=("$p"); done
-    [ "${#drop[@]}" -eq 0 ] || run pacman -Rns --noconfirm "${drop[@]}" || echo "sunshine-install-tidy: could not remove ${drop[*]} (they stay; harmless)" >&2 ;;
+    [ "${#drop[@]}" -eq 0 ] || run pacman -Rns --noconfirm "${drop[@]}" || echo "sunshine-install-tidy: could not remove ${drop[*]} (they stay; harmless)" >&2
+    # the installer itself is not needed on the installed system (research/300 B10); unless another package needs it, it goes too
+    if grep -qx -- calamares <<<"$have"; then
+      run pacman -Rns --noconfirm calamares >/dev/null 2>&1 || echo "sunshine-install-tidy: calamares stays (another package needs it; harmless)" >&2
+    fi ;;
   repos)
     run "${SUNSHINE_REPO_BIN:-/usr/local/bin/sunshine-repo}" chaotic || echo "sunshine-install-tidy: [chaotic-aur] is added at the first update" >&2 ;;
   fstab)
@@ -32,6 +37,14 @@ case "$mode" in
       fi
       printf 'UUID=%s %s btrfs subvol=%s,defaults,noatime,compress=zstd 0 0\n' "$uuid" "$target" "$sub" >> "$f"
     done < <(run findmnt -rn -t btrfs -o TARGET,UUID,OPTIONS 2>/dev/null) ;;
+  vconsole)
+    # a keyboard layout without a console keymap (KEYMAP=cn) leaves systemd-vconsole-setup failed on every boot: the console falls back to "us"
+    f=$root/etc/vconsole.conf
+    k=$(sed -n 's/^KEYMAP=//p' "$f" 2>/dev/null | tail -1 | tr -d '"'"'")
+    if [ -n "$k" ] && [ -z "$(find "$root/usr/share/kbd/keymaps" -name "$k.map*" -print -quit 2>/dev/null)" ]; then
+      sed -i 's/^KEYMAP=.*/KEYMAP=us/' "$f"
+      echo "sunshine-install-tidy: the console has no keymap '$k'; it uses 'us' (the desktop keeps your layout)"
+    fi ;;
   state)
     rm -f "$root/var/lib/sunshine/partial_upgrade"
     # sunshine-health also reads pacman.log: a database sync followed by installs counts as partial until a full upgrade, unless this line follows

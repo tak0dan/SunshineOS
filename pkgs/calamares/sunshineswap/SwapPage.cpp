@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SwapPage.h"
 
+#include <QFile>
 #include <QGroupBox>
+#include <QProcess>
 #include <QLabel>
 #include <QRadioButton>
 #include <QVBoxLayout>
@@ -34,6 +36,19 @@ SwapPage::SwapPage( quint64 ramBytes, QWidget* parent )
     m_none = radio( tr( "No swap on the disk" ), "swapNone", k );
     m_swap = radio( tr( "Swap without hibernation" ), "swapPlain", k );
     m_hibernate = radio( tr( "Swap with hibernation (save the session to disk and power off)" ), "swapHibernate", k );
+    // Hibernation is offered only where sunshine-swap would set it up (research/300 B10): not in a virtual machine (the image was never written
+    // there), not under kernel lockdown (Secure Boot), and only with the "disk" sleep state. The same three tests as in sunshine-swap.
+    {
+        auto readFile = []( const char* path ) { QFile f( path ); return f.open( QIODevice::ReadOnly ) ? QString::fromUtf8( f.readAll() ) : QString(); };
+        const QString state = readFile( "/sys/power/state" );
+        const QString lockdown = readFile( "/sys/kernel/security/lockdown" );
+        const bool vm = QProcess::execute( "systemd-detect-virt", { "-q" } ) == 0;
+        if ( vm || lockdown.contains( "[integrity]" ) || lockdown.contains( "[confidentiality]" )
+             || ( !state.isEmpty() && !state.split( ' ' ).contains( "disk" ) && !state.contains( "disk" ) ) )
+        {
+            m_hibernate->hide();
+        }
+    }
     v->addWidget( kinds );
 
     m_sizes = new QGroupBox( tr( "Size" ) );
