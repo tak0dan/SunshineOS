@@ -3,6 +3,10 @@
 NOTICE=${SUNSHINE_ROOT:-}/var/lib/sunshine/rollback-notice
 # the notice belongs to root: each user keeps their own "already shown" mark
 SEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/rollback-notice-seen
+# the keyring could not be built while installing: said once per user, until a repair removes the notice
+KNOTE=${SUNSHINE_ROOT:-}/var/lib/sunshine/keyring-notice; KSEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/keyring-notice-seen
+if [ -s "$KNOTE" ] && [ "$KNOTE" -nt "$KSEEN" ] && notify-send -a "Sunshine OS" -i dialog-warning -u critical \
+    "The package keyring needs repair" "$(cat "$KNOTE")"; then mkdir -p "${KSEEN%/*}" && touch "$KSEEN"; fi
 if [ -s "$NOTICE" ] && [ "$NOTICE" -nt "$SEEN" ]; then
   if notify-send -a "Sunshine OS" -i dialog-warning -u critical \
       "System restored after a failed update" "$(cat "$NOTICE")"; then

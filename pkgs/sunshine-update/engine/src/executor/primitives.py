@@ -281,6 +281,7 @@ def remove_packages(op: Operation, context: ExecutionContext) -> Result:
             return Result(True, output="packages already absent: " + ", ".join(packages),
                           changed=False, reversible=False,
                           metadata={"verify": _verify("packages", targets=packages, expected=False)})
+    _exec(context, "sunshine-hold-explicit")   # best effort: held packages must not be taken along (HoldPkg aborts --noconfirm)
     cmd = "pacman -Rs --noconfirm " + " ".join(_q(p) for p in present)
     ok, out, err = _exec(context, cmd)
     if not ok:

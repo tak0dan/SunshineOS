@@ -173,6 +173,14 @@ class Keyring(unittest.TestCase):
             names.append(self.made()[-1].name)
         self.assertEqual([p.name for p in self.made()], [names[0], *names[-3:]])
 
+    def test_a_repaired_keyring_clears_the_login_notice(self):
+        notice = self.r / "var/lib/sunshine/keyring-notice"
+        notice.parent.mkdir(parents=True)
+        notice.write_text("repair it")
+        self.good()
+        self.assertEqual(self.run_tool().returncode, 0)   # healthy counts
+        self.assertFalse(notice.exists())
+
     def test_keys_that_are_gone_are_named(self):
         third = "C" * 40
         self.keyring("LOCAL u", f"{ARCH} f", f"{SUN} f", f"{third} f")
@@ -216,6 +224,25 @@ class Keyring(unittest.TestCase):
         r = self.run_tool("--root", str(env_root))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertTrue((env_root / "etc/pacman.d/gnupg/sec").exists())
+
+
+class Notice(unittest.TestCase):
+    """A keyring that could not be built after installation is shown once at the first login (the update notifier)."""
+    def test_post_install_leaves_the_notice_and_the_notifier_shows_it_once(self):
+        post = (ROOT / "profile/airootfs/usr/local/bin/sunshine-post-install").read_text()
+        self.assertIn("var/lib/sunshine/keyring-notice", post)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d, "root")
+            (root / "var/lib/sunshine").mkdir(parents=True)
+            (root / "var/lib/sunshine/keyring-notice").write_text("sudo sunshine-fix-pacman --reset-keys")
+            Path(d, "notify-send").write_text(f'#!/bin/sh\necho "$@" >> {d}/shown\n')
+            Path(d, "notify-send").chmod(0o755)
+            Path(d, "checkupdates").write_text("#!/bin/sh\nexit 2\n"); Path(d, "checkupdates").chmod(0o755)
+            env = {"PATH": f"{d}:/usr/bin:/bin", "SUNSHINE_ROOT": str(root), "HOME": d}
+            for _ in range(2):
+                subprocess.run(["bash", str(ROOT / "profile/airootfs/usr/local/bin/sunshine-update-notifier")], env=env, capture_output=True)
+            shown = Path(d, "shown").read_text()
+            self.assertEqual(shown.count("reset-keys"), 1)
 
 
 class Callers(unittest.TestCase):
