@@ -14,7 +14,7 @@ cat > "$T/bin/chroot" <<'FAKE'
 root=$1; shift
 [ "$1" = timeout ] && shift 2   # the step bounds each pacman run with `timeout N`
 [ "$1" = pacman ] || exit 0
-case " $* " in *" -Qq "*) echo darkly-bin; exit 0;; *" darkly-bin "*) echo darkly-bin >> "$T/touched";; esac
+case " $* " in *" -T "*) shift; for a; do [ "$a" = -T ] || [ "$a" = darkly-bin ] || echo "$a"; done; exit 0;; *" -Qq "*) echo darkly-bin; exit 0;; *" darkly-bin "*) echo darkly-bin >> "$T/touched";; esac
 case " $* " in
   *" -S --needed "*)
     echo x >> "$T/transactions"
