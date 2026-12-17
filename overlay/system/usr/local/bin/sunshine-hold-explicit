@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Marks the installed packages of HoldPkg as explicitly installed. "pacman --noconfirm" answers the HoldPkg question with no, so a
+# held package that is only a dependency would stop a removal such as "pacman -Rns snapper" (btrfs-progs) half way; an explicit one
+# is never taken along by a recursive removal and never listed as unused. Packages you name yourself are still asked about.
+# usage: sunshine-hold-explicit        (idempotent; nothing is installed or removed)
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+mapfile -t held < <(pacman -Qq -- $(pacman-conf HoldPkg 2>/dev/null) 2>/dev/null)
+[ ${#held[@]} -eq 0 ] || pacman -D --asexplicit "${held[@]}" >/dev/null

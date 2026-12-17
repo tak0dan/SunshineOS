@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import time
+from pathlib import Path
 
 # Used only when the configured mirrors fail and no ranking tool can repair the list.
 FALLBACK_MIRRORS = [
@@ -236,7 +237,7 @@ class Pacman:
         s = self.sys
         mirrorlist = "/etc/pacman.d/mirrorlist"
         if attempt == 1:
-            conf = s.read("/etc/pacman.conf")
+            conf = Path(self.config).read_text() if self.config else s.read("/etc/pacman.conf")   # keeps a conf made for a removal
             slim = re.sub(r"^ParallelDownloads.*\n", "", conf, flags=re.M)
             tmp = f"{self.state}/pacman-retry.conf"
             s.write(tmp, slim)
@@ -333,6 +334,14 @@ class Pacman:
         done = set(kept) - set(left)
         self.save_pending([e for e in self.pending() if e not in done])
 
+    def hold_explicit(self):
+        """Packages of HoldPkg that are installed become explicit: --noconfirm answers the HoldPkg question with no, so a held
+        dependency would stop a recursive removal half way."""
+        names = [n for l in re.findall(r"^\s*HoldPkg\s*=(.*)$", self.sys.read("/etc/pacman.conf"), flags=re.M) for n in l.split()]
+        held = [n for n in names if self.is_installed(n)]
+        if held:
+            self.sys.run([*self.base(), "-D", "--asexplicit", *held])
+
     def without_hold(self):
         """A pacman.conf without HoldPkg, for a removal the user asked for: --noconfirm answers that question with no."""
         path = f"{self.state}/pacman-remove.conf"
@@ -349,6 +358,8 @@ class Pacman:
         kept = []
         extra = []
         self.mirrors_before = None
+        if any(a.startswith("-R") for a in args):
+            self.hold_explicit()
         if self.pending():          # an earlier run was cut off while files were set aside
             self.restore_preserved(self.pending(), result)
         try:

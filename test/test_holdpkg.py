@@ -74,5 +74,40 @@ class Cleanup(unittest.TestCase):
         self.assertEqual(subprocess.run(["bash", "-c", code], capture_output=True, text=True).stdout, "leftover\n")
 
 
+HELPER = ROOT / "overlay/system/usr/local/bin/sunshine-hold-explicit"
+BIN = ROOT / "overlay/system/usr/local/bin"
+
+
+class Explicit(unittest.TestCase):
+    """--noconfirm answers the HoldPkg question with no: a held package that is only a dependency would stop 'pacman -Rs'.
+    Held packages are therefore marked as explicit (never an orphan, never taken by a recursive removal)."""
+    def test_installed_held_packages_are_marked_explicit_and_only_those(self):
+        with tempfile.TemporaryDirectory() as d:
+            stubs = {"id": "echo 0", "sudo": "exit 97", "pkexec": "exit 97", "su": "exit 97",
+                     "pacman-conf": "echo pacman glibc grub btrfs-progs",
+                     "pacman": f'case "$1" in -Qq) shift; for p; do [ "$p" = grub ] || [ "$p" = -- ] || echo $p; done;; -D) echo "$@" >> {d}/log;; esac'}
+            for name, body in stubs.items():
+                Path(d, name).write_text("#!/bin/sh\n" + body + "\n")
+                Path(d, name).chmod(0o755)
+            r = subprocess.run(["setpriv", "--no-new-privs", "bash", str(HELPER)], env={"PATH": f"{d}:/usr/bin:/bin"},
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(Path(d, "log").read_text(), "-D --asexplicit pacman glibc btrfs-progs\n")
+
+    def test_every_script_that_removes_packages_runs_it_first(self):
+        for rel in ("profile/airootfs/usr/local/bin/sunshine-cleanup", "overlay/system/usr/local/bin/sunshine-kernel",
+                    "overlay/system/usr/local/bin/sunshine-desktops", "profile/airootfs/usr/local/bin/sunshine-live-nvidia"):
+            text = (ROOT / rel).read_text()
+            with self.subTest(rel=rel):
+                first_removal = min(text.index(m) for m in ("pacman -Rns --noconfirm", "pacman -Rs --noconfirm") if m in text)
+                self.assertIn("sunshine-hold-explicit", text[:first_removal])
+
+    def test_the_migration_marks_installed_systems(self):
+        self.assertIn("sunshine-hold-explicit", MIGRATION.read_text())
+
+    def test_it_is_staged_into_images(self):
+        self.assertRegex((ROOT / "tools/stage-base.sh").read_text(), r"for s in [^;]* hold-explicit ")
+
+
 if __name__ == "__main__":
     unittest.main()

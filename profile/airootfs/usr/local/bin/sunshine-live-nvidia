@@ -17,6 +17,7 @@ case ${1:-} in
   cleanup)
     rm -f "$ETC/modprobe.d/nvidia-utils.conf" "$ETC/systemd/system/sunshine-live-nvidia.service"
     grep -qw sunshine.nvidia "$CMDLINE" && in_use && exit 0
+    /usr/local/bin/sunshine-hold-explicit 2>/dev/null || true   # held packages are never taken along (HoldPkg aborts a --noconfirm removal)
     have=(); for p in nvidia-open nvidia-utils; do pacman -Qq "$p" >/dev/null 2>&1 && have+=("$p"); done
     [ ${#have[@]} -eq 0 ] || pacman -Rns --noconfirm "${have[@]}" || echo "sunshine-live-nvidia: could not remove ${have[*]} (continuing)" >&2 ;;
   *) echo "usage: sunshine-live-nvidia start|cleanup" >&2; exit 2 ;;

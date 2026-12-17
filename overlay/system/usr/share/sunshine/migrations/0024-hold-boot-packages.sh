@@ -2,6 +2,8 @@
 # pacman asks before it removes a package the computer needs to start (HoldPkg). Missing names are added to the existing line;
 # yours stay. A line "# sunshine: keep-holdpkg-as-is" anywhere in pacman.conf keeps the file as it is.
 conf=${SUNSHINE_ROOT:-}/etc/pacman.conf
+# whatever happens below: held packages that are only dependencies become explicit (a removal would stop at them)
+[ -n "${SUNSHINE_ROOT:-}" ] || trap '/usr/local/bin/sunshine-hold-explicit 2>/dev/null || true' EXIT
 [ -f "$conf" ] && ! grep -q '^[[:space:]]*# sunshine: keep-holdpkg-as-is' "$conf" || exit 0
 cp -p "$conf" "$conf.sunshine-new" || exit 1
 # the file is read twice: first for the names already held in [options], then to write the result

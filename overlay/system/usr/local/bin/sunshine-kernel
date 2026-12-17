@@ -130,6 +130,7 @@ case "$cmd" in
     extra=()   # the headers and the modules built only for this kernel go with it (they depend on it)
     pacman -Qq "$k-headers" >/dev/null 2>&1 && extra+=("$k-headers")
     for p in $(kernel_modules_of "$k"); do extra+=("$p"); done
+    /usr/local/bin/sunshine-hold-explicit 2>/dev/null || true   # held packages are never taken along (HoldPkg aborts a --noconfirm removal)
     pacman -Rns --noconfirm "$k" "${extra[@]}" || { bad "$k: $(loc "could not be removed (see the message above)")"; regen_menu; exit 1; }
     ok "$k $(loc "removed")"; regen_menu ;;
   default)
