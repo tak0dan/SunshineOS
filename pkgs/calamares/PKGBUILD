@@ -4,7 +4,7 @@
 _pkgname="calamares"
 pkgname="$_pkgname"
 pkgver=3.4.2
-pkgrel=19
+pkgrel=20
 pkgdesc="Distribution-independent installer framework"
 url="https://codeberg.org/Calamares/calamares"
 license=("GPL-3.0-or-later")
@@ -42,9 +42,11 @@ source+=("0006-keyboard-apply-layout-as-live-user.patch")
 # Sunshine: Next is reported once the choice page is connected, and stays off while it scans the disks
 source+=("0007-partition-report-Next-state-after-loading.patch")
 source+=("0008-partition-keep-Next-disabled-while-scanning.patch")
+# Sunshine: the fstab job compared "btrfs" exactly, so the subvolumes the mount job mounted never reached /etc/fstab
+source+=("0009-fstab-btrfs-name-case.patch")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
 source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.0")
-sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 # Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours
 prepare() {
@@ -56,6 +58,7 @@ prepare() {
   patch -Np1 -i "$srcdir/0006-keyboard-apply-layout-as-live-user.patch"
   patch -Np1 -i "$srcdir/0007-partition-report-Next-state-after-loading.patch"
   patch -Np1 -i "$srcdir/0008-partition-keep-Next-disabled-while-scanning.patch"
+  patch -Np1 -i "$srcdir/0009-fstab-btrfs-name-case.patch"
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
   cp -r "$startdir/sunshinestars" src/modules/
   cp -r "$startdir/sunshineappsview" src/modules/

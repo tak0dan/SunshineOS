@@ -56,6 +56,8 @@ EOP
   echo "WARNING: the package keyring could not be built. After the first start run: sudo sunshine-fix-pacman --reset-keys" >&2
   mkdir -p /var/lib/sunshine && echo "Before the first update run: sudo sunshine-fix-pacman --reset-keys" > /var/lib/sunshine/keyring-notice   # shown at the first login
 }
+# btrfs: every subvolume that was mounted gets its fstab line (the Calamares fstab job missed them)
+/usr/local/bin/sunshine-install-tidy fstab /
 # what only the live session needs goes (before the initramfs of the installed system is built); [chaotic-aur] follows repos.conf
 /usr/local/bin/sunshine-install-tidy packages /
 /usr/local/bin/sunshine-install-tidy repos /

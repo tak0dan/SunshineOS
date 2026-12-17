@@ -72,6 +72,46 @@ class Tidy(unittest.TestCase):
         self.assertEqual(self.run_tidy("packages").returncode, 0)
 
 
+class Fstab(Tidy):
+    """B1 of research/240: the Calamares fstab job wrote only "/" for a btrfs install, the other subvolumes it had mounted never came back."""
+    MOUNTS = ("/ 1111-2222 rw,noatime,subvol=/@\n/home 1111-2222 rw,noatime,subvol=/@home\n/var/log 1111-2222 rw,subvol=/@log\n"
+              "/boot/efi 9999 rw\n/swap 1111-2222 rw,subvol=/@swap\n/mnt/top 1111-2222 rw,subvolid=5\n")
+
+    def prepare(self, fstab):
+        (self.target / "etc").mkdir(parents=True, exist_ok=True)
+        (self.target / "etc/fstab").write_text(fstab)
+        self.stub("findmnt", f"printf '%s' '{self.MOUNTS}'")
+
+    def lines(self):
+        return [l for l in (self.target / "etc/fstab").read_text().splitlines() if l and not l.startswith("#")]
+
+    def test_missing_subvolume_mounts_are_added_and_root_gets_its_subvolume(self):
+        self.prepare("UUID=1111-2222 / btrfs defaults,noatime,compress=zstd 0 0\nUUID=9999 /boot/efi vfat umask=0077 0 2\n")
+        self.assertEqual(self.run_tidy("fstab").returncode, 0)
+        lines = self.lines()
+        self.assertIn("UUID=1111-2222 / btrfs subvol=/@,defaults,noatime,compress=zstd 0 0", lines)
+        self.assertIn("UUID=1111-2222 /home btrfs subvol=/@home,defaults,noatime,compress=zstd 0 0", lines)
+        self.assertIn("UUID=1111-2222 /var/log btrfs subvol=/@log,defaults,noatime,compress=zstd 0 0", lines)
+        self.assertFalse([l for l in lines if "/swap" in l or "/mnt/top" in l])      # not ours to add; the top level is no subvolume mount
+
+    def test_a_complete_fstab_is_left_alone_and_a_second_run_changes_nothing(self):
+        self.prepare("UUID=1111-2222 / btrfs subvol=/@,defaults 0 0\nUUID=1111-2222 /home btrfs subvol=/@home,defaults 0 0\n")
+        self.run_tidy("fstab")
+        once = (self.target / "etc/fstab").read_text()
+        self.run_tidy("fstab")
+        self.assertEqual((self.target / "etc/fstab").read_text(), once)
+        self.assertEqual(len([l for l in self.lines() if " /home " in l]), 1)
+
+    def test_a_system_without_btrfs_mounts_is_untouched(self):
+        self.prepare("UUID=a / ext4 defaults 0 1\n")
+        self.stub("findmnt", "exit 0")
+        self.run_tidy("fstab")
+        self.assertEqual(self.lines(), ["UUID=a / ext4 defaults 0 1"])
+
+    def test_both_calamares_and_the_text_installer_have_the_step_before_snapshots(self):
+        self.assertIn("sunshine-install-tidy fstab", POST.read_text())
+
+
 class Wiring(unittest.TestCase):
     def test_script_installer_sets_a_sane_umask_before_it_writes_anything(self):
         text = INSTALL.read_text()

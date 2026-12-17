@@ -600,9 +600,10 @@ fallback_options='-S autodetect'
 EOF
 . /usr/local/lib/sunshine/hooks.sh || die "The initramfs hook list is missing from the live system."
 if [ "$ENCRYPT" = yes ]; then
-  sunshine_hooks "$MNT" encrypt && echo 'FILES=(/crypto_keyfile.bin)' >> "$MNT/etc/mkinitcpio.conf.d/sunshine.conf"
+  # the kernel line below uses cryptdevice=/cryptkey=, which belongs to the udev style hooks
+  sunshine_hooks "$MNT" encrypt udev && sunshine_initramfs_files "$MNT" /crypto_keyfile.bin
 else
-  sunshine_hooks "$MNT"
+  sunshine_hooks "$MNT" "" udev
 fi || die "Could not write the initramfs configuration."
 
 sun_run "Preparing restore points" /usr/bin/sunshine-snapshots-setup "$MNT" || true   # btrfs only: snapper, snapshot boot entries (after the initramfs config exists)

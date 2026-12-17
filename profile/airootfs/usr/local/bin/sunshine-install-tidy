@@ -2,6 +2,7 @@
 # Last touches of a fresh installation, shared by both installers (sunshine-install and the Calamares jobs). Never fails the installation.
 #   sunshine-install-tidy packages [ROOT]   remove what only the live session needs (it would otherwise stay on the installed system)
 #   sunshine-install-tidy repos [ROOT]      pacman.conf gets the repositories that /etc/sunshine/repos.conf promises ([chaotic-aur])
+#   sunshine-install-tidy fstab [ROOT]      every btrfs subvolume the installer mounted is in /etc/fstab (without it /home is an empty directory)
 #   sunshine-install-tidy state [ROOT]      forget the "partial upgrade" mark: the installer's own pacman -U after a database sync is not one
 # ROOT is the installed system (default /: already inside it). "state" runs after the last pacman transaction of the installation.
 root=${2:-/}
@@ -15,6 +16,22 @@ case "$mode" in
     [ "${#drop[@]}" -eq 0 ] || run pacman -Rns --noconfirm "${drop[@]}" || echo "sunshine-install-tidy: could not remove ${drop[*]} (they stay; harmless)" >&2 ;;
   repos)
     run "${SUNSHINE_REPO_BIN:-/usr/local/bin/sunshine-repo}" chaotic || echo "sunshine-install-tidy: [chaotic-aur] is added at the first update" >&2 ;;
+  fstab)
+    f=$root/etc/fstab
+    [ -f "$f" ] || exit 0
+    # findmnt inside the target lists its mounts relative to it: TARGET UUID OPTIONS of every btrfs mount
+    while read -r target uuid opts; do
+      sub=$(grep -o 'subvol=[^,]*' <<<"$opts" | head -1); sub=${sub#subvol=}
+      case "$sub" in ''|/) continue ;; esac
+      case "$target" in /swap|/swap/*|/.snapshots|/.snapshots/*) continue ;; esac     # their own tools write these
+      if awk -v t="$target" '$1 !~ /^#/ && $2 == t {f=1} END {exit !f}' "$f"; then
+        # the line is there: it still needs its subvolume (an installed "/" without it mounts whatever the default is)
+        [ "$target" = / ] && ! awk '$1 !~ /^#/ && $2 == "/" && $4 ~ /subvol=/ {f=1} END {exit !f}' "$f" &&
+          sed -i "s#^\([^#][^ \t]*[ \t]\+/[ \t]\+btrfs[ \t]\+\)#\1subvol=$sub,#" "$f"
+        continue
+      fi
+      printf 'UUID=%s %s btrfs subvol=%s,defaults,noatime,compress=zstd 0 0\n' "$uuid" "$target" "$sub" >> "$f"
+    done < <(run findmnt -rn -t btrfs -o TARGET,UUID,OPTIONS 2>/dev/null) ;;
   state)
     rm -f "$root/var/lib/sunshine/partial_upgrade"
     # sunshine-health also reads pacman.log: a database sync followed by installs counts as partial until a full upgrade, unless this line follows

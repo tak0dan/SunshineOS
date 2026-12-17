@@ -1,0 +1,22 @@
+Subject: [PATCH] fstab: recognise btrfs whatever its spelling, so every mounted subvolume is written to /etc/fstab
+
+The mount job compares the file system name in lower case and mounts @home, @root, @srv, @cache, @log and @tmp; the fstab job compared it
+exactly, wrote only a plain "/" line, and the installed system booted without /home (research/240 B1).
+
+SPDX-License-Identifier: GPL-3.0-or-later
+Modified for SunshineOS 2026-12-17
+---
+diff --git a/src/modules/fstab/main.py b/src/modules/fstab/main.py
+--- a/src/modules/fstab/main.py
++++ b/src/modules/fstab/main.py
+@@ -200,7 +200,9 @@
+ 
+             for partition in self.partitions:
+                 # Special treatment for a btrfs subvolumes
+-                if (partition["fs"] == "btrfs"
++                # Sunshine: the partition module spells the file system as it likes ("Btrfs"); the mount module compares it in lower case, so this
++                # must too, or the subvolumes it mounted never reach fstab (the installed system then has no /home).
++                if (partition["fs"].lower() == "btrfs"
+                    and partition["mountPoint"] == "/"):
+                     # Subvolume list has been created in mount.conf and curated in mount module,
+                     # so all subvolumes here should be safe to add to fstab

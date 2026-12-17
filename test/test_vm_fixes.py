@@ -343,9 +343,9 @@ class VMFixes(unittest.TestCase):
     def test_text_installer_only_adds_encrypt_hook_for_encrypted_installs(self):
         hooks = PROFILE.parent / "lib/sunshine/hooks.sh"
         script = (PROFILE / "sunshine-install").read_text()
-        self.assertIn("sunshine_hooks \"$MNT\" encrypt", script)
-        self.assertIn("sunshine_hooks \"$MNT\"\n", script)
-        snippet = '. "' + str(hooks) + '"; if [ "$ENCRYPT" = yes ]; then sunshine_hooks "$MNT" encrypt; else sunshine_hooks "$MNT"; fi'
+        self.assertIn("sunshine_hooks \"$MNT\" encrypt udev", script)
+        self.assertIn("sunshine_hooks \"$MNT\" \"\" udev", script)
+        snippet = '. "' + str(hooks) + '"; if [ "$ENCRYPT" = yes ]; then sunshine_hooks "$MNT" encrypt udev; else sunshine_hooks "$MNT" "" udev; fi'
         outputs = {}
         for encrypted in ("no", "yes"):
             mount = self.d / encrypted
@@ -355,7 +355,7 @@ class VMFixes(unittest.TestCase):
             )
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             outputs[encrypted] = (
-                mount / "etc/mkinitcpio.conf.d/sunshine.conf"
+                mount / "etc/mkinitcpio.conf"
             ).read_text()
         self.assertNotIn(" encrypt ", outputs["no"])
         self.assertIn(" block encrypt filesystems ", outputs["yes"])

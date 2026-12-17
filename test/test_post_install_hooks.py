@@ -14,7 +14,7 @@ class PostInstallHooks(Case):
         self.stub("pkexec", "exit 1")   # like sudo (stubbed by Case): a test must never reach the real one
         run = self.sh(f'cd "$1"\n{code}', str(self.d))
         self.assertEqual(run.returncode, 0, run.stderr)
-        line = (self.d / "etc/mkinitcpio.conf.d/sunshine.conf").read_text().strip()
+        line = next(l for l in (self.d / "etc/mkinitcpio.conf").read_text().splitlines() if l.startswith("HOOKS="))
         return line.removeprefix("HOOKS=(").removesuffix(")").split()
 
     def test_lvm_is_activated_after_unlocking_and_before_mounting(self):

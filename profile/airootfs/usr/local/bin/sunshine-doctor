@@ -183,6 +183,28 @@ if [ -d /sys/firmware/efi ]; then
     if [ $FIX = 1 ] && grep -qE '[[:space:]]/boot/efi[[:space:]]' /etc/fstab; then mount /boot/efi 2>/dev/null && mountpoint -q /boot/efi && fx "EFI partition mounted"; fi
   fi
 fi
+# btrfs: a subvolume that exists but is not mounted (the installer's fstab missed it) leaves /home an empty directory of @ and nobody can log in
+check_subvolume_mounts() {
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] || return 0
+  local list pair mp sub missing=0 uuid
+  list=$(btrfs subvolume list / 2>/dev/null | awk '{print $NF}') || return 0
+  [ -n "$list" ] || return 0
+  for pair in /home:@home /root:@root /srv:@srv /var/cache:@cache /var/log:@log /var/tmp:@tmp; do
+    mp=${pair%%:*}; sub=${pair##*:}
+    grep -qx "$sub" <<<"$list" || continue
+    if findmnt -no OPTIONS --target "$mp" 2>/dev/null | grep -q "subvol=/$sub\b" && [ "$(findmnt -no TARGET --target "$mp" 2>/dev/null)" = "$mp" ]; then continue; fi
+    missing=1
+    bad "the subvolume $sub exists but $mp is not mounted from it (what is written there ends up in the system subvolume and is lost with a restore point)"
+    if [ $FIX = 1 ]; then
+      uuid=$(findmnt -no UUID / 2>/dev/null)
+      if [ -n "$uuid" ] && ! awk -v t="$mp" '$1 !~ /^#/ && $2 == t {f=1} END {exit !f}' /etc/fstab; then
+        printf 'UUID=%s %s btrfs subvol=/%s,defaults,noatime,compress=zstd 0 0\n' "$uuid" "$mp" "$sub" >> /etc/fstab && fx "$mp added to /etc/fstab: it is mounted from $sub after a restart"
+      fi
+    fi
+  done
+  [ $missing = 1 ] || ok "the btrfs subvolumes are mounted"
+}
+check_subvolume_mounts
 if findmnt --verify >/dev/null 2>&1; then ok "/etc/fstab consistent"; else warn "/etc/fstab has problems (run: findmnt --verify)"; fi
 fi
 
