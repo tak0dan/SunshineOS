@@ -64,6 +64,6 @@ def run():
     if libcalamares.job.configuration.get("check"):
         # requiredStorageGiB (welcome.conf): what the system needs; the squashfs only tells its compressed size
         need = int(float(store.value("requiredStorageGiB") or 0) * 1024 ** 3)
-        return call("check", root, gib, need) if mode != "none" else None
+        return call("check", root, gib, need)      # also without swap: the system itself has to fit (research/240 B1b)
     store.insert("partitions", sort_partitions(root, store.value("partitions") or [], mode))
     return call("apply", root, gib, mode) if mode != "none" else None

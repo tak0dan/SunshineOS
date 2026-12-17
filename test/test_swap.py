@@ -39,10 +39,10 @@ class Base(unittest.TestCase):
             (bin_ / name).write_text("#!/usr/bin/env bash\n" + body + "\n")
             (bin_ / name).chmod(0o755)
         (t / "meminfo").write_text("MemTotal:       16165432 kB\nMemFree: 1 kB\n")
-        (self.root / "etc/mkinitcpio.conf.d").mkdir(parents=True)
+        (self.root / "etc").mkdir(parents=True)
         (self.root / "etc/default").mkdir()
         self.put("etc/fstab", "UUID=1111-2222 / ext4 noatime 0 1\n")
-        self.put("etc/mkinitcpio.conf.d/sunshine.conf", HOOKS)
+        self.put("etc/mkinitcpio.conf", HOOKS)
         self.put("etc/default/grub", 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6"\nGRUB_CMDLINE_LINUX=""\n')
         self.log = t / "log"
         self.env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", SUNSHINE_MEMINFO=str(t / "meminfo"),
@@ -101,17 +101,17 @@ class Config(Base):
         self.assertIn("AllowHibernation=no", self.get("etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf"))
         self.assertIn("\n/swapfile none swap defaults 0 0\n", self.get("etc/fstab"))
         self.assertEqual(self.get("etc/default/grub"), grub)
-        self.assertEqual(self.get("etc/mkinitcpio.conf.d/sunshine.conf"), HOOKS)
+        self.assertEqual(self.get("etc/mkinitcpio.conf"), HOOKS)
         self.assertEqual((self.root / "swapfile").stat().st_mode & 0o777, 0o600)
         self.assertIn("--size 1G", self.log.read_text())
 
     def test_hibernation_on_encrypted_ext4_and_a_second_run(self):
         self.put("etc/default/grub", 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6 resume=UUID=old"\nGRUB_ENABLE_CRYPTODISK=y\n' + CRYPT + "\n")
         self.tool("apply", self.root, 1, "hibernate")
-        once = [self.get(f) for f in ("etc/fstab", "etc/default/grub", "etc/mkinitcpio.conf.d/sunshine.conf")]
+        once = [self.get(f) for f in ("etc/fstab", "etc/default/grub", "etc/mkinitcpio.conf")]
         self.assertFalse((self.root / "etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf").exists())
         self.tool("apply", self.root, 1, "hibernate")
-        self.assertEqual(once, [self.get(f) for f in ("etc/fstab", "etc/default/grub", "etc/mkinitcpio.conf.d/sunshine.conf")])
+        self.assertEqual(once, [self.get(f) for f in ("etc/fstab", "etc/default/grub", "etc/mkinitcpio.conf")])
         fstab, grub, hooks = once
         self.assertEqual(fstab.count("/swapfile none swap"), 1)
         self.assertIn("block encrypt resume filesystems fsck)", hooks)
@@ -133,7 +133,7 @@ class Config(Base):
         self.assertIn('GRUB_CMDLINE_LINUX="resume=UUID=1111-2222 resume_offset=533760"', self.get("etc/default/grub"))
 
     def test_hibernation_without_hooks_fails(self):
-        (self.root / "etc/mkinitcpio.conf.d/sunshine.conf").unlink()
+        (self.root / "etc/mkinitcpio.conf").unlink()
         self.assertIn("HOOKS", self.tool("apply", self.root, 1, "hibernate", ok=False))
 
 
@@ -153,6 +153,32 @@ class Job(Base):
         self.assertTrue(job.sort_partitions(str(self.root), self.parts(False), "swap")[1]["claimed"])
         self.assertFalse(job.sort_partitions(str(self.root), self.parts(False), "hibernate")[1]["claimed"])
         self.assertEqual(self.get("etc/fstab"), before)
+
+    def test_no_swap_still_checks_that_the_system_fits(self):
+        """B1b of research/240: 'No swap on the disk' skipped the size check, an 8 GiB disk was erased and the unpack died."""
+        calls = []
+        job.call = lambda *a: calls.append(a)
+        store = {"rootMountPoint": "/m", "sunshineSwap": {"mode": "none"}, "requiredStorageGiB": 30}
+
+        class GS:
+            def value(self, k): return store.get(k)
+
+        class FakeLib:
+            globalstorage = GS()
+            class job: configuration = {"check": True}
+
+        job.libcalamares = FakeLib
+        try:
+            job.run()
+        finally:
+            job.libcalamares = None
+        self.assertEqual(calls, [("check", "/m", 0, 30 * 1024 ** 3)])
+
+    def test_the_swap_page_blocks_next_when_the_system_alone_does_not_fit(self):
+        cpp = (SRC / "pkgs/calamares/sunshineswap/SwapPage.cpp").read_text()
+        body = cpp[cpp.index("bool SwapPage::complete() const"):].split("\n")[0]
+        self.assertNotIn("sizeGiB() == 0", body)
+        self.assertIn("sizeGiB() + m_required <= m_target", body)
 
     def test_choice(self):
         self.assertEqual(job.choice(None), ("none", 0))

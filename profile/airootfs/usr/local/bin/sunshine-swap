@@ -81,7 +81,7 @@ apply() { # root gib mode
   [[ "$offset" =~ ^[0-9]+$ ]] || die "cannot locate $path on the disk (got '$offset')"
 
   # resume must come after the disk is unlocked (encrypt) and before the root filesystem is touched
-  local hooks=$root/etc/mkinitcpio.conf.d/sunshine.conf
+  local hooks=$root/etc/mkinitcpio.conf   # the real config: the preset (mkinitcpio -P) does not read drop-ins
   grep -qE '^HOOKS=\(.*\bfilesystems\b' "$hooks" 2>/dev/null || die "no HOOKS with 'filesystems' in $hooks"
   grep -qE '^HOOKS=\(.*[( ]resume[ )]' "$hooks" || sed -i -E '/^HOOKS=/ s/\bfilesystems\b/resume filesystems/' "$hooks"
 

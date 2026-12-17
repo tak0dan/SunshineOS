@@ -92,7 +92,8 @@ void SwapPage::setSpace( double requiredGiB, quint64 rootBytes, quint64 efiBytes
 }
 
 // an unknown target passes here: the sunshineswapjob@check step still tests it after mounting
-bool SwapPage::complete() const { return sizeGiB() == 0 || m_target == 0 || sizeGiB() + m_required <= m_target; }
+// the system itself has to fit whatever swap is chosen ("No swap" used to pass an 8 GiB disk)
+bool SwapPage::complete() const { return m_target == 0 || sizeGiB() + m_required <= m_target; }
 
 QVariantMap SwapPage::value() const { return { { "mode", mode() }, { "sizeGiB", sizeGiB() } }; }
 
@@ -161,7 +162,11 @@ void SwapPage::update_()
     QString w;
     if ( !complete() )
     {
-        w = tr( "<b>This swap does not fit.</b> The system needs about %1 GiB and the swap %2 GiB, but the system partition has "
+        w = sizeGiB() == 0
+            ? tr( "<b>The system does not fit.</b> It needs about %1 GiB, but the system partition has %2 GiB. Go back and pick a bigger disk or partition." )
+                  .arg( m_required )
+                  .arg( m_target )
+            : tr( "<b>This swap does not fit.</b> The system needs about %1 GiB and the swap %2 GiB, but the system partition has "
                 "%3 GiB. Choose \"No swap on the disk\" (or the RAM size, if you picked twice), or go back and pick a bigger disk or partition." )
                 .arg( m_required )
                 .arg( sizeGiB() )
