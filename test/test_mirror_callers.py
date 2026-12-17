@@ -91,7 +91,7 @@ class FixPacmanMirrors(unittest.TestCase):
 
     def test_a_list_without_a_final_newline_gets_the_fallback_on_its_own_line(self):
         out = self.run_section("#Server = https://x.example/$repo", "geo.mirror")
-        self.assertEqual(out.splitlines()[0][:34], "Server = https://geo.mirror.pkgbuil")
+        self.assertEqual(out.splitlines()[0].split("/\$repo")[0], "Server = https://geo.mirror.pkgbuild.com")
         self.assertIn("#Server = https://x.example/$repo", out.splitlines())
 
     def test_a_list_of_dead_servers_gets_the_fallback_first(self):
