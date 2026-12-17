@@ -32,6 +32,11 @@ class Migration(unittest.TestCase):
         self.assertIn("HoldPkg     = pacman glibc my-tool mkinitcpio grub btrfs-progs sunshine-base\n", out)
         self.assertEqual(out.count("HoldPkg"), 1)
 
+    def test_names_are_added_before_a_trailing_comment(self):
+        out = self.run_on("[options]\nHoldPkg = pacman glibc # mine\n")
+        self.assertEqual(held(out.split("#")[0]), ["pacman", "glibc", "mkinitcpio", "grub", "btrfs-progs", "sunshine-base"])
+        self.assertIn("# mine", out)
+
     def test_second_run_changes_nothing(self):
         once = self.run_on("[options]\nHoldPkg = pacman glibc\n")
         self.assertEqual(self.run_on(once), once)

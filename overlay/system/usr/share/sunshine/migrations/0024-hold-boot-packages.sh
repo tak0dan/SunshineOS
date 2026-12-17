@@ -11,8 +11,8 @@ awk -v need="pacman glibc mkinitcpio grub btrfs-progs sunshine-base" '
   FNR == 1 { section = ""; if (NR > 1) { n = split(need, w); for (i = 1; i <= n; i++) if (!(w[i] in have)) add = add " " w[i] } }
   /^[ \t]*\[/ { section = $0; gsub(/[ \t\r]/, "", section) }
   section == "[options]" && /^[ \t]*HoldPkg[ \t]*=/ {
-    if (NR == FNR) { v = $0; sub(/^[^=]*=/, "", v); n = split(v, a); for (i = 1; i <= n; i++) have[a[i]] = 1; found = 1; next }
-    if (!done) { print $0 add; done = 1; next }
+    if (NR == FNR) { v = $0; sub(/^[^=]*=/, "", v); sub(/#.*/, "", v); n = split(v, a); for (i = 1; i <= n; i++) have[a[i]] = 1; found = 1; next }
+    if (!done) { c = index($0, "#"); if (c && add != "") print substr($0, 1, c - 1) add " " substr($0, c); else print $0 add; done = 1; next }
   }
   NR == FNR { next }
   { print }
