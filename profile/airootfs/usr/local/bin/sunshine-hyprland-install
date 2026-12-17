@@ -57,7 +57,12 @@ fi
 CH pacman-key --init >/dev/null 2>&1; CH pacman-key --populate >/dev/null 2>&1
 fails=()
 # what the system already has is left alone
-mapfile -t PKGS < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$' | grep -vxF -f <(CH pacman -Qq 2>/dev/null))
+# (pacman -T also counts what an installed package provides: the shipped sunshine-fastfetch stands in for fastfetch, which conflicts with it)
+mapfile -t WANT < <(grep -v '^\s*#' "$PAY/packages.txt" | grep -v '^\s*$')
+mapfile -t PKGS < <(CH pacman -T "${WANT[@]}" 2>/dev/null)
+for w in "${WANT[@]}"; do
+  case " ${PKGS[*]} " in *" $w "*) ;; *) CH pacman -Qq "$w" >/dev/null 2>&1 || echo "$w: already provided by an installed Sunshine package, not installed again" ;; esac
+done
 # Fully automatic: no prompts and NO package is ever removed or overwritten to make room. Install the list as one
 # transaction first: this lets pacman resolve dependencies once and avoids 100+ separate database/network operations.
 # If something blocks the transaction, refresh once and retry, then halve the list until only the culprits are left out.
@@ -96,7 +101,7 @@ else
     isolate "${PKGS[@]}"
   fi
 fi
-[ "$OFFLINE" = 0 ] || fails=("${PKGS[@]}")      # the doctor lists what is missing and --fix installs it
+[ "$OFFLINE" = 0 ] || fails=("${WANT[@]}")      # the doctor lists what is missing and --fix installs it
 echo "failed packages: ${fails[*]:-none}"
 
 # groups end-4 needs (brightness, input devices); the user is added to them by the users step

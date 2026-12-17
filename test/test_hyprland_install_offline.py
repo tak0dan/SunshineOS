@@ -67,3 +67,11 @@ class Offline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Provided(unittest.TestCase):
+    """B8 of research/300: fastfetch conflicts with the shipped sunshine-fastfetch and was retried ten times and skipped."""
+    def test_the_list_has_no_fastfetch_and_the_step_asks_pacman_what_is_provided(self):
+        self.assertNotIn("fastfetch", [l.strip() for l in (ROOT / "hyprland/packages.txt").read_text().splitlines()])
+        self.assertIn("pacman -T", TOOL.read_text())
+        self.assertIn("already provided by an installed Sunshine package", TOOL.read_text())
