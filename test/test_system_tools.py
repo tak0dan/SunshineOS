@@ -247,12 +247,13 @@ class Boot(Case):
 
 
 class Doctor(Case):
-    def test_hooks_from_the_drop_in_count(self):
+    def test_hooks_are_those_of_the_file_the_presets_read(self):
+        """B0 of research/240: presets pass -c /etc/mkinitcpio.conf, which ignores mkinitcpio.conf.d: the doctor must not count drop-in hooks as working."""
         script = text("doctor", ISO)
         self.put("mkinitcpio.conf", "HOOKS=(base udev)\n")
         self.put("mkinitcpio.conf.d/sunshine.conf", "HOOKS=(base udev encrypt)\n")
         code = function(script, "mk_hooks").replace("/etc/mkinitcpio.conf", str(self.d / "mkinitcpio.conf"))
-        self.assertEqual(self.sh(code + "\nmk_hooks").stdout, "base udev encrypt\n")
+        self.assertEqual(self.sh(code + "\nmk_hooks").stdout, "base udev\n")
         self.assertNotRegex(script, r"grep[^\n]*HOOKS[^\n]*/etc/mkinitcpio\.conf")
 
 

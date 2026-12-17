@@ -251,8 +251,9 @@ elif [ "${use:-0}" -ge 85 ]; then warn "root disk ${use}% full"; else ok "root d
 [ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ "$(systemctl is-active NetworkManager 2>/dev/null)" = active ] && ok "network service running" || warn "NetworkManager is not running" ; }
 [ $RESCUE = 1 ] || [ $WSL = 1 ] || { [ -d "/usr/lib/modules/$(uname -r)" ] && ok "running kernel matches installed modules" || warn "kernel was updated: restart to use it" ; }
 
-# the hooks mkinitcpio really uses: the main file, then the drop-ins (the installers put HOOKS in mkinitcpio.conf.d/sunshine.conf)
-mk_hooks() { ( . /etc/mkinitcpio.conf; for f in /etc/mkinitcpio.conf.d/*.conf; do [ -f "$f" ] && . "$f"; done; echo "${HOOKS[*]}" ) 2>/dev/null; }
+# the hooks the initramfs is really built with: the presets (which every kernel update uses) pass -c /etc/mkinitcpio.conf, and an explicit
+# -c ignores /etc/mkinitcpio.conf.d, so a HOOKS line in a drop-in does not count
+mk_hooks() { ( . /etc/mkinitcpio.conf; echo "${HOOKS[*]}" ) 2>/dev/null; }
 
 if [ $LIVE = 0 ]; then
   # lessons from other distributions' health tools and AI reviews: things that leave a system "booting but unusable"
@@ -268,7 +269,11 @@ if [ $LIVE = 0 ]; then
   # an encrypted root needs the encrypt hook in the initramfs, or the system cannot ask for the passphrase
   if grep -qE 'cryptdevice=|rd.luks' /proc/cmdline || [ "$(findmnt -no SOURCE / | cut -c1-12)" = /dev/mapper/ ]; then
     if grep -qwE 'encrypt|sd-encrypt' <<<"$(mk_hooks)"; then ok "initramfs can unlock the encrypted disk"
-    else bad "the root is encrypted but mkinitcpio.conf has no encrypt hook: the next boot would stop at the passphrase"; fi
+    else bad "the root is encrypted but /etc/mkinitcpio.conf has no encrypt hook (a drop-in in mkinitcpio.conf.d does not count: the presets ignore it): the next boot would stop at the passphrase"
+      if [ $FIX = 1 ] && [ -r /usr/local/lib/sunshine/hooks.sh ]; then
+        ( . /usr/local/lib/sunshine/hooks.sh && sunshine_hooks / encrypt && { [ ! -e /crypto_keyfile.bin ] || sunshine_initramfs_files / /crypto_keyfile.bin; } ) && mkinitcpio -P >/tmp/sunshine-mkinitcpio.log 2>&1 && fx "encrypt hook added to /etc/mkinitcpio.conf and the initramfs rebuilt"
+      fi
+    fi
   fi
 fi
 
