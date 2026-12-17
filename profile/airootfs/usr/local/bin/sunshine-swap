@@ -64,11 +64,23 @@ apply() { # root gib mode
   awk -v p="$path" '$1 == p {f=1} END {exit !f}' "$root/etc/fstab" || echo "$path none swap defaults 0 0" >> "$root/etc/fstab"
   # Without the resume wiring below, systemd still offers Hibernate (it finds the swap file by itself) but the image is refused at the next
   # start and the open session is lost. So hibernation is allowed only when it was chosen.
-  local nohib=$root/etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf
+  local nohib=$root/etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf why=
+  # Hibernate is offered only where it can work (research/270 H2): a virtual machine never wrote the image (the session was lost at the next
+  # start), kernel lockdown (Secure Boot) forbids it, and without the "disk" state the kernel cannot do it at all.
+  if [ "$mode" = hibernate ]; then
+    if systemd-detect-virt -q 2>/dev/null; then why="this is a virtual machine, where the saved session cannot be checked"
+    elif grep -q '\[\(integrity\|confidentiality\)\]' "${SUNSHINE_LOCKDOWN:-/sys/kernel/security/lockdown}" 2>/dev/null; then why="kernel lockdown (Secure Boot) forbids hibernation"
+    elif [ -r "${SUNSHINE_POWER_STATE:-/sys/power/state}" ] && ! grep -qw disk "${SUNSHINE_POWER_STATE:-/sys/power/state}"; then why="the kernel of this computer has no hibernation state"
+    fi
+  fi
+  if [ -n "$why" ]; then
+    mode=swap
+    mkdir -p "$root/var/log/sunshine" && printf '%s NOTICE: hibernation is not set up: %s. The swap file is there; Hibernate is switched off.\n' "$(date '+%F %T')" "$why" >> "$root/var/log/sunshine/install-notes.log"
+  fi
   if [ "$mode" != hibernate ]; then
     mkdir -p "${nohib%/*}"
     printf '# Sunshine OS: swap without hibernation was chosen at installation. Delete this file only after setting up resume=.\n[Sleep]\nAllowHibernation=no\nAllowHybridSleep=no\nAllowSuspendThenHibernate=no\n' > "$nohib"
-    echo "swap: $gib GiB in $path"; return 0
+    echo "swap: $gib GiB in $path${why:+; hibernation is not set up: $why}"; return 0
   fi
   rm -f "$nohib"
 
@@ -83,7 +95,8 @@ apply() { # root gib mode
   # resume must come after the disk is unlocked (encrypt) and before the root filesystem is touched
   local hooks=$root/etc/mkinitcpio.conf   # the real config: the preset (mkinitcpio -P) does not read drop-ins
   grep -qE '^HOOKS=\(.*\bfilesystems\b' "$hooks" 2>/dev/null || die "no HOOKS with 'filesystems' in $hooks"
-  grep -qE '^HOOKS=\(.*[( ]resume[ )]' "$hooks" || sed -i -E '/^HOOKS=/ s/\bfilesystems\b/resume filesystems/' "$hooks"
+  # (the systemd initramfs resumes by itself from resume= and resume_offset=; the resume hook belongs to the udev one)
+  grep -qE '^HOOKS=\(.*[( ](resume|systemd)[ )]' "$hooks" || sed -i -E '/^HOOKS=/ s/\bfilesystems\b/resume filesystems/' "$hooks"
 
   local g=$root/etc/default/grub p="resume=UUID=$uuid resume_offset=$offset"
   [ -f "$g" ] || die "$g missing"

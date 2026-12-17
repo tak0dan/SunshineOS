@@ -22,6 +22,7 @@ STUBS = {
     "umount": 'echo "umount $*" >> $LOG; rm -rf "$1/@swap"',
     "mkswap": 'echo "mkswap $*" >> $LOG; : > "${@: -1}"',
     "btrfs": 'echo "btrfs $*" >> $LOG; case "$*" in "subvolume create"*) mkdir "$3";; *mkswapfile*) : > "${@: -1}";; *map-swapfile*) echo 533760;; esac',
+    "systemd-detect-virt": 'exit "${FAKE_VIRT:-1}"',      # 0: a virtual machine
     "filefrag": "printf 'Filesystem type is: ef53\\nFile size of /x is 1 (1 block of 4096 bytes)\\n"
                 " ext:     logical_offset:        physical_offset: length:   expected: flags:\\n"
                 "   0:        0..   32767:      34816..     67583:  32768:\\n"
@@ -38,6 +39,8 @@ class Base(unittest.TestCase):
         for name, body in STUBS.items():
             (bin_ / name).write_text("#!/usr/bin/env bash\n" + body + "\n")
             (bin_ / name).chmod(0o755)
+        (t / "power_state").write_text("freeze mem disk\n")
+        (t / "lockdown").write_text("[none] integrity confidentiality\n")
         (t / "meminfo").write_text("MemTotal:       16165432 kB\nMemFree: 1 kB\n")
         (self.root / "etc").mkdir(parents=True)
         (self.root / "etc/default").mkdir()
@@ -46,6 +49,7 @@ class Base(unittest.TestCase):
         self.put("etc/default/grub", 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6"\nGRUB_CMDLINE_LINUX=""\n')
         self.log = t / "log"
         self.env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", SUNSHINE_MEMINFO=str(t / "meminfo"),
+                        SUNSHINE_POWER_STATE=str(t / "power_state"), SUNSHINE_LOCKDOWN=str(t / "lockdown"),
                         FAKE_FS="ext4", FAKE_DF_AVAIL="53687091200", LOG=str(self.log))
 
     def tearDown(self):
@@ -131,6 +135,27 @@ class Config(Base):
         fstab = self.get("etc/fstab")
         self.assertIn("UUID=1111-2222 /swap btrfs subvol=/@swap,defaults,noatime 0 0\n/swap/swapfile none swap defaults 0 0\n", fstab)
         self.assertIn('GRUB_CMDLINE_LINUX="resume=UUID=1111-2222 resume_offset=533760"', self.get("etc/default/grub"))
+
+    def test_systemd_initramfs_gets_no_resume_hook(self):
+        """research/270 H2: systemd-hibernate-resume does the work of the udev-style resume hook; the hook is added only to udev initramfs."""
+        self.put("etc/mkinitcpio.conf", "HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)\n")
+        self.tool("apply", self.root, 1, "hibernate")
+        self.assertNotIn(" resume ", self.get("etc/mkinitcpio.conf"))
+        self.assertIn("resume=UUID=1111-2222 resume_offset=", self.get("etc/default/grub"))
+
+    def test_hibernation_is_not_offered_where_it_cannot_be_verified(self):
+        """research/270 H2: in a virtual machine the image was never written and the session was lost: no Hibernate button there."""
+        grub = self.get("etc/default/grub")
+        for name, setup in (("a virtual machine", lambda: self.env.update(FAKE_VIRT="0")),
+                            ("kernel lockdown", lambda: (self.root.parent / "lockdown").write_text("none [integrity] confidentiality\n")),
+                            ("no disk state", lambda: (self.root.parent / "power_state").write_text("freeze mem\n"))):
+            self.setUp()
+            setup()
+            out = self.tool("apply", self.root, 1, "hibernate")
+            self.assertIn("AllowHibernation=no", self.get("etc/systemd/sleep.conf.d/10-sunshine-no-hibernate.conf"), name)
+            self.assertIn("hibernation is not set up", out, name)
+            self.assertNotIn("resume=", self.get("etc/default/grub"), name)
+            self.assertEqual(self.get("etc/mkinitcpio.conf"), HOOKS, name)
 
     def test_hibernation_without_hooks_fails(self):
         (self.root / "etc/mkinitcpio.conf").unlink()
