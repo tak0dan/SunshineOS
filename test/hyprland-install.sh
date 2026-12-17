@@ -12,6 +12,7 @@ printf '[options]\nArchitecture = auto\n[sunshine]\nServer = https://example.inv
 cat > "$T/bin/chroot" <<'FAKE'
 #!/usr/bin/env bash
 root=$1; shift
+[ "$1" = timeout ] && shift 2   # the step bounds each pacman run with `timeout N`
 [ "$1" = pacman ] || exit 0
 case " $* " in *" -Qq "*) echo darkly-bin; exit 0;; *" darkly-bin "*) echo darkly-bin >> "$T/touched";; esac
 case " $* " in
