@@ -333,7 +333,11 @@ disable() {
   mkconfig || die "switched off, but the boot menu could not be rebuilt: run sudo grub-mkconfig -o /boot/grub/grub.cfg"
 }
 enable() {
-  local r; r=$(why_not) || { say "cannot be used here: $r" >&2; exit 3; }   # 3: unsupported, the installers skip it
+  local r; r=$(why_not) || {   # 3: unsupported, the installers skip it and repeat this text
+    say "cannot be used here: $r" >&2
+    echo "boot guard: it is off on this system. Installing and updating work as usual; what is missing is the automatic return to the previous system when an update does not boot. Restore points and the repair entries of the boot menu still work." >&2
+    exit 3
+  }
   mkdir -p "$(dirname "$SNIPPET")" "$(dirname "$UNIT")" "$(dirname "$ENV")"
   printf '#!/bin/sh\n[ -x /usr/local/bin/sunshine-bootguard ] || exit 0\nexec /usr/local/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
   rm -f "$OLD_SNIPPET"

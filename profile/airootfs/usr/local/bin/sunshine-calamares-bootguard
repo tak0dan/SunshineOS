@@ -8,7 +8,15 @@ if [ "$(head -n1 "$choice" 2>/dev/null || true)" = eirwen ]; then
   exit 0
 fi
 if [ -x "$target/usr/local/bin/sunshine-bootguard" ]; then
-  chroot "$target" /usr/local/bin/sunshine-bootguard enable || [ $? = 3 ]   # unsupported here: skipped, the tool said why
+  guard=/usr/local/bin/sunshine-bootguard
 elif [ -x "$target/usr/bin/sunshine-bootguard" ]; then
-  chroot "$target" /usr/bin/sunshine-bootguard enable || [ $? = 3 ]   # unsupported here: skipped, the tool said why
+  guard=/usr/bin/sunshine-bootguard
+else
+  exit 0
 fi
+rc=0; chroot "$target" "$guard" enable || rc=$?
+if [ "$rc" = 3 ]; then   # unsupported here (BIOS, ext4 ...): skipped on purpose; the installer log says so and so does sunshine-doctor later
+  echo "NOTICE: the boot guard (automatic return to the previous system after a bad update) is off on this computer; the reason is above. sunshine-doctor shows it too."
+  exit 0
+fi
+exit "$rc"

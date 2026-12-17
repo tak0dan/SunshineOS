@@ -432,5 +432,42 @@ class FirstUpdate(unittest.TestCase):
         self.assertFalse(self.done())
 
 
+class AurPassword(unittest.TestCase):
+    """B5 of research/210: an update must never stop in the middle at an unexplained sudo password prompt."""
+    def setUp(self):
+        self.r = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.r)
+        for d in ("fake", "bin", "etc", "var/lib/sunshine/pending", "usr/share/sunshine"):
+            (self.r / d).mkdir(parents=True)
+        (self.r / "usr/share/sunshine/catalogue.toml").write_text('[[app]]\nid="zen"\naur=["zen-browser-bin"]\n')
+        (self.r / "var/lib/sunshine/pending/zen").touch()
+        stubs = {"curl": "#!/bin/sh\nexit 0\n",
+                 # no cached credential: sudo -n fails; a plain sudo would ask for a password (here: fail loudly, recorded)
+                 "sudo": '#!/bin/sh\ncase " $* " in *" -n "*) exit 1;; esac\necho "ASKED $*" >> "$SUNSHINE_APPS_ROOT/fake/asked"; exit 1\n',
+                 "paru": '#!/bin/sh\necho "$@" >> "$SUNSHINE_APPS_ROOT/fake/paru"\n'}
+        for name, body in stubs.items():
+            f = self.r / "bin" / name
+            f.write_text(body)
+            f.chmod(0o755)
+
+    def run_apply(self, **extra):
+        import pty
+        master, slave = pty.openpty()                       # a terminal: the old code went on to paru, which then asked for a password
+        self.addCleanup(os.close, master)
+        env = dict(os.environ, SUNSHINE_APPS_ROOT=str(self.r), APPS_USER="someone", PATH=f"{self.r}/bin:{os.environ['PATH']}", **extra)
+        result = subprocess.run(["bash", str(APPS), "apply"], env=env, stdin=slave, capture_output=True, text=True, timeout=60)
+        os.close(slave)
+        return result
+
+    def test_an_update_without_a_cached_sudo_credential_skips_the_aur_app_and_says_why(self):
+        result = self.run_apply(SUNSHINE_APPS_NOPROMPT="1")
+        self.assertEqual(result.returncode, 75, result.stdout + result.stderr)       # something waits: not a failure
+        self.assertFalse((self.r / "fake/paru").exists())
+        self.assertFalse((self.r / "fake/asked").exists())
+        self.assertIn("password", result.stdout)
+        self.assertIn("sunshine-apps apply", result.stdout)
+        self.assertTrue((self.r / "var/lib/sunshine/pending/zen").exists())      # still queued
+
+
 if __name__ == "__main__":
     unittest.main()

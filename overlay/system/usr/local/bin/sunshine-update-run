@@ -574,11 +574,18 @@ if [ -d /usr/lib/modules ] && ! [ -d "/usr/lib/modules/$(uname -r)" ]; then
   printf '\n%sThe kernel was updated. Please restart your computer when convenient.%s\n' "$Y" "$N"
 fi
 offer_service_restart
+trim_restore_points() {   # every rebuilt package adds a before/after pair: one update can end far over the limit that sunshine-doctor states
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && [ -e "${SUNSHINE_SNAPPER_CONF:-/etc/snapper/configs/root}" ] || return 0
+  command -v snapper >/dev/null || return 0
+  snapper -c root cleanup number >/dev/null 2>&1 && ok "$(loc "Old restore points cleaned up (the newest ones are kept)")"
+  return 0
+}
 say "Apps you chose"
 # Stream AUR builds live instead of hiding hours of work behind `tail`. sunshine-apps writes the
 # full record to /var/log/sunshine/apps.log and prints the same progress here.
-/usr/local/bin/sunshine-apps apply                      # AUR packages, setup and web apps that were waiting for the internet
-/usr/local/bin/sunshine-apps first-update               # LibreOffice, Zen ...: offered on the very first update (once)
+SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps apply                      # AUR packages, setup and web apps that were waiting for the internet
+SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps first-update               # LibreOffice, Zen ...: offered on the very first update (once)
+trim_restore_points
 say "Health check"
 /usr/local/bin/sunshine-doctor --fix --quiet || true
 [ -n "${REAL_USER:-}" ] && { sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check seen; sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check --quiet; } >/dev/null 2>&1

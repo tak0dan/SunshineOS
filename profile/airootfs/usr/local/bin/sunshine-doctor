@@ -351,6 +351,12 @@ else
 fi
 fi
 
+# the boot guard works on UEFI + btrfs only: say so where it cannot (it is a notice, not a fault of this system)
+if [ $LIVE = 0 ] && [ $RESCUE = 0 ] && command -v sunshine-bootguard >/dev/null; then
+  bgwhy=$(sunshine-bootguard status 2>/dev/null | sed -n 's/^This system: //p')
+  if [ -n "$bgwhy" ]; then warn "Boot guard is off on this system ($bgwhy): an update that does not boot is not undone by itself; restore points and the repair entries of the boot menu still work"; fi
+fi
+
 if command -v sunshine-declare >/dev/null; then
   sec "Declarative setup (Sirius)"
   if [ -f /etc/sunshine/declarative.toml ]; then

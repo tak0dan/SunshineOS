@@ -99,5 +99,34 @@ class Checks(unittest.TestCase):
         self.assertIn('AUR', aur)
 
 
+class RestorePoints(unittest.TestCase):
+    """B6 of research/210: the first update left 49 restore points although 20 are kept; the doctor then complained."""
+    def run_fn(self, fstype, conf_exists):
+        text = Path(SCRIPT).read_text()
+        m = re.search(r"^trim_restore_points\(\) \{.*?^\}\n", text, re.S | re.M)
+        self.assertIsNotNone(m, "sunshine-update-run has no trim_restore_points")
+        with tempfile.TemporaryDirectory() as d:
+            bindir = Path(d, "bin"); bindir.mkdir()
+            (bindir / "findmnt").write_text(f"#!/bin/sh\necho {fstype}\n")
+            (bindir / "snapper").write_text(f'#!/bin/sh\necho "$@" >> {d}/calls\n')
+            for f in bindir.iterdir():
+                f.chmod(0o755)
+            conf = Path(d, "root"); conf.touch() if conf_exists else None
+            r = subprocess.run(["bash", "-c", 'ok() { echo "OK $*"; }\n' + m.group(0) + "\ntrim_restore_points"],
+                               env={"PATH": f"{bindir}:/usr/bin:/bin", "SUNSHINE_SNAPPER_CONF": str(conf)}, capture_output=True, text=True)
+            calls = Path(d, "calls").read_text().splitlines() if Path(d, "calls").exists() else []
+        return r, calls
+
+    def test_btrfs_with_snapper_is_cleaned_to_the_configured_limit(self):
+        r, calls = self.run_fn("btrfs", True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(calls, ["-c root cleanup number"])
+
+    def test_other_systems_are_left_alone(self):
+        for fstype, conf in (("ext4", True), ("btrfs", False)):
+            r, calls = self.run_fn(fstype, conf)
+            self.assertEqual((r.returncode, calls), (0, []))
+
+
 if __name__ == "__main__":
     unittest.main()

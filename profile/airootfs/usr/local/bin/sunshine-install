@@ -10,6 +10,7 @@
 #    SUNSHINE_FLAVOR=SUN SUNSHINE_MOONS=a,b (which sun, and its moons)]
 # Secrets are read from files, never from command-line arguments or environment values.
 set -uo pipefail
+umask 022   # files written below must not inherit the caller's umask (a 077 shell made systemd units and /etc/mkinitcpio.conf.d 0600)
 
 TITLE="Sunshine OS Installer"
 SRC=/run/archiso/airootfs
@@ -621,6 +622,9 @@ userdel $([ "$PREPARED" = 1 ] || echo -r) sunshine 2>/dev/null || true
 getent group sunshine >/dev/null && groupdel sunshine 2>/dev/null || true
 # Register sunshine-base before creating the first user: its /etc/skel fastfetch link must be present for useradd.
 /usr/local/bin/sunshine-register-base || true
+# live-session leftovers go before the initramfs is built; [chaotic-aur] is added as repos.conf says (the keyring was built above)
+/usr/local/bin/sunshine-install-tidy packages /
+/usr/local/bin/sunshine-install-tidy repos /
 useradd -m -G wheel,audio,video,storage,optical,lp,network,power,input,i2c -s /usr/bin/fish ${SUNSHINE_UID:+-u $SUNSHINE_UID} "$USERNAME"
 passwd -l root >/dev/null
 sed -i 's/^# \(%wheel ALL=(ALL:ALL) ALL\)/\1/' /etc/sudoers
@@ -675,8 +679,15 @@ SUN_SUCCESS_MSG="Installation configured"
 sun_run "Configuring the installed system" chroot "$MNT" /bin/bash /root/.sunshine-chroot.sh || die "Configuration in chroot failed (see $LOG)"
 # outside sun_run, which hides the output of a successful step: why the guard is skipped or failed must be seen (status 3: unsupported)
 # /usr/local/bin first: the sunshine-base package in /usr/bin is older and does not install the initramfs hook and the deadline service
-chroot "$MNT" /bin/bash -c 'g=/usr/local/bin/sunshine-bootguard; [ -x $g ] || g=/usr/bin/sunshine-bootguard; [ ! -x $g ] || $g enable || [ $? = 3 ]' ||
-  echo "WARNING: automatic boot recovery could not be enabled; the installation goes on without it (see $LOG)"
+BOOTGUARD_NOTE=
+bg_out=$(chroot "$MNT" /bin/bash -c 'g=/usr/local/bin/sunshine-bootguard; [ -x $g ] || g=/usr/bin/sunshine-bootguard; [ ! -x $g ] || $g enable' 2>&1); bg_rc=$?
+[ -z "$bg_out" ] || printf '%s\n' "$bg_out" | tee -a "$LOG"
+case "$bg_rc" in
+  0) ;;
+  3) BOOTGUARD_NOTE="The boot guard (automatic return to the previous system after a bad update) is off on this computer: it needs UEFI and btrfs. sunshine-doctor shows this too."
+     info "NOTICE: $BOOTGUARD_NOTE"; echo "NOTICE: $BOOTGUARD_NOTE" >> "$LOG" ;;
+  *) echo "WARNING: automatic boot recovery could not be enabled; the installation goes on without it (see $LOG)" ;;
+esac
 if [ "$AUTOROTATE" = yes ]; then   # the daemon runs only where this file exists
   install -d -m755 "$MNT/home/$USERNAME/.config/autorotate" && : > "$MNT/home/$USERNAME/.config/autorotate/enabled"
   chroot "$MNT" chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.config" 2>/dev/null || true
@@ -689,6 +700,9 @@ rm -f "$MNT/root/.sunshine-chroot.sh"
 flavor_install_args=(); [ "$FLAVOR_OFFLINE" = 0 ] || flavor_install_args+=(--offline)
 sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" "${flavor_install_args[@]}" ||
   die "The selected Sun or Moon could not be configured on the target disk (see $LOG). Free disk space, check internet access, and retry."
+
+# the last package transaction is done: the installer's own pacman -U after a database sync is not a partial upgrade
+/usr/local/bin/sunshine-install-tidy state "$MNT"
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
@@ -711,5 +725,5 @@ info "Done."
 install -D -m600 "$LOG" "$MNT/var/log/sunshine/install.log" || true
 cleanup
 trap - EXIT
-[ "$AUTO" = 1 ] || dialog --title "$TITLE" --msgbox "Sunshine OS is installed.\n\nRemove the installation medium and reboot.${KEYRING_NOTE:+\n\n$KEYRING_NOTE}" 13 60
+[ "$AUTO" = 1 ] || dialog --title "$TITLE" --msgbox "Sunshine OS is installed.\n\nRemove the installation medium and reboot.${KEYRING_NOTE:+\n\n$KEYRING_NOTE}${BOOTGUARD_NOTE:+\n\n$BOOTGUARD_NOTE}" 16 70
 echo "SUNSHINE_INSTALL_OK"
