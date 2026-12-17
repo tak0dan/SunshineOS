@@ -511,3 +511,4 @@ Accounts found on the installed system:	Облікові записи встан
 Enter one of these names. The current password is not needed; this sets a new password.	Введіть одне з цих імен. Поточний пароль не потрібен; буде встановлено новий.
 Account name: 	Ім'я облікового запису: 
 kernel image rewritten	образ ядра перезаписано
+No answer (there is no terminal): nothing was changed. Run it in a terminal, or add --yes.	Немає відповіді (немає термінала): нічого не змінено. Запустіть у терміналі або додайте --yes.
