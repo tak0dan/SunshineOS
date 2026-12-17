@@ -703,6 +703,7 @@ sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-i
   die "The selected Sun or Moon could not be configured on the target disk (see $LOG). Free disk space, check internet access, and retry."
 
 # the last package transaction is done: the installer's own pacman -U after a database sync is not a partial upgrade
+/usr/local/bin/sunshine-install-tidy osprober "$MNT"
 /usr/local/bin/sunshine-install-tidy vconsole "$MNT"
 /usr/local/bin/sunshine-install-tidy state "$MNT"
 

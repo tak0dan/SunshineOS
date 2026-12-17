@@ -119,6 +119,30 @@ class InstallerRemoved(Tidy):
         self.assertTrue(any("-Rns" in c and "calamares" in c for c in self.calls_made()), self.calls_made())
 
 
+class OsProber(Tidy):
+    """B4 of research/300: the stock /etc/default/grub has the switch only as a comment, the other system never reached the menu."""
+    def grub(self, text):
+        (self.target / "etc/default").mkdir(parents=True, exist_ok=True)
+        (self.target / "etc/default/grub").write_text(text)
+
+    def test_a_commented_switch_is_turned_on(self):
+        self.grub("GRUB_TIMEOUT=5\n#GRUB_DISABLE_OS_PROBER=false\nGRUB_DEFAULT=0\n")
+        self.run_tidy("osprober")
+        self.assertEqual((self.target / "etc/default/grub").read_text(), "GRUB_TIMEOUT=5\nGRUB_DISABLE_OS_PROBER=false\nGRUB_DEFAULT=0\n")
+
+    def test_a_true_switch_is_turned_off_and_a_missing_one_added(self):
+        self.grub("GRUB_DISABLE_OS_PROBER=true\n")
+        self.run_tidy("osprober")
+        self.assertEqual((self.target / "etc/default/grub").read_text(), "GRUB_DISABLE_OS_PROBER=false\n")
+        self.grub("GRUB_TIMEOUT=5\n")
+        self.run_tidy("osprober")
+        self.assertIn("GRUB_DISABLE_OS_PROBER=false\n", (self.target / "etc/default/grub").read_text())
+
+    def test_both_installers_run_it(self):
+        self.assertIn("tidy osprober", INSTALL.read_text())
+        self.assertIn("sunshine-install-tidy osprober", SETTINGS.parent.joinpath("modules/shellprocess-tidy.conf").read_text())
+
+
 class Vconsole(Tidy):
     """B10 of research/300: KEYMAP=cn made systemd-vconsole-setup fail at every boot."""
     def conf(self, keymap):
