@@ -87,7 +87,9 @@ void SwapPage::setSpace( double requiredGiB, quint64 rootBytes, quint64 efiBytes
 {
     m_efi = double( efiBytes ) / GiB;
     m_required = requiredGiB;
-    m_target = int( rootBytes / GiB );
+    // what is left after the file system is made (metadata, reserved blocks): the job measures this with df, about 90 percent of a
+    // reused 30 GiB partition. The same ratio is in sunshinediskguard (before anything is written) and sunshine-swap check.
+    m_target = int( rootBytes / 10 * 9 / GiB );
     update_();
 }
 

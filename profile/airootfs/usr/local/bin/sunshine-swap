@@ -26,7 +26,10 @@ check() { # root gib other_bytes
   avail=$(printf '%s\n' "$probe" | awk 'NR > 1 && $1 ~ /^[0-9]+$/ {value=$1} END {if (value == "") exit 1; print value}') \
     || die "cannot determine free space for $1"
   need=$(( $2 * GiB + $3 ))
-  [ "$avail" -ge "$need" ] || die "not enough room for $2 GiB of swap: the target has $(( avail / GiB )) GiB free and needs $(( (need + GiB - 1) / GiB )) GiB. Choose no disk swap or a bigger disk."
+  if [ "$avail" -lt "$need" ]; then
+    if [ "$2" = 0 ]; then die "not enough room for the system: the target has $(( avail / GiB )) GiB free and the system needs $(( (need + GiB - 1) / GiB )) GiB. Nothing was installed. Choose a bigger disk or partition."; fi
+    die "not enough room for $2 GiB of swap: the target has $(( avail / GiB )) GiB free and needs $(( (need + GiB - 1) / GiB )) GiB. Choose no disk swap or a bigger disk."
+  fi
 }
 
 apply() { # root gib mode

@@ -34,11 +34,32 @@ def refusal(device, reader=lsblk):
             "Go back and use manual partitioning, or remove those volumes yourself first.")
 
 
+GIB = 1024 ** 3
+USABLE_PERCENT = 90      # what a new file system leaves of its partition; the same ratio as SwapPage.cpp (research/300 B1)
+
+
+def fit_refusal(store):
+    """The system and the chosen swap must fit the root partition: refused before the partition job formats anything."""
+    root = int((store or {}).get("sunshineRootBytes") or 0)
+    if root <= 0:
+        return None
+    usable = root // 100 * USABLE_PERCENT
+    swap = int(((store or {}).get("sunshineSwap") or {}).get("sizeGiB") or 0)
+    need = int(float((store or {}).get("requiredStorageGiB") or 0) * GIB) + swap * GIB
+    if usable >= need:
+        return None
+    what = f"the system and {swap} GiB of swap" if swap else "the system"
+    return ("The system does not fit",
+            f"The root partition leaves about {usable // GIB} GiB for files and {what} needs about {-(-need // GIB)} GiB. "
+            "Nothing was changed. Go back and choose a bigger disk or partition.")
+
+
 def decide(store, reader=lsblk):
     device = (store or {}).get("sunshineEraseDevice") or ""
-    return refusal(device, reader) if device else None
+    return (refusal(device, reader) if device else None) or fit_refusal(store)
 
 
 def run():
     store = libcalamares.globalstorage
-    return decide({"sunshineEraseDevice": store.value("sunshineEraseDevice")})
+    return decide({key: store.value(key) for key in
+                   ("sunshineEraseDevice", "sunshineRootBytes", "sunshineSwap", "requiredStorageGiB")})

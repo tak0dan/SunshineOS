@@ -65,3 +65,33 @@ class Guard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Fit(unittest.TestCase):
+    """B1 of research/300: a reused 30 GiB root passed the page and failed after the format (27 GiB free). Same numbers, before the write."""
+    def setUp(self):
+        self.g = load()
+
+    def test_a_30_gib_root_cannot_hold_a_30_gib_system(self):
+        r = self.g.decide({"sunshineRootBytes": 30 * 1024 ** 3, "requiredStorageGiB": 30, "sunshineSwap": {"mode": "none", "sizeGiB": 0}})
+        self.assertIsNotNone(r)
+        self.assertNotIn("0 GiB of swap", r[1])
+        self.assertIn("Nothing was changed", r[1])
+
+    def test_a_big_enough_root_passes(self):
+        self.assertIsNone(self.g.decide({"sunshineRootBytes": 40 * 1024 ** 3, "requiredStorageGiB": 30, "sunshineSwap": {"mode": "swap", "sizeGiB": 3}}))
+
+    def test_swap_counts(self):
+        self.assertIsNotNone(self.g.decide({"sunshineRootBytes": 36 * 1024 ** 3, "requiredStorageGiB": 30, "sunshineSwap": {"mode": "swap", "sizeGiB": 4}}))
+
+    def test_an_unknown_size_passes_here(self):
+        self.assertIsNone(self.g.decide({"sunshineRootBytes": 0, "requiredStorageGiB": 30}))
+
+    def test_page_and_guard_use_the_same_ratio(self):
+        cpp = (SRC / "pkgs/calamares/sunshineswap/SwapPage.cpp").read_text()
+        self.assertIn("rootBytes / 10 * 9 / GiB", cpp)
+        self.assertEqual(self.g.USABLE_PERCENT, 90)
+
+    def test_the_message_of_the_swap_tool_does_not_speak_of_zero_gib_of_swap(self):
+        text = (SRC / "profile/airootfs/usr/local/bin/sunshine-swap").read_text()
+        self.assertIn("not enough room for the system", text)
