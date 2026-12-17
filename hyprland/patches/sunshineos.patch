@@ -140,7 +140,7 @@ diff --git a/dots/.config/hypr/hyprland/execs.lua b/dots/.config/hypr/hyprland/e
 index 10bea22..2e12765 100644
 --- a/dots/.config/hypr/hyprland/execs.lua
 +++ b/dots/.config/hypr/hyprland/execs.lua
-@@ -50,19 +50,24 @@ hl.on("hyprland.start", function ()
+@@ -50,19 +50,25 @@ hl.on("hyprland.start", function ()
      hl.exec_cmd("qs -c $qsConfig")
      hl.exec_cmd("$HOME/.config/hypr/custom/scripts/__restore_video_wallpaper.sh")
  
@@ -169,6 +169,7 @@ index 10bea22..2e12765 100644
 +    hl.exec_cmd("systemctl --user start librepods.service")
 +    hl.exec_cmd("/usr/local/bin/sunshine-pods --background")
 +    hl.exec_cmd("kdeconnect-indicator")
++    hl.exec_cmd("sleep 8; /usr/bin/sunshine-snapshot-notice")   -- says so when this start is a restore point
  
      -- Core components (authentication, lock screen, notification daemon)
      hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
