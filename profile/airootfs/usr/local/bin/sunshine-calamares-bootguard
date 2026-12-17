@@ -16,7 +16,10 @@ else
 fi
 rc=0; chroot "$target" "$guard" enable || rc=$?
 if [ "$rc" = 3 ]; then   # unsupported here (BIOS, ext4 ...): skipped on purpose; the installer log says so and so does sunshine-doctor later
-  echo "NOTICE: the boot guard (automatic return to the previous system after a bad update) is off on this computer; the reason is above. sunshine-doctor shows it too."
+  note="NOTICE: the boot guard (automatic return to the previous system after a bad update) is off on this computer: it needs UEFI and btrfs. sunshine-doctor shows it too."
+  echo "$note"
+  # Calamares does not keep the output of a shellprocess job: the notice goes into the installed system's own notes as well
+  mkdir -p "$target/var/log/sunshine" && printf '%s %s\n' "$(date '+%F %T')" "$note" >> "$target/var/log/sunshine/install-notes.log"
   exit 0
 fi
 exit "$rc"

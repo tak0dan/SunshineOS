@@ -19,6 +19,13 @@ fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
 sec()  { [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
 # a question that removes something: only with --fix, only in a terminal, and no answer means no
 confirm() { [ $FIX = 1 ] && [ -t 0 ] && [ -t 1 ] || return 1; local a; read -r -t 60 -p "  $(loc "$1") [y/N] " a || a=n; [ "${a,,}" = y ]; }
+# The number of restore points that are kept has ONE source: the limit Snapper itself enforces (NUMBER_LIMIT, "10" or "5-10": the upper
+# value), because Snapper does the cleaning. /etc/sunshine/tools.conf snapshots_keep is only the answer when Snapper has none (Timeshift ...).
+restore_limit() {
+  local v; v=$(sed -n 's/^NUMBER_LIMIT="\{0,1\}\([0-9-]*\)"\{0,1\}$/\1/p' "${SUNSHINE_SNAPPER_CONF:-/etc/snapper/configs/root}" 2>/dev/null | tail -1)
+  v=${v##*-}
+  case "$v" in ''|*[!0-9]*) conf_num snapshots_keep 20 ;; *) echo "$v" ;; esac
+}
 conf_num() { local v; v=$(sed -n "s/^$1=//p" /etc/sunshine/tools.conf 2>/dev/null | tail -1); case "$v" in ''|*[!0-9]*) echo "$2";; *) echo "$v";; esac; }
 [ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
 
@@ -55,7 +62,7 @@ done
 for r in core extra; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null || bad "pacman.conf does not list the [$r] repository"; done
 if [ -n "${dbs_bad:-}" ]; then warn "package databases missing or damaged:$dbs_bad"; [ $FIX = 1 ] && pacman -Sy >/dev/null 2>&1 && fx "package databases downloaded again"; else ok "package databases are intact"; fi
 # a partial upgrade (pacman -Sy, then installing something, without -u) is the classic way to break Arch
-if [ -r /var/log/pacman.log ] && awk '/synchronizing package lists/{sync=1} /starting full system upgrade/{sync=0} /\[ALPM\] upgraded /{ if (sync) bad=1 } END{exit !bad}' /var/log/pacman.log; then
+if [ -r /var/log/pacman.log ] && awk '/synchronizing package lists/{sync=1} /starting full system upgrade|\[SUNSHINE\] (installation|update) finished/{sync=0; bad=0} /\[ALPM\] upgraded /{ if (sync) bad=1 } END{exit !bad}' /var/log/pacman.log; then
   warn "packages were installed after a database refresh without a full upgrade (partial upgrade): sunshine-update fixes it"; [ $FIX = 1 ] && echo "    $(loc "not repaired automatically (a full upgrade is big): run sunshine-update now")"
 else ok "no partial upgrade detected"; fi
 if [ $RESCUE = 0 ] && command -v zstd >/dev/null; then
@@ -349,7 +356,7 @@ else
     fi
     # how many there are, which are old, and a way to remove them (the old-snapshot check of garuda-health, with the count)
     if [ $RESCUE = 0 ] && [ "${c:-0}" -gt 0 ]; then
-      keep=$(conf_num snapshots_keep 20)
+      keep=$(restore_limit)
       old=; command -v sunshine-snapper-tools >/dev/null && old=$(sunshine-snapper-tools find-old 2>/dev/null); nold=$(printf '%s' "$old" | grep -c .)
       booted=$(grep -o '/\.snapshots/[0-9]*/snapshot' /proc/cmdline 2>/dev/null | grep -o '[0-9]\+')
       if [ "$nold" -gt 0 ]; then
@@ -361,9 +368,11 @@ else
         else printf '  %s\n' "$(loc "run sunshine-doctor --fix to remove them (it asks first)")"; fi
       elif ! command -v sunshine-snapper-tools >/dev/null; then warn "sunshine-snapper-tools is missing: old restore points cannot be found (sudo pacman -S sunshine-snapper-tools)"
       else ok "no old restore points"; fi
-      if [ "$c" -gt "$keep" ]; then
+      if [ "$c" -gt "$keep" ] && systemctl is-enabled snapper-cleanup.timer >/dev/null 2>&1; then
+        ok "$c restore points: Snapper's daily cleanup trims them to $keep (the newest half hour is always kept)"
+      elif [ "$c" -gt "$keep" ]; then
         drop=$(snapper -c root list --columns number 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $1 > 0 {print $1}' | sort -n | head -n $((c - keep)) | grep -vx "${booted:-none}")
-        warn "$c restore points, more than the $keep that are kept (snapshots_keep in /etc/sunshine/tools.conf): every one makes the boot menu longer and takes disk space"
+        warn "$c restore points, more than the $keep that Snapper keeps (NUMBER_LIMIT) and its cleanup timer is off (sudo systemctl enable --now snapper-cleanup.timer): every one makes the boot menu longer and takes disk space"
         if [ -n "$drop" ] && confirm "Remove the $(printf '%s\n' "$drop" | grep -c .) oldest restore point(s)? Their data cannot be brought back."; then
           # shellcheck disable=SC2086
           snapper -c root delete $drop >/dev/null 2>&1 && fx "$(printf '%s\n' "$drop" | grep -c .) oldest restore point(s) removed" || bad "the restore points could not be removed (snapper -c root delete)"

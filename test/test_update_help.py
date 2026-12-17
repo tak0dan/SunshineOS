@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""B8 of research/240: `sunshine-update --help` ran the bootstrap and printed a JSONDecodeError traceback before the usage text."""
+import os
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+WRAPPER = pathlib.Path(__file__).resolve().parent.parent / "pkgs/sunshine-update/sunshine-update"
+
+
+class Help(unittest.TestCase):
+    def run_wrapper(self, *args):
+        with tempfile.TemporaryDirectory() as d:
+            t = pathlib.Path(d)
+            (t / "src").mkdir()
+            (t / "src/engine.py").write_text(
+                "import sys\nif '--help' in sys.argv or '-h' in sys.argv:\n    print('usage: engine [--plan|--apply]'); sys.exit(0)\n"
+                "print('this is not json'); sys.exit(0)\n")
+            (t / "hooks").mkdir()
+            (t / "hooks/10-fail").write_text("#!/bin/sh\necho HOOK RAN >&2; exit 1\n")
+            (t / "hooks/10-fail").chmod(0o755)
+            env = {"PATH": "/usr/bin:/bin", "SUNSHINE_ENGINE_DIR": d, "SUNSHINE_PRE_UPDATE_DIR": str(t / "hooks"),
+                   "SUNSHINE_UPDATE_RUN": str(t / "none")}
+            return subprocess.run(["bash", str(WRAPPER), *args], env=env, capture_output=True, text=True, timeout=30)
+
+    def test_help_prints_usage_only(self):
+        for flag in ("--help", "-h"):
+            r = self.run_wrapper(flag)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("usage", r.stdout)
+            self.assertNotIn("Traceback", r.stdout + r.stderr)
+            self.assertNotIn("HOOK RAN", r.stderr)         # nothing that can change the system runs for --help
+
+
+if __name__ == "__main__":
+    unittest.main()

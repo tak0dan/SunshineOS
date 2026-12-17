@@ -99,6 +99,26 @@ class Checks(unittest.TestCase):
         self.assertIn('AUR', aur)
 
 
+class UpdateFinished(unittest.TestCase):
+    """B4 of research/240: the update's own doctor --fix installed a package after the last full upgrade; the doctor then said 'partially upgraded'."""
+    def test_marker_line_makes_both_partial_upgrade_checks_quiet(self):
+        text = Path(SCRIPT).read_text()
+        m = re.search(r"^mark_update_finished\(\) \{.*?^\}\n", text, re.S | re.M)
+        self.assertIsNotNone(m)
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d, "pacman.log")
+            log.write_text("[t] [PACMAN] starting full system upgrade\n[t] [PACMAN] synchronizing package lists\n[t] [ALPM] upgraded a (1 -> 2)\n")
+            bindir = Path(d, "bin"); bindir.mkdir()
+            (bindir / "pacman").write_text("#!/bin/sh\nexit 0\n"); (bindir / "pacman").chmod(0o755)
+            subprocess.run(["bash", "-c", m.group(0) + "\nmark_update_finished"], env={"PATH": f"{bindir}:/usr/bin:/bin", "SUNSHINE_PACMAN_LOG": str(log)}, check=True)
+            lines = log.read_text().splitlines()
+            self.assertIn("[SUNSHINE] update finished", lines[-1])
+            doctor = (Path(ROOT) / "profile/airootfs/usr/local/bin/sunshine-doctor").read_text()
+            awk = re.search(r"awk '(/synchronizing.*?)' /var/log/pacman.log", doctor).group(1)
+            r = subprocess.run(["awk", awk, str(log)])
+            self.assertEqual(r.returncode, 1)          # exit !bad: no partial upgrade
+
+
 class RestorePoints(unittest.TestCase):
     """B6 of research/210: the first update left 49 restore points although 20 are kept; the doctor then complained."""
     def run_fn(self, fstype, conf_exists):

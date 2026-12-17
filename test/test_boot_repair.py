@@ -172,5 +172,23 @@ class Repair(Base):
         self.assertTrue((self.root / "boot/efi/EFI/SunshineOS/fallback.sha256").is_file())
 
 
+
+class NoTerminal(Repair):
+    """B9 of research/240: without a terminal the question read EOF and the tool exited 0 without a word; callers thought it had worked."""
+    def test_end_of_input_is_an_answer_of_no_with_a_message_and_a_failing_status(self):
+        r = self.bash(str(BIN / "sunshine-boot-repair"), stdin="", SUNSHINE_ROOT=str(self.root))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("nothing was changed", r.stdout + r.stderr)
+        self.assertIn("--yes", r.stdout + r.stderr)
+
+    def test_yes_flag_answers_for_a_script(self):
+        r = self.bash(str(BIN / "sunshine-boot-repair") + " --yes", stdin="", SUNSHINE_ROOT=str(self.root))
+        self.assertNotIn("nothing was changed", r.stdout + r.stderr)
+
+    def test_an_explicit_no_stays_a_quiet_exit_zero(self):
+        r = self.bash(str(BIN / "sunshine-boot-repair"), stdin="n\n", SUNSHINE_ROOT=str(self.root))
+        self.assertEqual(r.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

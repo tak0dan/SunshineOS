@@ -230,6 +230,13 @@ class FixTests(Fake):
         self.assertFalse(checks.log_partial(["synchronizing package lists", "starting full system upgrade",
                                              "[ALPM] upgraded a (1 -> 2)"]))
 
+    def test_btrfs_timer_fix_installs_the_package_before_it_enables_the_units(self):
+        """B6 of research/240: the first run tried to enable timers that did not exist and printed a failure."""
+
+        src = Path(checks.__file__).read_text()
+        line = next(l for l in src.splitlines() if "fix_enable_units, fix_btrfs_install" in l or "fix_btrfs_install, fix_enable_units" in l)
+        self.assertLess(line.index("fix_btrfs_install"), line.index("fix_enable_units"))
+
     def test_the_installers_own_package_steps_are_not_a_partial_upgrade(self):
         done = "[t] [SUNSHINE] installation finished: the package state is complete"
         self.assertFalse(checks.log_partial(["[x] [PACMAN] synchronizing package lists", "[x] [ALPM] installed a (1)", done]))

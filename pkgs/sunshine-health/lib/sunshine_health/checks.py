@@ -790,7 +790,7 @@ def check_btrfs_timers(ctx):
     if not missing:
         return []
     return [issue(Severity.LOW, "Btrfs maintenance timers are not enabled: " + ", ".join(missing),
-                  Fix([fix_enable_units, fix_btrfs_install, fix_btrfs_native], priority=1), key="btrfs-timers", units=missing)]
+                  Fix([fix_btrfs_install, fix_enable_units, fix_btrfs_native], priority=1), key="btrfs-timers", units=missing)]
 
 
 @check("initramfs_tool")
@@ -824,7 +824,7 @@ def log_partial(lines):
     for line in lines:
         if "synchronizing package lists" in line:
             synced = True
-        elif "starting full system upgrade" in line or "[SUNSHINE] installation finished" in line:
+        elif "starting full system upgrade" in line or "[SUNSHINE] installation finished" in line or "[SUNSHINE] update finished" in line:
             synced = dirty = False      # the installer's own package steps (pacman -U after a sync) are not a partial upgrade
         elif synced and re.search(r"\[ALPM\] (installed|upgraded) ", line):
             dirty = True

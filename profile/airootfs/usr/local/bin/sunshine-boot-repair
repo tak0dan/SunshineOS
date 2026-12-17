@@ -5,7 +5,12 @@
 Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; B=$'\e[1m'; N=$'\e[0m'
 S=${SUNSHINE_ROOT:-}      # tests: a fake root
 [ -d "$S/run/archiso" ] && { echo "$(loc "Run this on the installed system, not from the live ISO.")"; exit 1; }
-read -rp "Reinstall GRUB and rebuild the boot files of this system? [y/N] " a; [ "${a,,}" = y ] || exit 0
+case "${1:-}" in
+  --yes|-y) a=y ;;
+  *) read -rp "Reinstall GRUB and rebuild the boot files of this system? [y/N] " a ||
+       { echo; echo "$(loc "No answer (there is no terminal): nothing was changed. Run it in a terminal, or add --yes.")" >&2; exit 1; } ;;
+esac
+[ "${a,,}" = y ] || exit 0
 LOG=$S/tmp/sunshine-grub.log
 fail() { echo "${R}$*${N}"; exit 1; }
 build_image() {   # kernel-version image [mkinitcpio options]: built beside the old one; sets BUILT to the new file, nothing is replaced yet

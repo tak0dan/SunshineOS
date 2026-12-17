@@ -35,6 +35,19 @@ class Notice(unittest.TestCase):
     def test_calamares_step_prints_the_notice(self):
         self.assertIn("NOTICE", CAL.read_text())
 
+    def test_calamares_step_leaves_the_notice_in_the_installed_system(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = pathlib.Path(d)
+            (t / "usr/local/bin").mkdir(parents=True)
+            (t / "usr/local/bin/sunshine-bootguard").write_text("#!/bin/sh\nexit 3\n")
+            (t / "usr/local/bin/sunshine-bootguard").chmod(0o755)
+            chroot = t / "chroot"
+            chroot.write_text('#!/bin/sh\nshift\nexit 3\n'); chroot.chmod(0o755)
+            r = subprocess.run(["bash", str(CAL), str(t)], env={"PATH": f"{t}:/usr/bin:/bin", "SUNSHINE_FLAVOR_FILE": "/nonexistent"},
+                               capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("NOTICE", (t / "var/log/sunshine/install-notes.log").read_text())
+
     def test_doctor_reports_an_unsupported_boot_guard(self):
         text = DOCTOR.read_text()
         self.assertIn("sunshine-bootguard status", text)

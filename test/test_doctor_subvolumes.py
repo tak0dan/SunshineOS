@@ -43,3 +43,24 @@ esac''')
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RestoreLimit(Case):
+    """B5 of research/240: the doctor counted against 20 (tools.conf) while Snapper kept 10: one source, the limit Snapper enforces."""
+    def limit(self, snapper_conf, tools_conf=None):
+        if snapper_conf is not None:
+            self.put("snapper-root", snapper_conf)
+        if tools_conf is not None:
+            self.put("etc/sunshine/tools.conf", tools_conf)
+        doc = text("doctor", ISO).replace("/etc/sunshine/tools.conf", str(self.d / "etc/sunshine/tools.conf"))
+        code = function(doc, "restore_limit") + "\n" + function(doc, "conf_num") + "\nrestore_limit"
+        return self.sh(code, SUNSHINE_SNAPPER_CONF=str(self.d / "snapper-root")).stdout.strip()
+
+    def test_snappers_limit_wins(self):
+        self.assertEqual(self.limit('NUMBER_LIMIT="10"\nNUMBER_LIMIT_IMPORTANT="5"\n', "snapshots_keep=20\n"), "10")
+
+    def test_a_range_means_its_upper_value(self):
+        self.assertEqual(self.limit('NUMBER_LIMIT="2-12"\n', "snapshots_keep=20\n"), "12")
+
+    def test_without_snapper_the_tools_conf_decides(self):
+        self.assertEqual(self.limit('SOMETHING="1"\n', "snapshots_keep=15\n"), "15")

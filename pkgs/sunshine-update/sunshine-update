@@ -76,6 +76,11 @@ repair_current_repo_trust() {
   die "the 2026-D repository statement/database did not authenticate (repo-keys status $sync_rc); local trust was restored"
 }
 
+# --help is answered by the engine alone: no root, no pre-update checks, no plan (its usage text is not the JSON the plan step reads).
+for a in "$@"; do
+  case "$a" in -h|--help) [ -f "$CORE" ] || die "Evolution Engine not found at $CORE"; python3 "$CORE" --help; exit 0 ;; esac
+done
+
 # The everyday update. Decided before sudo, which would drop the variables.
 if [ -x "$RUNNER" ] && [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ ! -e "$POLICY" ] && [ ! -e "$INDEX" ] && [ ! -e "$KEYRING" ]; then
   if [ "$#" -eq 0 ]; then   # sudo drops the environment: the "stay in this terminal" flag is passed through it

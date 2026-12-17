@@ -580,6 +580,12 @@ trim_restore_points() {   # every rebuilt package adds a before/after pair: one 
   snapper -c root cleanup number >/dev/null 2>&1 && ok "$(loc "Old restore points cleaned up (the newest ones are kept)")"
   return 0
 }
+mark_update_finished() {   # what the update's own health step installed after the full upgrade (btrfsmaintenance ...) is not a partial upgrade
+  [ -w "${SUNSHINE_PACMAN_LOG:-/var/log/pacman.log}" ] || return 0
+  [ -z "$(pacman -Qu 2>/dev/null | grep -v '\[ignored\]$')" ] || return 0      # something is still pending: nothing to declare
+  printf '[%s] [SUNSHINE] update finished: the package state is complete\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" >> "${SUNSHINE_PACMAN_LOG:-/var/log/pacman.log}"
+  rm -f /var/lib/sunshine/partial_upgrade
+}
 say "Apps you chose"
 # Stream AUR builds live instead of hiding hours of work behind `tail`. sunshine-apps writes the
 # full record to /var/log/sunshine/apps.log and prints the same progress here.
@@ -588,6 +594,7 @@ SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps first-update              
 trim_restore_points
 say "Health check"
 /usr/local/bin/sunshine-doctor --fix --quiet || true
+mark_update_finished
 [ -n "${REAL_USER:-}" ] && { sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check seen; sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check --quiet; } >/dev/null 2>&1
 if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; else ok "$(t all_done "All done")"; fi
 [ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update >/dev/null 2>&1 &
