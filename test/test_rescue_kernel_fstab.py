@@ -75,6 +75,34 @@ class Rescue(StubCase):
         self.assertIn("ok boot menu", out)
         self.assertEqual([c for c in self.calls() if c.startswith("grub-install") and "--removable" in c], [])
 
+    def test_a_fallback_helper_that_cannot_run_is_reported_as_such(self):
+        self.stub("sunshine-esp-fallback", "exit 127")
+        self.stub("grub-install")
+        self.stub("grub-mkconfig")
+        self.write("m/boot/grub/grub.cfg", "menuentry x\n")
+        self.write("sys/firmware/efi/x")
+        out = self.run_functions(["step_boot"], f"SUNSHINE_ROOT={self.d}\nefi_dir() {{ echo /boot/efi; }}\nstep_boot")
+        self.assertIn("FAIL", out)
+        self.assertNotIn("another system", out)
+
+    def test_a_partly_copied_kernel_is_removed(self):
+        self.write("m/usr/lib/modules/6.1/vmlinuz", "k")
+        self.write("m/boot/x")
+        self.stub("cp", 'printf half > "${@: -1}"; exit 1')
+        self.stub("mkinitcpio")
+        self.stub("pacman")
+        out = self.run_functions(["step_kernel"], "step_kernel")
+        self.assertIn("FAIL vmlinuz-linux", out)
+        self.assertFalse((self.d / "m/boot/vmlinuz-linux").exists())
+
+
+class Ukrainian(unittest.TestCase):
+    def test_every_message_of_the_boot_tools_is_translated(self):
+        known = {line.split("\t")[0] for line in (ROOT / "overlay/system/usr/share/sunshine/i18n/uk.tsv").read_text().splitlines()}
+        repair = (ROOT / "profile/airootfs/usr/local/bin/sunshine-boot-repair").read_text()
+        used = re.findall(r'\$\(loc "((?:[^"\\]|\\.)*)"\)', TEXT + repair)
+        self.assertEqual(sorted(set(used) - known), [])
+
 
 if __name__ == "__main__":
     unittest.main()

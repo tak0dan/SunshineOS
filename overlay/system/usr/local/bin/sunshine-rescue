@@ -169,7 +169,8 @@ step_kernel() {
     [ -f "$k/vmlinuz" ] || continue; any=1     # a directory left behind by a removed kernel (dkms modules) has none
     base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
     if [ ! -f "$M/boot/vmlinuz-$base" ]; then
-      if cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"; else fail "vmlinuz-$base $(loc "could not be restored")"; fi
+      if cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"
+      else rm -f "$M/boot/vmlinuz-$base"; fail "vmlinuz-$base $(loc "could not be restored")"; fi    # a partial copy would pass for a kernel next time
     fi
   done
   if [ $any = 0 ]; then
@@ -206,14 +207,17 @@ step_fstab() {
 efi_dir() { local t; for t in /boot/efi /boot /efi; do [ "$(findmnt -rno FSTYPE "$M$t" 2>/dev/null | head -1)" = vfat ] && { echo "$t"; return; }; done; }
 step_boot() {
   sec "Boot loader"
-  local efi disk src removable nvram
+  local efi disk src esp_fallback nvram
   if [ -d "${SUNSHINE_ROOT:-}/sys/firmware/efi" ]; then
     efi=$(efi_dir)
     [ -n "$efi" ] || { fail "$(loc "the EFI partition of the installed system is not mounted (is it in its fstab?)")"; return; }
-    removable=; sunshine-esp-fallback "$M$efi" && removable=1     # asked before our own loader is rewritten
+    esp_fallback=0; sunshine-esp-fallback "$M$efi" || esp_fallback=$?     # asked before our own loader is rewritten
     nvram=1; inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --bootloader-id=SunshineOS --recheck >"$LOG.grub" 2>&1 || { nvram=; bad "$(loc "grub-install (NVRAM) failed; see") $LOG.grub"; }
-    if [ -n "$removable" ]; then
+    if [ "$esp_fallback" = 0 ]; then
       if inchroot grub-install --target=x86_64-efi --efi-directory="$efi" --removable --recheck >>"$LOG.grub" 2>&1; then ok "GRUB (UEFI) $(loc "installed on") $efi"; else fail "grub-install: $(tail -2 "$LOG.grub" | tr '\n' ' ')"; return; fi
+      sunshine-esp-fallback --record "$M$efi" || bad "$(loc "the fallback loader was not recorded")"
+    elif [ "$esp_fallback" != 1 ]; then
+      fail "sunshine-esp-fallback $(loc "could not run, status") $esp_fallback"; return
     else
       echo "$(loc "EFI/BOOT/BOOTX64.EFI belongs to another system on this partition: left as it is.")"
       [ -n "$nvram" ] || { fail "$(loc "No boot entry was written. To replace that loader anyway run with") SUNSHINE_REMOVABLE=1"; return; }
