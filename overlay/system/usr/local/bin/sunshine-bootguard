@@ -319,6 +319,9 @@ run_emergencyhook() {
 }
 RUNFILE
   printf '%s\n' 'HOOKS+=(sunshine-bootguard)' > "$IC_CONF" || return 1
+  # the presets pass -c /etc/mkinitcpio.conf, which skips mkinitcpio.conf.d: the main file must read this drop-in (research/390)
+  # shellcheck source=/dev/null
+  . "$(dirname "$0")/../lib/sunshine/initcpio-dropins.sh" 2>/dev/null && sunshine_dropins_wire "$R" || say "could not wire the emergency hook into /etc/mkinitcpio.conf" >&2
 }
 
 mkconfig() {

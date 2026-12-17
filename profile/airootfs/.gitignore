@@ -74,6 +74,7 @@
 /usr/local/bin/sunshine-xfce-setup
 /usr/local/lib/sunshine/eirwen_target.py
 /usr/local/lib/sunshine/i18n.py
+/usr/local/lib/sunshine/initcpio-dropins.sh
 /usr/local/lib/sunshine/nvidia.sh
 /usr/local/lib/sunshine/ui.sh
 /usr/share/Kvantum/Sunshine/Sunshine.kvconfig

@@ -294,6 +294,16 @@ if [ $LIVE = 0 ]; then
       fi
     fi
   fi
+  # Sunshine's own mkinitcpio drop-ins (NVIDIA early modules, boot guard emergency hook) only count when /etc/mkinitcpio.conf reads them
+  # (the presets pass -c, which skips the directory): installs of before research/390 have the files but a dead effect
+  if [ -r /usr/local/lib/sunshine/initcpio-dropins.sh ] || [ -r /usr/lib/sunshine/initcpio-dropins.sh ]; then
+    # shellcheck source=/dev/null
+    . /usr/local/lib/sunshine/initcpio-dropins.sh 2>/dev/null || . /usr/lib/sunshine/initcpio-dropins.sh
+    if sunshine_dropins_present "" && ! sunshine_dropins_wired ""; then
+      bad "Sunshine's mkinitcpio drop-ins (NVIDIA early modules / boot guard hook) exist but /etc/mkinitcpio.conf does not read them: kernel updates build the initramfs without them"
+      if [ $FIX = 1 ] && sunshine_dropins_wire "" && mkinitcpio -P >/tmp/sunshine-mkinitcpio.log 2>&1; then fx "/etc/mkinitcpio.conf reads the Sunshine drop-ins now and the initramfs was rebuilt"; fi
+    elif sunshine_dropins_present ""; then ok "Sunshine's mkinitcpio drop-ins are read by /etc/mkinitcpio.conf"; fi
+  fi
 fi
 
 if [ $LIVE = 0 ]; then

@@ -13,7 +13,14 @@ nv_content() {
     /etc/mkinitcpio.conf.d/sunshine-nvidia.conf) printf 'MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)\n' ;;
   esac
 }
-nv_write() { mkdir -p "$R${1%/*}" && nv_content "$1" >"$R$1"; }
+# shellcheck source=/dev/null
+. "$(dirname "${BASH_SOURCE[0]}")/initcpio-dropins.sh" 2>/dev/null || true
+# the presets pass -c /etc/mkinitcpio.conf, which skips the drop-in directory: the main file has to read the drop-in (research/390)
+nv_write() {
+  mkdir -p "$R${1%/*}" && nv_content "$1" >"$R$1" || return 1
+  case "$1" in /etc/mkinitcpio.conf.d/*) declare -F sunshine_dropins_wire >/dev/null && sunshine_dropins_wire "$R" ;; esac
+  return 0
+}
 
 # package names on stdin; succeeds when one of them ships an NVIDIA kernel module (utilities and firmware do not)
 nv_has_module_package() {

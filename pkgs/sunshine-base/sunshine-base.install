@@ -38,7 +38,15 @@ _unshadow_tools() {
   done
 }
 
-post_upgrade() { _restore_rescue; _move_store_timer; _unshadow_tools; }
+# Sunshine's mkinitcpio drop-ins are ignored by the presets (-c /etc/mkinitcpio.conf): the main file reads them from now on.
+# The next initramfs build uses them; sunshine-doctor --fix rebuilds at once.
+_wire_initcpio_dropins() {
+  [ -d /run/archiso ] && return 0
+  [ -r /usr/lib/sunshine/initcpio-dropins.sh ] || return 0
+  ( . /usr/lib/sunshine/initcpio-dropins.sh && sunshine_dropins_present "" && ! sunshine_dropins_wired "" && sunshine_dropins_wire "" ) || true
+}
+
+post_upgrade() { _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
 
 # also after an upgrade that was cut off and is installed again from scratch
 post_install() { _restore_rescue; _unshadow_tools; }
