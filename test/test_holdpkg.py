@@ -37,6 +37,10 @@ class Migration(unittest.TestCase):
         self.assertEqual(held(out.split("#")[0]), ["pacman", "glibc", "mkinitcpio", "grub", "btrfs-progs", "sunshine-base"])
         self.assertIn("# mine", out)
 
+    def test_crlf_line_does_not_repeat_a_name(self):
+        out = self.run_on("[options]\r\nHoldPkg = pacman glibc\r\nColor\r\n")
+        self.assertEqual(held(out.replace("\r", "")).count("glibc"), 1)
+
     def test_second_run_changes_nothing(self):
         once = self.run_on("[options]\nHoldPkg = pacman glibc\n")
         self.assertEqual(self.run_on(once), once)

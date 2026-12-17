@@ -48,7 +48,7 @@ class Services(unittest.TestCase):
         r = self.tool("list")
         self.assertEqual((r.returncode, r.stdout), (10, "sshd.service\n"))
         self.assertEqual(self.tool("restart").returncode, 0)
-        self.assertEqual(self.calls(), "daemon-reload\ntry-restart sshd.service\n")
+        self.assertEqual(self.calls(), "daemon-reload\ntry-restart -- sshd.service\n")
 
     def test_deleted_executable_counts(self):
         process(self.d, 10, "foo.service", maps="", exe="/usr/bin/foo (deleted)")
@@ -68,6 +68,11 @@ class Services(unittest.TestCase):
         self.assertNotIn("try-restart", self.calls())
         self.assertIn("restart the computer", r.stdout)
         self.assertIn("sddm.service", self.mark())
+
+    def test_a_connection_unit_of_sshd_is_never_restarted(self):
+        process(self.d, 11, "sshd@0-10.0.0.1:22-10.0.0.2:5555.service")
+        self.tool("restart")
+        self.assertNotIn("try-restart", self.calls())
 
     def test_critical_and_own_units_are_never_restarted(self):
         units = ["systemd-logind.service", "dbus.service", "dbus-broker.service", "getty@tty1.service",
@@ -91,7 +96,7 @@ class Services(unittest.TestCase):
         self.tool("restart", env={"SSH_CONNECTION": "1 2 3 4"})
         self.assertNotIn("try-restart", self.calls())
         self.tool("restart")
-        self.assertIn("try-restart NetworkManager.service", self.calls())
+        self.assertIn("try-restart -- NetworkManager.service", self.calls())
 
     def test_list_marks_only_when_asked(self):
         process(self.d, 10, "sddm.service")
@@ -111,7 +116,7 @@ class Services(unittest.TestCase):
         process(self.d, 11, "sshd.service")
         r = self.tool("restart")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("try-restart sshd.service", self.calls())
+        self.assertIn("try-restart -- sshd.service", self.calls())
 
     def test_nothing_on_the_live_medium_or_in_a_chroot(self):
         process(self.d, 10, "sshd.service")

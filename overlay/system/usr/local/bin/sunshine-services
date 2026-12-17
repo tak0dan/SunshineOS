@@ -35,7 +35,7 @@ def read(*parts):
 
 def unit_of(pid):
     """The system service a process belongs to: the first .service on its cgroup path."""
-    path = read(pid, "cgroup").strip().rsplit(":", 1)[-1]
+    path = read(pid, "cgroup").strip().split(":", 2)[-1]   # the unit name of a socket-activated sshd contains colons
     return next((part for part in path.split("/") if part.endswith(".service")), None)
 
 
@@ -100,7 +100,7 @@ def protected():
         own = unit_of("self")
     except OSError:
         own = None
-    return lambda unit: unit == own or unit.rsplit(".", 1)[0].split("@")[0] in names
+    return lambda unit: unit == own or unit.startswith("sshd@") or unit.rsplit(".", 1)[0].split("@")[0] in names
 
 
 def mark(units):
@@ -119,7 +119,7 @@ def restart(units, keep, quiet):
     if safe and subprocess.run(["systemctl", "daemon-reload"], check=False).returncode:
         failed = 1
     for unit in safe:
-        if subprocess.run(["systemctl", "try-restart", unit], check=False).returncode:
+        if subprocess.run(["systemctl", "try-restart", "--", unit], check=False).returncode:
             failed = 1
             print(f"{unit}: {tr('could not be restarted')}")
         elif not quiet:

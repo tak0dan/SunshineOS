@@ -8,6 +8,7 @@ conf=${SUNSHINE_ROOT:-}/etc/pacman.conf
 cp -p "$conf" "$conf.sunshine-new" || exit 1
 # the file is read twice: first for the names already held in [options], then to write the result
 awk -v need="pacman glibc mkinitcpio grub btrfs-progs sunshine-base" '
+  { sub(/\r$/, "") }
   FNR == 1 { section = ""; if (NR > 1) { n = split(need, w); for (i = 1; i <= n; i++) if (!(w[i] in have)) add = add " " w[i] } }
   /^[ \t]*\[/ { section = $0; gsub(/[ \t\r]/, "", section) }
   section == "[options]" && /^[ \t]*HoldPkg[ \t]*=/ {
