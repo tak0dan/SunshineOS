@@ -125,6 +125,37 @@ class Repair(Base):
                 self.assertEqual((self.root / "boot/vmlinuz-linux").read_text(), "old kernel")
                 self.assertEqual(sorted(p.name for p in (self.root / "boot").glob(".vmlinuz*")), [])
 
+    def test_an_empty_kernel_never_replaces_the_installed_one(self):
+        self.write("root/usr/lib/modules/6.1/vmlinuz", "")
+        self.write("root/boot/vmlinuz-linux", "old kernel")
+        self.write("root/boot/initramfs-linux.img", "old image")
+        r = self.repair()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertEqual((self.root / "boot/vmlinuz-linux").read_text(), "old kernel")
+        self.assertEqual((self.root / "boot/initramfs-linux.img").read_text(), "old image")
+
+    def test_a_failed_image_leaves_kernel_and_images_as_they_were(self):
+        self.write("root/boot/vmlinuz-linux", "old kernel")
+        self.write("root/boot/initramfs-linux.img", "old image")
+        self.stub("mkinitcpio", "exit 1")
+        r = self.repair()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertEqual((self.root / "boot/vmlinuz-linux").read_text(), "old kernel")
+        self.assertEqual((self.root / "boot/initramfs-linux.img").read_text(), "old image")
+
+    def test_a_failed_fallback_does_not_stop_the_repair(self):
+        self.stub("mkinitcpio", 'case "$*" in *autodetect*) exit 1 ;; esac; while [ $# -gt 0 ]; do [ "$1" = -g ] && echo new > "$2"; shift; done')
+        r = self.repair()
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual((self.root / "boot/initramfs-linux-fallback.img").read_text(), "stale")
+        self.assertEqual(len(self.removable()), 1)
+
+    def test_the_newest_kernel_directory_wins(self):
+        self.write("root/usr/lib/modules/6.9.1/vmlinuz", "k69"); self.write("root/usr/lib/modules/6.9.1/pkgbase", "linux")
+        self.write("root/usr/lib/modules/6.10.2/vmlinuz", "k610"); self.write("root/usr/lib/modules/6.10.2/pkgbase", "linux")
+        self.assertEqual(self.repair().returncode, 0)
+        self.assertEqual((self.root / "boot/vmlinuz-linux").read_text(), "k610")
+
     def test_a_helper_that_cannot_run_is_not_another_system(self):
         (self.d / "bin/sunshine-esp-fallback").unlink()
         self.stub("sunshine-esp-fallback", "exit 127")

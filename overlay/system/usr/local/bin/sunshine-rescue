@@ -169,7 +169,7 @@ step_kernel() {
     [ -f "$k/vmlinuz" ] || continue; any=1     # a directory left behind by a removed kernel (dkms modules) has none
     base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
     if [ ! -f "$M/boot/vmlinuz-$base" ]; then
-      if cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"
+      if [ -s "$k/vmlinuz" ] && cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"
       else rm -f "$M/boot/vmlinuz-$base"; fail "vmlinuz-$base $(loc "could not be restored")"; fi    # a partial copy would pass for a kernel next time
     fi
   done

@@ -73,7 +73,9 @@ fi
 stop_agents "$G" "$new"
 if mountpoint -q "$G"; then   # live session: the directory is a mount, so it is filled in place
   { find "$G" -mindepth 1 -delete && cp -a "$new/." "$G/"; } ||
-    { find "$G" -mindepth 1 -delete; [ -z "$backup" ] || cp -a "$backup/." "$G/"; give_up "could not fill $G"; }
+    { find "$G" -mindepth 1 -delete
+      if [ -n "$backup" ] && ! cp -a "$backup/." "$G/"; then stop_agents "$new"; rm -rf "$new"; die "could not fill $G and could not put the old keyring back: it is kept in $backup (copy it to $G)"; fi
+      give_up "could not fill $G"; }
 elif [ ! -d "$G" ]; then
   mv -T "$new" "$G" || give_up "could not move the new keyring into place"
 elif ! mv --exchange -T "$new" "$G" 2>/dev/null; then   # no atomic exchange on this file system

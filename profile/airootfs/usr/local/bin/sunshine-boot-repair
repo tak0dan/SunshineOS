@@ -8,32 +8,42 @@ S=${SUNSHINE_ROOT:-}      # tests: a fake root
 read -rp "Reinstall GRUB and rebuild the boot files of this system? [y/N] " a; [ "${a,,}" = y ] || exit 0
 LOG=$S/tmp/sunshine-grub.log
 fail() { echo "${R}$*${N}"; exit 1; }
-build_image() {   # kernel-version image [mkinitcpio options]: the old image stays unless the new one is complete
+build_image() {   # kernel-version image [mkinitcpio options]: built beside the old one; sets BUILT to the new file, nothing is replaced yet
   local kv=$1 image=$2 tmp log=$S/tmp/sunshine-mkinitcpio.log
   shift 2
   tmp=$(mktemp "$S/boot/.initramfs.XXXXXX")
-  if mkinitcpio -k "$kv" -g "$tmp" "$@" >"$log" 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "$image" && echo "initramfs rebuilt: ${image##*/}"
-  else rm -f "$tmp"; tail -5 "$log"; fail "mkinitcpio failed (the old initramfs is untouched): ${image##*/}"; fi
+  if mkinitcpio -k "$kv" -g "$tmp" "$@" >"$log" 2>&1 && [ -s "$tmp" ]; then BUILT=$tmp; return 0; fi
+  rm -f "$tmp"; tail -5 "$log"; BUILT=; return 1
 }
 copy_kernel() {   # source image: like build_image, the old kernel stays unless the new copy is complete
   local tmp
+  [ -s "$1" ] || { rm -f "$S"/boot/.initramfs.*; fail "$1 is empty: the old kernel is untouched"; }
   tmp=$(mktemp "$S/boot/.vmlinuz.XXXXXX")
-  if cp --sparse=never --reflink=never "$1" "$tmp" && cmp -s "$1" "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$2"; then return 0; fi
-  rm -f "$tmp"; fail "cannot write ${2##*/} (is /boot full?); the old kernel is untouched"
+  if cp --sparse=never --reflink=never "$1" "$tmp" && [ -s "$tmp" ] && cmp -s "$1" "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$2"; then return 0; fi
+  rm -f "$tmp" "$S"/boot/.initramfs.*; fail "cannot write ${2##*/} (is /boot full?); the old kernel is untouched"
 }
 sec "Kernel and initramfs"
 n=0
-for k in "$S"/usr/lib/modules/*/; do
+declare -A done_base=()
+# newest version first: only the first directory of a kernel package counts (a plain sort puts 6.9 after 6.10)
+while read -r k; do
   [ -f "$k/vmlinuz" ] || continue
   kv=$(basename "$k"); base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
-  copy_kernel "$k/vmlinuz" "$S/boot/vmlinuz-$base" && echo "$(loc "kernel image rewritten"): $base"
-  build_image "$kv" "$S/boot/initramfs-$base.img"
+  [ -z "${done_base[$base]:-}" ] || continue
+  done_base[$base]=1
   fallback=$S/boot/initramfs-$base-fallback.img
+  # the images first, the kernel after them: a failure leaves the old, matching set in /boot
+  build_image "$kv" "$S/boot/initramfs-$base.img" || fail "mkinitcpio failed (nothing in /boot was changed): initramfs-$base.img"
+  main=$BUILT; fb=
   if [ -f "$fallback" ] || grep -qs "^PRESETS=.*fallback" "$S/etc/mkinitcpio.d/$base.preset"; then
-    build_image "$kv" "$fallback" -S autodetect
+    if build_image "$kv" "$fallback" -S autodetect; then fb=$BUILT; else echo "${R}the fallback initramfs could not be built (the old one stays); going on${N}"; fi
   fi
+  copy_kernel "$k/vmlinuz" "$S/boot/vmlinuz-$base" || { rm -f "$main" ${fb:+"$fb"}; exit 1; }
+  echo "$(loc "kernel image rewritten"): $base"
+  mv -f "$main" "$S/boot/initramfs-$base.img" && echo "initramfs rebuilt: initramfs-$base.img"
+  [ -z "$fb" ] || { mv -f "$fb" "$fallback" && echo "initramfs rebuilt: ${fallback##*/}"; }
   n=$((n+1))
-done
+done < <(printf '%s\n' "$S"/usr/lib/modules/*/ | sed 's|/$||' | sort -rV)
 [ $n -gt 0 ] || fail "no installed kernel found in /usr/lib/modules"
 sec "GRUB"
 if [ -d "$S/sys/firmware/efi" ]; then
