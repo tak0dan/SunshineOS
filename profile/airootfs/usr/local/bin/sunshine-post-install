@@ -51,14 +51,7 @@ default_image="/boot/initramfs-linux.img"
 fallback_image="/boot/initramfs-linux-fallback.img"
 fallback_options='-S autodetect'
 EOP
-# lvm2 activates logical volumes (after encrypt, so LVM on LUKS works; harmless without LVM); usr mounts a separate /usr
-write_hooks() {
-  local lvm='' usr=''
-  [ -e usr/lib/initcpio/install/lvm2 ] && lvm=' lvm2'
-  awk '$1 !~ /^#/ && $2 == "/usr" {f=1} END {exit !f}' etc/fstab && usr=' usr'
-  echo "HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt$lvm filesystems$usr fsck)" > etc/mkinitcpio.conf.d/sunshine.conf
-}
-write_hooks
+. /usr/local/lib/sunshine/hooks.sh && sunshine_hooks . encrypt || exit 1
 /usr/local/bin/sunshine-keyring-ensure || echo "WARNING: the package keyring could not be built. After the first start run: sudo sunshine-fix-pacman --reset-keys" >&2
 # the live image runs systemd-networkd beside NetworkManager; on an installed desktop its wait-online unit only delays every boot by up to 2 minutes
 systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service NetworkManager-wait-online.service >/dev/null 2>&1
