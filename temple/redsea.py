@@ -62,6 +62,8 @@ def build(src_dir, out_path):
     put(VOL + 1, bits.to_bytes((at - data + 7) // 8, "little"))
 
     def entry(name, p, size=None):
+        if len(name.encode()) > 37:     # the 38-byte field keeps a NUL, or TempleOS reads on into the next field
+            raise ValueError(f"{name}: over 37 bytes")
         attr = DIR if p.is_dir() else FILE
         return ENTRY.pack(attr, name.encode(), clus[p], sizes[p] if size is None else size, DATE)
 
@@ -87,9 +89,14 @@ def read(path):
         raise ValueError(f"{path}: not a RedSea CD")
     out = {}
 
+    seen = set()
+
     def walk(cluster, prefix):
+        if cluster in seen or not 0 < cluster * SECT < len(image):
+            raise ValueError(f"{path}: directory loop or cluster outside the image")
+        seen.add(cluster)
         at = cluster * SECT + 2 * ENTRY.size    # past . and ..
-        while image[at + 2]:
+        while at + ENTRY.size <= len(image) and image[at + 2]:
             attr, name, child, size, _ = ENTRY.unpack_from(image, at)
             name = prefix + name.split(b"\0")[0].decode("latin-1")
             if attr & 0x100:        # deleted

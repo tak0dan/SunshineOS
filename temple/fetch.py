@@ -34,7 +34,12 @@ def fetch(name, cache_dir=CACHE):
         dest = cache / name
         if not (dest / ".git").exists():
             _git("clone", "-q", "--no-checkout", entry["url"], str(dest))
+        _git("-C", str(dest), "remote", "set-url", "origin", entry["url"])
+        if subprocess.run(["git", "-C", str(dest), "cat-file", "-e", entry["commit"] + "^{commit}"],
+                          capture_output=True).returncode:      # the pin moved: the old clone lacks it
+            _git("-C", str(dest), "fetch", "-q", "origin")
         _git("-C", str(dest), "-c", "core.symlinks=false", "checkout", "-q", "--force", entry["commit"])
+        _git("-C", str(dest), "clean", "-q", "-ffdx")           # nothing but the pinned tree may reach the CD
         if _git("-C", str(dest), "rev-parse", "HEAD") != entry["commit"]:
             raise ValueError(f"{name}: checkout is not at the pinned commit")
         return dest

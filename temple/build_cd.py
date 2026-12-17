@@ -13,7 +13,8 @@ sys.path.insert(0, str(HERE))
 import redsea   # noqa: E402  (works both as temple.build_cd and as a script)
 
 MAX_NAME = 37   # TempleOS directory entries
-BAD_CHARS = re.compile(r'[^ !#-),-.0-9@-\[\]-{}~]')   # TempleOS char_bmp_filename, ASCII part, without /
+BAD_CHARS = re.compile(r'[^ !#&-),-.0-9@-\[\]-{}~]')  # TempleOS char_bmp_filename, ASCII part, without /; also no $ (DolDoc) or %
+STATE = "/temple"       # where the converter keeps Undo.HC and the backups: payload must not touch it
 
 
 def plan(manifest, sources_dir):
@@ -37,9 +38,18 @@ def plan(manifest, sources_dir):
                 raise ValueError(f"{c['name']}: name over {MAX_NAME} characters: {long[0]}")
             if BAD_CHARS.search(target.replace("/", "")):
                 raise ValueError(f"{c['name']}: TempleOS cannot hold the name {target}")
-            if target.lower() in seen:
-                raise ValueError(f"{c['name']} and {seen[target.lower()]} both write {target}")
-            seen[target.lower()] = c["name"]
+            low = target.lower()
+            if low == STATE or low.startswith(STATE + "/"):
+                raise ValueError(f"{c['name']}: {target} is in the converter's own directory")
+            if low in seen:
+                raise ValueError(f"{c['name']} and {seen[low]} both write {target}")
+            parts = low.split("/")
+            for i in range(2, len(parts)):      # a file and a directory cannot share a name
+                if "/".join(parts[:i]) in seen:
+                    raise ValueError(f"{c['name']}: {target} needs a directory where {seen['/'.join(parts[:i])]} has a file")
+            if any(k.startswith(low + "/") for k in seen):
+                raise ValueError(f"{c['name']}: {target} is a file where another component has a directory")
+            seen[low] = c["name"]
             out.append((f, target))
     return sorted(out, key=lambda pair: pair[1])
 

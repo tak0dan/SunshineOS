@@ -50,6 +50,33 @@ class Sources(unittest.TestCase):
             fetch.fetch("t", d)
         self.assertEqual(op.call_args[0][0].get_header("User-agent"), "temple-fetch")
 
+    def test_pin_moved_in_existing_clone_is_fetched_and_strays_removed(self):
+        import subprocess
+        from temple import fetch
+
+        def git(cwd, *a):
+            return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                  check=True, capture_output=True, text=True).stdout.strip()
+        with tempfile.TemporaryDirectory() as d:
+            up, cache = pathlib.Path(d) / "up", pathlib.Path(d) / "cache"
+            up.mkdir()
+            git(up, "init", "-q")
+            (up / "a").write_text("1")
+            git(up, "add", "a")
+            git(up, "commit", "-q", "-m", "one")
+            first = git(up, "rev-parse", "HEAD")
+            entry = {"r": {"url": str(up), "commit": first}}
+            with mock.patch.object(fetch, "load", return_value=entry):
+                dest = fetch.fetch("r", cache)
+                (dest / "stray.HC").write_text("planted")
+                (up / "b").write_text("2")
+                git(up, "add", "b")
+                git(up, "commit", "-q", "-m", "two")
+                entry["r"]["commit"] = git(up, "rev-parse", "HEAD")
+                fetch.fetch("r", cache)
+            self.assertTrue((dest / "b").exists())
+            self.assertFalse((dest / "stray.HC").exists())
+
 
 def tree(root, files):
     for rel, data in files.items():
@@ -120,6 +147,25 @@ class Cd(unittest.TestCase):
                 self.plan(comp("a", "a"))
             (self.src / "a" / bad).unlink()
 
+    def test_rejects_characters_that_break_holyc_and_doldoc(self):
+        for bad in ("a$b", "a%b"):
+            tree(self.src / "a", {bad: "x"})
+            with self.assertRaises(ValueError):
+                self.plan(comp("a", "a"))
+            (self.src / "a" / bad).unlink()
+
+    def test_rejects_target_inside_the_state_directory(self):
+        tree(self.src / "a", {"Lib.HC": "x"})
+        for to in ("/Temple", "/temple/Backup"):
+            with self.assertRaises(ValueError):
+                self.plan(comp("a", "a", to=to))
+
+    def test_rejects_file_and_directory_of_one_name(self):
+        tree(self.src / "a", {"f": "1"})
+        tree(self.src / "b", {"x": "2"})
+        with self.assertRaises(ValueError):
+            self.plan(comp("a", "a", to="/Home"), comp("b", "b", to="/Home/F"))
+
 
 class RedSea(unittest.TestCase):
     """TempleOS V5.03 has no ISO9660 reader: a CD is a RedSea volume behind ISO descriptors."""
@@ -149,6 +195,26 @@ class RedSea(unittest.TestCase):
         self.image(files)
         from temple import redsea
         self.assertEqual(redsea.read(self.d / "o.iso"), {k: v.encode() for k, v in files.items()})
+
+    def test_build_rejects_name_that_does_not_fit_an_entry(self):
+        from temple import redsea
+        tree(self.d / "in", {"n" * 38: "x"})
+        with self.assertRaises(ValueError):
+            redsea.build(self.d / "in", self.d / "o.iso")
+
+    def test_reader_rejects_directory_loop(self):
+        from temple import redsea
+        self.image({"d/f": "1"})
+        data = bytearray((self.d / "o.iso").read_bytes())
+        boot = redsea.VOL * redsea.SECT
+        root = redsea.BOOT.unpack_from(data, boot)[3]
+        at = root * redsea.SECT + 2 * redsea.ENTRY.size     # first entry: d
+        attr, name, child, size, date = redsea.ENTRY.unpack_from(data, at)
+        at = child * redsea.SECT + 2 * redsea.ENTRY.size
+        data[at:at + redsea.ENTRY.size] = redsea.ENTRY.pack(attr, b"loop", root, size, date)
+        (self.d / "bad.iso").write_bytes(data)
+        with self.assertRaises(ValueError):
+            redsea.read(self.d / "bad.iso")
 
     def test_build_is_reproducible(self):
         first = self.image({"a/f": "1"})

@@ -39,6 +39,13 @@ Changes you made to files the conversion installed are lost.
 `SelfTest.HC` on the CD checks the converter inside TempleOS on a scratch directory.
 `e2e.py` saves screenshots to `out/temple-evidence/` for a person to read.
 
+## Known limits
+
+- TempleOS `FileRead`/`FileWrite` decompress and recompress `.Z` files, so backing up and restoring a `.Z`
+  file keeps its content but not necessarily its compressed bytes. No current component touches a `.Z` file.
+- `Undo.HC` is written with one `FileWrite`; power loss during that write leaves a truncated file, and
+  Convert then refuses to run until it is undone or `C:/Temple` is deleted by hand.
+
 ## Not tested
 
 Real hardware; a CD drive other than T:; a disk that fills up mid-copy; power loss during
