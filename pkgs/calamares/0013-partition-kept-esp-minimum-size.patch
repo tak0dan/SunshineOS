@@ -1,0 +1,21 @@
+Subject: [PATCH] partition: a kept ESP only has to reach the minimum size
+
+The recommendation dialog compared a reused 512 MiB ESP with the recommended 2 GiB on every page exit (research/330 B1).
+---
+diff --git a/src/modules/partition/PartitionViewStep.cpp b/src/modules/partition/PartitionViewStep.cpp
+index 9f2132a..10328a7 100644
+--- a/src/modules/partition/PartitionViewStep.cpp
++++ b/src/modules/partition/PartitionViewStep.cpp
+@@ -740,7 +740,11 @@ PartitionViewStep::onLeave()
+             Logger::Once o;
+ 
+             const bool okType = esp && PartUtils::isEfiFilesystemSuitableType( esp );
+-            const bool okRecommendedSize = esp && PartUtils::isEfiFilesystemRecommendedSize( esp );
++            // Sunshine: the recommended size (2 GiB) is for an ESP the installer creates; an existing one (Windows, another Linux: 100-550 MiB)
++            // that is kept is fine from the minimum size (research/330 B1)
++            const bool okRecommendedSize = esp
++                && ( PartUtils::isEfiFilesystemRecommendedSize( esp )
++                     || ( esp->state() == Partition::State::None && PartUtils::isEfiFilesystemMinimumSize( esp ) ) );
+             const bool okMinimumSize = esp && PartUtils::isEfiFilesystemMinimumSize( esp );
+             const bool okFlag = esp && PartUtils::isEfiBootable( esp );
+ 

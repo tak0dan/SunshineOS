@@ -52,6 +52,17 @@ class NoEraseWithoutChoice(unittest.TestCase):
         self.assertIn("sunshineEraseDevice", patch)
 
 
+class KeptEsp(unittest.TestCase):
+    def test_0013_is_wired_and_uses_the_minimum_for_an_existing_partition(self):
+        root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
+        pkgbuild = (root / "PKGBUILD").read_text()
+        self.assertIn('source+=("0013-partition-kept-esp-minimum-size.patch")', pkgbuild)
+        self.assertIn('patch -Np1 -i "$srcdir/0013-partition-kept-esp-minimum-size.patch"', pkgbuild)
+        patch = (root / "0013-partition-kept-esp-minimum-size.patch").read_text()
+        self.assertIn("Partition::State::None", patch)
+        self.assertIn("isEfiFilesystemMinimumSize", patch)
+
+
 class LowPatches(unittest.TestCase):
     def test_0011_and_0012_are_wired(self):
         root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
