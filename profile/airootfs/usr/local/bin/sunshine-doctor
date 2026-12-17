@@ -27,6 +27,13 @@ restore_limit() {
   case "$v" in ''|*[!0-9]*) conf_num snapshots_keep 20 ;; *) echo "$v" ;; esac
 }
 conf_num() { local v; v=$(sed -n "s/^$1=//p" /etc/sunshine/tools.conf 2>/dev/null | tail -1); case "$v" in ''|*[!0-9]*) echo "$2";; *) echo "$v";; esac; }
+# Repairs that download (research/300 B5): the connection is tested once, and an offline run says so at once instead of waiting for pacman
+NET=0
+if [ $FIX = 1 ] && [ $LIVE = 0 ]; then
+  for u in https://geo.mirror.pkgbuild.com/ https://archlinux.org/; do curl -fsI --max-time 6 "$u" >/dev/null 2>&1 && { NET=1; break; }; done
+  [ $NET = 1 ] || printf '  %s!%s %s\n' "$Y" "$N" "$(loc "no internet: the repairs that download packages are skipped. Connect, then run this again.")"
+fi
+pac() { if [ "$NET" = 0 ]; then return 1; fi; timeout 900 pacman "$@"; }
 [ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
 
 # a restore-point tool saved for another file system (and the other tool's timers and pacman hooks) is put right first, by the tool that owns the setting
@@ -60,8 +67,8 @@ for r in $(pacman-conf --repo-list 2>/dev/null); do
   if [ ! -e "$db" ]; then dbs_new="$dbs_new $r"; elif [ ! -s "$db" ]; then dbs_bad="$dbs_bad $r"; elif ! bsdtar -tf "$db" >/dev/null 2>&1; then dbs_bad="$dbs_bad $r"; [ $FIX = 1 ] && curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1 && rm -f "$db"; fi   # only with --fix and only when it can be downloaded again
 done
 for r in core extra; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null || bad "pacman.conf does not list the [$r] repository"; done
-if [ -n "${dbs_new:-}" ] && [ -z "${dbs_bad:-}" ]; then warn "the package lists are not downloaded yet:$dbs_new (normal after an install without internet): connect, then sunshine-update or sunshine-doctor --fix"; [ $FIX = 1 ] && pacman -Sy >/dev/null 2>&1 && fx "package lists downloaded"
-elif [ -n "${dbs_bad:-}${dbs_new:-}" ]; then dbs_bad="$dbs_bad$dbs_new"; warn "package databases missing or damaged:$dbs_bad"; [ $FIX = 1 ] && pacman -Sy >/dev/null 2>&1 && fx "package databases downloaded again"; else ok "package databases are intact"; fi
+if [ -n "${dbs_new:-}" ] && [ -z "${dbs_bad:-}" ]; then warn "the package lists are not downloaded yet:$dbs_new (normal after an install without internet): connect, then sunshine-update or sunshine-doctor --fix"; [ $FIX = 1 ] && pac -Sy >/dev/null 2>&1 && fx "package lists downloaded"
+elif [ -n "${dbs_bad:-}${dbs_new:-}" ]; then dbs_bad="$dbs_bad$dbs_new"; warn "package databases missing or damaged:$dbs_bad"; [ $FIX = 1 ] && pac -Sy >/dev/null 2>&1 && fx "package databases downloaded again"; else ok "package databases are intact"; fi
 # a partial upgrade (pacman -Sy, then installing something, without -u) is the classic way to break Arch
 if [ -r /var/log/pacman.log ] && awk '/synchronizing package lists/{sync=1} /starting full system upgrade|\[SUNSHINE\] (installation|update) finished/{sync=0; bad=0} /\[ALPM\] upgraded /{ if (sync) bad=1 } END{exit !bad}' /var/log/pacman.log; then
   warn "packages were installed after a database refresh without a full upgrade (partial upgrade): sunshine-update fixes it"; [ $FIX = 1 ] && echo "    $(loc "not repaired automatically (a full upgrade is big): run sunshine-update now")"
@@ -83,7 +90,7 @@ if [ -z "$core_missing" ]; then ok "core packages are installed"
 else bad "core packages missing:$core_missing"
   if [ $FIX = 1 ]; then
     ow=(); case " $core_missing " in *" sunshine-base "*) ow=(--overwrite '*');; esac      # its files are already on the disk (shipped in the image): taking ownership is what is wanted
-    pacman -S --noconfirm --needed "${ow[@]}" $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }
+    pac -S --noconfirm --needed "${ow[@]}" $core_missing >/tmp/sunshine-core.log 2>&1 && fx "reinstalled:$core_missing" || { bad "could not reinstall (see /tmp/sunshine-core.log)"; tail -3 /tmp/sunshine-core.log; }
   fi
 fi
 for r in community testing staging extra-testing core-testing multilib-testing; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null && { bad "pacman.conf has the obsolete or unstable repository [$r]"; [ $FIX = 1 ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1 && fx "obsolete repositories removed"; }; done
@@ -116,9 +123,9 @@ if [ -s /var/lib/sunshine/hyprland-failed ]; then
   elif [ -s /var/lib/sunshine/install-notice ]; then
     # the installer had no internet: expected on such an install, not a fault; --fix finishes it when online
     warn "the Hyprland desktop was not installed (the installer had no internet): ${#still[@]} package(s) are waiting. $(cat /var/lib/sunshine/install-notice)"
-    if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pacman -Sy --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed /var/lib/sunshine/install-notice; fx "Hyprland packages installed"; fi
+    if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pac -Sy --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed /var/lib/sunshine/install-notice; fx "Hyprland packages installed"; fi
   else bad "the Hyprland desktop is incomplete: ${#still[@]} package(s) missing (${still[*]:0:6} ...)"
-    if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pacman -S --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed; fx "Hyprland packages installed"; fi
+    if [ $FIX = 1 ] && [ $RESCUE = 0 ] && pac -S --noconfirm --needed "${still[@]}" >/var/log/sunshine/hyprland-retry.log 2>&1; then rm -f /var/lib/sunshine/hyprland-failed; fx "Hyprland packages installed"; fi
   fi
 fi
 if { command -v start-hyprland >/dev/null || command -v Hyprland >/dev/null; } && [ ! -e /usr/share/sunshine/wayland-sessions/sunshine-hyprland.desktop ] && [ -x "/usr/local""/bin/sunshine-hyprland-session" ]; then
@@ -168,8 +175,8 @@ fi
 bf=$(df --output=avail -BM /boot | tail -1 | tr -dc 0-9); [ "${bf:-999}" -lt 100 ] && warn "/boot has only ${bf} MB free (kernel updates may fail: remove old kernels with sunshine-kernel remove)" || ok "/boot has ${bf} MB free"
 if [ -d /sys/firmware/efi ] && mountpoint -q /boot/efi; then ef=$(df --output=avail -BM /boot/efi | tail -1 | tr -dc 0-9); [ "${ef:-99}" -lt 5 ] && warn "EFI partition has only ${ef} MB free"; fi
 case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in
-  GenuineIntel) pacman -Qq intel-ucode >/dev/null 2>&1 && ok "Intel microcode installed" || { warn "intel-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed intel-ucode >/dev/null 2>&1 && fx "intel-ucode installed"; };;
-  AuthenticAMD) pacman -Qq amd-ucode >/dev/null 2>&1 && ok "AMD microcode installed" || { warn "amd-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pacman -S --noconfirm --needed amd-ucode >/dev/null 2>&1 && fx "amd-ucode installed"; };;
+  GenuineIntel) pacman -Qq intel-ucode >/dev/null 2>&1 && ok "Intel microcode installed" || { warn "intel-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pac -S --noconfirm --needed intel-ucode >/dev/null 2>&1 && fx "intel-ucode installed"; };;
+  AuthenticAMD) pacman -Qq amd-ucode >/dev/null 2>&1 && ok "AMD microcode installed" || { warn "amd-ucode is not installed (CPU security fixes)"; [ $FIX = 1 ] && pac -S --noconfirm --needed amd-ucode >/dev/null 2>&1 && fx "amd-ucode installed"; };;
 esac
 if command -v dkms >/dev/null && [ -n "$(dkms status 2>/dev/null)" ]; then
   if dkms status 2>/dev/null | grep -v installed | grep -q .; then warn "a DKMS module (NVIDIA, VirtualBox ...) is not built for a kernel"; [ $FIX = 1 ] && dkms autoinstall >/dev/null 2>&1 && fx "DKMS modules built"
@@ -435,6 +442,7 @@ if command -v sunshine-health >/dev/null && [ $LIVE = 0 ] && [ $RESCUE = 0 ] && 
 fi
 
 echo
-if [ $fails -eq 0 ]; then printf '%s%sAll good%s' "$G" "$B" "$N"; [ $warns -gt 0 ] && printf ' (%s note(s))' "$warns"; echo
+if [ $fails -eq 0 ] && [ -s /var/lib/sunshine/install-notice ] && [ $LIVE = 0 ]; then printf '%s%sNot finished:%s the installation still waits for what it could not download' "$Y" "$B" "$N"; [ $NET = 0 ] && printf ' (connect to the internet and run sunshine-doctor --fix again)'; echo
+elif [ $fails -eq 0 ]; then printf '%s%sAll good%s' "$G" "$B" "$N"; [ $warns -gt 0 ] && printf ' (%s note(s))' "$warns"; echo
 else printf '%s%s%s problem(s) found%s' "$R" "$B" "$fails" "$N"; [ $FIX = 0 ] && printf ' — run: sunshine-doctor --fix'; echo; fi
 exit $((fails>0))

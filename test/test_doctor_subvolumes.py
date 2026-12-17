@@ -64,3 +64,27 @@ class RestoreLimit(Case):
 
     def test_without_snapper_the_tools_conf_decides(self):
         self.assertEqual(self.limit('SOMETHING="1"\n', "snapshots_keep=15\n"), "15")
+
+
+class OfflineFinish(Case):
+    """B5 of research/300: 'Finish the installation now' offline sat silent for minutes and ended with 'All good'."""
+    def test_pac_does_not_start_pacman_without_internet(self):
+        doc = text("doctor", ISO)
+        code = 'NET=0\npacman() { echo RAN; }\n' + function(doc, "pac") + "\npac -Sy; echo rc=$?"
+        out = self.sh(code).stdout
+        self.assertNotIn("RAN", out)
+        self.assertIn("rc=1", out)
+
+    def test_pac_is_time_limited_online(self):
+        self.assertIn("timeout 900 pacman", text("doctor", ISO))
+
+    def test_every_repair_that_downloads_goes_through_pac(self):
+        doc = text("doctor", ISO)
+        for line in doc.splitlines():
+            if "$FIX = 1" in line and ("pacman -Sy" in line or 'pacman -S --noconfirm' in line):
+                self.fail(line)
+
+    def test_an_unfinished_install_is_not_reported_as_all_good(self):
+        doc = text("doctor", ISO)
+        self.assertLess(doc.index("Not finished:"), doc.index("All good"))
+        self.assertIn("install-notice", doc[doc.index("Not finished:") - 200:doc.index("Not finished:")])
