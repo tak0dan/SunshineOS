@@ -1,0 +1,165 @@
+Subject: [PATCH] partition: a disk with LVM or RAID members is never erased without an explicit choice
+
+The preset choice (initialPartitioningChoice: erase) stayed active when the Erase button was hidden for the device (an LVM
+physical volume counts as in use): the page showed only Manual partitioning with nothing selected, Next was enabled and the
+summary announced "Erase disk". Now the choice is cleared when its button is not offered, Next stays off until a visible choice is
+made, a stale preview is reverted, a disk with LVM/RAID members never offers erase, and the erase target is published (sunshineEraseDevice)
+for the job-level refusal.
+---
+diff --git a/src/modules/partition/PartitionViewStep.cpp b/src/modules/partition/PartitionViewStep.cpp
+index a5b5f81..32a55f3 100644
+--- a/src/modules/partition/PartitionViewStep.cpp
++++ b/src/modules/partition/PartitionViewStep.cpp
+@@ -707,6 +707,7 @@ PartitionViewStep::onLeave()
+     {
+         m_choicePage->onLeave();
+         publishRootSize( m_core );
++        Calamares::JobQueue::instance()->globalStorage()->insert( "sunshineEraseDevice", m_choicePage->eraseTargetNode() );
+         return;
+     }
+     publishRootSize( m_core );
+diff --git a/src/modules/partition/gui/ChoicePage.cpp b/src/modules/partition/gui/ChoicePage.cpp
+index 3c49443..535fa54 100644
+--- a/src/modules/partition/gui/ChoicePage.cpp
++++ b/src/modules/partition/gui/ChoicePage.cpp
+@@ -458,6 +458,18 @@ ChoicePage::continueApplyDeviceChoice()
+         checkInstallChoiceRadioButton( m_config->installChoice() );
+     }
+ 
++    // Sunshine: a preset choice whose button is not offered for this device (erase on a disk with LVM) is no choice at all
++    if ( choiceIsHidden( m_config->installChoice() ) )
++    {
++        m_grp->setExclusive( false );
++        for ( auto* b : m_grp->buttons() )
++        {
++            b->setChecked( false );
++        }
++        m_grp->setExclusive( true );
++        m_config->setInstallChoice( InstallChoice::NoChoice );
++    }
++
+     Q_EMIT actionChosen();
+     Q_EMIT deviceChosen();
+ }
+@@ -609,6 +621,18 @@ ChoicePage::applyActionChoice( InstallChoice choice )
+         }
+         break;
+     case InstallChoice::NoChoice:
++        if ( m_core->isDirty() )
++        {
++            runScan(
++                QtConcurrent::run(
++                    [ = ]
++                    {
++                        QMutexLocker locker( &m_coreMutex );
++                        m_core->revertDevice( selectedDevice() );
++                    } ),
++                [] {},
++                this );
++        }
+         break;
+     }
+     updateNextEnabled();
+@@ -1306,6 +1330,22 @@ describePartitionTypes( const QStringList& types )
+  *      device picker. Sets up the text and visibility of the partitioning actions based
+  *      on the currently selected Device*, bootloader and os-prober output.
+  */
++/** Sunshine: a disk with an LVM physical volume or a RAID member holds data of other volumes; "Erase disk" must never be offered for it,
++ *  and never be taken as chosen without a click. */
++static bool
++deviceHoldsVolumes( Device* device )
++{
++    for ( auto it = PartitionIterator::begin( device ); it != PartitionIterator::end( device ); ++it )
++    {
++        const FileSystem::Type t = ( *it )->fileSystem().type();
++        if ( t == FileSystem::Type::Lvm2_PV || t == FileSystem::Type::LinuxRaidMember )
++        {
++            return true;
++        }
++    }
++    return false;
++}
++
+ void
+ ChoicePage::setupActions()
+ {
+@@ -1425,6 +1465,15 @@ ChoicePage::setupActions()
+         force_uncheck( m_grp, m_alongsideButton );
+     }
+ 
++    if ( deviceHoldsVolumes( currentDevice ) )
++    {
++        cDebug() << "The device holds an LVM or RAID member: no erase-action.";
++        atLeastOneIsMounted = true;  // the same refusal as a mounted partition
++        m_messageLabel->setText( tr( "This storage device holds <strong>LVM or RAID volumes</strong>. Erasing it is not offered: "
++                                     "use manual partitioning, or remove those volumes first.", "@info" ) );
++        m_messageLabel->show();
++    }
++
+     if ( !atLeastOneIsMounted && !isInactiveRAID )
+     {
+         m_eraseButton->show();  // None mounted
+@@ -1508,9 +1557,41 @@ ChoicePage::isNextEnabled() const
+     return m_nextEnabled;
+ }
+ 
++bool
++ChoicePage::choiceIsHidden( Config::InstallChoice c ) const
++{
++    switch ( c )
++    {
++    case InstallChoice::Erase:
++        return m_eraseButton && m_eraseButton->isHidden();
++    case InstallChoice::Replace:
++        return m_replaceButton && m_replaceButton->isHidden();
++    case InstallChoice::Alongside:
++        return m_alongsideButton && m_alongsideButton->isHidden();
++    case InstallChoice::Manual:
++        return m_somethingElseButton && m_somethingElseButton->isHidden();
++    case InstallChoice::NoChoice:
++        return false;
++    }
++    return false;
++}
++
++QString
++ChoicePage::eraseTargetNode()
++{
++    Device* d = m_config->installChoice() == InstallChoice::Erase ? selectedDevice() : nullptr;
++    return d ? d->deviceNode() : QString();
++}
++
+ bool
+ ChoicePage::calculateNextEnabled() const
+ {
++    if ( choiceIsHidden( m_config->installChoice() ) )
++    {
++        cDebug() << "The chosen action is not offered for this device";
++        return false;
++    }
++
+     if ( m_scansRunning > 0 )
+     {
+         cDebug() << "Partitioning is still being prepared in the background";
+diff --git a/src/modules/partition/gui/ChoicePage.h b/src/modules/partition/gui/ChoicePage.h
+index 7348891..5294702 100644
+--- a/src/modules/partition/gui/ChoicePage.h
++++ b/src/modules/partition/gui/ChoicePage.h
+@@ -86,6 +86,9 @@ public:
+      */
+     void onLeave();
+ 
++    /** Sunshine: the device node that "Erase disk" is going to write to, or empty when erase is not the choice. */
++    QString eraseTargetNode();
++
+     /**
+      * @brief applyActionChoice reacts to a choice of partitioning mode.
+      * @param choice the partitioning action choice.
+@@ -126,6 +129,7 @@ private:
+      */
+     QWidget* createBootloaderPanel();
+     Device* selectedDevice();
++    bool choiceIsHidden( Config::InstallChoice c ) const;   // Sunshine: the button of that choice is not offered for this device
+ 
+     /* Change the UI depending on the device selected. */
+     void hideButtons();  // Hide everything when no device

@@ -36,3 +36,17 @@ class NextButton(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoEraseWithoutChoice(unittest.TestCase):
+    """H1 of research/270: patch 0010 clears a preset choice that the page does not offer and publishes the erase target."""
+    def test_patch_0010_is_wired(self):
+        root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
+        patch = (root / "0010-partition-no-erase-without-choice.patch").read_text()
+        pkgbuild = (root / "PKGBUILD").read_text()
+        self.assertIn("0010-partition-no-erase-without-choice.patch", pkgbuild)
+        self.assertIn('patch -Np1 -i "$srcdir/0010-partition-no-erase-without-choice.patch"', pkgbuild)
+        self.assertIn("choiceIsHidden( m_config->installChoice() )", patch)
+        self.assertIn("InstallChoice::NoChoice", patch)
+        self.assertIn("Lvm2_PV", patch)
+        self.assertIn("sunshineEraseDevice", patch)

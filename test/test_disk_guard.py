@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""H1 of research/270: the Calamares path must refuse to erase a disk that holds LVM or RAID volumes, before the partition job writes."""
+import importlib.util
+import pathlib
+import unittest
+
+SRC = pathlib.Path(__file__).resolve().parent.parent
+MOD = SRC / "profile/airootfs/usr/lib/calamares/modules/sunshinediskguard"
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("diskguard", MOD / "main.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+LSBLK_LVM = """/dev/vda disk
+/dev/vda1 part
+/dev/mapper/vgx-lvx lvm
+"""
+LSBLK_PLAIN = """/dev/vda disk
+/dev/vda1 part
+"""
+LSBLK_RAID = """/dev/vda disk
+/dev/vda1 part
+/dev/md0 raid1
+"""
+LSBLK_LUKS = """/dev/vda disk
+/dev/vda2 part
+/dev/mapper/cryptroot crypt
+"""
+
+
+class Guard(unittest.TestCase):
+    def setUp(self):
+        self.g = load()
+
+    def test_lvm_and_raid_holders_are_refused(self):
+        for out in (LSBLK_LVM, LSBLK_RAID):
+            self.assertIsNotNone(self.g.refusal("/dev/vda", lambda dev, out=out: out), out)
+
+    def test_a_plain_disk_and_a_luks_disk_pass(self):
+        for out in (LSBLK_PLAIN, LSBLK_LUKS):
+            self.assertIsNone(self.g.refusal("/dev/vda", lambda dev, out=out: out))
+
+    def test_the_message_names_the_disk_and_the_way_out(self):
+        title, text = self.g.refusal("/dev/vda", lambda dev: LSBLK_LVM)
+        self.assertIn("/dev/vda", text)
+        self.assertIn("manual", text.lower())
+
+    def test_nothing_is_checked_when_erase_was_not_chosen(self):
+        self.assertIsNone(self.g.decide({"sunshineEraseDevice": ""}, lambda dev: LSBLK_LVM))
+        self.assertIsNone(self.g.decide({}, lambda dev: LSBLK_LVM))
+
+    def test_erase_of_a_disk_with_volumes_is_refused_by_the_job(self):
+        r = self.g.decide({"sunshineEraseDevice": "/dev/vda"}, lambda dev: LSBLK_LVM)
+        self.assertIsNotNone(r)
+
+    def test_the_module_is_in_front_of_the_partition_job(self):
+        text = (SRC / "profile/airootfs/etc/calamares/settings.conf").read_text()
+        self.assertIn("  - sunshinediskguard\n  - partition\n  - mount", text)
+        self.assertIn("sunshinediskguard", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
