@@ -268,6 +268,28 @@ class PacmanTests(Fake):
         self.assertEqual((self.root / "args").read_text(), "refresh arch --now\n")
         self.assertIn("sunshine-mirrors", note)
 
+    def logging_pacman(self):
+        self.stub("pacman-real", (self.bin / "pacman").read_text())
+        self.stub("pacman", f'#!/bin/sh\necho "$@" >> {self.root}/calls\nexec {self.bin}/pacman-real "$@"\n')
+
+    def test_a_removal_marks_the_held_packages_explicit_first(self):
+        """--noconfirm answers the HoldPkg question with no: a held dependency would stop a recursive removal."""
+        self.write("etc/pacman.conf", (self.root / "etc/pacman.conf").read_text().replace("[options]\n", "[options]\nHoldPkg = base ghost\n"))
+        self.logging_pacman()
+        self.assertTrue(self.pac(installed=("base", "foo")).transaction(["-Rs"], ["foo"]).ok)
+        calls = (self.root / "calls").read_text().splitlines()
+        self.assertIn("-D --asexplicit base", calls)
+        self.assertLess(calls.index("-D --asexplicit base"), next(i for i, c in enumerate(calls) if c.startswith("-Rs")))
+
+    def test_the_retry_configuration_of_a_removal_still_has_no_holdpkg(self):
+        pac = self.ctx().pac
+        self.write("etc/pacman.conf", "[options]\nHoldPkg = base\nParallelDownloads = 5\n")
+        pac.config = pac.without_hold()
+        pac.remedy_mirrors(1)
+        text = Path(pac.config).read_text()
+        self.assertNotIn("HoldPkg", text)
+        self.assertNotIn("ParallelDownloads", text)
+
     def pac(self, *answers, installed=("base",)):
         self.stub_state({"installed": list(installed), "answers": [{"out": a, "code": 1} for a in answers]})
         return self.ctx("--fix").pac

@@ -79,6 +79,7 @@ case "${1:-list}" in
     # remove only what is not needed by other installed packages (pacman -Rns refuses to break dependencies)
     # listed packages are not dependencies of each other, so pacman alone would remove what another desktop uses too
     keep=$(keep_for "$n")
+    /usr/local/bin/sunshine-hold-explicit 2>/dev/null || true   # held packages are never taken along (HoldPkg aborts a --noconfirm removal)
     for p in $(expand "$n"); do grep -qxF -- "$p" <<<"$keep" || { pacman -Qq "$p" >/dev/null 2>&1 && pacman -Rns --noconfirm "$p" >/dev/null 2>&1; }; done
     unlink_sessions "${SESSION[$n]}"
     have_session "${SESSION[$n]}" && { link_sessions "${SESSION[$n]}"; bad "$(loc "some of it is still needed by other packages")"; } || ok "$n $(loc "removed")" ;;
