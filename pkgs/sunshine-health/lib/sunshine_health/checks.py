@@ -824,8 +824,8 @@ def log_partial(lines):
     for line in lines:
         if "synchronizing package lists" in line:
             synced = True
-        elif "starting full system upgrade" in line:
-            synced = dirty = False
+        elif "starting full system upgrade" in line or "[SUNSHINE] installation finished" in line:
+            synced = dirty = False      # the installer's own package steps (pacman -U after a sync) are not a partial upgrade
         elif synced and re.search(r"\[ALPM\] (installed|upgraded) ", line):
             dirty = True
     return dirty

@@ -230,6 +230,12 @@ class FixTests(Fake):
         self.assertFalse(checks.log_partial(["synchronizing package lists", "starting full system upgrade",
                                              "[ALPM] upgraded a (1 -> 2)"]))
 
+    def test_the_installers_own_package_steps_are_not_a_partial_upgrade(self):
+        done = "[t] [SUNSHINE] installation finished: the package state is complete"
+        self.assertFalse(checks.log_partial(["[x] [PACMAN] synchronizing package lists", "[x] [ALPM] installed a (1)", done]))
+        self.assertTrue(checks.log_partial(["[x] [PACMAN] synchronizing package lists", "[x] [ALPM] installed a (1)", done,
+                                            "[x] [PACMAN] synchronizing package lists", "[x] [ALPM] installed b (1)"]))
+
     def test_interrupted_transaction_detection(self):
         log = ["[t] [ALPM] transaction started", "[t] [ALPM] upgraded a (1 -> 2)"]
         self.assertEqual(checks.interrupted_transaction(log), ["a"])

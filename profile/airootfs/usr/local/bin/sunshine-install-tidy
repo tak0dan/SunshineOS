@@ -16,7 +16,9 @@ case "$mode" in
   repos)
     run "${SUNSHINE_REPO_BIN:-/usr/local/bin/sunshine-repo}" chaotic || echo "sunshine-install-tidy: [chaotic-aur] is added at the first update" >&2 ;;
   state)
-    rm -f "$root/var/lib/sunshine/partial_upgrade" ;;
+    rm -f "$root/var/lib/sunshine/partial_upgrade"
+    # sunshine-health also reads pacman.log: a database sync followed by installs counts as partial until a full upgrade, unless this line follows
+    [ ! -d "$root/var/log" ] || printf '[%s] [SUNSHINE] installation finished: the package state is complete\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" >> "$root/var/log/pacman.log" ;;
   *) sed -n 2,6p "$0"; exit 2 ;;
 esac
 exit 0

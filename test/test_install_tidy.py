@@ -56,6 +56,13 @@ class Tidy(unittest.TestCase):
         self.assertEqual(self.run_tidy("state").returncode, 0)
         self.assertFalse(marker.exists())
 
+    def test_state_tells_the_health_check_the_installation_is_complete(self):
+        log = self.target / "var/log/pacman.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("[t] [PACMAN] synchronizing package lists\n[t] [ALPM] installed a (1)\n")
+        self.assertEqual(self.run_tidy("state").returncode, 0)
+        self.assertRegex(log.read_text().splitlines()[-1], r"^\[[^\]]+\] \[SUNSHINE\] installation finished: the package state is complete$")
+
     def test_repos_asks_sunshine_repo_for_chaotic_so_pacman_conf_matches_repos_conf(self):
         self.assertEqual(self.run_tidy("repos").returncode, 0)
         self.assertEqual(self.calls_made(), [f"chroot {self.target}", "repo chaotic"])
