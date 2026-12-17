@@ -34,6 +34,14 @@ def install_notice(path=None):
             return f.read().strip()
     except OSError:
         return ""
+ROLLBACK_FILE = os.environ.get("SUNSHINE_ROLLBACK_NOTICE", "/var/lib/sunshine/rollback-notice")   # written by sunshine-bootguard after a rollback (research/330)
+
+
+def rollback_notice(path=None):
+    """What the boot guard says after it put the earlier system back, or an empty string."""
+    return install_notice(path or ROLLBACK_FILE)
+
+
 HELP_DIR = os.environ.get("SUNSHINE_HELP_DIR", "/usr/share/sunshine/help")   # docs/FIRST-AID*.md, readable without a network
 HELP_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md"
 # a command line is appended; the first one installed is used (not every desktop has konsole)
@@ -180,6 +188,13 @@ class Welcome(QWidget):
                               lambda: terminal("sudo sunshine-doctor --fix; echo; read -rp 'Press Enter to close.'", "Finish the installation"))
             fin.setObjectName("finish")
             outer.addWidget(fin)
+        back = "" if LIVE else rollback_notice(ROLLBACK_FILE)
+        if back:
+            rb = QLabel(back + " " + tr("The system that did not start is kept as @sunshine-failed (it uses disk space): see sudo sunshine-bootguard status and /var/log/sunshine-bootguard.log for what happened; when you no longer need it, remove it to free the space: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed."))
+            rb.setObjectName("rollback")
+            rb.setWordWrap(True)
+            rb.setStyleSheet("QLabel#rollback { background: #3a2a14; color: #ffd9a0; border: 1px solid #ffb86b; border-radius: 8px; padding: 10px; }")
+            outer.addWidget(rb)
         grid = QGridLayout()
         grid.setSpacing(12)
         items = []

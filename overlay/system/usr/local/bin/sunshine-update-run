@@ -268,8 +268,10 @@ if [ -d /run/archiso ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ]; then
   [ -n "${SUN_INHIBITED:-}" ] || { read -rp "Update the live session anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0; }
 fi
 
-say "Sunshine OS update"
-printf '%sGood to know:%s while the update runs you may see lines such as "WARNING: Possibly missing firmware for module: qat_6xxx" or "consolefont: no font found".\n  They come from building the boot image, are normal on Arch systems and mean only that this computer has no such device: you can ignore them.\n  Real problems are listed in a summary at the end, and the whole output is kept in /var/log/sunshine/update.log.\n' "$Y$B" "$N"
+[ -n "${SUN_INHIBITED:-}" ] || {   # the script runs again under systemd-inhibit: the header only the first time
+  say "Sunshine OS update"
+  printf '%sGood to know:%s while the update runs you may see lines such as "WARNING: Possibly missing firmware for module: qat_6xxx" or "consolefont: no font found".\n  They come from building the boot image, are normal on Arch systems and mean only that this computer has no such device: you can ignore them.\n  Real problems are listed in a summary at the end, and the whole output is kept in /var/log/sunshine/update.log.\n' "$Y$B" "$N"
+}
 # the newest Sunshine tools first (signed release from the tools repository): a repair tool fixed yesterday works today, without a new ISO
 # The signing keys first: when the keys that sign the releases changed, the new ones are accepted here (only through a key statement signed by a
 # key that is already trusted; nothing else widens trust), so the signed tools release below can be verified. A failure is not fatal here: the

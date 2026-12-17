@@ -104,6 +104,16 @@ class EfiSize(unittest.TestCase):
         self.assertRegex(text, r"(?m)^    recommendedSize: 2G$")
 
 
+class Rounding(unittest.TestCase):
+    """research/330: the page said 27 GiB, the job 26 GiB for the same 30 GiB partition."""
+    def test_a_30_gib_root_leaves_27_like_the_page(self):
+        spec = importlib.util.spec_from_file_location("g2", SRC / "profile/airootfs/usr/lib/calamares/modules/sunshinediskguard/main.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        text = " ".join(m.fit_refusal({"sunshineRootBytes": 30 * 1024 ** 3, "requiredStorageGiB": 30}) or ())
+        self.assertIn("about 27 GiB", text)
+
+
 class NetProbe(unittest.TestCase):
     """B3 of research/330: a network that is up without uplink held the packages step for 14 minutes and then failed the install."""
     def load(self):

@@ -10,6 +10,7 @@
 /etc/sunshine/tools.conf
 /etc/systemd/system-preset/10-sunshine.preset
 /etc/systemd/system.conf.d/50-sunshine-watchdog.conf
+/etc/systemd/system/mdmonitor.service.d/sunshine.conf
 /etc/systemd/system/multi-user.target.wants/sunshine-live-setup.service
 /etc/systemd/system/multi-user.target.wants/sunshine-performance-boot.service
 /etc/systemd/system/sunshine-live-setup.service

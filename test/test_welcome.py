@@ -77,6 +77,23 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class RollbackNotice(unittest.TestCase):
+    """research/330: after a boot-guard rollback the Welcome window said nothing."""
+    def test_the_window_shows_the_rollback_and_where_the_old_system_is(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d, "rollback-notice")
+            f.write_text("The last update did not start. Sunshine OS restored the earlier system.\n")
+            r = python("import PyQt6.QtWidgets as W\n"
+                       "app = W.QApplication.instance() or W.QApplication([])\n"
+                       "w = g['Welcome']()\n"
+                       "l = w.findChild(W.QLabel, 'rollback')\n"
+                       "print(l is not None and 'restored the earlier system' in l.text() and '@sunshine-failed' in l.text())",
+                       SUNSHINE_ROLLBACK_NOTICE=str(f), SUNSHINE_INSTALL_NOTICE=str(pathlib.Path(d, "none")))
+            if "No module named" in r.stderr:
+                self.skipTest("no Qt binding here")
+            self.assertEqual(r.stdout.split(), ["True"], r.stderr)
+
+
 class InstallNotice(unittest.TestCase):
     """M1 of research/270: an install that had no internet says so in the first Welcome window and offers the way to finish it."""
     def test_the_notice_is_read_from_the_file_the_installer_wrote(self):

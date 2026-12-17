@@ -164,3 +164,20 @@ class FinishedBeforeHealth(unittest.TestCase):
         text = Path(SCRIPT).read_text()
         a = text.index('say "Health check"')
         self.assertIn("mark_update_finished", text[a - 300:a])
+
+
+class HeaderOnce(unittest.TestCase):
+    def test_the_header_is_not_printed_again_after_the_inhibit_restart(self):
+        import pathlib
+        text = (pathlib.Path(__file__).resolve().parent.parent / "overlay/system/usr/local/bin/sunshine-update-run").read_text()
+        i = text.index('say "Sunshine OS update"')
+        self.assertIn('[ -n "${SUN_INHIBITED:-}" ] || {', text[i - 200:i])
+
+
+class MdMonitor(unittest.TestCase):
+    def test_the_array_monitor_has_an_alert_command(self):
+        import pathlib
+        p = pathlib.Path(__file__).resolve().parent.parent / "overlay/system/etc/systemd/system/mdmonitor.service.d/sunshine.conf"
+        text = p.read_text()
+        self.assertIn("--program=", text)
+        self.assertRegex(text, r"(?m)^ExecStart=$")

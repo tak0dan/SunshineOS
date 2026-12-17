@@ -2,7 +2,7 @@
 # Derived from garuda-health, Copyright (C) the Garuda Linux developers (GPL-3.0-or-later). See NOTICE.
 pkgname=sunshine-health
 pkgver=1.0.0
-pkgrel=6
+pkgrel=7
 pkgdesc='Sunshine OS health checker and repair tool; converts Arch based systems to Sunshine OS'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'

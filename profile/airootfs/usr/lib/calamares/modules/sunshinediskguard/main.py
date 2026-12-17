@@ -43,7 +43,7 @@ def fit_refusal(store):
     root = int((store or {}).get("sunshineRootBytes") or 0)
     if root <= 0:
         return None
-    usable = root // 100 * USABLE_PERCENT
+    usable = root // 10 * 9      # the exact integer arithmetic of SwapPage.cpp: 30 GiB gives 27 on both (it was 26 here: //100 lost the last bytes)
     swap = int(((store or {}).get("sunshineSwap") or {}).get("sizeGiB") or 0)
     need = int(float((store or {}).get("requiredStorageGiB") or 0) * GIB) + swap * GIB
     if usable >= need:

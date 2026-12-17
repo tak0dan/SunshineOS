@@ -53,6 +53,11 @@ class Notice(unittest.TestCase):
         self.assertIn("sunshine-bootguard status", text)
         self.assertIn("Boot guard is off", text)
 
+    def test_a_system_without_btrfs_gets_an_information_line_not_a_warning(self):
+        text = DOCTOR.read_text()
+        self.assertIn('"the system is not on btrfs") note "Boot guard is off', text)
+        self.assertIn("note() {", text)
+
 
 if __name__ == "__main__":
     unittest.main()
