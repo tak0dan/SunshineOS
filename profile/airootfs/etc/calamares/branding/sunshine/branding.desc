@@ -10,11 +10,10 @@ navigation: widget
 strings:
   productName: Sunshine OS
   shortProductName: Sunshine
-  version: "2026.12"
-  shortVersion: "2026.12"
-  # the wording the person sees (summary, confirm dialog, finish page, window title): the product name only, no old version number
-  versionedName: Sunshine OS
-  shortVersionedName: Sunshine OS
+  version: "1.18"
+  shortVersion: "1.18"
+  versionedName: Sunshine OS 1.18
+  shortVersionedName: Sunshine 1.18
   bootloaderEntryName: Sunshine OS
   productUrl: https://github.com/tak0dan
   supportUrl: https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md
