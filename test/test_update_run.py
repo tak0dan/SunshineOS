@@ -157,3 +157,10 @@ class OneRestorePoint(unittest.TestCase):
         text = Path(SCRIPT).read_text()
         self.assertIn("export SUNSHINE_ONE_RESTORE_POINT=1", text)
         self.assertIn("rm -f /run/sunshine/restore-point-session", text)
+
+
+class FinishedBeforeHealth(unittest.TestCase):
+    def test_the_marker_is_written_before_the_health_check_runs(self):
+        text = Path(SCRIPT).read_text()
+        a = text.index('say "Health check"')
+        self.assertIn("mark_update_finished", text[a - 300:a])

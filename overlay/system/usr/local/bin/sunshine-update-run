@@ -595,6 +595,7 @@ say "Apps you chose"
 SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps apply                      # AUR packages, setup and web apps that were waiting for the internet
 SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps first-update               # LibreOffice, Zen ...: offered on the very first update (once)
 trim_restore_points
+mark_update_finished       # before the health check, which would call the git builds installed after the database refresh a partial upgrade
 say "Health check"
 /usr/local/bin/sunshine-doctor --fix --quiet || true
 mark_update_finished
