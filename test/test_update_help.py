@@ -35,3 +35,21 @@ class Help(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Yes(unittest.TestCase):
+    """research/270: `sunshine-update --yes` died with the argparse error of a sub tool (planning failed)."""
+    def test_yes_is_taken_by_the_front_end_and_never_reaches_the_engine(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = pathlib.Path(d)
+            runner = t / "run"
+            runner.write_text('#!/bin/sh\necho "RUNNER yes=${SUNSHINE_ASSUME_YES:-no} args=$*"\n')
+            runner.chmod(0o755)
+            (t / "src").mkdir()
+            (t / "src/engine.py").write_text("import sys\nprint('ENGINE', sys.argv[1:])\n")
+            for flag in ("--yes", "-y"):
+                r = subprocess.run(["bash", str(WRAPPER), flag], capture_output=True, text=True, timeout=30,
+                                   env={"PATH": "/usr/bin:/bin", "SUNSHINE_ENGINE_DIR": d, "SUNSHINE_UPDATE_RUN": str(runner)})
+                self.assertIn("RUNNER yes=1", r.stdout, r.stderr)
+                self.assertNotIn("ENGINE", r.stdout + r.stderr)
+                self.assertNotIn("unrecognized", r.stdout + r.stderr)

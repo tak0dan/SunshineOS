@@ -35,7 +35,7 @@ skip_broken() {
   [ "${#new[@]}" -gt 0 ] || return 1
   bad "$(loc "These packages cannot be updated right now because of their dependencies:")"
   for i in "${!new[@]}"; do printf '  • %s: %s\n' "${new[$i]}" "${newwhy[$i]}"; done
-  if [ "$mode" != yes ] && [ -t 0 ]; then
+  if [ "$mode" != yes ] && [ -z "${SUNSHINE_ASSUME_YES:-}" ] && [ -t 0 ]; then
     read -rp "$(loc "Leave them out and update everything else?") [Y/n] " a || a=n
     [ "${a,,}" = n ] && return 1
   fi

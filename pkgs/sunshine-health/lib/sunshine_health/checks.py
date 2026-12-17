@@ -488,6 +488,12 @@ def check_sync_databases(ctx):
     bad = damaged_databases(ctx)
     if not bad:
         return []
+    # files that are simply not there (an install without internet) are not damage: a notice that says what to do
+    missing = [r for r in bad if not ctx.sys.exists(f"/var/lib/pacman/sync/{r}.db")]
+    if len(missing) == len(bad):
+        return [issue(Severity.INFO, "The package lists are not downloaded yet (" + ", ".join(bad) + "): connect to the internet and run "
+                      "sunshine-update, or sunshine-doctor --fix",
+                      Fix([fix_databases], priority=13), key="databases", repos=bad)]
     return [issue(Severity.HIGH, "Package databases are missing or damaged: " + ", ".join(bad),
                   Fix([fix_databases], priority=13), key="databases", repos=bad)]
 

@@ -1,0 +1,61 @@
+Subject: [PATCH] users: entering the login or host name field selects the suggested text
+
+The fields are filled from the full name while it is typed; typing into them appended to that suggestion (research/270 L2).
+---
+diff --git a/src/modules/users/UsersPage.cpp b/src/modules/users/UsersPage.cpp
+index b6867bf..0ca0868 100644
+--- a/src/modules/users/UsersPage.cpp
++++ b/src/modules/users/UsersPage.cpp
+@@ -31,7 +31,9 @@
+ #include <QBoxLayout>
+ #include <QFile>
+ #include <QLabel>
++#include <QEvent>
+ #include <QLineEdit>
++#include <QTimer>
+ 
+ /** @brief Add an error message and pixmap to a label. */
+ static inline void
+@@ -131,6 +133,10 @@ UsersPage::UsersPage( Config* config, QWidget* parent )
+         ui->labelHostnameError->hide();
+     }
+ 
++    // Sunshine: the login and host name are filled in from the full name while it is typed; entering one of them selects it, so the
++    // next key replaces the suggestion instead of being appended to it ("goldfgoldf")
++    ui->textBoxLoginName->installEventFilter( this );
++    ui->textBoxHostname->installEventFilter( this );
+     ui->textBoxLoginName->setText( config->loginName() );
+     connect( ui->textBoxLoginName, &QLineEdit::textEdited, config, &Config::setLoginName );
+     connect( config, &Config::loginNameChanged, ui->textBoxLoginName, &QLineEdit::setText );
+@@ -216,6 +222,17 @@ UsersPage::retranslate()
+     reportRootPasswordStatus( rp.first, rp.second );
+ }
+ 
++bool
++UsersPage::eventFilter( QObject* object, QEvent* event )
++{
++    if ( event->type() == QEvent::FocusIn && ( object == ui->textBoxLoginName || object == ui->textBoxHostname ) )
++    {
++        QLineEdit* edit = static_cast< QLineEdit* >( object );
++        QTimer::singleShot( 0, edit, &QLineEdit::selectAll );
++    }
++    return QWidget::eventFilter( object, event );
++}
++
+ void
+ UsersPage::onActivate()
+ {
+diff --git a/src/modules/users/UsersPage.h b/src/modules/users/UsersPage.h
+index 379176a..0e7d3c2 100644
+--- a/src/modules/users/UsersPage.h
++++ b/src/modules/users/UsersPage.h
+@@ -36,6 +36,9 @@ public:
+ 
+     void onActivate();
+ 
++protected:
++    bool eventFilter( QObject* object, QEvent* event ) override;
++
+ protected slots:
+     void onFullNameTextEdited( const QString& );
+     void reportLoginNameStatus( const QString& );

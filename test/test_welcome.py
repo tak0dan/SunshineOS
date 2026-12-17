@@ -75,3 +75,28 @@ print(g['terminal']('true'))
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InstallNotice(unittest.TestCase):
+    """M1 of research/270: an install that had no internet says so in the first Welcome window and offers the way to finish it."""
+    def test_the_notice_is_read_from_the_file_the_installer_wrote(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d, "install-notice")
+            f.write_text("The installer had no internet.\nConnect, then run sudo sunshine-update.\n")
+            r = python(f"print(g['install_notice']({str(f)!r}))")
+            self.assertIn("The installer had no internet.", r.stdout, r.stderr)
+            r = python(f"print(repr(g['install_notice']({str(f.with_name('none'))!r})))")
+            self.assertEqual(r.stdout.strip(), "''", r.stderr)
+
+    def test_the_window_shows_a_banner_and_a_finish_button_when_there_is_a_notice(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d, "install-notice")
+            f.write_text("The installer had no internet.\n")
+            r = python("import PyQt6.QtWidgets as W\n"
+                       "app = W.QApplication.instance() or W.QApplication([])\n"
+                       "w = g['Welcome']()\n"
+                       "print(w.findChild(W.QLabel, 'notice') is not None, w.findChild(W.QPushButton, 'finish') is not None)",
+                       SUNSHINE_INSTALL_NOTICE=str(f))
+            if "No module named" in r.stderr:
+                self.skipTest("no Qt binding here")
+            self.assertEqual(r.stdout.split(), ["True", "True"], r.stderr)

@@ -155,6 +155,28 @@ class CheckTests(Fake):
         self.assertNotIn("passed", out)
 
 
+class NeverDownloaded(Fake):
+    """M2 of research/270: databases that were never downloaded (an install without internet) are a notice, not damage."""
+    def setUp(self):
+        super().setUp()
+        self.write("etc/os-release", "ID=sunshine\nID_LIKE=arch\n")
+        self.write("etc/pacman.conf", "[options]\n\n[core]\nInclude = x\n\n[extra]\nInclude = x\n")
+
+    def test_missing_files_are_a_notice(self):
+        for repo in ("core", "extra", "multilib"):
+            (self.root / f"var/lib/pacman/sync/{repo}.db").unlink()
+        code, out = self.run_cli("--only", "sync_databases")
+        self.assertNotIn("damaged", out)
+        self.assertIn("not downloaded yet", out)
+        self.assertEqual(code, 0, out)
+
+    def test_an_unreadable_file_is_still_damage(self):
+        self.stub("bsdtar", "#!/bin/sh\nexit 1\n")
+        code, out = self.run_cli("--only", "sync_databases")
+        self.assertIn("damaged", out)
+        self.assertNotEqual(code, 0, out)
+
+
 class FixTests(Fake):
     def test_fix_repairs_lock_and_config_then_second_run_does_nothing(self):
         self.write("var/lib/pacman/db.lck", "")

@@ -1,0 +1,33 @@
+Subject: [PATCH] partition: the summary says when the system is encrypted
+
+The summary of an encrypted install showed LUKS only in the colour legend (research/270 L2).
+---
+diff --git a/src/modules/partition/PartitionViewStep.cpp b/src/modules/partition/PartitionViewStep.cpp
+index 32a55f3..9f2132a 100644
+--- a/src/modules/partition/PartitionViewStep.cpp
++++ b/src/modules/partition/PartitionViewStep.cpp
+@@ -262,6 +262,10 @@ PartitionViewStep::prettyStatus() const
+     {
+         jobsLabels.append( tr( "Create a swap file." ) );
+     }
++    if ( !Calamares::JobQueue::instance()->globalStorage()->value( "luksPassphrase" ).toString().isEmpty() )
++    {
++        jobsLabels.prepend( tr( "The system partition is <strong>encrypted</strong> (LUKS): the passphrase is asked at every start." ) );
++    }
+     return diskInfoLabel + "<br/>" + jobsLabels.join( QStringLiteral( "<br/>" ) );
+ }
+ 
+@@ -355,7 +359,12 @@ PartitionViewStep::createSummaryWidget() const
+         field->addWidget( previewLabels );
+         formLayout->addRow( tr( "After:", "@label" ), field );
+     }
+-    const QStringList jobsLines = jobDescriptions( jobs() );
++    QStringList jobsLines = jobDescriptions( jobs() );
++    // Sunshine: say that the system is encrypted (the summary showed LUKS only in the legend)
++    if ( !Calamares::JobQueue::instance()->globalStorage()->value( "luksPassphrase" ).toString().isEmpty() )
++    {
++        jobsLines.prepend( tr( "The system partition is <strong>encrypted</strong> (LUKS): the passphrase is asked at every start." ) );
++    }
+     if ( !jobsLines.isEmpty() )
+     {
+         QLabel* jobsLabel = new QLabel( widget );

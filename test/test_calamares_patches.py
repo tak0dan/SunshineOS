@@ -50,3 +50,17 @@ class NoEraseWithoutChoice(unittest.TestCase):
         self.assertIn("InstallChoice::NoChoice", patch)
         self.assertIn("Lvm2_PV", patch)
         self.assertIn("sunshineEraseDevice", patch)
+
+
+class LowPatches(unittest.TestCase):
+    def test_0011_and_0012_are_wired(self):
+        root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
+        pkgbuild = (root / "PKGBUILD").read_text()
+        for name in ("0011-users-select-suggestion-on-focus.patch", "0012-partition-summary-says-encrypted.patch"):
+            self.assertIn(f'source+=("{name}")', pkgbuild)
+            self.assertIn(f'patch -Np1 -i "$srcdir/{name}"', pkgbuild)
+        entries = re.findall(r'^source\+?=\(("[^"]+")', pkgbuild, re.M)
+        sums = re.search(r"^sha256sums=\((.*)\)", pkgbuild, re.M).group(1).split()
+        self.assertEqual(len(entries), len(sums), "one checksum for every source")
+        self.assertIn("encrypted", (root / "0012-partition-summary-says-encrypted.patch").read_text())
+        self.assertIn("selectAll", (root / "0011-users-select-suggestion-on-focus.patch").read_text())

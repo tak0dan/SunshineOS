@@ -46,9 +46,13 @@ source+=("0008-partition-keep-Next-disabled-while-scanning.patch")
 source+=("0009-fstab-btrfs-name-case.patch")
 # Sunshine: a disk with LVM/RAID members is never erased without an explicit choice; the erase target is published for the job-level refusal
 source+=("0010-partition-no-erase-without-choice.patch")
+# Sunshine: entering the login or host name field selects the suggestion made from the full name, so typing does not append to it
+source+=("0011-users-select-suggestion-on-focus.patch")
+# Sunshine: the summary says when the system is encrypted
+source+=("0012-partition-summary-says-encrypted.patch")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
 source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.0")
-sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 # Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours
 prepare() {
@@ -62,6 +66,8 @@ prepare() {
   patch -Np1 -i "$srcdir/0008-partition-keep-Next-disabled-while-scanning.patch"
   patch -Np1 -i "$srcdir/0009-fstab-btrfs-name-case.patch"
   patch -Np1 -i "$srcdir/0010-partition-no-erase-without-choice.patch"
+  patch -Np1 -i "$srcdir/0011-users-select-suggestion-on-focus.patch"
+  patch -Np1 -i "$srcdir/0012-partition-summary-says-encrypted.patch"
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
   cp -r "$startdir/sunshinestars" src/modules/
   cp -r "$startdir/sunshineappsview" src/modules/

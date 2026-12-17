@@ -24,6 +24,16 @@ except ImportError:
 LIVE = os.path.exists("/run/archiso")
 CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "sunshine")
 NOSHOW = os.path.join(CONF_DIR, "welcome-disabled")
+NOTICE_FILE = os.environ.get("SUNSHINE_INSTALL_NOTICE", "/var/lib/sunshine/install-notice")   # written by the installer when it had no internet (research/270 M1)
+
+
+def install_notice(path=None):
+    """What the installer could not finish (no internet), or an empty string."""
+    try:
+        with open(path or NOTICE_FILE, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
 HELP_DIR = os.environ.get("SUNSHINE_HELP_DIR", "/usr/share/sunshine/help")   # docs/FIRST-AID*.md, readable without a network
 HELP_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md"
 # a command line is appended; the first one installed is used (not every desktop has konsole)
@@ -159,6 +169,18 @@ class Welcome(QWidget):
         line.setObjectName("line")
         outer.addWidget(line)
 
+        note = "" if LIVE else install_notice(NOTICE_FILE)
+        if note:
+            banner = QLabel(tr("The installation is not finished: the installer had no internet, so the Hyprland desktop, the chosen apps "
+                               "and the package lists are not here yet.") + "\n" + note)
+            banner.setObjectName("notice")
+            banner.setWordWrap(True)
+            banner.setStyleSheet("QLabel#notice { background: #3a2a14; color: #ffd9a0; border: 1px solid #ffb86b; border-radius: 8px; padding: 10px; }")
+            outer.addWidget(banner)
+            fin = self.button(tr("Finish the installation now\nNeeds internet: downloads what is missing"),
+                              lambda: terminal("sudo sunshine-doctor --fix; echo; read -rp 'Press Enter to close.'", "Finish the installation"))
+            fin.setObjectName("finish")
+            outer.addWidget(fin)
         grid = QGridLayout()
         grid.setSpacing(12)
         items = []

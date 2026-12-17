@@ -81,12 +81,16 @@ for a in "$@"; do
   case "$a" in -h|--help) [ -f "$CORE" ] || die "Evolution Engine not found at $CORE"; python3 "$CORE" --help; exit 0 ;; esac
 done
 
+# --yes / -y: no question is asked (the defaults are taken); it is the front end's own flag, not one of the engine's
+rest=(); for a in "$@"; do case "$a" in --yes|-y) export SUNSHINE_ASSUME_YES=1 ;; *) rest+=("$a") ;; esac; done
+set -- "${rest[@]}"
+
 # The everyday update. Decided before sudo, which would drop the variables.
 if [ -x "$RUNNER" ] && [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ ! -e "$POLICY" ] && [ ! -e "$INDEX" ] && [ ! -e "$KEYRING" ]; then
   if [ "$#" -eq 0 ]; then   # sudo drops the environment: the "stay in this terminal" flag is passed through it
     if [ -t 0 ]; then
-      [ "$(id -u)" -eq 0 ] && exec env SUNSHINE_UPDATE_HERE=1 "$RUNNER"
-      command -v sudo >/dev/null 2>&1 && exec sudo SUNSHINE_UPDATE_HERE=1 "$RUNNER"
+      [ "$(id -u)" -eq 0 ] && exec env SUNSHINE_UPDATE_HERE=1 SUNSHINE_ASSUME_YES="${SUNSHINE_ASSUME_YES:-}" "$RUNNER"
+      command -v sudo >/dev/null 2>&1 && exec sudo SUNSHINE_UPDATE_HERE=1 SUNSHINE_ASSUME_YES="${SUNSHINE_ASSUME_YES:-}" "$RUNNER"
     fi
     exec "$RUNNER"
   fi
