@@ -1,0 +1,17 @@
+#!/bin/sh
+# Prints the keyboard layout (or variant) that Hyprland starts with: the one chosen in the installer (/etc/X11/xorg.conf.d/00-keyboard.conf),
+# with "us" first when it is not Latin-first, and the Ukrainian layout as the second one when the choice is US (the Sunshine default).
+#   sunshine-kbd-layout layout|variant
+conf=${SUNSHINE_KBD_CONF:-/etc/X11/xorg.conf.d/00-keyboard.conf}
+get() { sed -n "s/^[[:space:]]*Option[[:space:]]*\"$1\"[[:space:]]*\"\\(.*\\)\".*/\\1/p" "$conf" 2>/dev/null | head -n1; }
+lay=$(get XkbLayout); var=$(get XkbVariant)
+case "$lay" in
+  ''|us) [ -z "$var" ] && { l="us,ua"; v=","; } || { l="us,ua"; v="$var,"; } ;;
+  ua) l="us,ua"; v=",$var" ;;
+  *,*) l=$lay; v=$var ;;                 # the installer already wrote a list
+  *) l="$lay,us"; v="$var," ;;
+esac
+case "${1:-layout}" in
+  layout) echo "$l" ;;
+  variant) [ "$v" = "," ] && echo "" || echo "$v" ;;
+esac

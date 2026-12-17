@@ -177,16 +177,17 @@ diff --git a/dots/.config/hypr/hyprland/general.lua b/dots/.config/hypr/hyprland
 index 4befe5b..b5a2d12 100644
 --- a/dots/.config/hypr/hyprland/general.lua
 +++ b/dots/.config/hypr/hyprland/general.lua
-@@ -257,7 +257,7 @@ hl.config({
+@@ -257,7 +257,8 @@ hl.config({
          -- Multiple keyboard layouts. Hyprland cannot switch layouts per window
          -- by itself, so the switching itself is done by the
          -- scripts/Tak0-Per-Window-Switch.py daemon (see keybinds.lua).
 -        kb_layout = "us,es,ua",
-+        kb_layout = "us,ua",
++        kb_layout = (function() local p = io.popen("/usr/local/bin/sunshine-kbd-layout layout 2>/dev/null"); local v = p and p:read("*l"); if p then p:close() end; return (v and v ~= "") and v or "us,ua" end)(),
++        kb_variant = (function() local p = io.popen("/usr/local/bin/sunshine-kbd-layout variant 2>/dev/null"); local v = p and p:read("*l"); if p then p:close() end; return (v and v ~= "") and v or "" end)(),
          numlock_by_default = true,
          repeat_delay = 250,
          repeat_rate = 35,
-@@ -278,6 +278,7 @@ hl.config({
+@@ -279,6 +279,7 @@ hl.config({
          }
      },
  

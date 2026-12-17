@@ -66,7 +66,10 @@ open(fr, "w").write(s)
 put(os.path.join(proj, "branding/wallpapers/login.png"), os.path.join(QS, "assets/images/default_wallpaper.png"))  # the flower, same as Plasma
 
 # 5b. keyboard layouts: US + Ukrainian (Super+Space / Alt+Shift style switching stays as in the dots)
-sub(os.path.join(cfg, "hypr/hyprland/general.lua"), 'kb_layout = "us,es,ua"', 'kb_layout = "us,ua"')
+# the layout chosen in the installer (X11 conf) decides; "us,ua" stays the default (research/360 B2)
+KB = lambda kind, dflt: ('(function() local p = io.popen("/usr/local/bin/sunshine-kbd-layout %s 2>/dev/null"); local v = p and p:read("*l"); '
+                         'if p then p:close() end; return (v and v ~= "") and v or "%s" end)()') % (kind, dflt)
+sub(os.path.join(cfg, "hypr/hyprland/general.lua"), 'kb_layout = "us,es,ua",', "kb_layout = " + KB("layout", "us,ua") + ",\n        kb_variant = " + KB("variant", "") + ",")
 
 # 6. bar button: the Sunshine menu icon
 put(os.path.join(proj, "overlay/quickshell/sunshine-symbolic.svg"), os.path.join(QS, "assets/icons/sunshine-symbolic.svg"))
