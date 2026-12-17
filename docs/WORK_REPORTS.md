@@ -281,3 +281,17 @@ Built packages are made readable for pacman's download user (a default ACL broke
 **Following steps:** Publish `sunshine-base` 0.9-66 and a tools release, then install on BIOS and on UEFI with ext4 in a VM.
 
 **Additional:** `test/desktop-sessions.sh` (needs a disposable container) and `test/desktop-groups.sh` (needs arguments) were not run.
+
+## [DESKTOP]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak_0]-[2026-12-17]-[Merge the post-quantum profiles]-[sunshine-crypto-profile 0.2.0: review fixes]:
+
+Merged `feat/pq-framework`. Review fixes: the previous generation is deleted only after the change is through (an interrupt during the hook could leave sshd with a dangling Include); sshd is reloaded only when its own drop-in changed (a reload also applies unapplied admin edits); an edited 0.1.x drop-in is left in place, not renamed over a backup. README tells how to clean up after a downgrade.
+
+**Tests:** `tests/run-in-docker.sh` (Arch 47 tests, Debian 47), `tests/package-lifecycle.sh` (build, install, upgrade from 0.1.0, reinstall, remove), `pytest test`.
+
+**Results:** Pass, three new tests failed before the fixes. No VM or ISO run.
+
+**Dependencies:** `sunshine-base` already depends on `sunshine-crypto-profile` (unversioned).
+
+**Following steps:** Publish `sunshine-crypto-profile` 0.2.0-1 to the SAUR, build the ISO and run the smoke test.
+
+**Additional:** Downgrading to 0.1.x without running `off` first still leaves 0.2 settings behind (README).

@@ -12,7 +12,6 @@ PROFILES = pathlib.Path(__file__).resolve().parents[3] / "share/sunshine-crypto/
 DEFAULT = "hybrid"
 LOCK = pathlib.Path("/run/sunshine-crypto.lock")
 LEGACY = pathlib.Path("/etc/ssh/ssh_config.d/95-sunshine-pqc.conf")
-LEGACY_BACKUP = LEGACY.with_suffix(".conf.bak")
 LEGACY_MARKER = "# Managed by sunshine-crypto-profile; do not edit."
 
 
@@ -39,7 +38,7 @@ def satisfies(level, want):
 
 
 def _paths():
-    return [CURRENT, LEGACY, LEGACY_BACKUP, *(p for b in BACKENDS for p in b.paths)]
+    return [CURRENT, LEGACY, *(p for b in BACKENDS for p in b.paths)]
 
 
 def legacy_profile(content):
@@ -66,8 +65,8 @@ def _retire_legacy():
     ours, profile = _legacy()
     if profile:
         LEGACY.unlink()
-    elif ours:  # hand edited: keep the text, stop ssh reading it
-        os.replace(LEGACY, LEGACY_BACKUP)
+    elif ours:  # edited by the admin: theirs now, ssh keeps reading it
+        print(f"sunshine-crypto: WARNING: {LEGACY} was edited by hand and is left as it is")
 
 
 def _sweep():
@@ -149,17 +148,31 @@ def apply(name, confirmed=False):
         if not (CURRENT.is_symlink() and os.readlink(CURRENT) == generation.name):  # a failed restore
             shutil.rmtree(generation, ignore_errors=True)
         raise
-    _drop_generations(keep=generation.name)
+
+
+def _server_setting(server):
+    """What our drop-in makes sshd read; None when it reads nothing of ours."""
+    link = server.link
+    if not link.is_symlink() or not os.readlink(link).startswith(f"{STATE}/"):
+        return None
+    return os.readlink(link), link.read_bytes() if link.exists() else b""
 
 
 def reloading(action, *args):
-    """Run a change, then reload a running SSH server, also when the change failed half-way."""
+    """Run a change, then reload a running SSH server if its part changed, also after a half-way failure.
+
+    A reload also applies whatever the admin edited and did not apply yet, so not without a reason.
+    """
     server = next(b for b in BACKENDS if b.name == "sshd")
+    before = _server_setting(server)
     try:
         action(*args)
     finally:
-        if server.present():
+        if server.present() and _server_setting(server) != before:
             server.changed()
+    # Only now: until the change is through, a rollback may need the previous generation.
+    if CURRENT.is_symlink():
+        _drop_generations(keep=os.readlink(CURRENT))
 
 
 def off():

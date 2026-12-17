@@ -33,7 +33,9 @@ tool first and the whole switch is undone if the system does not end up as
 asked. A library that already has its own `ssl_conf` or `[overrides]` is never
 touched. After openssh, openssl or gnutls upgrades a pacman hook tests again and
 falls back to `hybrid` if needed. Removing the package runs `off`; before
-downgrading it to 0.1.x run `off` yourself. After
+downgrading it to 0.1.x run `off` yourself (if you already downgraded: delete the two
+`10-sunshine-crypto.conf` links, the marked blocks and `/etc/sunshine-crypto`,
+then restart sshd). An edited 0.1.x drop-in is left in place. After
 merging a `.pacnew` of `openssl.cnf` or `gnutls/config`, run
 `sudo sunshine-crypto revalidate`; do the same if the install ran without a
 loopback network and `status` shows `not protected`.

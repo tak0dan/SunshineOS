@@ -182,13 +182,16 @@ class System(unittest.TestCase):
             self.assertIn(f"profile: {profile}", crypto("status").stdout)
             self.ok("off")
 
-    def test_hand_edited_legacy_file_is_preserved(self):
+    def test_hand_edited_legacy_file_is_left_alone(self):
         content = HEAD + "^sntrup761x25519-sha512\nHost work\n    User me\n"
         LEGACY.write_text(content)
         backup = LEGACY.with_suffix(".conf.bak")
+        backup.write_text("admin backup")
         self.addCleanup(backup.unlink, missing_ok=True)
-        self.ok("migrate")
-        self.assertEqual(backup.read_text(), content)
+        said = self.ok("migrate")
+        self.assertEqual((LEGACY.read_text(), backup.read_text()), (content, "admin backup"))
+        self.assertIn(str(LEGACY), said)
+        self.assertIn("User me", sh("ssh", "-G", "work").stdout.replace("user ", "User "))
 
     def test_revalidate_respects_off(self):
         self.ok("revalidate")
@@ -365,6 +368,41 @@ class System(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("root", result.stderr)
         self.assertNotIn("Traceback", nobody("status").stderr)
+
+    def stub_systemctl(self):
+        stub, log = P("/usr/local/bin/systemctl"), P("/tmp/systemctl.log")
+        stub.write_text(f"#!/bin/sh\necho \"$@\" >>{log}\n")
+        stub.chmod(0o755)
+        log.unlink(missing_ok=True)
+        self.addCleanup(stub.unlink)
+        return log
+
+    def test_server_is_not_reloaded_when_nothing_of_it_changed(self):
+        log = self.stub_systemctl()
+        for command in (("set", "hybrid"), ("revalidate",), ("migrate",), ("off",)):
+            self.ok(*command)
+        self.assertFalse(log.exists(), "a pending edit of sshd_config would have been applied")
+
+    @unittest.skipUnless(MODERN, "no PQ TLS here")
+    def test_interrupt_during_cleanup_leaves_no_dangling_server_config(self):
+        self.ok("set", "strict", "--yes")
+        program = """
+import sys
+sys.path.insert(0, "/usr/lib/sunshine-crypto")
+from sunshine_crypto import manager
+drop = manager._drop_generations
+def interrupted(**kw):
+    drop(**kw)
+    raise KeyboardInterrupt
+manager._drop_generations = interrupted
+try:
+    manager.reloading(manager.revalidate)
+except KeyboardInterrupt:
+    pass
+"""
+        result = sh("python3", "-B", "-c", program)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(SSHD_LINK.is_symlink() and SSHD_LINK.exists(), "sshd includes a missing file")
 
 
 if __name__ == "__main__":
