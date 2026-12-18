@@ -9,7 +9,8 @@ STATE=${MIDRA_STATE:-/var/lib/sunshine/midra}
 LOG=${MIDRA_LOG:-/var/log/sunshine-midra.log}
 STEPS=(portage_conf sync profile binhost precheck locale kernel initramfs boot_tools network plasma sddm user services sunshine_tools update_tools verify)
 # the whole package set in one place: the precheck, the install steps and `plan` all use it
-K_PKGS=(sys-kernel/installkernel sys-kernel/gentoo-kernel-bin sys-kernel/dracut sys-kernel/linux-firmware sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/dosfstools sys-fs/e2fsprogs)
+K_PKGS=(sys-kernel/installkernel sys-kernel/gentoo-kernel-bin sys-kernel/dracut sys-kernel/linux-firmware sys-firmware/intel-microcode)
+F_PKGS=(sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/dosfstools sys-fs/e2fsprogs)   # before the kernel: its postinst runs dracut and the initramfs needs these
 B_PKGS=(sys-boot/grub sys-boot/efibootmgr sys-boot/os-prober)
 N_PKGS=(net-misc/networkmanager net-misc/chrony app-admin/sudo sys-apps/man-db sys-process/cronie app-shells/bash-completion)
 P_PKGS=(kde-plasma/plasma-meta kde-apps/dolphin kde-apps/konsole kde-apps/kate kde-apps/ark www-client/firefox-bin media-fonts/noto media-fonts/noto-emoji)
@@ -81,7 +82,7 @@ step_binhost() {
   printf '[gentoo]\npriority = 1\nsync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/%s/x86-64/\nverify-signature = true\nlocation = /var/cache/binhost/gentoo\n' "${ver:-23.0}" > "$P/binrepos.conf/gentoo.conf"
 }
 
-all_pkgs() { printf '%s\n' "${K_PKGS[@]}" "${B_PKGS[@]}" "${N_PKGS[@]}" "${P_PKGS[@]}"; }
+all_pkgs() { printf '%s\n' "${F_PKGS[@]}" "${K_PKGS[@]}" "${B_PKGS[@]}" "${N_PKGS[@]}" "${P_PKGS[@]}"; }
 
 # resolve the whole install without installing anything; refuse when the binary host would not cover a heavy package
 step_precheck() {
@@ -103,7 +104,8 @@ step_locale() {
 }
 
 step_kernel() {
-  emerge_retry "${EM[@]}" "${K_PKGS[@]}" || die kernel "emerge failed"
+  emerge_retry "${EM[@]}" "${F_PKGS[@]}" || die kernel "filesystem tools failed"
+  emerge_retry "${EM[@]}" "${K_PKGS[@]}" || die kernel "kernel emerge failed"
   if [ "${LUKS:-0}" = 1 ]; then   # as oddlama/gentoo-install does: systemd needs cryptsetup support for an encrypted root
     echo 'sys-apps/systemd cryptsetup' > "$P/package.use/sunshine-midra-luks"
     emerge_retry "${EM[@]}" --changed-use --oneshot sys-apps/systemd || die kernel "systemd with cryptsetup support failed"
@@ -112,11 +114,11 @@ step_kernel() {
 
 # built after cryptsetup and btrfs-progs are installed, with the modules the Calamares layout needs
 step_initramfs() {
+  [ -n "${MIDRA_DRY:-}" ] && return 0
   install -d /etc/dracut.conf.d
   { echo 'hostonly="no"'; echo 'add_dracutmodules+=" btrfs "'
     if [ "${LUKS:-0}" = 1 ]; then echo 'add_dracutmodules+=" crypt "'; echo 'install_items+=" /etc/crypttab /crypto_keyfile.bin "'; fi
   } > /etc/dracut.conf.d/10-sunshine-midra.conf
-  [ -n "${MIDRA_DRY:-}" ] && return 0
   dracut --regenerate-all --force >>"$LOG" 2>&1 || die initramfs "dracut failed"
   ls /boot/initramfs-*.img >/dev/null 2>&1 || die initramfs "no initramfs was written to /boot"
 }
