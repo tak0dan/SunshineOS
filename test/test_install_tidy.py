@@ -202,3 +202,35 @@ class Wiring(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Launchers(Tidy):
+    """research/390 item 7: no Btrfs Assistant launcher on ext4."""
+    def run_fs(self, fs):
+        env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", SUNSHINE_FSTYPE=fs)
+        r = subprocess.run(["bash", str(TIDY), "launchers", str(self.target)], env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return self.target / "usr/local/share/applications/btrfs-assistant.desktop"
+
+    def test_ext4_hides_it(self):
+        f = self.run_fs("ext4")
+        self.assertIn("Hidden=true", f.read_text())
+
+    def test_btrfs_leaves_it_and_removes_our_override(self):
+        self.assertFalse(self.run_fs("btrfs").exists())
+        self.run_fs("ext4")
+        self.assertFalse(self.run_fs("btrfs").exists())
+
+    def test_a_launcher_the_user_made_is_never_touched(self):
+        f = self.target / "usr/local/share/applications/btrfs-assistant.desktop"
+        f.parent.mkdir(parents=True)
+        f.write_text("[Desktop Entry]\nName=mine\n")
+        self.run_fs("btrfs")
+        self.assertEqual(f.read_text(), "[Desktop Entry]\nName=mine\n")
+        self.run_fs("ext4")
+        self.assertEqual(f.read_text(), "[Desktop Entry]\nName=mine\n")
+
+    def test_it_is_called_by_both_installers(self):
+        self.assertIn("sunshine-install-tidy launchers", INSTALL.read_text())
+        self.assertIn("sunshine-install-tidy launchers", (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-tidy.conf").read_text())
+        self.assertIn("sunshine-install-tidy launchers", (ROOT / "profile/airootfs/usr/local/bin/sunshine-doctor").read_text())

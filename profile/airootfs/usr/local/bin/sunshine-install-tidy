@@ -6,6 +6,7 @@
 #   sunshine-install-tidy osprober [ROOT]   other systems on the disk get a GRUB menu entry (GRUB_DISABLE_OS_PROBER=false)
 #   sunshine-install-tidy vconsole [ROOT]   a console keymap that does not exist is replaced by "us" (systemd-vconsole-setup would fail at every boot)
 #   sunshine-install-tidy state [ROOT]      forget the "partial upgrade" mark: the installer's own pacman -U after a database sync is not one
+#   sunshine-install-tidy launchers [ROOT]  the Btrfs Assistant launcher is hidden unless the system is on btrfs (it cannot do anything on ext4)
 # ROOT is the installed system (default /: already inside it). "state" runs after the last pacman transaction of the installation.
 root=${2:-/}
 mode=${1:-}
@@ -53,6 +54,16 @@ case "$mode" in
     if [ -n "$k" ] && [ -z "$(find "$root/usr/share/kbd/keymaps" -name "$k.map*" -print -quit 2>/dev/null)" ]; then
       sed -i 's/^KEYMAP=.*/KEYMAP=us/' "$f"
       echo "sunshine-install-tidy: the console has no keymap '$k'; it uses 'us' (the desktop keeps your layout)"
+    fi ;;
+  launchers)
+    # A launcher of the same name in /usr/local/share/applications wins over the package's one in /usr/share/applications and survives updates.
+    # Hidden=true removes it from menus; on btrfs our own override (marked) is removed again, so a moved system gets it back.
+    fs=${SUNSHINE_FSTYPE:-$(findmnt -no FSTYPE --target "$root" 2>/dev/null | head -1)}
+    f=$root/usr/local/share/applications/btrfs-assistant.desktop
+    if [ -z "$fs" ] || [ "$fs" = btrfs ]; then
+      if [ -f "$f" ] && grep -q '^X-Sunshine-Hidden-On-Non-Btrfs=true' "$f"; then rm -f "$f"; fi
+    elif [ ! -e "$f" ]; then
+      mkdir -p "${f%/*}" && printf '[Desktop Entry]\nType=Application\nName=Btrfs Assistant\nHidden=true\nNoDisplay=true\nX-Sunshine-Hidden-On-Non-Btrfs=true\n' > "$f"
     fi ;;
   state)
     rm -f "$root/var/lib/sunshine/partial_upgrade"

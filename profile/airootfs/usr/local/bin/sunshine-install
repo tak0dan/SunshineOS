@@ -705,6 +705,7 @@ sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-i
 # the last package transaction is done: the installer's own pacman -U after a database sync is not a partial upgrade
 /usr/local/bin/sunshine-install-tidy osprober "$MNT"
 /usr/local/bin/sunshine-install-tidy vconsole "$MNT"
+/usr/local/bin/sunshine-install-tidy launchers "$MNT"
 /usr/local/bin/sunshine-install-tidy state "$MNT"
 
 # sanity checks before declaring success

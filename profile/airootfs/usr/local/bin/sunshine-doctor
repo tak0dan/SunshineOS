@@ -294,6 +294,11 @@ if [ $LIVE = 0 ]; then
       fi
     fi
   fi
+  # Btrfs Assistant has nothing to do on another file system: its launcher is hidden there (research/390 item 7)
+  if [ -e /usr/share/applications/btrfs-assistant.desktop ] && [ "$(findmnt -no FSTYPE / 2>/dev/null | head -1)" != btrfs ] && [ ! -e /usr/local/share/applications/btrfs-assistant.desktop ]; then
+    warn "the Btrfs Assistant launcher is shown although this system is not on btrfs"
+    [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-install-tidy ] && /usr/local/bin/sunshine-install-tidy launchers / && fx "the Btrfs Assistant launcher is hidden"
+  fi
   # Sunshine's own mkinitcpio drop-ins (NVIDIA early modules, boot guard emergency hook) only count when /etc/mkinitcpio.conf reads them
   # (the presets pass -c, which skips the directory): installs of before research/390 have the files but a dead effect
   if [ -r /usr/local/lib/sunshine/initcpio-dropins.sh ] || [ -r /usr/lib/sunshine/initcpio-dropins.sh ]; then
