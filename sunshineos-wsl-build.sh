@@ -51,11 +51,14 @@ WSL_SKIP=(
   'ddcutil' 'kscreen' 'lm_sensors' 'zram-generator' 'earlyoom' 'sddm' 'sddm-kcm' 'sunshine-sddm-sunrise' 'gpm'
   'open-vm-tools' 'qemu-guest-agent' 'virtualbox-guest-utils-nox'
   'vulkan-(radeon|intel)' 'intel-media-driver' 'xf86-input-libinput' 'xorg-server'
+  'cosmic-.*'   # a second desktop makes no sense in a Plasma-only image; cosmic-settings requires networkmanager
   'cups' 'cups-pdf' 'print-manager' 'system-config-printer' 'gutenprint' 'ghostscript' 'hplip' 'ipp-usb' 'sane' 'sane-airscan' 'skanpage'
 )
 # Needed by WSL or by the session on top of the profile. dbus-run-session, kwin and plasmashell are
 # named explicitly so the self-check cannot pass on a profile that stopped pulling them in.
-WSL_EXTRA=(sudo dbus plasma-workspace plasma-desktop kwin vulkan-dzn weston)
+# The Sunshine base packages own the files the overlays copy in; without them the first sunshine-doctor --fix or
+# sunshine-update cannot register them (281 conflicting files). sunshine-base brings sddm: the service stays off.
+WSL_EXTRA=(sudo dbus plasma-workspace plasma-desktop kwin vulkan-dzn weston sunshine-base sunshine-update sunshine-snapshot sunshine-handoff)
 
 # Live system, installer and bare-metal files that must not reach WSL. Paths are relative to the
 # staged root and are shell globs; the NOPASSWD live sudoers file in particular must not ship.

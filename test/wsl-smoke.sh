@@ -112,7 +112,7 @@ added=$(pacman -Qq | grep -vxFf /tmp/before.txt | tr '\n' ' ')
 echo "    packages added by the update: ${added:-none}"
 echo " $added" | grep -qE ' (linux|linux-firmware[a-z-]*|mkinitcpio|grub|sddm|networkmanager) ' && bad "the update installs kernel/boot/login packages into WSL" || ok "the update installs no kernel, boot loader, firmware or login manager"
 t "sunshine-doctor --fix runs in WSL" bash -c 'yes y | sunshine-doctor --fix'; sed 's/^/    /' /tmp/t.log | head -60
-pacman -Qq | grep -qxE 'linux|linux-firmware|mkinitcpio|grub|sddm|networkmanager' && bad "doctor --fix installed kernel/boot/login packages" || ok "doctor --fix installs no kernel, boot loader or login manager"
+pacman -Qq | grep -qxE 'linux|linux-firmware|mkinitcpio|grub|networkmanager' && bad "doctor --fix installed kernel/boot/network packages" || ok "doctor --fix installs no kernel, boot loader or NetworkManager"
 t "sunshine-base registers from [sunshine] (as sunshine-apps does)" pacman -S --noconfirm --needed --overwrite '*' sunshine/sunshine-base
 # sunshine-base 0.9-10 depends on the login theme, which brings sddm: the package may be there, the service must stay off
 t "login theme package installs" bash -c 'pacman -U --noconfirm --needed /mnt/repo/sunshine-sddm-sunrise-*-any.pkg.tar.zst'
