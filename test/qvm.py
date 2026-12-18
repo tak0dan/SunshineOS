@@ -25,6 +25,7 @@ import time
 
 D = pathlib.Path(os.environ.get("SUNSHINE_QVM", pathlib.Path.home() / ".cache/sunshine-qvm"))
 PORT = os.environ.get("QVM_PORT", "2224")
+LIVE_SSH_ATTEMPTS = 3
 CODE = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
 VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
 SSH = ["ssh", "-i", str(D / "key"), "-p", PORT, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
@@ -150,19 +151,25 @@ def live_ssh(password=None):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     # Keyboard launcher shortcuts are not reliable in the live session: they
     # can leave focus on the preselected "Install" icon and start Calamares.
-    # Close the welcome window and click the pinned Konsole icon instead.
-    w, h = size()
-    send(["esc"])
-    time.sleep(1)
-    click(int(w * 0.723), int(h * 0.796))
-    time.sleep(1)
-    click(int(w * 0.525), int(h * 0.953))
-    time.sleep(5)
-    type_text("curl -s 10.0.2.2:%d | sudo sh\n" % server.server_port)
-    if password:
-        time.sleep(4)
-        type_text(password + "\n")
-    ok = wait_ssh(60)
+    # Close the welcome window and click the pinned Konsole icon instead. A
+    # click can miss while the desktop is still loading, so the live session
+    # retries; an installed system never does, as it would retype the password.
+    ok = False
+    for _ in range(1 if password else LIVE_SSH_ATTEMPTS):
+        w, h = size()
+        send(["esc"])
+        time.sleep(1)
+        click(int(w * 0.723), int(h * 0.796))
+        time.sleep(1)
+        click(int(w * 0.525), int(h * 0.953))
+        time.sleep(5)
+        type_text("curl -s 10.0.2.2:%d | sudo sh\n" % server.server_port)
+        if password:
+            time.sleep(4)
+            type_text(password + "\n")
+        ok = wait_ssh(60)
+        if ok:
+            break
     server.shutdown()
     if not ok:
         raise SystemExit("qvm: no ssh; take a screenshot and look")
