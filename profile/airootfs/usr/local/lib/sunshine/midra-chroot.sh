@@ -223,6 +223,7 @@ step_verify() {
 run_step() {
   local s=$1
   [ -z "${MIDRA_DRY:-}" ] && [ -e "$STATE/stamps/$s" ] && { say "$s" "already done, skipping"; return 0; }
+  [ -n "${MIDRA_DRY:-}" ] && case $s in locale|user|services|update_tools|sunshine_tools) say "$s" "dry run: skipped"; return 0;; esac
   say "$s" "start $(date +%T)"
   "step_$s" || die "$s" "step returned an error"
   [ -n "${MIDRA_DRY:-}" ] || : > "$STATE/stamps/$s"   # a dry run never marks a step as done
