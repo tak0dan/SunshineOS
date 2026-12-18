@@ -135,11 +135,11 @@ step_boot_tools() {
   local id=${MIDRA_BOOT_ID:-SunshineOS}
   if [ "${BOOT_MODE:-uefi}" = uefi ]; then
     # the loader id Calamares used, so the firmware entry now starts this GRUB; the removable path is the fallback
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable >>"$LOG" 2>&1 || die boot "grub-install (UEFI fallback) failed"
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI fallback) failed"
   else
     [ -n "${BOOT_DISK:-}" ] || die boot "BIOS install without a target disk"
-    grub-install --target=i386-pc "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS) failed"
+    grub-install --target=i386-pc ${MIDRA_GRUB_ARGS:-} "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS) failed"
   fi
   grub-mkconfig -o /boot/grub/grub.cfg >>"$LOG" 2>&1 || die boot "grub-mkconfig failed"
   { grep -q 'vmlinuz' /boot/grub/grub.cfg && grep -q 'initrd' /boot/grub/grub.cfg; } || die boot "grub.cfg lists no kernel with an initramfs"
