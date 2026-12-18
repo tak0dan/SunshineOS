@@ -9,7 +9,7 @@
  "x": 0.12,
  "y": 0.93,
  "magnitude": 0.72,
- "description": "Selecting Midra installs Gentoo from the official stage3 tarball (signature verified) with Portage as the package manager and KDE Plasma installed from Gentoo's binary host. It is online-only. With the binary host the install takes roughly 40 to 90 minutes and downloads 8 to 10 GB; compiling Plasma from source would take days.",
+ "description": "Selecting Midra installs Gentoo from the official stage3 tarball (signature verified) with Portage as the package manager and KDE Plasma installed from Gentoo's binary host. It is online-only. Measured with the binary host: about 3 GB of downloads, 30 to 60 minutes and 9 GB on disk; compiling Plasma from source would take days.",
  "features": [
   "Gentoo stage3 (systemd), unpacked only after its GPG signature is verified",
   "Portage with Gentoo's binary host, so most packages are not compiled",

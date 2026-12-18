@@ -115,5 +115,5 @@ midra_makeopts() {
 
 # midra_time_note : the honest numbers shown in the installer
 midra_time_note() {
-  echo "Midra downloads a Gentoo stage3 (about 300 MB) and then installs KDE Plasma from Gentoo's binary host: about 40 to 90 minutes on a typical connection, 8 to 10 GB of downloads. Packages the binary host does not carry are compiled here; a full source build of Plasma would take 1 to 3 days on a laptop."
+  echo "Midra downloads a Gentoo stage3 (about 300 MB) and then installs KDE Plasma from Gentoo's binary host: measured on a 4-core PC, about 3 GB of downloads and 30 to 60 minutes (about 9 GB on disk), plus a handful of small packages and GRUB built from source. Anything the binary host does not carry is refused when it would take hours; a full source build of Plasma would take 1 to 3 days on a laptop."
 }
