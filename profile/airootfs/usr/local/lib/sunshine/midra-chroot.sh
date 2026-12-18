@@ -112,6 +112,9 @@ step_kernel() {
   fi
 }
 
+# installkernel names the image /boot/kernel-* (older layouts vmlinuz-*); grub's 10_linux knows both
+have_kernel() { compgen -G '/boot/kernel-*' >/dev/null || compgen -G '/boot/vmlinuz-*' >/dev/null; }
+
 # built after cryptsetup and btrfs-progs are installed, with the modules the Calamares layout needs
 step_initramfs() {
   [ -n "${MIDRA_DRY:-}" ] && return 0
@@ -119,6 +122,8 @@ step_initramfs() {
   { echo 'hostonly="no"'; echo 'add_dracutmodules+=" btrfs "'
     if [ "${LUKS:-0}" = 1 ]; then echo 'add_dracutmodules+=" crypt "'; echo 'install_items+=" /etc/crypttab /crypto_keyfile.bin "'; fi
   } > /etc/dracut.conf.d/10-sunshine-midra.conf
+  # a kernel whose postinst failed once (or ran before the tools were there) is merged but not installed into /boot: Portage's own advice is --config
+  have_kernel || emerge --config sys-kernel/gentoo-kernel-bin >>"$LOG" 2>&1 || die initramfs "installing the kernel into /boot failed"
   dracut --regenerate-all --force >>"$LOG" 2>&1 || die initramfs "dracut failed"
   ls /boot/initramfs-*.img >/dev/null 2>&1 || die initramfs "no initramfs was written to /boot"
 }
@@ -137,14 +142,14 @@ step_boot_tools() {
   local id=${MIDRA_BOOT_ID:-SunshineOS}
   if [ "${BOOT_MODE:-uefi}" = uefi ]; then
     # the loader id Calamares used, so the firmware entry now starts this GRUB; the removable path is the fallback
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI fallback) failed"
+    ${MIDRA_GRUB_INSTALL:-grub-install} --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
+    ${MIDRA_GRUB_INSTALL:-grub-install} --target=x86_64-efi --efi-directory=/boot/efi --removable ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI fallback) failed"
   else
     [ -n "${BOOT_DISK:-}" ] || die boot "BIOS install without a target disk"
-    grub-install --target=i386-pc ${MIDRA_GRUB_ARGS:-} "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS) failed"
+    ${MIDRA_GRUB_INSTALL:-grub-install} --target=i386-pc ${MIDRA_GRUB_ARGS:-} "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS) failed"
   fi
   grub-mkconfig -o /boot/grub/grub.cfg >>"$LOG" 2>&1 || die boot "grub-mkconfig failed"
-  { grep -q 'vmlinuz' /boot/grub/grub.cfg && grep -q 'initrd' /boot/grub/grub.cfg; } || die boot "grub.cfg lists no kernel with an initramfs"
+  { grep -qE '(vmlinuz|kernel)-' /boot/grub/grub.cfg && grep -q 'initrd' /boot/grub/grub.cfg; } || die boot "grub.cfg lists no kernel with an initramfs"
 }
 
 step_network() {
@@ -211,7 +216,7 @@ step_update_tools() {
 step_verify() {
   [ -n "${MIDRA_DRY:-}" ] && return 0
   local bad=() f
-  ls /boot/vmlinuz-* >/dev/null 2>&1 || bad+=(kernel)
+  have_kernel || bad+=(kernel)
   ls /boot/initramfs-*.img >/dev/null 2>&1 || bad+=(initramfs)
   grep -q initrd /boot/grub/grub.cfg 2>/dev/null || bad+=(grub.cfg)
   [ -e /etc/systemd/system/multi-user.target.wants/NetworkManager.service ] || bad+=(NetworkManager-not-enabled)
