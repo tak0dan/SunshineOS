@@ -380,7 +380,7 @@ def test_install_refuses_root_and_unmounted_targets(tmp_path):
 def test_install_dry_run_verifies_but_changes_nothing(tmp_path, keys):
     env, share, f = keys
     m = mirror(tmp_path, env, f[0], "m1")
-    r, T = run_install(tmp_path, args=("--dry-run",), extra={"MIDRA_MIRRORS": m, "MIDRA_SHARE": str(share), "MIDRA_KEY_URL": "", "MIDRA_DRY_DIR": str(tmp_path)})
+    r, T = run_install(tmp_path, args=("--dry-run",), extra={"MIDRA_MIRRORS": m, "MIDRA_SHARE": str(share), "MIDRA_KEY_URL": "", "MIDRA_DRY_DIR": str(tmp_path), "MIDRA_CHROOT_SH": str(CH)})
     assert r.returncode == 0, r.stderr
     assert "verified stage3-amd64-systemd" in r.stdout and "Midra dry run" in r.stdout and "precheck" in r.stdout
     assert (T / "etc/passwd").exists() and not (T / "etc/portage").exists()
