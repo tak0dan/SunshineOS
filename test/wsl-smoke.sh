@@ -105,12 +105,13 @@ t "sunshine-evolve --help" sunshine-evolve --help
 t "sudo works for the new user" runuser -u tester -- bash -c 'echo Smoke-Pw-91x | sudo -S -k id -u | grep -qx 0'
 # on a terminal, as the user types it; SUN_INHIBITED: the chroot has no logind for systemd-inhibit
 pacman -Qq >/tmp/before.txt
-if SUN_INHIBITED=1 timeout 600 script -qefc sunshine-update /dev/null >/tmp/t.log 2>&1; then ok "sunshine-update (full run)"; else bad "sunshine-update (full run) rc=$?: $(tail -5 /tmp/t.log | tr '\n' ' ')"; fi
+# the chroot has no terminal input: answer pacman's question (script ends on EOF of stdin)
+if yes y | SUN_INHIBITED=1 timeout 600 script -qefc sunshine-update /dev/null >/tmp/t.log 2>&1; then ok "sunshine-update (full run)"; else bad "sunshine-update (full run) rc=$?: $(tail -5 /tmp/t.log | tr '\n' ' ')"; fi
 cp /tmp/t.log /mnt/shots/update.log
 added=$(pacman -Qq | grep -vxFf /tmp/before.txt | tr '\n' ' ')
 echo "    packages added by the update: ${added:-none}"
 echo " $added" | grep -qE ' (linux|linux-firmware[a-z-]*|mkinitcpio|grub|sddm|networkmanager) ' && bad "the update installs kernel/boot/login packages into WSL" || ok "the update installs no kernel, boot loader, firmware or login manager"
-t "sunshine-doctor --fix runs in WSL" sunshine-doctor --fix; sed 's/^/    /' /tmp/t.log | head -60
+t "sunshine-doctor --fix runs in WSL" bash -c 'yes y | sunshine-doctor --fix'; sed 's/^/    /' /tmp/t.log | head -60
 pacman -Qq | grep -qxE 'linux|linux-firmware|mkinitcpio|grub|sddm|networkmanager' && bad "doctor --fix installed kernel/boot/login packages" || ok "doctor --fix installs no kernel, boot loader or login manager"
 t "sunshine-base registers from [sunshine] (as sunshine-apps does)" pacman -S --noconfirm --needed --overwrite '*' sunshine/sunshine-base
 # sunshine-base 0.9-10 depends on the login theme, which brings sddm: the package may be there, the service must stay off
@@ -136,7 +137,7 @@ sed -i "s/@HOST@/$(id -u):$(id -g)/" "$inner"
 chmod 644 "$inner"
 # SYS_ADMIN (for /proc and bind mounts), not --privileged: no host devices inside. SYS_NICE: kwin_wayland
 # carries that file capability and cannot be executed without it in the bounding set (WSL has it).
-docker run --rm --name "wsl-smoke-$$" --memory 2g --network host --cap-add SYS_ADMIN --cap-add SYS_NICE --security-opt apparmor=unconfined \
+docker run --rm --name "wsl-smoke-$$" --memory 4g --network host --cap-add SYS_ADMIN --cap-add SYS_NICE --security-opt apparmor=unconfined \
   -v "$tarball:/rootfs.tar.zst:ro" -v "$repo:/repo:ro" -v "$shots:/shots" -v "$inner:/inner.sh:ro" \
   archlinux:latest bash -ec '
     mkdir /r && bsdtar -xpf /rootfs.tar.zst --numeric-owner -C /r

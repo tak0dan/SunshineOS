@@ -287,7 +287,10 @@ write_build_pacman_conf() {
 apply_overlays() {
   local rootfs=$1 stage=$2 etc_items=( "${WSL_ETC[@]}" ) d f
   mkdir -p "$stage"
-  ( cd "$ROOT" && tools/apply-components.sh apply ) || true   # local component swaps (components.local.toml)
+  # Local component swaps (components.local.toml). The sources are mounted read-only in the container: say so if they fail.
+  if [ -f "$ROOT/components.local.toml" ]; then
+    ( cd "$ROOT" && tools/apply-components.sh apply ) || note "WARNING: the swaps of components.local.toml were NOT applied"
+  fi
   cp -a "$ROOT/profile/airootfs/." "$stage/"
   [ -d "$ROOT/overlay/system" ] && cp -a "$ROOT/overlay/system/." "$stage/"
   rm -rf "$stage/etc/skel"
@@ -355,8 +358,11 @@ configure_rootfs() {
   # Sunshine identity and the app catalogue, when the checkout carries them.
   [ -x "$rootfs/usr/local/bin/sunshine-identity" ] && \
     arch-chroot "$rootfs" /usr/local/bin/sunshine-identity apply --quiet >/dev/null 2>&1 || true
-  [ -f "$ROOT/catalogue/apps.toml" ] && \
-    install -Dm644 "$(cd "$ROOT" && tools/apply-components.sh path app-catalogue 2>/dev/null | sed "s#^[^/]#$ROOT/&#" || echo "$ROOT/catalogue/apps.toml")" "$rootfs/usr/share/sunshine/catalogue.toml" || true
+  if [ -f "$ROOT/catalogue/apps.toml" ]; then
+    local catalogue
+    catalogue=$(cd "$ROOT" && tools/apply-components.sh path app-catalogue) && [ -f "$catalogue" ] || die "cannot resolve the app catalogue"
+    install -Dm644 "$catalogue" "$rootfs/usr/share/sunshine/catalogue.toml"
+  fi
 
   local verfile=$ROOT/VERSION
   [ "${EDITION,,}" = sirius ] && verfile=$ROOT/VERSION.sirius
@@ -791,6 +797,9 @@ inside_build() {
   fi
   if ! command -v zstd >/dev/null 2>&1; then
     pacman -Sy --noconfirm --needed zstd >/dev/null 2>&1 || die "cannot install zstd"
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then   # tools/apply-components.sh
+    pacman -Sy --noconfirm --needed python >/dev/null 2>&1 || die "cannot install python"
   fi
   command -v arch-chroot >/dev/null 2>&1 || die "arch-chroot is missing"
 

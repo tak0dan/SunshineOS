@@ -50,6 +50,13 @@ grep -q 'releases/download' sunshineos-wsl-build.sh && bad "the builder carries 
 sed -n '/^\[sunshine\]$/,/^$/p' profile/airootfs/etc/pacman.conf | grep -qx 'SigLevel = PackageRequired DatabaseOptional' \
   && ok "profile [sunshine] requires signed packages" || bad "profile [sunshine] does not require signatures"
 
+echo "== builder container and smoke test"
+grep -q 'pacman -Sy --noconfirm --needed python' sunshineos-wsl-build.sh && ok "the builder installs python3 (tools/apply-components.sh needs it)" \
+  || bad "the builder container has no python3: component swaps and the catalogue lookup fail"
+grep -q '|| true   # local component swaps' sunshineos-wsl-build.sh && bad "component swap failures are swallowed" || ok "component swap failures are reported"
+[ -x test/wsl-smoke.sh ] && ok "test/wsl-smoke.sh is executable" || bad "test/wsl-smoke.sh is not executable"
+grep -q 'yes y | SUN_INHIBITED' test/wsl-smoke.sh && ok "the smoke test answers pacman's question" || bad "the smoke test gives sunshine-update no answer for pacman"
+
 echo
 if [ "$fail" = 0 ]; then echo "WSL static checks passed"; else echo "WSL static checks FAILED"; fi
 [ "$(id -u)" = 0 ] && echo "note: run as a normal user to prove --dry-run needs no root" || true
