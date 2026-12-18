@@ -1,6 +1,6 @@
 # runs in the host: container test of the chroot steps on the real, signature-verified stage3
 set -u
-R=$PWD/repo/profile/airootfs/usr/local/lib/sunshine
+R=${R:-$PWD/repo/profile/airootfs/usr/local/lib/sunshine}
 STEPS=${STEPS:-"portage_conf sync profile binhost kernel boot_tools network user services sddm update_tools"}
 docker rm -f midra-e2e >/dev/null 2>&1
 docker run -d --name midra-e2e --memory 2g --memory-swap 2g -v $R:/mnt/midra:ro midra-stage3:test sleep infinity >/dev/null
