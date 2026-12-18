@@ -11,7 +11,7 @@
 
 ## State
 
-Open.
+Partly done 2026-12-18: no built packages or ISOs are tracked in git, and no file is tracked twice any more (the profile copies are generated and ignored); three merged, clean, idle worktrees were removed. Owner-only items are in `research/430-owner-decisions.md`.
 
 ## Done when
 

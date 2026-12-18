@@ -13,6 +13,8 @@
 
 Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM.
 
+Update 2026-12-18 (sweep 430): no ISO exists on this machine (no `out/fast`, `out/fast-prev` or release part files), so the VM items could not be tried; see `research/430-todo-sweep.md`. Container checks passed for the converge path on plain Arch up to the base package (key trust, repo, system upgrade); the 2.4 GB base install did not finish in 15 minutes.
+
 ## Done when
 
 Each item verified or defects filed.
