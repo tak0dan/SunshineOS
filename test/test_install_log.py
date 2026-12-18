@@ -29,7 +29,7 @@ class Keep(unittest.TestCase):
     def test_both_installers_keep_the_log(self):
         settings = (REPO / "profile/airootfs/etc/calamares/settings.conf").read_text()
         installer = (REPO / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
-        self.assertRegex(settings, r"- shellprocess@keeplog\n  - umount\n")
+        self.assertRegex(settings, r"- shellprocess@keeplog\n(  - shellprocess@priorus-verify\n)?  - umount\n")
         self.assertIn('install -D -m600 "$LOG" "$MNT/var/log/sunshine/install.log"',
                       installer)
 

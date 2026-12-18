@@ -334,7 +334,7 @@ exit 2
         midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
         self.assertFalse(midra["available"])
         self.assertTrue(midra["network_required"])
-        self.assertEqual(midra["connected_to"], ["sol"])
+        self.assertEqual(midra["connected_to"], ["priorus"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]
         for i, a in enumerate(stars):

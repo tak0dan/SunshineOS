@@ -30,10 +30,21 @@ if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
         "$T/etc/systemd/system/sockets.target.wants/nix-daemon.socket"
   mountpoint -q "$T/nix" || rm -rf "$T/nix"
 fi
-# Priorus: Portage on the Arch base. A failure is reported at the end (the steps below are still wanted) and fails this script.
-priorus_status=0
+# Priorus: Portage on the Arch base. If its setup fails the install does NOT fail: the Arch system underneath is complete and bootable,
+# so it finishes as plain Sol with a clear notice, and the identity and visuals below are applied for Sol (not Priorus).
 if [[ "$flavor" == priorus ]]; then
-  sunshine-priorus-setup "$T" 2>&1 | tee -a "$log" || priorus_status=$?
+  priorus_status=0
+  sunshine-priorus-setup "$T" > >(tee -a "$log") 2>&1 || priorus_status=1
+  wait
+  if [[ $priorus_status -ne 0 ]]; then
+    flavor=sol
+    mkdir -p "$T/var/lib/sunshine"
+    printf "%s\n" sol > "$T/var/lib/sunshine/flavor"
+    msg="Priorus could not be set up (Portage or the Gentoo tree failed during installation), so this system is plain Sol. Details: /var/log/sunshine-flavor.log. To try again later, install sunshine-portage and run: sudo sunshine-portage setup --sync"
+    printf "%s\n" "$msg" > "$T/var/lib/sunshine/priorus-setup-failed"
+    printf "\n%s\n" "$msg" >> "$T/etc/motd"
+    echo "$msg" | tee -a "$log" >&2
+  fi
 fi
 [ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
 # The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
@@ -47,4 +58,4 @@ if [[ "$backend" != nixos ]]; then
     sunshine-visuals default --root "$T" 2>&1 | tee -a "$log" || echo "Sun visuals setup was deferred." | tee -a "$log"
   fi
 fi
-exit "$priorus_status"
+exit 0

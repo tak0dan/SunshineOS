@@ -49,13 +49,20 @@ def test_complete_setup_leaves_the_marker(box):
 
 
 @pytest.mark.parametrize("step", ["pacman -Q sunshine-portage", "sunshine-portage setup", "sunshine-portage map", "sunshine-portage check"])
-def test_each_failed_step_fails_the_install(box, step):
-    (box[0] / "var/lib/sunshine-portage").mkdir(parents=True)
-    (box[0] / MARKER).write_text("left over from an earlier attempt\n")
+def test_each_failed_step_finishes_as_plain_sol_with_a_notice(box, step):
+    target = box[0]
+    (target / "var/lib/sunshine-portage").mkdir(parents=True)
+    (target / MARKER).write_text("left over from an earlier attempt\n")
+    (target / "var/lib/sunshine").mkdir(parents=True)
+    (target / "var/lib/sunshine/flavor").write_text("priorus\n")
     result = install(box, FAIL=step)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert not (box[0] / MARKER).exists()
-    assert "priorus:" in result.stdout + result.stderr
+    out = result.stdout + result.stderr
+    assert result.returncode == 0, out
+    assert not (target / MARKER).exists()
+    assert (target / "var/lib/sunshine/flavor").read_text().strip() == "sol"
+    assert "plain Sol" in (target / "etc/motd").read_text()
+    assert (target / "var/lib/sunshine/priorus-setup-failed").is_file()
+    assert "priorus:" in out and "plain Sol" in out
 
 
 def test_setup_syncs_and_does_not_ask_for_the_unverifiable_binary_host(box):
@@ -71,7 +78,7 @@ def verify(box, flavor, tmp_path):
                           env=dict(box[2], SUNSHINE_FLAVOR_FILE=str(choice)), capture_output=True, text=True)
 
 
-def test_verify_step_fails_without_the_marker_even_if_calamares_ignored_the_setup_error(box, tmp_path):
+def test_verify_step_fails_a_system_recorded_as_priorus_without_the_marker(box, tmp_path):
     assert verify(box, "priorus", tmp_path).returncode != 0
     assert verify(box, "sol", tmp_path).returncode == 0
     install(box)

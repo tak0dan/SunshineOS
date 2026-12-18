@@ -1,0 +1,34 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Gentoo Portage built from the upstream sdist with an EMPTY EPREFIX.
+# Why not the AUR "portage": that package installs the PyPI wheel, which is built with EPREFIX=/usr. That Portage reads /usr/etc/portage
+# and writes /usr/var/db/pkg, so it ignores /etc/portage (the Sunshine ownership guard, FEATURES, package.provided) and sees no installed
+# packages. sunshine-portage refuses it. This package therefore provides and conflicts with `portage` instead of reusing the name.
+# Sandbox: sys-apps/sandbox is a Gentoo-only C library with no Arch package; Portage detects the missing binary and builds unsandboxed
+# (it prints "Problem with sandbox binary. Disabling"). Builds on Priorus are therefore not sandboxed. That is the honest state.
+pkgname=portage-unprefixed
+_upstream=portage
+pkgver=3.0.84
+pkgrel=1
+pkgdesc='Gentoo Portage (emerge) built with an empty EPREFIX so it reads /etc/portage and /var/db/pkg'
+arch=('x86_64')
+url='https://wiki.gentoo.org/wiki/Project:Portage'
+license=('GPL-2.0-only')
+depends=('python' 'bash' 'sed' 'findutils' 'grep' 'diffutils' 'tar' 'xz' 'bzip2' 'gzip' 'zstd' 'lz4' 'file' 'util-linux' 'coreutils' 'wget' 'gnupg' 'rsync')
+makedepends=('meson' 'ninja' 'gcc' 'python-setuptools')
+optdepends=('gemato: verified tree syncs (required by sunshine-portage)'
+            'openpgp-keys-gentoo-release: Gentoo release keys (required by sunshine-portage)')
+options=('!debug')
+provides=("portage=$pkgver")
+conflicts=('portage')
+source=("https://files.pythonhosted.org/packages/d6/d3/5382c8f441015cb1346ceec43e952e8b51418c2efeb780c48241c0f212e2/$_upstream-$pkgver.tar.gz")
+sha256sums=('bb0f3218bc6e75e1ffa5595388bbf1e483f32dc96f2d0995d495c0dcc1e15451')
+
+build() {
+  arch-meson "$_upstream-$pkgver" build --prefix=/usr --sysconfdir=/etc --localstatedir=/var -Deprefix= -Ddocdir=/usr/share/doc/$pkgname
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  install -Dm644 "$_upstream-$pkgver/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

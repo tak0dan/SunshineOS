@@ -1,0 +1,31 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# gemato: Gentoo Manifest/OpenPGP verifier; Portage uses it to check the signed tree after a sync. Neither Arch nor the AUR carries it.
+# Upstream: https://github.com/mgorny/gemato (GPL-2.0-or-later). Built from the PyPI sdist (the wheel is not used).
+pkgname=gemato
+pkgver=20.15
+pkgrel=1
+pkgdesc='Gentoo Manifest verification and OpenPGP tool, used by Portage to verify the ebuild tree'
+arch=('any')
+url='https://github.com/mgorny/gemato'
+license=('GPL-2.0-or-later')
+depends=('python' 'gnupg')
+makedepends=('python-build' 'python-installer' 'python-flit-core')
+optdepends=('python-requests: WKD key refresh' 'python-rich: pretty logging')
+source=("https://files.pythonhosted.org/packages/9e/75/16922c14c831e4cec0c5ab1838205fcc1862cb010f83eaaace1a67c4d474/$pkgname-$pkgver.tar.gz")
+sha256sums=('67ce56ab9b41f2c298e8621d9077352b6560a09859a790cb875cbe7d5d1f36e0')
+
+prepare() {
+  # Arch ships flit_core 4; upstream pins <4 but builds fine with it (checked by the package's own install test)
+  sed -i 's/flit_core >=3.2,<4/flit_core >=3.2/' "$pkgname-$pkgver/pyproject.toml"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

@@ -1,0 +1,25 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# The Gentoo release, snapshot and repository signing keys (what Gentoo's sec-keys/openpgp-keys-gentoo-release ships), installed where
+# Portage's sync-openpgp-key-path points: /usr/share/openpgp-keys/gentoo-release.asc. Version is Gentoo's own date version.
+# Provenance: dev.gentoo.org over TLS. The checksum below pins this exact file; when the key is rotated, re-verify the fingerprints
+# (13EBBDBEDE7A12775DFDB1BABB572E0E2D182910 weekly release, E1D6ABB63BFCFB4BA02FDF1CEC590EEAC9189250 snapshot signing) before bumping.
+pkgname=openpgp-keys-gentoo-release
+pkgver=20260125
+pkgrel=1
+pkgdesc='Gentoo Linux release, snapshot and repository OpenPGP signing keys'
+arch=('any')
+url='https://www.gentoo.org/downloads/signatures/'
+# Gentoo ships the keys as "public-domain" in its ebuild
+license=('LicenseRef-public-domain')
+source=("gentoo-release.asc.$pkgver.gz::https://dev.gentoo.org/~sam/distfiles/sec-keys/$pkgname/gentoo-release.asc.$pkgver.gz")
+noextract=("gentoo-release.asc.$pkgver.gz")
+sha256sums=('0ed77de43c77fa7d77a1a3c947dd5b61a31ae764bb5c171a8519e601e2e3ba84')
+
+package() {
+  gzip -dc "gentoo-release.asc.$pkgver.gz" > gentoo-release.asc
+  install -Dm644 gentoo-release.asc "$pkgdir/usr/share/openpgp-keys/gentoo-release.asc"
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/licenses/$pkgname/NOTICE" <<N
+The Gentoo OpenPGP keys are public keys published by the Gentoo project (public domain in Gentoo's ebuild).
+Fingerprint check: gpg --show-keys /usr/share/openpgp-keys/gentoo-release.asc
+N
+}
