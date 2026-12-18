@@ -15,7 +15,7 @@ if [[ "${2:-}" == --verify ]]; then
 fi
 
 rm -f "$marker"
-arch-chroot "$T" pacman -Q sunshine-portage portage >/dev/null || die "sunshine-portage and portage are not installed"
+arch-chroot "$T" pacman -Q sunshine-portage portage-unprefixed gemato openpgp-keys-gentoo-release >/dev/null || die "sunshine-portage, portage-unprefixed, gemato or the Gentoo keys are not installed"
 # --sync makes setup fail unless the signature-checked tree, the profile and the ownership map are all in place.
 # The time limit is below the 1800 s of the Calamares flavor step. No --binhost: Arch has no getuto to verify binary packages.
 timeout 1500 arch-chroot "$T" sunshine-portage setup --sync || die "Portage setup or the Gentoo tree sync failed"
