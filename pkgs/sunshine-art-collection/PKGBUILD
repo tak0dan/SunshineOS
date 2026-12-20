@@ -1,27 +1,30 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
-# Five composition wallpapers for each sun (minimal, ASCII, professional, unique, abstract), from sunshineos-wallpapers.
+# Six composition wallpapers for each sun from sunshineos-wallpapers.
 pkgname=sunshine-art-collection
-pkgver=1.2.0
-pkgrel=3
-pkgdesc='Sunshine OS wallpaper collection: five composition styles for ten suns'
+pkgver=1.3.0
+pkgrel=1
+pkgdesc='Sunshine OS wallpaper collection: six composition styles for ten suns'
 arch=('any')
 url='https://github.com/tak0dan/sunshineos-wallpapers'
 license=('LicenseRef-SunshineOS-Images')
 makedepends=('git')
-source=("art::git+$url.git#commit=d7b1d7970e3378314b2b21f2e1cce251f5d63df2")
+source=("art::git+$url.git#commit=22568dd")
 sha256sums=('SKIP')
 
 package() {
-  local sun style d file
+  local sun style style_id title d file
   for sun in sol sirius betelgeuse capella polaris canopus eliz eirwen midra priorus; do
-    for style in minimal ascii professional unique abstract; do
+    for style in minimal ascii professional unique abstract logo-minimal; do
       file="$srcdir/art/$sun/collection/$style"
-      d="$pkgdir/usr/share/wallpapers/Sunshine-${sun^}-${style^}"
+      style_id=${style//-/}
+      title=${style//-/ }
+      title=${title^}
+      d="$pkgdir/usr/share/wallpapers/Sunshine-${sun^}-${style_id^}"
       install -Dm644 "$file-3840x2160.jpg" "$d/contents/images/3840x2160.jpg"
       install -Dm644 "$file-1920x1080.jpg" "$d/contents/images/1920x1080.jpg"
       install -Dm644 "$file-1920x1080.jpg" "$d/contents/screenshot.jpg"
       printf '{ "KPlugin": { "Id": "Sunshine-%s-%s", "Name": "Sunshine %s %s", "Authors": [ { "Name": "SunshineOS" } ], "License": "LicenseRef-SunshineOS-Images" } }\n' \
-        "${sun^}" "${style^}" "${sun^}" "$style" > "$d/metadata.json"
+        "${sun^}" "${style_id^}" "${sun^}" "$title" > "$d/metadata.json"
       chmod 644 "$d/metadata.json"
     done
   done
