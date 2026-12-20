@@ -22,6 +22,7 @@ LOG_ROOT = ROOT / "test/matrix-logs"
 RUN_ROOT = pathlib.Path(os.environ.get("SUNSHINE_MATRIX_TMP", "/var/tmp/sunshine-qvm-matrix"))
 INSTALL_TIMEOUT = int(os.environ.get("SUNSHINE_INSTALL_TIMEOUT", "3600"))
 INSTALL_SSH_TIMEOUT = INSTALL_TIMEOUT + 120
+LIVE_SETUP_TIMEOUT = int(os.environ.get("SUNSHINE_LIVE_SETUP_TIMEOUT", "300"))
 PASS = {
     "short": "a1",
     "long": "VeryLongInstallerPassword-2026",
@@ -186,7 +187,10 @@ def run_case(iso, case, boot_wait):
         if started_vm.returncode != 0:
             raise RuntimeError(started_vm.stderr or started_vm.stdout)
         time.sleep(boot_wait)
-        setup = qvm(["live-ssh"], env, timeout=120)
+        # A first boot can spend over a minute bringing up KDE before the
+        # helper can type into Konsole and establish SSH. Keep that setup
+        # budget separate from the live install timeout.
+        setup = qvm(["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT)
         if setup.returncode != 0:
             raise RuntimeError(setup.stderr or setup.stdout)
 

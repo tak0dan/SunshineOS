@@ -149,19 +149,16 @@ def live_ssh(password=None):
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Once)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    # Keyboard launcher shortcuts are not reliable in the live session: they
-    # can leave focus on the preselected "Install" icon and start Calamares.
-    # Close the welcome window and click the pinned Konsole icon instead. A
-    # click can miss while the desktop is still loading, so the live session
-    # retries; an installed system never does, as it would retype the password.
+    # Calamares can cover the desktop on first boot, so coordinates for a dock
+    # icon are unreliable. KRunner is a global Plasma shortcut and opens
+    # Konsole even while the installer window has focus. Retry only on the
+    # live session; installed-system password entry must never be repeated.
     ok = False
     for _ in range(1 if password else LIVE_SSH_ATTEMPTS):
-        w, h = size()
-        send(["esc"])
-        time.sleep(1)
-        click(int(w * 0.723), int(h * 0.796))
-        time.sleep(1)
-        click(int(w * 0.525), int(h * 0.953))
+        send(["alt", "spc"])
+        time.sleep(2)
+        type_text("konsole")
+        send(["ret"])
         time.sleep(5)
         type_text("curl -s 10.0.2.2:%d | sudo sh\n" % server.server_port)
         if password:

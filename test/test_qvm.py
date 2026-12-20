@@ -45,14 +45,12 @@ def test_qvm_refuses_to_replace_a_existing_disk_without_reset_opt_in(tmp_path, m
 
 
 def _fake_desktop(monkeypatch, ssh_results):
-    typed, results = [], iter(ssh_results)
-    monkeypatch.setattr(QVM, "size", lambda: (1000, 1000))
-    monkeypatch.setattr(QVM, "send", lambda keys: None)
-    monkeypatch.setattr(QVM, "click", lambda x, y: None)
+    typed, sent, results = [], [], iter(ssh_results)
+    monkeypatch.setattr(QVM, "send", sent.append)
     monkeypatch.setattr(QVM, "type_text", typed.append)
     monkeypatch.setattr(QVM.time, "sleep", lambda s: None)
     monkeypatch.setattr(QVM, "wait_ssh", lambda s: next(results))
-    return typed
+    return typed, sent
 
 
 def test_live_ssh_retries_a_missed_terminal_click_on_the_live_session(tmp_path, monkeypatch):
@@ -60,13 +58,16 @@ def test_live_ssh_retries_a_missed_terminal_click_on_the_live_session(tmp_path, 
 
     monkeypatch.setattr(QVM, "D", tmp_path)
     (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
-    typed = _fake_desktop(monkeypatch, [False, True])
+    typed, sent = _fake_desktop(monkeypatch, [False, True])
     QVM.live_ssh()
-    assert len(typed) == 2 and all(t.startswith("curl -s 10.0.2.2:") for t in typed)
-    typed = _fake_desktop(monkeypatch, [False] * QVM.LIVE_SSH_ATTEMPTS)
+    assert len(typed) == 4
+    assert typed[0::2] == ["konsole", "konsole"]
+    assert all(t.startswith("curl -s 10.0.2.2:") for t in typed[1::2])
+    assert sent[0] == ["alt", "spc"] and sent[1] == ["ret"]
+    typed, _ = _fake_desktop(monkeypatch, [False] * QVM.LIVE_SSH_ATTEMPTS)
     with pytest.raises(SystemExit, match="no ssh"):
         QVM.live_ssh()
-    assert len(typed) == QVM.LIVE_SSH_ATTEMPTS
+    assert len(typed) == 2 * QVM.LIVE_SSH_ATTEMPTS
 
 
 def test_user_ssh_never_retypes_the_password(tmp_path, monkeypatch):
@@ -74,7 +75,7 @@ def test_user_ssh_never_retypes_the_password(tmp_path, monkeypatch):
 
     monkeypatch.setattr(QVM, "D", tmp_path)
     (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
-    typed = _fake_desktop(monkeypatch, [False])
+    typed, _ = _fake_desktop(monkeypatch, [False])
     with pytest.raises(SystemExit, match="no ssh"):
         QVM.live_ssh("secret")
     assert typed.count("secret\n") == 1
