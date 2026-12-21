@@ -67,6 +67,10 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     # installed in the empty pacstrap target yet. /usr is writable during the
     # initial install; sunshine-base installs the hook for later transactions.
     rm -f /profile/airootfs/usr/share/libalpm/hooks/00-sunshine-readonly-open.hook
+    # This maintenance hook is provided by sunshine-base and must not run while
+    # mkarchiso is populating its temporary root. The installed package restores
+    # it for real systems, where the helper and disk are available.
+    rm -f /profile/airootfs/usr/share/libalpm/hooks/99-sunshine-dual-grub.hook
     bash /tools/prefetch.sh || { echo "ERROR: profile package prefetch failed; refusing to build an incomplete ISO"; exit 1; }
     # Nix is included in the live environment because the Eirwen Calamares path
     # uses it to install NixOS over the temporary Arch target.
