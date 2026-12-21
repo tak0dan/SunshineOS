@@ -3,6 +3,7 @@
  "name": "Sol",
  "tagline": "The Sunshine system",
  "available": true,
+ "stability": "stable",
  "default": true,
  "order": 1,
  "color": "#ffc46b",
@@ -10,6 +11,7 @@
  "y": 0.48,
  "magnitude": 1.0,
  "description": "The stable release: Arch with the Sunshine tools, restore points and your chosen desktops.",
+ "desktop_selection": { "primary": "desktop-plasma", "additional": ["desktop-hyprland"] },
  "features": [
   "Plasma and Hyprland desktops",
   "Updates with checks and restore points",

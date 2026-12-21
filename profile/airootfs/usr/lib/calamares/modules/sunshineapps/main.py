@@ -20,6 +20,7 @@ except ImportError:                      # unit tests
 CATALOGUE = "/usr/share/sunshine/catalogue.toml"
 LIVE_APP_SELECTION = "/run/sunshine-installer/apps.json"
 VISUALS = "/usr/share/sunshine/visuals/profiles"
+HYPRLAND_PAYLOAD = "/usr/share/sunshine/hyprland/root"
 PLASMA_LOOK = "plasma-look"
 PLASMA_LOOK_FOR = {"gnome", "xfce", "cosmic"}
 RECORD = "var/lib/sunshine/installer-apps.json"
@@ -102,6 +103,11 @@ def read_app_selection(operations, path=LIVE_APP_SELECTION, choice_path="/run/su
     if platform == "nixos" and chosen(operations):
         raise ValueError("Nix app attributes must not be sent through Calamares Arch package operations")
     by_id = {app["id"]: app for app in load_apps()}
+    primary_desktop = data.get("primary_desktop", "")
+    selected_desktops = {ident for ident in selected_ids
+                         if ident in by_id and by_id[ident].get("group") == "Desktops"}
+    if platform == "arch" and (len(selected_desktops) < 1 or primary_desktop not in selected_desktops):
+        raise ValueError("app selection must include exactly one selected primary desktop")
     expected_packages = set()
     for app_id in ids:
         if app_id not in by_id:
@@ -116,7 +122,8 @@ def read_app_selection(operations, path=LIVE_APP_SELECTION, choice_path="/run/su
     saved_packages = data.get("packages")
     if not isinstance(saved_packages, list) or set(saved_packages) != expected_packages or len(saved_packages) != len(expected_packages):
         raise ValueError("saved packages do not match selected app IDs")
-    return {"platform": platform, "sun": sun, "moons": sorted(moons), "selected": ids, "packages": sorted(expected_packages)}
+    return {"platform": platform, "sun": sun, "moons": sorted(moons), "selected": ids,
+            "packages": sorted(expected_packages), "primary_desktop": primary_desktop}
 
 
 def record_selection(root, selection):
@@ -140,13 +147,13 @@ def record_backend(root, selection):
 
 
 def prune_unselected_desktops(root, ids):
-    """The ISO contains all four supported desktop stacks; remove unselected stacks from the installed target, offline too."""
-    keep_ids = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"}
+    """Remove unselected DE/WM package bundles from the installed target, offline too."""
     if not os.path.isfile(CATALOGUE):
         return
     with open(CATALOGUE, "rb") as f:
         apps = tomllib.load(f)["app"]
-    bundles = {a["id"]: a.get("pacman", []) for a in apps if a.get("id") in keep_ids}
+    bundles = {a["id"]: a.get("pacman", []) for a in apps if a.get("group") == "Desktops"}
+    keep_ids = set(bundles)
     if not bundles:
         return
     selected = set(ids) & keep_ids
@@ -169,14 +176,19 @@ def prune_unselected_desktops(root, ids):
         libcalamares.utils.warning("sunshineapps: kept desktop packages that could not be removed: " + " ".join(kept))
 
 
-def configure_desktops(root, ids):
+def configure_desktops(root, ids, primary_desktop=""):
     """Seed new users and SDDM from the selected desktop profiles shipped in the ISO."""
-    names = {"desktop-gnome": "gnome", "desktop-xfce": "xfce", "desktop-cosmic": "cosmic", "desktop-sway": "sway", "desktop-niri": "niri"}
-    selected = [ident for ident in ids if ident in names]
-    for ident in selected:
-        profile = os.path.join(VISUALS, names[ident])
-        # GNOME, Xfce and COSMIC share one Plasma-like base look (colours, GTK/Qt theme, icons); their own profile goes on top of it
-        layers = [os.path.join(VISUALS, PLASMA_LOOK)] if names[ident] in PLASMA_LOOK_FOR else []
+    profiles = {"desktop-plasma": "plasma", "desktop-gnome": "gnome", "desktop-xfce": "xfce", "desktop-cosmic": "cosmic", "desktop-sway": "sway", "desktop-niri": "niri"}
+    desktops = {"desktop-plasma", "desktop-gnome", "desktop-xfce", "desktop-cinnamon", "desktop-mate", "desktop-lxqt", "desktop-i3", "desktop-sway", "desktop-niri", "desktop-cosmic", "desktop-hyprland"}
+    selected = set(ids) & desktops
+    # Seed the primary profile only. Secondary desktops keep their upstream
+    # defaults so their shared files cannot replace the selected main desktop.
+    primary = primary_desktop if primary_desktop in selected else (next(iter(selected)) if len(selected) == 1 else "")
+    if not primary:
+        return
+    profile = os.path.join(VISUALS, profiles[primary]) if primary in profiles else ""
+    if profile:
+        layers = [os.path.join(VISUALS, PLASMA_LOOK)] if profiles[primary] in PLASMA_LOOK_FOR else []
         for layer in layers + [profile]:
             for kind, dest in (("config", "etc/skel/.config"), ("share", "etc/skel/.local/share")):
                 source = os.path.join(layer, kind)
@@ -184,7 +196,7 @@ def configure_desktops(root, ids):
                     target = os.path.join(root, dest)
                     os.makedirs(target, exist_ok=True)
                     shutil.copytree(source, target, dirs_exist_ok=True)
-        if ident == "desktop-gnome":
+        if primary == "desktop-gnome":
             dconf = os.path.join(profile, "dconf.ini")
             if os.path.isfile(dconf):
                 db = os.path.join(root, "etc/dconf/db/local.d")
@@ -196,16 +208,26 @@ def configure_desktops(root, ids):
                     with open(user_profile, "w") as f:
                         f.write("user-db:user\nsystem-db:local\n")
                 subprocess.run(["chroot", root, "dconf", "update"], capture_output=True, check=False)
-    if len(selected) != 1:
-        return
+    elif primary == "desktop-hyprland":
+        source = os.path.join(HYPRLAND_PAYLOAD, "etc/skel")
+        target = os.path.join(root, "etc/skel")
+        if os.path.isdir(source):
+            os.makedirs(target, exist_ok=True)
+            shutil.copytree(source, target, dirs_exist_ok=True)
     sessions = {
+        "desktop-plasma": ("/usr/share/wayland-sessions/plasma.desktop", "/usr/share/xsessions/plasma.desktop"),
         "desktop-gnome": ("/usr/share/wayland-sessions/gnome.desktop", "/usr/share/wayland-sessions/gnome-wayland.desktop", "/usr/share/xsessions/gnome.desktop"),
         "desktop-xfce": ("/usr/share/xsessions/xfce.desktop",),
+        "desktop-cinnamon": ("/usr/share/xsessions/cinnamon.desktop",),
+        "desktop-mate": ("/usr/share/xsessions/mate.desktop",),
+        "desktop-lxqt": ("/usr/share/xsessions/lxqt.desktop",),
+        "desktop-i3": ("/usr/share/xsessions/i3.desktop",),
         "desktop-cosmic": ("/usr/share/wayland-sessions/cosmic.desktop",),
         "desktop-sway": ("/usr/share/wayland-sessions/sway.desktop",),
         "desktop-niri": ("/usr/share/wayland-sessions/niri.desktop",),
+        "desktop-hyprland": ("/usr/share/wayland-sessions/hyprland.desktop",),
     }
-    session = next((p for p in sessions[selected[0]] if os.path.isfile(os.path.join(root, p.lstrip("/")))), None)
+    session = next((p for p in sessions.get(primary, ()) if os.path.isfile(os.path.join(root, p.lstrip("/")))), None)
     if session:
         state = os.path.join(root, "var/lib/sddm/state.conf")
         os.makedirs(os.path.dirname(state), exist_ok=True)
@@ -277,7 +299,7 @@ def run():
     if operations is not None:
         try:
             prune_unselected_desktops(root, chosen(operations))
-            configure_desktops(root, chosen(operations))
+            configure_desktops(root, chosen(operations), selection.get("primary_desktop", ""))
         except (OSError, RuntimeError, TypeError) as e:
             return ("Selected desktops could not be configured", str(e))
     try:

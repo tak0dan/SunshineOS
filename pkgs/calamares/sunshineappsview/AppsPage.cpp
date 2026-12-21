@@ -2,6 +2,7 @@
 #include "AppsPage.h"
 
 #include <QCheckBox>
+#include <QButtonGroup>
 #include <QDir>
 #include <QFile>
 #include <QFileDevice>
@@ -12,6 +13,7 @@
 #include <QLabel>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QRadioButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
@@ -43,12 +45,17 @@ QString AppsPage::platformForSun(const QString &sun) const {
 }
 
 void AppsPage::load(const QString &choiceFile, const QString &appsFile,
-                    const QString &flavorsDir, const QString &selectionFile) {
+                    const QString &flavorsDir, const QString &selectionFile,
+                    const QString &mode, const QString &desktopPrimaryFile,
+                    const QString &desktopAdditionalFile) {
   m_error.clear();
   m_selected.clear();
   m_checks.clear();
   m_appsById = {};
   m_selectionFile = selectionFile;
+  m_mode = mode;
+  m_desktopPrimaryFile = desktopPrimaryFile;
+  m_desktopAdditionalFile = desktopAdditionalFile;
   m_loadOk = false;
   m_persistOk = false;
   QFile::remove(m_selectionFile);
@@ -118,11 +125,116 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     return;
   }
   m_loadOk = true;
+  const auto moonObjects = flavor.value("moons").toArray();
+
+  if (m_mode == QStringLiteral("primary") ||
+      m_mode == QStringLiteral("additional")) {
+    if (m_platform != QStringLiteral("arch")) {
+      m_status->setText(tr("This Sun uses its native desktop configuration; "
+                           "separate desktop bundles are not offered here."));
+      m_persistOk = persist();
+      emit validChanged();
+      return;
+    }
+    const auto desktop = flavor.value("desktop_selection").toObject();
+    const QString primaryId = desktop.value("primary").toString();
+    QStringList defaults;
+    if (m_mode == QStringLiteral("primary")) {
+      defaults << desktop.value("primary").toString();
+    } else {
+      for (const auto &item : desktop.value("additional").toArray())
+        defaults << item.toString();
+    }
+    for (const auto &moonId : m_moons) {
+      bool foundMoon = false;
+      for (const auto &item : moonObjects) {
+        const auto moon = item.toObject();
+        if (moon.value("id").toString() != moonId)
+          continue;
+        foundMoon = true;
+        const auto selection = moon.value("desktop_selection").toObject();
+        if (m_mode == QStringLiteral("additional"))
+          for (const auto &extra : selection.value("additional").toArray())
+            defaults << extra.toString();
+      }
+      if (!foundMoon) {
+        m_error = tr("The Starmap selected a Moon that does not belong to this Sun.");
+        updateLocksAndStatus();
+        return;
+      }
+    }
+    if (m_mode == QStringLiteral("primary") && defaults.size() != 1) {
+      m_error = tr("This Sun needs exactly one preselected primary desktop.");
+      updateLocksAndStatus();
+      return;
+    }
+    QHash<QString, QJsonObject> desktopApps;
+    for (const auto &value : appRoot.value("apps").toArray()) {
+      const auto app = value.toObject();
+      if (app.value("group").toString() == QStringLiteral("Desktops") &&
+          !app.value("packages").toObject().value(m_platform).toArray().isEmpty())
+        desktopApps.insert(app.value("id").toString(), app);
+    }
+    for (const auto &id : defaults)
+      if (!desktopApps.contains(id)) {
+        m_error = tr("The Sun refers to an unknown desktop bundle: %1").arg(id);
+        updateLocksAndStatus();
+        return;
+      }
+    m_content->addWidget(new QLabel(
+        m_mode == QStringLiteral("primary")
+            ? tr("Choose one primary desktop. This is the default session after installation.")
+            : tr("Optional desktop and window manager bundles start preselected for this Sun and its Moons. You can remove them here."),
+        this));
+    QButtonGroup *primaryGroup = nullptr;
+    if (m_mode == QStringLiteral("primary")) {
+      primaryGroup = new QButtonGroup(this);
+      primaryGroup->setExclusive(true);
+    }
+    for (auto it = desktopApps.cbegin(); it != desktopApps.cend(); ++it) {
+      const auto id = it.key();
+      if (m_mode == QStringLiteral("additional") && id == primaryId)
+        continue;
+      const auto app = it.value();
+      QAbstractButton *button = nullptr;
+      if (m_mode == QStringLiteral("primary")) {
+        auto *radio = new QRadioButton(app.value("name").toString(), this);
+        primaryGroup->addButton(radio);
+        button = radio;
+      } else {
+        button = new QCheckBox(app.value("name").toString(), this);
+      }
+      button->setToolTip(app.value("description").toString());
+      button->setChecked(defaults.contains(id));
+      m_checks.insert(id, button);
+      m_content->addWidget(button);
+      connect(button, &QAbstractButton::toggled, this,
+              [this, id](bool checked) {
+                if (checked)
+                  m_selected.insert(id);
+                else
+                  m_selected.remove(id);
+                updateLocksAndStatus();
+                m_persistOk = persist();
+                emit validChanged();
+              });
+    }
+    m_selected = QSet<QString>(defaults.cbegin(), defaults.cend());
+    updateLocksAndStatus();
+    m_persistOk = persist();
+    emit validChanged();
+    return;
+  }
+
+  if (m_mode != QStringLiteral("apps")) {
+    m_error = tr("Unknown installer selection mode: %1").arg(m_mode);
+    updateLocksAndStatus();
+    return;
+  }
 
   QSet<QString> defaults;
   for (const auto &id : flavor.value("apps").toArray())
     defaults.insert(id.toString());
-  const auto moonObjects = flavor.value("moons").toArray();
   for (const auto &moonId : m_moons) {
     bool found = false;
     for (const auto &value : moonObjects) {
@@ -175,6 +287,10 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
         m_selected.insert(app.value("id").toString());
     }
   }
+  if (!loadDesktopSelections(desktopPrimaryFile, desktopAdditionalFile)) {
+    updateLocksAndStatus();
+    return;
+  }
   QSet<QString> visiting, visited;
   std::function<bool(const QString &)> addDependencies =
       [&](const QString &id) {
@@ -219,7 +335,8 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     const auto id = app.value("id").toString();
     const auto packageList =
         app.value("packages").toObject().value(m_platform).toArray();
-    if (packageList.isEmpty())
+    if (packageList.isEmpty() ||
+        app.value("group").toString() == QStringLiteral("Desktops"))
       continue;
     if (m_platform == QStringLiteral("gentoo"))
       continue;
@@ -262,12 +379,87 @@ QStringList AppsPage::dependencies(const QString &appId) const {
   return result;
 }
 
+bool AppsPage::loadDesktopSelections(const QString &desktopPrimaryFile,
+                                     const QString &desktopAdditionalFile) {
+  if (m_platform != QStringLiteral("arch"))
+    return true;
+  const auto read = [this](const QString &path, const QString &expectedMode,
+                           int minCount, int maxCount) -> QStringList {
+    QFile file(path);
+    if (path.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+      m_error = tr("Desktop selection data is missing. Return to the desktop selection pages.");
+      return {};
+    }
+    QJsonParseError error;
+    const auto root = QJsonDocument::fromJson(file.readAll(), &error).object();
+    if (error.error != QJsonParseError::NoError ||
+        root.value("sun").toString() != m_sun ||
+        root.value("mode").toString() != expectedMode ||
+        !root.value("moons").isArray() || !root.value("selected").isArray()) {
+      m_error = tr("Desktop selection data does not match the selected Sun and Moons.");
+      return {};
+    }
+    QStringList moons;
+    for (const auto &moon : root.value("moons").toArray()) {
+      if (!moon.isString()) {
+        m_error = tr("Desktop selection data has an invalid Moon list.");
+        return {};
+      }
+      moons << moon.toString();
+    }
+    QStringList selectedMoons = m_moons;
+    moons.removeDuplicates();
+    selectedMoons.removeDuplicates();
+    moons.sort();
+    selectedMoons.sort();
+    if (moons != selectedMoons) {
+      m_error = tr("Desktop selection data refers to a different Moon set.");
+      return {};
+    }
+    QStringList ids;
+    for (const auto &id : root.value("selected").toArray()) {
+      if (!id.isString() || ids.contains(id.toString())) {
+        m_error = tr("Desktop selection data has invalid or duplicate bundle IDs.");
+        return {};
+      }
+      ids << id.toString();
+    }
+    if (ids.size() < minCount || ids.size() > maxCount) {
+      m_error = tr("The primary desktop selection must contain exactly one bundle.");
+      return {};
+    }
+    return ids;
+  };
+
+  const QStringList primary = read(desktopPrimaryFile, QStringLiteral("primary"), 1, 1);
+  if (!m_error.isEmpty())
+    return false;
+  const QStringList additional = read(desktopAdditionalFile, QStringLiteral("additional"), 0, 100);
+  if (!m_error.isEmpty())
+    return false;
+  for (const auto &id : primary + additional) {
+    if (!m_appsById.contains(id) ||
+        m_appsById.value(id).toObject().value("group").toString() != QStringLiteral("Desktops") ||
+        m_appsById.value(id).toObject().value("packages").toObject().value(m_platform).toArray().isEmpty()) {
+      m_error = tr("The desktop selection contains an unknown or incompatible bundle: %1").arg(id);
+      return false;
+    }
+    m_selected.insert(id);
+  }
+  if (QSet<QString>(primary.cbegin(), primary.cend()).intersects(
+          QSet<QString>(additional.cbegin(), additional.cend()))) {
+    m_error = tr("The primary desktop cannot also be selected as an additional bundle.");
+    return false;
+  }
+  m_primaryDesktop = primary.first();
+  return true;
+}
+
 void AppsPage::selectionChanged(const QString &appId, bool checked) {
   if (checked) {
     QSet<QString> visiting;
     std::function<bool(const QString &)> add = [&](const QString &id) {
-      if (visiting.contains(id) || !m_appsById.contains(id) ||
-          !m_checks.contains(id))
+      if (visiting.contains(id) || !m_appsById.contains(id))
         return false;
       if (m_selected.contains(id))
         return true;
@@ -337,6 +529,11 @@ bool AppsPage::valid() const {
     return false;
   if (m_platform == QStringLiteral("gentoo"))
     return m_selected.isEmpty();
+  if ((m_mode == QStringLiteral("primary") || m_mode == QStringLiteral("additional")) &&
+      m_platform != QStringLiteral("arch"))
+    return true;
+  if (m_mode == QStringLiteral("primary"))
+    return m_error.isEmpty() && m_selected.size() == 1;
   return m_error.isEmpty();
 }
 
@@ -383,14 +580,35 @@ bool AppsPage::persist() {
   QFile::setPermissions(directory, QFileDevice::ReadOwner |
                                        QFileDevice::WriteOwner |
                                        QFileDevice::ExeOwner);
-  QSaveFile file(m_selectionFile);
-  if (!file.open(QIODevice::WriteOnly))
-    return false;
   QStringList ids = m_selected.values();
   ids.sort();
   QJsonArray selected;
   for (const auto &id : ids)
     selected.append(id);
+  if (m_mode == QStringLiteral("primary") ||
+      m_mode == QStringLiteral("additional")) {
+    QJsonArray selected;
+    QStringList ids = m_selected.values();
+    ids.sort();
+    for (const auto &id : ids)
+      selected.append(id);
+    QJsonArray moons;
+    for (const auto &moon : m_moons)
+      moons.append(moon);
+    const auto json = QJsonDocument(QJsonObject{
+        {"sun", m_sun}, {"mode", m_mode}, {"moons", moons}, {"selected", selected}})
+                         .toJson(QJsonDocument::Indented);
+    QSaveFile file(m_selectionFile);
+    if (!file.open(QIODevice::WriteOnly))
+      return false;
+    if (file.write(json) != json.size() || !file.commit())
+      return false;
+    QFile::setPermissions(m_selectionFile, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return true;
+  }
+  QSaveFile file(m_selectionFile);
+  if (!file.open(QIODevice::WriteOnly))
+    return false;
   QStringList packages;
   for (const auto &id : ids) {
     for (const auto &value : m_appsById.value(id)
@@ -413,6 +631,7 @@ bool AppsPage::persist() {
     moons.append(id);
   const auto json = QJsonDocument(QJsonObject{{"sun", m_sun},
                                               {"platform", m_platform},
+                                              {"primary_desktop", m_primaryDesktop},
                                               {"moons", moons},
                                               {"selected", selected},
                                               {"packages", packageArray}})

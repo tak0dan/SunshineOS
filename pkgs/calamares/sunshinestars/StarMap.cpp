@@ -20,6 +20,8 @@
 #include <QRegularExpression>
 #include <QProcess>
 #include <QScrollArea>
+#include <QSet>
+#include <QSlider>
 #include <QVBoxLayout>
 #include <QtMath>
 #include <algorithm>
@@ -47,18 +49,10 @@ void StarMap::setFlavors( const QVector< Flavor >& flavors )
 {
     m_flavors = flavors;
     m_networkReady = false;
-    for ( auto& flavor : m_flavors )
-    {
-        flavor.available = flavor.released && ( !flavor.networkRequired || m_networkReady );
-    }
+    updateAvailability();
+    m_chosen = -1;
     for ( int i = 0; i < m_flavors.size(); ++i )
-    {
-        if ( m_chosen < 0 && m_flavors[ i ].available )
-        {
-            m_chosen = i;
-            m_flavors[ i ].glow = 1.0;
-        }
-    }
+        if ( m_flavors[ i ].available ) { m_chosen = i; m_flavors[ i ].glow = 1.0; break; }
     bool needsNetwork = false;
     for ( const auto& flavor : m_flavors )
     {
@@ -71,6 +65,42 @@ void StarMap::setFlavors( const QVector< Flavor >& flavors )
     }
     emit chosenChanged();
     update();
+}
+
+void StarMap::setFilters( int maximumStability, bool onlineOnly )
+{
+    m_maximumStability = std::clamp( maximumStability, 0, 3 );
+    m_onlineOnly = onlineOnly;
+    updateAvailability();
+    if ( m_chosen < 0 )
+    {
+        for ( int i = 0; i < m_flavors.size(); ++i )
+            if ( m_flavors[ i ].available ) { m_chosen = i; break; }
+    }
+    emit chosenChanged();
+    update();
+}
+
+void StarMap::updateAvailability()
+{
+    const QString requiredMethod = m_onlineOnly ? QStringLiteral( "online" ) : QStringLiteral( "offline" );
+    for ( auto& flavor : m_flavors )
+    {
+        flavor.available = flavor.released && flavor.stability >= 0 && flavor.stability <= m_maximumStability
+            && flavor.installationMethods.contains( requiredMethod ) && ( !flavor.networkRequired || m_networkReady );
+    }
+}
+
+QString StarMap::availabilityReason( const Flavor& flavor ) const
+{
+    if ( !flavor.released ) return tr( "Preview only; not released yet" );
+    static const QStringList levels{ QStringLiteral( "Stable" ), QStringLiteral( "Beta" ), QStringLiteral( "Alpha" ), QStringLiteral( "Preview" ) };
+    if ( flavor.stability > m_maximumStability ) return tr( "Raise the stability filter to %1" ).arg( levels.value( flavor.stability ) );
+    const QString method = m_onlineOnly ? QStringLiteral( "online" ) : QStringLiteral( "offline" );
+    if ( !flavor.installationMethods.contains( method ) )
+        return m_onlineOnly ? tr( "No online installer is available" ) : tr( "Enable Only Online Installation" );
+    if ( flavor.networkRequired && !m_networkReady ) return tr( "Connect to the internet to select this Sun" );
+    return {};
 }
 
 const Flavor* StarMap::chosen() const { return m_chosen >= 0 ? &m_flavors.at( m_chosen ) : nullptr; }
@@ -101,19 +131,7 @@ void StarMap::checkNetworkAvailability()
                 return;
             }
             m_networkReady = ready;
-            for ( int i = 0; i < m_flavors.size(); ++i )
-            {
-                auto& flavor = m_flavors[ i ];
-                if ( !flavor.networkRequired )
-                {
-                    continue;
-                }
-                flavor.available = flavor.released && m_networkReady;
-                if ( !flavor.available && i == m_chosen )
-                {
-                    m_chosen = -1;
-                }
-            }
+            updateAvailability();
             if ( m_chosen < 0 )
             {
                 for ( int i = 0; i < m_flavors.size(); ++i )
@@ -454,8 +472,13 @@ void StarMap::paintEvent( QPaintEvent* )
             name.setBold( false );
             p.setFont( name );
             p.setPen( QColor( 200, 202, 235, 120 ) );
-            p.drawText( QRectF( at.x() - 90, at.y() + below + 19, 180, 18 ), Qt::AlignHCenter | Qt::AlignTop,
-            f.released && f.networkRequired ? tr( "internet required" ) : tr( "future release" ) );
+            QString reason = availabilityReason( f );
+            if ( reason.startsWith( tr( "Raise the stability filter" ) ) ) reason = tr( "higher stability" );
+            else if ( reason == tr( "No online installer is available" ) ) reason = tr( "offline installer only" );
+            else if ( reason == tr( "Enable Only Online Installation" ) ) reason = tr( "online installer only" );
+            else if ( reason == tr( "Connect to the internet to select this Sun" ) ) reason = tr( "internet required" );
+            else reason = tr( "unreleased" );
+            p.drawText( QRectF( at.x() - 90, at.y() + below + 19, 180, 18 ), Qt::AlignHCenter | Qt::AlignTop, reason );
         }
     }
 }
@@ -467,6 +490,47 @@ StarMapPage::StarMapPage( QWidget* parent )
                                   "Every star is a flavor of Sunshine OS. Click one, or use the arrow keys." ) );
     title->setWordWrap( true );
     m_map = new StarMap;
+
+    auto* filters = new QWidget;
+    auto* filterLayout = new QVBoxLayout( filters );
+    filterLayout->setContentsMargins( 0, 0, 0, 0 );
+    filterLayout->setSpacing( 4 );
+    auto* maturity = new QHBoxLayout;
+    auto* maturityTitle = new QLabel( tr( "Release stability" ) );
+    maturityTitle->setStyleSheet( "font-weight: 700; color: #ffe8c2;" );
+    m_stabilityName = new QLabel;
+    m_stabilityName->setMinimumWidth( 70 );
+    maturity->addWidget( maturityTitle );
+    maturity->addStretch();
+    maturity->addWidget( m_stabilityName );
+    m_stabilitySlider = new QSlider( Qt::Horizontal );
+    m_stabilitySlider->setRange( 0, 3 );
+    m_stabilitySlider->setTickPosition( QSlider::TicksBelow );
+    m_stabilitySlider->setTickInterval( 1 );
+    m_stabilitySlider->setAccessibleName( tr( "Release stability filter" ) );
+    m_stabilitySlider->setToolTip( tr( "Show Suns at this stability level and more stable levels." ) );
+    auto* levels = new QHBoxLayout;
+    levels->setContentsMargins( 0, 0, 0, 0 );
+    for ( const auto& level : { tr( "Stable" ), tr( "Beta" ), tr( "Alpha" ), tr( "Preview" ) } )
+    {
+        auto* label = new QLabel( level );
+        label->setStyleSheet( "color: #b9b4d0; font-size: 8pt;" );
+        levels->addWidget( label, 1, Qt::AlignHCenter );
+    }
+    auto* methodRow = new QHBoxLayout;
+    m_onlineOnly = new QCheckBox( tr( "Only Online Installation" ) );
+    m_onlineOnly->setToolTip( tr( "When off, show Suns that also support offline installation." ) );
+    m_installMethodName = new QLabel;
+    m_installMethodName->setStyleSheet( "color: #b9b4d0;" );
+    methodRow->addWidget( m_onlineOnly );
+    methodRow->addStretch();
+    methodRow->addWidget( m_installMethodName );
+    filterLayout->addLayout( maturity );
+    filterLayout->addWidget( m_stabilitySlider );
+    filterLayout->addLayout( levels );
+    filterLayout->addLayout( methodRow );
+    connect( m_stabilitySlider, &QSlider::valueChanged, this, [ this ] { applyFilters(); } );
+    connect( m_onlineOnly, &QCheckBox::toggled, this, [ this ] { applyFilters(); } );
 
     auto* card = new QWidget;
     card->setObjectName( "starCard" );
@@ -531,6 +595,7 @@ StarMapPage::StarMapPage( QWidget* parent )
     row->addWidget( card );
     auto* page = new QVBoxLayout( this );
     page->addWidget( title );
+    page->addWidget( filters );
     page->addLayout( row, 1 );
     setFocusProxy( m_map );
 
@@ -553,6 +618,7 @@ StarMapPage::StarMapPage( QWidget* parent )
             }
         }
         describe( -1 );
+        emit selectionValidityChanged();
     } );
     // Tab to a tick box deep in the list: scroll it into view
     connect( qApp, &QApplication::focusChanged, this, [ this ]( QWidget*, QWidget* now ) {
@@ -656,6 +722,15 @@ void StarMapPage::describe( int index )
     const Flavor* f = shown >= 0 && shown < m_map->flavors().size() ? &m_map->flavors().at( shown ) : nullptr;
     if ( !f )
     {
+        if ( m_loadOk )
+        {
+            m_name->clear();
+            m_logo->clear();
+            m_tagline->clear();
+            m_description->clear();
+            m_features->clear();
+            m_state->setText( tr( "No released Sun matches these filters." ) );
+        }
         return;
     }
     const bool mine = shown == m_map->chosenIndex();
@@ -697,14 +772,110 @@ void StarMapPage::describe( int index )
     m_moonsTitle->setVisible( hasMoons || hasOptions );
     m_moonsTitle->setText( mine ? tr( "Optional moons and system settings" ) : tr( "Options (make this your Sun to select them)" ) );
 
-    m_state->setText( !f->released ? tr( "Not released yet" )
-                                    : !f->available && f->networkRequired ? tr( "Connect to the internet to select this Sun" )
-                                    : !f->available ? tr( "Not released yet" )
+    m_state->setText( !f->available ? m_map->availabilityReason( *f )
                                     : mine ? tr( "<b style='color:#ffc46b'>☀ This is your Sun</b>" ) : tr( "Click to make it your Sun" ) );
 }
 
-void StarMapPage::load( const QString& folder )
+void StarMapPage::applyFilters()
 {
+    if ( !m_loadOk ) return;
+    const int level = std::clamp( m_stabilitySlider->value(), 0, int( m_stabilityLevels.size() ) - 1 );
+    m_stabilityName->setText( m_stabilityLevels.value( level ).toUpper() );
+    m_installMethodName->setText( m_onlineOnly->isChecked() ? m_onlineOnlyFilterName : m_bothModesFilterName );
+    m_map->setFilters( level, m_onlineOnly->isChecked() );
+    emit selectionValidityChanged();
+}
+
+void StarMapPage::load( const QString& folder, const QString& methodsFile )
+{
+    m_loadOk = false;
+    QFile methodData( methodsFile );
+    auto invalidMethods = [ this ]( const QString& message ) {
+        m_state->setText( message );
+        m_name->clear();
+        m_logo->clear();
+        m_tagline->clear();
+        m_description->clear();
+        m_features->clear();
+        m_map->setFlavors( {} );
+    };
+    if ( !methodData.open( QIODevice::ReadOnly ) )
+    {
+        invalidMethods( tr( "Installer method data is missing. This installation cannot continue." ) );
+        return;
+    }
+    QJsonParseError methodsError;
+    const QJsonObject methodRoot = QJsonDocument::fromJson( methodData.readAll(), &methodsError ).object();
+    if ( methodsError.error != QJsonParseError::NoError || methodRoot.value( "schema_version" ).toInt() != 1 )
+    {
+        invalidMethods( tr( "Installer method data is invalid. This installation cannot continue." ) );
+        return;
+    }
+    const QJsonArray stability = methodRoot.value( "stability_levels" ).toArray();
+    m_stabilityLevels.clear();
+    for ( const auto& item : stability ) m_stabilityLevels << item.toString();
+    if ( m_stabilityLevels != QStringList{ QStringLiteral( "stable" ), QStringLiteral( "beta" ), QStringLiteral( "alpha" ), QStringLiteral( "preview" ) } )
+    {
+        invalidMethods( tr( "Installer stability levels are missing or out of order." ) );
+        return;
+    }
+    m_defaultStability = m_stabilityLevels.indexOf( methodRoot.value( "default_stability" ).toString() );
+    if ( m_defaultStability < 0 )
+    {
+        invalidMethods( tr( "The default installer stability is invalid." ) );
+        return;
+    }
+    QSet<QString> filterIds;
+    bool hasOfflineFilter = false, hasOnlineFilter = false, hasDefaultFilter = false;
+    for ( const auto& item : methodRoot.value( "filters" ).toArray() )
+    {
+        const auto filter = item.toObject();
+        const QString id = filter.value( "id" ).toString();
+        if ( id.isEmpty() || filterIds.contains( id ) )
+        {
+            invalidMethods( tr( "Installer method filters contain an empty or duplicate ID." ) );
+            return;
+        }
+        filterIds.insert( id );
+        if ( id == QStringLiteral( "online-and-offline" ) && filter.value( "require" ).toString() == QStringLiteral( "offline" ) )
+        {
+            hasOfflineFilter = !filter.value( "name" ).toString().isEmpty();
+            m_bothModesFilterName = filter.value( "name" ).toString();
+        }
+        if ( id == QStringLiteral( "online-only" ) && filter.value( "require" ).toString() == QStringLiteral( "online" ) )
+        {
+            hasOnlineFilter = !filter.value( "name" ).toString().isEmpty();
+            m_onlineOnlyFilterName = filter.value( "name" ).toString();
+        }
+        if ( filter.value( "default" ).toBool() )
+        {
+            if ( hasDefaultFilter )
+            {
+                invalidMethods( tr( "Installer method filters have more than one default." ) );
+                return;
+            }
+            hasDefaultFilter = true;
+            if ( id != QStringLiteral( "online-and-offline" ) && id != QStringLiteral( "online-only" ) )
+            {
+                invalidMethods( tr( "Installer method data has an unknown default filter." ) );
+                return;
+            }
+            m_defaultOnlineOnly = id == QStringLiteral( "online-only" );
+        }
+    }
+    if ( !hasOfflineFilter || !hasOnlineFilter || !hasDefaultFilter || filterIds.size() != 2 )
+    {
+        invalidMethods( tr( "Installer method filters are incomplete." ) );
+        return;
+    }
+    m_onlineOnly->setText( m_onlineOnlyFilterName );
+    const QJsonObject sunMethods = methodRoot.value( "suns" ).toObject();
+    if ( sunMethods.isEmpty() )
+    {
+        invalidMethods( tr( "Installer methods do not list any Suns." ) );
+        return;
+    }
+
     QVector< Flavor > flavors;
     const QDir dir( folder );
     const QRegularExpression idPattern( QStringLiteral( "^[a-z0-9-]{1,30}$" ) );
@@ -785,11 +956,40 @@ void StarMapPage::load( const QString& folder )
         f.y = std::clamp( o.value( "y" ).toDouble( 0.5 ), 0.1, 0.86 );
         f.magnitude = o.value( "magnitude" ).toDouble( 0.6 );
         f.released = o.value( "available" ).toBool( false );
+        f.stability = m_stabilityLevels.indexOf( o.value( "stability" ).toString() );
+        if ( f.stability < 0 || !sunMethods.contains( f.id ) )
+        {
+            invalidMethods( tr( "Sun %1 has no valid stability or installation method data." ).arg( f.id ) );
+            return;
+        }
+        for ( const auto& method : sunMethods.value( f.id ).toArray() )
+        {
+            const QString methodId = method.toString();
+            if ( methodId != QStringLiteral( "online" ) && methodId != QStringLiteral( "offline" ) )
+            {
+                invalidMethods( tr( "Sun %1 has an unsupported installation method." ).arg( f.id ) );
+                return;
+            }
+            if ( !f.installationMethods.contains( methodId ) ) f.installationMethods << methodId;
+        }
+        if ( f.installationMethods.isEmpty() )
+        {
+            invalidMethods( tr( "Sun %1 has no installation method." ).arg( f.id ) );
+            return;
+        }
         f.networkRequired = o.value( "network_required" ).toBool( f.id == QStringLiteral( "sirius" ) ||
                                                                   f.id == QStringLiteral( "eirwen" ) );
-        f.available = f.released && !f.networkRequired;
         f.order = o.value( "order" ).toInt( 99 );
         flavors.append( f );
+    }
+    for ( const auto& id : sunMethods.keys() )
+    {
+        const bool found = std::any_of( flavors.cbegin(), flavors.cend(), [ &id ]( const Flavor& flavor ) { return flavor.id == id; } );
+        if ( !found )
+        {
+            invalidMethods( tr( "Installer methods refer to an unknown Sun: %1" ).arg( id ) );
+            return;
+        }
     }
     std::stable_sort( flavors.begin(), flavors.end(), []( const Flavor& a, const Flavor& b ) { return a.order < b.order; } );
     if ( flavors.isEmpty() )  // never leave the installer without a choice
@@ -802,12 +1002,16 @@ void StarMapPage::load( const QString& folder )
         flavors.append( sol );
     }
     m_map->setFlavors( flavors );
+    m_stabilitySlider->setValue( m_defaultStability );
+    m_onlineOnly->setChecked( m_defaultOnlineOnly );
+    m_loadOk = true;
+    applyFilters();
     buildMoonPanels();
     describe( -1 );
 }
 
-QString StarMapPage::chosen() const { return m_map->chosen() ? m_map->chosen()->id : QStringLiteral( "sol" ); }
-QString StarMapPage::chosenName() const { return m_map->chosen() ? m_map->chosen()->name : QStringLiteral( "Sol" ); }
+QString StarMapPage::chosen() const { return m_map->chosen() ? m_map->chosen()->id : QString(); }
+QString StarMapPage::chosenName() const { return m_map->chosen() ? m_map->chosen()->name : QString(); }
 QStringList StarMapPage::chosenMoons() const { return m_map->tickedMoons(); }
 QStringList StarMapPage::chosenMoonNames() const { return m_map->tickedMoonNames(); }
 QStringList StarMapPage::chosenOptions() const { return m_map->tickedOptions(); }

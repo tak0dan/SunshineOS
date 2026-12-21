@@ -3,6 +3,7 @@
  "name": "Eirwen · WISE J085510.83",
  "tagline": "A NixOS system for the Sunshine family",
  "available": true,
+ "stability": "alpha",
  "order": 7,
  "color": "#39cbed",
  "x": 0.7,

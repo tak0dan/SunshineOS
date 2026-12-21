@@ -22,7 +22,11 @@ SunshineAppsViewStep::~SunshineAppsViewStep() {
     m_page->deleteLater();
 }
 
-QString SunshineAppsViewStep::prettyName() const { return tr("Apps"); }
+QString SunshineAppsViewStep::prettyName() const {
+  if (m_mode == QStringLiteral("primary")) return tr("Main desktop");
+  if (m_mode == QStringLiteral("additional")) return tr("Additional desktops");
+  return tr("Apps");
+}
 QString SunshineAppsViewStep::prettyStatus() const { return m_page->status(); }
 QWidget *SunshineAppsViewStep::widget() { return m_page; }
 bool SunshineAppsViewStep::isNextEnabled() const { return m_page->valid(); }
@@ -32,7 +36,8 @@ bool SunshineAppsViewStep::isAtEnd() const { return true; }
 Calamares::JobList SunshineAppsViewStep::jobs() const { return {}; }
 
 void SunshineAppsViewStep::onActivate() {
-  m_page->load(m_choiceFile, m_appsFile, m_flavorsDir, m_selectionFile);
+  m_page->load(m_choiceFile, m_appsFile, m_flavorsDir, m_selectionFile, m_mode,
+               m_desktopPrimaryFile, m_desktopAdditionalFile);
   emit nextStatusChanged(isNextEnabled());
 }
 
@@ -42,6 +47,8 @@ void SunshineAppsViewStep::onLeave() {
     cWarning() << "sunshineappsview: could not persist app selection";
     return;
   }
+  if (!m_page->writesPackageOperations())
+    return;
   Calamares::JobQueue::instance()->globalStorage()->insert(
       QStringLiteral("packageOperations"), m_page->packageOperations());
 }
@@ -55,4 +62,10 @@ void SunshineAppsViewStep::setConfigurationMap(const QVariantMap &map) {
     m_selectionFile = map.value("selection").toString();
   if (map.contains("flavors"))
     m_flavorsDir = map.value("flavors").toString();
+  if (map.contains("mode"))
+    m_mode = map.value("mode").toString();
+  if (map.contains("desktop_primary"))
+    m_desktopPrimaryFile = map.value("desktop_primary").toString();
+  if (map.contains("desktop_additional"))
+    m_desktopAdditionalFile = map.value("desktop_additional").toString();
 }

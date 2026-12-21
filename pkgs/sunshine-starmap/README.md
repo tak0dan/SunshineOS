@@ -4,9 +4,11 @@ The Calamares Starmap lets the installer choose a Sun and, for Betelgeuse, any c
 
 Sirius and Eirwen are enabled only while the live installer can reach the Nix binary cache. Their stars are gray and disabled while offline. Both offer two opt-in settings, unchecked by default: allow unfree software and the experimental Nix command-line interface (`nix-command`). Flakes stay disabled. Eirwen remains a plain `configuration.nix` NixOS install.
 
-The JSON in `flavors/` is the Starmap's shared source of truth for descriptions, palette, position, explicit `connected_to` graph, options, moons, and package selections. Eirwen is connected to Sirius; other current suns connect to Sol. `sunshine-flavor` applies the selected sun, moons, and opt-ins to the installed system.
+The JSON in `flavors/` is the Starmap's shared source of truth for descriptions, palette, position, explicit `connected_to` graph, options, moons, stability, and default desktop bundles. Installation methods are declared separately in `install-methods.json`; Starmap loads that file to determine which Suns support offline and online installation. Eirwen is connected to Sirius; other current suns connect to Sol.
 
-After Users, the installer shows the Starmap and then an Apps page. The selected Sun and Moons preselect their software bundles; users can deselect optional apps, while required dependencies remain selected. Package choices are resolved for the selected system backend. Eirwen defaults to Firefox, LibreOffice, VLC, and Gwenview, with its packages declared through Nix rather than sent to Arch's pacman job.
+After Users, the installer shows Starmap, primary desktop, additional desktop/window manager bundles, and then Apps. On Arch-based Suns, users choose one main DE/WM and can install several additional bundles. Defaults come from the Sun and selected Moons; optional choices can be removed, and required app dependencies remain selected. The Apps stage adds the selected desktop bundles to the package plan. Polaris starts with XFCE, the pentest toolkit, and BlackArch repository setup selected. Eirwen and Midra use their own native system backends instead of Arch desktop bundles.
+
+Starmap's release filter is ordered Stable → Beta → Alpha → Preview; each level includes Suns at that level and every more stable level. The installation-method toggle filters for Suns that also install offline or Suns that install only online. All Sun IDs must appear in `install-methods.json`.
 
 ## Commands
 
@@ -15,11 +17,11 @@ sunshine-flavor list
 sunshine-flavor current [--root DIR]
 sunshine-flavor moons [ID] [--root DIR]
 sunshine-flavor estimate ID [--moons a,b,c]
-sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c] [--options allow-unfree,experimental-features]
+sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c] [--options allow-unfree,experimental-features] [--apps id,id]
 sunshine-flavor finish [--root DIR]
 ```
 
-Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon ids, then selected option ids. The package's installer hook applies the same selections to the target root.
+Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon ids, then selected option ids. Desktop stage selections are saved as root-owned JSON and merged into the Apps package plan. The installer passes only the selected app IDs to `sunshine-flavor`; manual installs without an Apps page keep the Sun and Moon defaults.
 
 Before a new install changes disk partitions, `estimate` resolves the selected packages and budgets both download archives and installed files with 25% headroom. It includes dependencies and packages selected by catalogue apps. Offline installs defer edition packages until the first update, so they add no package space to the preflight estimate.
 

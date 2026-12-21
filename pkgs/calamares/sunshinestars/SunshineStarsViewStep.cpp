@@ -12,6 +12,8 @@ SunshineStarsViewStep::SunshineStarsViewStep( QObject* parent )
     : Calamares::ViewStep( parent )
     , m_page( new StarMapPage )
 {
+    connect( m_page, &StarMapPage::selectionValidityChanged, this,
+             [ this ] { emit nextStatusChanged( isNextEnabled() ); } );
     emit nextStatusChanged( true );
 }
 
@@ -37,11 +39,11 @@ QString SunshineStarsViewStep::prettyStatus() const
     return status;
 }
 QWidget* SunshineStarsViewStep::widget() { return m_page; }
-bool SunshineStarsViewStep::isNextEnabled() const { return true; }
+bool SunshineStarsViewStep::isNextEnabled() const { return m_page->valid(); }
 bool SunshineStarsViewStep::isBackEnabled() const { return true; }
 bool SunshineStarsViewStep::isAtBeginning() const { return true; }
 bool SunshineStarsViewStep::isAtEnd() const { return true; }
-void SunshineStarsViewStep::onActivate() { m_page->setFocus(); }
+void SunshineStarsViewStep::onActivate() { m_page->setFocus(); emit nextStatusChanged( isNextEnabled() ); }
 Calamares::JobList SunshineStarsViewStep::jobs() const { return {}; }
 
 void SunshineStarsViewStep::onLeave()
@@ -68,5 +70,8 @@ void SunshineStarsViewStep::setConfigurationMap( const QVariantMap& configuratio
         m_choiceFile = choice;
     }
     const QString folder = configurationMap.value( "flavors" ).toString();
-    m_page->load( folder.isEmpty() ? QStringLiteral( "/usr/share/sunshine/flavors" ) : folder );
+    const QString methods = configurationMap.value( "methods" ).toString();
+    m_methodsFile = methods.isEmpty() ? QStringLiteral( "/usr/share/sunshine/install-methods.json" ) : methods;
+    m_page->load( folder.isEmpty() ? QStringLiteral( "/usr/share/sunshine/flavors" ) : folder, m_methodsFile );
+    emit nextStatusChanged( isNextEnabled() );
 }

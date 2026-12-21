@@ -62,7 +62,7 @@ GROUP_TEXT = {
     "Notes and AI": "Notes, Claude, launchers and package manager",
 }
 ORDER = ["Desktops"] + [g for g in GROUP_TEXT if g != "Desktops"]
-INSTALL_DESKTOPS = {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"}
+INSTALL_DESKTOPS = {a["id"] for a in apps if a["group"] == "Desktops"}
 
 def q(s): return json.dumps(s, ensure_ascii=False)
 
@@ -92,6 +92,38 @@ def compatible_apps(platform="arch"):
 def _flavors():
     return {p.stem: json.loads(p.read_text()) for p in sorted((root / "pkgs/sunshine-starmap/flavors").glob("*.json"))}
 
+def desktop_defaults(sun, moon_ids=(), platform="arch"):
+    """Return and validate the primary and optional desktop IDs for a Sun/Moon set."""
+    if platform != "arch":
+        return None, []
+    flavors = _flavors()
+    if sun not in flavors:
+        raise ValueError(f"unknown Sun: {sun}")
+    flavor = flavors[sun]
+    choices = flavor.get("desktop_selection", {})
+    primary = choices.get("primary")
+    additional = choices.get("additional", [])
+    desktops = {a["id"] for a in compatible_apps(platform) if a["group"] == "Desktops"}
+    if primary not in desktops or not isinstance(additional, list) or any(i not in desktops for i in additional):
+        raise ValueError(f"invalid desktop selection defaults for {sun}")
+    if primary in additional or len(additional) != len(set(additional)):
+        raise ValueError(f"duplicate desktop selection defaults for {sun}")
+    moon_map = {m["id"]: m for m in flavor.get("moons", [])}
+    for moon_id in moon_ids:
+        moon = moon_map.get(moon_id)
+        if moon is None:
+            raise ValueError(f"unknown Moon for {sun}: {moon_id}")
+        moon_desktops = moon.get("desktop_selection", {})
+        if not isinstance(moon_desktops, dict):
+            raise ValueError(f"invalid desktop selection defaults for {sun}/{moon_id}")
+        requested = moon_desktops.get("additional", [])
+        if not isinstance(requested, list) or any(i not in desktops for i in requested):
+            raise ValueError(f"invalid desktop selection defaults for {sun}/{moon_id}")
+        additional.extend(requested)
+    if primary in additional:
+        additional.remove(primary)
+    return primary, list(dict.fromkeys(additional))
+
 def sun_defaults(sun, moon_ids=(), platform="arch"):
     """Collect a Sun and selected Moons' app defaults, then close dependencies.
 
@@ -106,6 +138,10 @@ def sun_defaults(sun, moon_ids=(), platform="arch"):
         raise ValueError(f"Sun is not available: {sun}")
     requested = [a["id"] for a in apps if platform == "arch" and (a.get("selected") or a.get("first_update"))]
     requested.extend(flavor.get("apps", []))
+    primary, additional = desktop_defaults(sun, moon_ids, platform)
+    if primary:
+        requested.append(primary)
+    requested.extend(additional)
     moon_map = {m["id"]: m for m in flavor.get("moons", [])}
     for moon_id in moon_ids:
         if moon_id not in moon_map:

@@ -37,10 +37,11 @@ class Keep(unittest.TestCase):
         installer = (REPO / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
         copied = installer.index('sun_run "Copying Sunshine OS to disk"')
         initialized = installer.index('mkdir -p "$MNT/var/cache/pacman/pkg" "$MNT/var/log"')
-        configured = installer.index('sun_run "Installing the Hyprland desktop"')
+        configured = installer.index('info "Configuring installed system"')
         self.assertLess(copied, initialized)
         self.assertLess(initialized, configured)
         self.assertIn('chown alpm:alpm "$MNT/var/cache/pacman/pkg"', installer)
+        self.assertNotIn('sunshine-hyprland-install', installer)
 
 
 class Report(unittest.TestCase):

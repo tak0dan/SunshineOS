@@ -1,83 +1,36 @@
 {
- "id": "polaris",
- "name": "Polaris",
- "tagline": "Privacy-hardened, with a pentest lab",
- "available": true,
- "order": 5,
- "color": "#f4f6ff",
- "x": 0.18,
- "y": 0.69,
- "magnitude": 0.8,
- "description": "A privacy-hardened XFCE desktop with security tools already installed. The firewall blocks everything by default, traffic can be sent through Tor with a kill switch, and a lab mode opens the local network when you want to test on purpose.",
- "features": [
-  "XFCE desktop with ASCII wallpapers",
-  "Default-deny firewall (nftables)",
-  "Tor routing with bridge selection and a kill switch",
-  "Pentest tools preinstalled: Nmap, Wireshark, Metasploit, Ghidra and more",
-  "Lab mode for testing on your own network"
- ],
- "sunshine": [
-  "sunshine-edition-polaris",
-  "sunshine-art-polaris"
- ],
- "packages": [
-  "xfce4",
-  "xfce4-goodies",
-  "lightdm",
-  "lightdm-gtk-greeter",
-  "tor",
-  "torsocks",
-  "nyx",
-  "obfs4proxy",
-  "torbrowser-launcher",
-  "nftables",
-  "proxychains-ng",
-  "macchanger",
-  "bleachbit",
-  "mat2",
-  "nmap",
-  "masscan",
-  "arp-scan",
-  "wireshark-qt",
-  "tcpdump",
-  "mitmproxy",
-  "bettercap",
-  "aircrack-ng",
-  "reaver",
-  "kismet",
-  "john",
-  "hashcat",
-  "hydra",
-  "sqlmap",
-  "nikto",
-  "gobuster",
-  "wpscan",
-  "zaproxy",
-  "metasploit",
-  "exploitdb",
-  "impacket",
-  "smbclient",
-  "sslscan",
-  "socat",
-  "openbsd-netcat",
-  "binwalk",
-  "ghidra",
-  "radare2",
-  "gdb",
-  "sleuthkit",
-  "foremost",
-  "testdisk",
-  "volatility3",
-  "yara",
-  "lynis",
-  "whois",
-  "bind"
- ],
- "apps": [
-  "blackarch"
- ],
- "needs_network": "The tools are downloaded during installation, or at the first update when you install offline. The BlackArch repository (more security tools) is added at the first online update and needs the internet.",
- "connected_to": [
-  "sol"
- ]
+  "id": "polaris",
+  "name": "Polaris",
+  "tagline": "Privacy-hardened, with a pentest lab",
+  "available": true,
+  "stability": "beta",
+  "order": 5,
+  "color": "#f4f6ff",
+  "x": 0.18,
+  "y": 0.69,
+  "magnitude": 0.8,
+  "description": "A privacy-hardened XFCE desktop with security tools already installed. The firewall blocks everything by default, traffic can be sent through Tor with a kill switch, and a lab mode opens the local network when you want to test on purpose.",
+  "desktop_selection": {
+    "primary": "desktop-xfce",
+    "additional": []
+  },
+  "features": [
+    "XFCE desktop with ASCII wallpapers",
+    "Default-deny firewall (nftables)",
+    "Tor routing with bridge selection and a kill switch",
+    "Pentest tools preinstalled: Nmap, Wireshark, Metasploit, Ghidra and more",
+    "Lab mode for testing on your own network"
+  ],
+  "sunshine": [
+    "sunshine-edition-polaris",
+    "sunshine-art-polaris"
+  ],
+  "apps": [
+    "blackarch",
+    "polaris-pentest"
+  ],
+  "needs_network": "The tools are downloaded during installation, or at the first update when you install offline. The BlackArch repository (more security tools) is added at the first online update and needs the internet.",
+  "connected_to": [
+    "sol"
+  ]
 }

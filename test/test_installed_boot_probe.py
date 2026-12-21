@@ -1,0 +1,103 @@
+import pathlib
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import installed_boot_probe as probe
+
+
+def ok(stdout=""):
+    return subprocess.CompletedProcess([], 0, stdout, "")
+
+
+def test_verifier_checks_identity_database_and_failed_units():
+    command = probe.verifier_command({"sun": "sol", "moons": "luna,io"})
+    assert "install-complete" in command
+    assert "= sol" in command
+    assert "= 'luna io'" in command
+    assert "pacman -Dk" in command
+    assert "systemctl --failed" in command
+    assert "awk '{print $1}'" in command
+    assert "failed unit:" in command
+
+
+def test_allowlisted_failed_unit_is_explicit():
+    command = probe.verifier_command(
+        {"sun": "sirius", "moons": "none"}, frozenset({"systemd-networkd-wait-online.service"}),
+    )
+    assert "systemd-networkd-wait-online.service" in command
+
+
+def test_bios_boot_uses_user_ssh_and_verifies_installed_guest(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        return ok("verified")
+
+    case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
+    assert probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert calls[0] == ["stop"]
+    assert calls[1] == ["disk", "--bios"]
+    assert calls[2] == ["click", "20", "20"]
+    assert calls[3] == ["shot", str(tmp_path / "installed-login.png")]
+    assert calls[4] == ["type", "pass"]
+    assert calls[5] == ["key", "enter"]
+    assert calls[6] == ["user-ssh", "pass"]
+    assert not any(args == ["type", "tester"] for args in calls)
+    assert "pacman -Dk" in calls[7][1]
+    assert (tmp_path / "installed-verify.log").read_text() == "verified"
+
+
+def test_uefi_encrypted_boot_unlocks_before_user_login(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        return ok()
+
+    case = {"firmware": "uefi", "encryption": "on", "sun": "sol", "moons": "none"}
+    assert probe.probe({}, case, "pass", "luks-secret", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert calls[0] == ["stop"]
+    assert calls[1] == ["disk"]
+    assert calls[2] == ["type", "luks-secret\n"]
+    assert calls[3] == ["click", "20", "20"]
+    assert calls[4] == ["shot", str(tmp_path / "installed-login.png")]
+    assert calls[7] == ["user-ssh", "pass"]
+
+
+def test_failed_installed_login_saves_screenshot_and_logs(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        if args[0] == "user-ssh":
+            return subprocess.CompletedProcess([], 1, "", "login failed")
+        return ok("boot evidence")
+
+    case = {"firmware": "uefi", "encryption": "off", "sun": "sol", "moons": "none"}
+    assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert ["shot", str(tmp_path / "installed-failure.png")] in calls
+    assert (tmp_path / "installed-probe-error.log").exists()
+    assert (tmp_path / "installed-boot-log.log").read_text() == "boot evidence"
+
+
+def test_start_failure_is_not_a_pass(tmp_path):
+    def fake(args, env, timeout=0):
+        return subprocess.CompletedProcess([], 1, "", "qemu failed")
+
+    case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
+    assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+
+
+def test_cross_firmware_override_starts_the_opposite_mode(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        return ok()
+
+    case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
+    assert probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None, firmware="uefi")
+    assert calls[1] == ["disk"]

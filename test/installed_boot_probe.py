@@ -1,0 +1,99 @@
+"""Post-install boot probe for a positive QEMU matrix case.
+
+This module is deliberately separate from run_install_matrix.py so it can be
+tested and reviewed before the matrix adopts it.
+"""
+from __future__ import annotations
+
+import pathlib
+import shlex
+import subprocess
+import time
+
+
+def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
+    sun = shlex.quote(case["sun"])
+    moons = "" if case["moons"] == "none" else " ".join(case["moons"].split(","))
+    expected_moons = shlex.quote(moons)
+    allowed = " ".join(sorted(failed_unit_allowlist))
+    allow_expr = shlex.quote(allowed)
+    return "\n".join((
+        "set -eu",
+        'test -f /var/lib/sunshine/install-complete',
+        f"test \"$(cat /var/lib/sunshine/flavor)\" = {sun}",
+        f"test \"$(tr '\\n' ' ' </var/lib/sunshine/moons | sed 's/ $//')\" = {expected_moons}",
+        "pacman -Dk",
+        "state=$(systemctl is-system-running 2>/dev/null || true)",
+        '[ "$state" = running ] || [ "$state" = degraded ] || { echo "systemd state: $state" >&2; exit 1; }',
+        # With --no-legend the unit name remains the first field.
+        "failed=$(systemctl --failed --no-legend --plain | awk '{print $1}')",
+        f"allowed={allow_expr}",
+        'for unit in $failed; do case " $allowed " in *" $unit "*) ;; *) echo "failed unit: $unit" >&2; exit 1 ;; esac; done',
+        'test -d /home/tester',
+    ))
+
+
+def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
+          artifact_dir: pathlib.Path, *, qvm, sleep=time.sleep,
+          boot_wait: int = 90, unlock_wait: int = 20,
+          failed_unit_allowlist: frozenset[str] = frozenset(), firmware: str | None = None) -> bool:
+    """Boot the already-installed disk and verify it; capture evidence on any failure."""
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    boot_firmware = firmware or case["firmware"]
+    args = ["disk"]
+    if boot_firmware == "bios":
+        args.append("--bios")
+    error = ""
+    try:
+        # End the live installer before starting the already-installed disk in
+        # the same QEMU directory. This keeps its target qcow2 and OVMF vars.
+        stopped = qvm(["stop"], env, timeout=30)
+        if stopped.returncode:
+            raise RuntimeError(stopped.stderr or stopped.stdout or "could not stop live VM")
+        sleep(1)
+        started = qvm(args, env, timeout=120)
+        if started.returncode:
+            raise RuntimeError(started.stderr or started.stdout or "QEMU disk boot failed")
+        if case["encryption"] == "on":
+            sleep(unlock_wait)
+            typed = qvm(["type", luks_password + "\n"], env, timeout=30)
+            if typed.returncode:
+                raise RuntimeError(typed.stderr or "could not type LUKS passphrase")
+        sleep(boot_wait)
+        # sunshine-sddm-sunrise hides its controls after inactivity. Wake the
+        # greeter over an empty corner before saving evidence and typing.
+        awakened = qvm(["click", "20", "20"], env, timeout=30)
+        if awakened.returncode:
+            raise RuntimeError(awakened.stderr or "could not wake the login screen")
+        sleep(3)
+        # Capture the login screen, then enter only the password. Sunshine's
+        # SDDM theme preselects the installed user and focuses passField.
+        screen = qvm(["shot", str(artifact_dir / "installed-login.png")], env, timeout=30)
+        if screen.returncode:
+            raise RuntimeError(screen.stderr or "could not capture installed login screen")
+        entered = qvm(["type", password], env, timeout=30)
+        if entered.returncode:
+            raise RuntimeError(entered.stderr or "could not enter installed password")
+        submitted = qvm(["key", "enter"], env, timeout=30)
+        if submitted.returncode:
+            raise RuntimeError(submitted.stderr or "could not submit installed login")
+        sleep(30)
+        login = qvm(["user-ssh", password], env, timeout=180)
+        if login.returncode:
+            raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
+        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
+        (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
+        if verified.returncode:
+            raise RuntimeError("installed verifier failed")
+        return True
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        error = f"{type(exc).__name__}: {exc}\n"
+        for cmd, name in ((["shot", str(artifact_dir / "installed-failure.png")], "screenshot"),
+                          (["ssh", "journalctl -b --no-pager -n 250; systemctl --failed --no-legend --plain"], "boot-log")):
+            try:
+                result = qvm(cmd, env, timeout=60)
+                (artifact_dir / f"installed-{name}.log").write_text(result.stdout + result.stderr)
+            except Exception as capture_error:  # evidence collection must not hide the original failure
+                (artifact_dir / f"installed-{name}.log").write_text(f"capture failed: {capture_error}\n")
+        (artifact_dir / "installed-probe-error.log").write_text(error)
+        return False

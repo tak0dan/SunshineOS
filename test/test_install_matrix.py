@@ -43,11 +43,11 @@ class MatrixVerification(unittest.TestCase):
         self.assertIn('trap cleanup EXIT', source)
         self.assertIn('cryptsetup close "$MAPPER"', source)
 
-    def test_plain_bios_ext4_command_is_valid_without_mapper_or_uefi_checks(self):
+    def test_plain_bios_ext4_command_checks_both_firmware_targets(self):
         source = self.script(case("off", "ext4", "bios"))
         self.assertIn("ROOTDEV=/dev/vda2", source)
         self.assertNotIn("cryptsetup open", source)
-        self.assertNotIn("EFI/BOOT/BOOTX64.EFI", source)
+        self.assertIn("EFI/BOOT/BOOTX64.EFI", source)
         self.assertIn("boot/grub/i386-pc/normal.mod", source)
 
     def test_invalid_case_id_cannot_become_a_mapper_command(self):

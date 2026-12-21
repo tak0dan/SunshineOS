@@ -12,6 +12,7 @@ class QCheckBox;
 class QLabel;
 class QScrollArea;
 class QProcess;
+class QSlider;
 
 /** An optional add-on orbiting a Sun; ticked in the installer. */
 struct Moon
@@ -34,12 +35,14 @@ struct Flavor
     QVector< Moon > moons;
     QVector< SunOption > options;
     QStringList connectedTo;
+    QStringList installationMethods;
     QColor color;
     double x = 0.5, y = 0.5, magnitude = 0.6;
     bool available = false;
     bool released = false;
     bool networkRequired = false;
     int order = 99;
+    int stability = -1;
     double glow = 0.0;   // 0: a distant star, 1: your Sun (animated between the two)
     double hover = 0.0;
 };
@@ -52,6 +55,8 @@ class StarMap : public QWidget
 public:
     explicit StarMap( QWidget* parent = nullptr );
     void setFlavors( const QVector< Flavor >& flavors );
+    void setFilters( int maximumStability, bool onlineOnly );
+    QString availabilityReason( const Flavor& flavor ) const;
     const Flavor* chosen() const;
     int chosenIndex() const { return m_chosen; }
     /** Tick or untick a moon (index into the chosen Sun's moons). */
@@ -85,6 +90,7 @@ private:
     int starAt( const QPointF& point ) const;
     void tick();
     void checkNetworkAvailability();
+    void updateAvailability();
 
     QVector< Flavor > m_flavors;
     struct Dust
@@ -96,6 +102,8 @@ private:
     QTimer m_networkTimer;
     QProcess* m_networkCheck = nullptr;
     bool m_networkReady = false;
+    int m_maximumStability = 0;
+    bool m_onlineOnly = false;
     QElapsedTimer m_clock;
     int m_chosen = -1;
     int m_hovered = -1;
@@ -108,7 +116,8 @@ class StarMapPage : public QWidget
 
 public:
     explicit StarMapPage( QWidget* parent = nullptr );
-    void load( const QString& folder );
+    void load( const QString& folder, const QString& methodsFile = QStringLiteral( "/usr/share/sunshine/install-methods.json" ) );
+    bool valid() const { return m_loadOk && m_map->chosen() && m_map->chosen()->available; }
     QString chosen() const;
     QString chosenName() const;
     /** Ids of the ticked moons of the chosen Sun, in JSON order. */
@@ -119,9 +128,13 @@ public:
     /** The text of the choice file: the sun id, and a second line with the moon ids when any is ticked. */
     QString choiceText() const;
 
+signals:
+    void selectionValidityChanged();
+
 private:
     void describe( int index );
     void buildMoonPanels();
+    void applyFilters();
 
     StarMap* m_map;
     QScrollArea* m_scroll;
@@ -136,4 +149,14 @@ private:
     QLabel* m_description;
     QLabel* m_features;
     QLabel* m_state;
+    QSlider* m_stabilitySlider;
+    QLabel* m_stabilityName;
+    QCheckBox* m_onlineOnly;
+    QLabel* m_installMethodName;
+    QStringList m_stabilityLevels;
+    QString m_onlineOnlyFilterName;
+    QString m_bothModesFilterName;
+    int m_defaultStability = 0;
+    bool m_defaultOnlineOnly = false;
+    bool m_loadOk = false;
 };

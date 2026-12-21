@@ -87,6 +87,7 @@ trap 'cleanup' EXIT
 
 [ -d "$SRC" ] || die "Not running from the Sunshine OS live ISO ($SRC missing)."
 if [ -d /sys/firmware/efi/efivars ]; then BOOT=uefi; else BOOT=bios; fi
+DUAL_BOOT=0
 
 # ---------- inputs ----------
 ask_input() { # var title default
@@ -348,7 +349,8 @@ if [ "$PREPARED" = 1 ]; then
   ROOT=${SUNSHINE_ROOT_DEV:?}; ESP=${SUNSHINE_ESP_DEV:-}
 else
 # ---------- partition ----------
-info "Partitioning $DISK ($BOOT)"
+DUAL_BOOT=1
+info "Partitioning $DISK (BIOS and UEFI)"
 # Only what belongs to the target disk is released: the disk, its partitions and what is stacked on them (LUKS, LVM).
 # Mappings, mounts and swap of other disks are never touched.
 on_disk() { # device path
@@ -454,11 +456,9 @@ if ! release_disk; then
 fi
 wipefs -af "$DISK" >/dev/null || die "wipefs failed"
 sgdisk --zap-all "$DISK" >/dev/null 2>&1
-if [ "$BOOT" = uefi ]; then
-  sgdisk -n1:0:+2G -t1:ef00 -c1:SUNSHINE_ESP -n2:0:0 -t2:8304 -c2:sunshine-root "$DISK" || die "sgdisk failed"
-else
-  sgdisk -n1:0:+2M -t1:ef02 -c1:bios_grub -n2:0:0 -t2:8304 -c2:sunshine-root "$DISK" || die "sgdisk failed"
-fi
+sgdisk -n1:0:+2G -t1:ef00 -c1:SUNSHINE_ESP \
+  -n3:0:+2M -t3:ef02 -c3:bios_grub \
+  -n2:0:0 -t2:8304 -c2:sunshine-root "$DISK" || die "sgdisk failed"
 partprobe "$DISK"; udevadm settle; sleep 1
 case "$DISK" in *[0-9]) P="${DISK}p";; *) P="$DISK";; esac
 ESP="${P}1"; ROOT="${P}2"
@@ -490,7 +490,7 @@ fmt() {
   done
   return 1
 }
-[ "$BOOT" = uefi ] && { fmt mkfs.fat -F32 -n SUNSHINEESP "$ESP" || die "mkfs.fat failed on $ESP"; }
+[ "$DUAL_BOOT" = 1 ] && { fmt mkfs.fat -F32 -n SUNSHINEESP "$ESP" || die "mkfs.fat failed on $ESP"; }
 if [ "$FS" = btrfs ]; then fmt mkfs.btrfs -f -L sunshine "$ROOT" || die "mkfs.btrfs failed on $ROOT after bounded disk release retries."; MOPT="noatime"
 else fmt mkfs.ext4 -F -L sunshine "$ROOT" || die "mkfs.ext4 failed on $ROOT"; MOPT="noatime"; fi
 
@@ -506,7 +506,10 @@ if [ "$FS" = btrfs ]; then
 else
   mount -o "$MOPT" "$ROOT" "$MNT" || die "mount root failed"
 fi
-if [ "$BOOT" = uefi ]; then mkdir -p "$MNT/boot/efi"; mount "$ESP" "$MNT/boot/efi" || die "mount ESP failed"; fi
+if [ "$DUAL_BOOT" = 1 ] || { [ "$BOOT" = uefi ] && [ -n "$ESP" ]; }; then
+  mkdir -p "$MNT/boot/efi"
+  if [ "$DUAL_BOOT" = 1 ]; then mount "$ESP" "$MNT/boot/efi" || die "mount ESP failed"; fi
+fi
 fi
 
 # ---------- copy system ----------
@@ -572,8 +575,6 @@ cd /
 info "Configuring installed system"
 for d in dev proc sys run; do mount --rbind "/$d" "$MNT/$d" && mount --make-rslave "$MNT/$d"; done
 [ -d /sys/firmware/efi/efivars ] && mount --bind /sys/firmware/efi/efivars "$MNT/sys/firmware/efi/efivars" 2>/dev/null
-
-sun_run "Installing the Hyprland desktop" /usr/local/bin/sunshine-hyprland-install "$MNT" || true
 
 echo "$HOSTNAME_" > "$MNT/etc/hostname"
 printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$HOSTNAME_" > "$MNT/etc/hosts"
@@ -661,7 +662,9 @@ fi
 if [ "$SWAP" != none ]; then
   sun_run "Creating $SWAP_GIB GiB of swap" "$SWAPCTL" apply "$MNT" "$SWAP_GIB" "$SWAP" || die "Creating the swap failed (see $LOG)"
 fi
-if [ "$BOOT" = uefi ]; then
+if [ "$DUAL_BOOT" = 1 ]; then
+  printf '%s\n' "/usr/local/bin/sunshine-grub-sync '$DISK' --require-fallback" >> "$MNT/root/.sunshine-chroot.sh"
+elif [ "$BOOT" = uefi ]; then
   cat >> "$MNT/root/.sunshine-chroot.sh" <<'EOS'
 # an upgrade keeps the old EFI partition: do not replace the fallback loader of another system on it
 esp_fallback=0; /usr/local/bin/sunshine-esp-fallback /boot/efi || esp_fallback=$?
@@ -711,7 +714,7 @@ sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-i
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
 [ -s "$MNT/boot/initramfs-linux.img" ] || die "initramfs missing or empty."
-[ "$BOOT" = uefi ] && { [ -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ] || die "UEFI fallback loader missing."; }
+[ "$DUAL_BOOT" != 1 ] && [ "$BOOT" != uefi ] || [ -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ] || die "UEFI fallback loader missing."
 
 if [ -n "${SUNSHINE_POST_HOOK:-}" ]; then
   info "Bringing over your users, settings and packages"

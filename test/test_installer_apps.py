@@ -62,12 +62,16 @@ class Netinstall(unittest.TestCase):
                 self.assertIn("selected: true", block, app["id"])
                 self.assertNotIn("sunshine-app-", block, app["id"])
 
-    def test_desktop_choices_are_the_five_iso_bundles(self):
+    def test_all_supported_desktop_choices_are_offered(self):
         text = (SRC / "profile/airootfs/usr/share/sunshine/netinstall.yaml").read_text()
         block = text.split('- name: "Desktops"', 1)[1].split('\n- name:', 1)[0]
         apps = {a["id"]: a for a in tomllib.loads((SRC / "catalogue/apps.toml").read_text())["app"]}
         offered = {i for i, a in apps.items() if i.startswith("desktop-") and json.dumps(a["name"], ensure_ascii=False) in block}
-        self.assertEqual(offered, {"desktop-gnome", "desktop-xfce", "desktop-cosmic", "desktop-sway", "desktop-niri"})
+        self.assertEqual(offered, {
+            "desktop-plasma", "desktop-gnome", "desktop-xfce", "desktop-cinnamon",
+            "desktop-mate", "desktop-lxqt", "desktop-i3", "desktop-sway",
+            "desktop-niri", "desktop-cosmic", "desktop-hyprland",
+        })
 
 
 class SunPackageSelection(unittest.TestCase):
@@ -191,14 +195,25 @@ class CalamaresAppsView(unittest.TestCase):
 
     def test_selection_job_requires_root_only_selection_and_matches_operations(self):
         self.choice.write_text("sol\n\n\n")
-        self.selection.write_text(json.dumps({"sun": "sol", "platform": "arch", "moons": [], "selected": ["firefox"], "packages": ["firefox"]}))
+        self.selection.write_text(json.dumps({"sun": "sol", "platform": "arch", "primary_desktop": "desktop-plasma", "moons": [], "selected": ["firefox", "desktop-plasma"], "packages": ["firefox", "plasma-desktop"]}))
         st = type("Stat", (), {"st_mode": stat.S_IFREG | 0o600, "st_uid": 0})()
-        with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=["firefox"]), mock.patch.object(job, "load_apps", return_value=[{"id": "firefox", "pacman": ["firefox"]}]):
-            result = job.read_app_selection([{"try_install": ["firefox"]}], str(self.selection), str(self.choice))
-        self.assertEqual(result, {"platform": "arch", "sun": "sol", "moons": [], "selected": ["firefox"], "packages": ["firefox"]})
+        apps = [{"id": "firefox", "pacman": ["firefox"]}, {"id": "desktop-plasma", "group": "Desktops", "pacman": ["plasma-desktop"]}]
+        with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=["firefox", "desktop-plasma"]), mock.patch.object(job, "load_apps", return_value=apps):
+            result = job.read_app_selection([{"try_install": ["firefox", "plasma-desktop"]}], str(self.selection), str(self.choice))
+        self.assertEqual(result, {"platform": "arch", "sun": "sol", "moons": [], "selected": ["firefox", "desktop-plasma"], "packages": ["firefox", "plasma-desktop"], "primary_desktop": "desktop-plasma"})
         with mock.patch.object(job.os, "stat", return_value=st), mock.patch.object(job, "chosen", return_value=[]), mock.patch.object(job, "load_apps", return_value=[{"id": "firefox", "pacman": ["firefox"]}]):
             with self.assertRaisesRegex(ValueError, "do not match Calamares"):
                 job.read_app_selection([], str(self.selection), str(self.choice))
+
+    def test_arch_selection_requires_a_selected_primary_desktop(self):
+        self.choice.write_text("sol\n\n\n")
+        self.selection.write_text(json.dumps({"sun": "sol", "platform": "arch", "moons": [], "selected": ["firefox"], "packages": ["firefox"]}))
+        st = type("Stat", (), {"st_mode": stat.S_IFREG | 0o600, "st_uid": 0})()
+        with mock.patch.object(job.os, "stat", return_value=st), \
+             mock.patch.object(job, "chosen", return_value=["firefox"]), \
+             mock.patch.object(job, "load_apps", return_value=[{"id": "firefox", "pacman": ["firefox"]}]):
+            with self.assertRaisesRegex(ValueError, "primary desktop"):
+                job.read_app_selection([{"try_install": ["firefox"]}], str(self.selection), str(self.choice))
 
     def test_nix_attributes_are_validated_without_entering_arch_package_operations(self):
         self.choice.write_text("eirwen\n\n\n")
@@ -247,7 +262,7 @@ class DesktopPruning(unittest.TestCase):
             (root / "etc").mkdir(parents=True)
             (root / "etc/pacman.conf").write_text("[core]\n")
             catalogue = pathlib.Path(t) / "catalogue.toml"
-            catalogue.write_text('''[[app]]\nid="desktop-gnome"\npacman=["gnome-shell", "gtk3"]\n[[app]]\nid="desktop-xfce"\npacman=["xfce4-session", "gtk3"]\n[[app]]\nid="desktop-cosmic"\npacman=["cosmic-session"]\n[[app]]\nid="desktop-sway"\npacman=["sway"]\n''')
+            catalogue.write_text('''[[app]]\nid="desktop-gnome"\ngroup="Desktops"\npacman=["gnome-shell", "gtk3"]\n[[app]]\nid="desktop-xfce"\ngroup="Desktops"\npacman=["xfce4-session", "gtk3"]\n[[app]]\nid="desktop-cosmic"\ngroup="Desktops"\npacman=["cosmic-session"]\n[[app]]\nid="desktop-sway"\ngroup="Desktops"\npacman=["sway"]\n''')
             with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
                 run.return_value.returncode = 0
                 run.return_value.stdout = "xfce4-session\ncosmic-session\ngtk3\ngnome-shell\n"   # sway is not on the ISO
@@ -261,7 +276,7 @@ class DesktopPruning(unittest.TestCase):
     def test_a_refused_removal_never_fails_the_installation(self):
         with tempfile.TemporaryDirectory() as t:
             catalogue = pathlib.Path(t) / "catalogue.toml"
-            catalogue.write_text('[[app]]\nid="desktop-sway"\npacman=["sway"]\n')
+            catalogue.write_text('[[app]]\nid="desktop-sway"\ngroup="Desktops"\npacman=["sway"]\n')
             with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run, \
                     mock.patch.object(job, "libcalamares") as lib:
                 run.return_value.returncode = 1
@@ -322,6 +337,22 @@ class DesktopProfiles(unittest.TestCase):
             self.assertTrue((root / "etc/skel/.config/niri/config.kdl").is_file())
             self.assertFalse((root / "etc/skel/.config/kdeglobals").exists())    # Niri uses the Hyprland dotfiles' look
             self.assertIn("Session=/usr/share/wayland-sessions/niri.desktop", (root / "var/lib/sddm/state.conf").read_text())
+
+    def test_multiple_desktops_keep_the_primary_theme_and_login_session(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            profiles = pathlib.Path(t) / "profiles"
+            for name in ("xfce", "gnome"):
+                (profiles / name / "config" / name).mkdir(parents=True)
+                (profiles / name / "config" / name / name).write_text(name)
+            session = root / "usr/share/xsessions/xfce.desktop"
+            session.parent.mkdir(parents=True)
+            session.write_text("[Desktop Entry]\nName=Xfce\n")
+            with mock.patch.object(job, "VISUALS", str(profiles)):
+                job.configure_desktops(str(root), ["desktop-xfce", "desktop-gnome"], "desktop-xfce")
+            self.assertTrue((root / "etc/skel/.config/xfce/xfce").is_file())
+            self.assertFalse((root / "etc/skel/.config/gnome/gnome").exists())
+            self.assertIn("Session=/usr/share/xsessions/xfce.desktop", (root / "var/lib/sddm/state.conf").read_text())
 
 
 class AutoRotation(unittest.TestCase):

@@ -24,6 +24,7 @@ fi
 python3 tools/gen-preinstalled.py repo profile/airootfs/usr/share/sunshine/preinstalled.toml
 # Keep direct build.sh invocations as complete as make-iso.sh: Calamares' native Apps page needs its generated catalogue.
 cp "$(tools/apply-components.sh path app-catalogue)" profile/airootfs/usr/share/sunshine/catalogue.toml
+install -Dm644 catalogue/apps.toml profile/airootfs/usr/share/sunshine/catalogue.toml
 python3 tools/catalogue.py app-data profile/airootfs/usr/share/sunshine/apps.json
 
 # Tools version of this image: sunshine-toolsync never replaces them with an older published release on the first update.

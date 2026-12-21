@@ -8,7 +8,7 @@ arch=('any')
 url='https://github.com/tak0dan/sunshineos-wallpapers'
 license=('LicenseRef-SunshineOS-Images')
 makedepends=('git')
-source=("art::git+$url.git#commit=22568dd")
+source=("art::git+$url.git#commit=22568dd30751289445407643e0339fd95c5cf35d")
 sha256sums=('SKIP')
 
 package() {

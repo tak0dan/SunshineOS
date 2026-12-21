@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 from matrix_schema import load_cases
+from installed_boot_probe import probe as probe_installed_boot
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -133,16 +134,14 @@ def verification_script(case):
     # when the first package transaction succeeded. Treat its database check as
     # an install invariant, across both encrypted and plain targets.
     script.append('arch-chroot "$MNT" pacman -Dk')
-    if case["firmware"] == "uefi":
-        script += [
-            'mkdir -p "$MNT/boot/efi"',
-            'mount /dev/vda1 "$MNT/boot/efi"',
-            'test -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI"',
-            "sync",
-            'umount "$MNT/boot/efi"',
-        ]
-    else:
-        script.append('test -f "$MNT/boot/grub/i386-pc/normal.mod"')
+    script += [
+        'test -f "$MNT/boot/grub/i386-pc/normal.mod"',
+        'mkdir -p "$MNT/boot/efi"',
+        'mount /dev/vda1 "$MNT/boot/efi"',
+        'test -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI"',
+        "sync",
+        'umount "$MNT/boot/efi"',
+    ]
     if case["filesystem"] == "btrfs":
         script.append('umount "$MNT/home"')
     script.append('umount "$MNT"')
@@ -169,9 +168,10 @@ def expected_failure(case, result, log, before, after):
     )
 
 
-def run_case(iso, case, boot_wait):
+def run_case(iso, case, boot_wait, cross_firmware=False):
     started = time.monotonic()
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
+    LOG_ROOT.mkdir(parents=True, exist_ok=True)
     case_dir = tempfile.TemporaryDirectory(prefix="sunshine-qvm-matrix-", dir=RUN_ROOT)
     ok = False
     env = {
@@ -231,6 +231,29 @@ def run_case(iso, case, boot_wait):
                 ok = verification.returncode == 0
                 if not ok:
                     log += "\nINSTALL VERIFICATION FAILED\n" + verification.stdout + verification.stderr
+            if ok:
+                boot_artifacts = LOG_ROOT / f"{case['id']}-installed"
+                boot_ok = probe_installed_boot(
+                    env,
+                    case,
+                    PASS[case["password"]],
+                    "matrix-luks-pass",
+                    boot_artifacts,
+                    qvm=qvm,
+                )
+                ok = boot_ok
+                if not boot_ok:
+                    log += f"\nINSTALLED TARGET BOOT FAILED; evidence: {boot_artifacts}\n"
+                elif cross_firmware:
+                    opposite = "bios" if case["firmware"] == "uefi" else "uefi"
+                    cross_artifacts = LOG_ROOT / f"{case['id']}-cross-{opposite}"
+                    boot_ok = probe_installed_boot(
+                        env, case, PASS[case["password"]], "matrix-luks-pass",
+                        cross_artifacts, qvm=qvm, firmware=opposite,
+                    )
+                    ok = boot_ok
+                    if not boot_ok:
+                        log += f"\nCROSS-FIRMWARE BOOT FAILED ({opposite}); evidence: {cross_artifacts}\n"
         case_log.write_text(log)
         elapsed = round(time.monotonic() - started, 1)
         outcome = case.get("expected", "success").upper()
@@ -254,12 +277,12 @@ def passed_ids(results):
     return {row["id"] for row in rows if row["result"] in ("PASS", "FAIL")}
 
 
-def attempt_case(iso, case, boot_wait, results):
+def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
     """Run one case; a harness or VM error is recorded and must not abort the remaining matrix."""
     started = time.monotonic()
     detail = ""
     try:
-        outcome = "PASS" if run_case(iso, case, boot_wait) else "FAIL"
+        outcome = "PASS" if run_case(iso, case, boot_wait, cross_firmware) else "FAIL"
     except Exception as error:
         outcome, detail = "ERROR", f"{type(error).__name__}: {error}"[-500:]
         print(f"ERROR {case['id']} {detail}", flush=True)
@@ -286,6 +309,8 @@ def main():
     parser.add_argument("--random-sample", type=int, help="sample N cases from the selected input")
     parser.add_argument("--seed", type=int, default=7141, help="seed for --random-sample")
     parser.add_argument("--boot-wait", type=int, default=75, help="seconds for the live desktop to start")
+    parser.add_argument("--cross-firmware", action="store_true",
+                        help="after the native installed boot, reboot each positive case with the opposite firmware")
     parser.add_argument("--results", type=pathlib.Path,
                         help="append one JSON result per case here; cases already PASS/FAIL there are skipped")
     args = parser.parse_args()
@@ -319,7 +344,7 @@ def main():
     cases = [case for case in cases if case["id"] not in done]
     passed = failed = 0
     for case in cases:
-        if attempt_case(args.iso.resolve(), case, args.boot_wait, args.results):
+        if attempt_case(args.iso.resolve(), case, args.boot_wait, args.results, args.cross_firmware):
             passed += 1
         else:
             failed += 1

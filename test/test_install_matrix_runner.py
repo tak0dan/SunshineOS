@@ -141,3 +141,48 @@ def test_harness_error_is_recorded_retried_and_does_not_abort_the_matrix(monkeyp
     monkeypatch.setattr(RUNNER, "run_case", lambda *_args: True)
     assert RUNNER.attempt_case(None, {"id": "case-0001"}, 0, results)
     assert RUNNER.passed_ids(results) == {"case-0001"}
+
+
+def test_positive_case_requires_installed_target_boot(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(RUNNER, "RUN_ROOT", tmp_path / "runs")
+    monkeypatch.setattr(RUNNER, "LOG_ROOT", tmp_path / "logs")
+    monkeypatch.setattr(RUNNER.time, "sleep", lambda _: None)
+    monkeypatch.setattr(RUNNER, "qvm", lambda *_args, **_kwargs: result(0))
+
+    def fake_guest(_env, command, timeout=0):
+        if "tail -n 5 /tmp/matrix-install.log" in command:
+            return subprocess.CompletedProcess([], 0, "SUNSHINE_INSTALL_OK", "")
+        return result(0)
+
+    monkeypatch.setattr(RUNNER, "guest", fake_guest)
+    monkeypatch.setattr(RUNNER, "verify", lambda *_args: result(0))
+    monkeypatch.setattr(
+        RUNNER, "probe_installed_boot",
+        lambda env, case, password, luks, artifact_dir, **_kwargs:
+        calls.append((case["sun"], password, luks, artifact_dir.name)) or True,
+    )
+    case = {
+        "id": "case-0003", "disk_size": "40", "encryption": "off", "expected": "success",
+        "filesystem": "ext4", "firmware": "uefi", "moons": "none", "password": "short",
+        "sun": "sol", "swap": "none",
+    }
+    assert RUNNER.run_case(tmp_path / "test.iso", case, 0)
+    assert calls == [("sol", RUNNER.PASS["short"], "matrix-luks-pass", "case-0003-installed")]
+
+
+def test_expected_negative_case_never_reboots_target(monkeypatch, tmp_path):
+    monkeypatch.setattr(RUNNER, "RUN_ROOT", tmp_path / "runs")
+    monkeypatch.setattr(RUNNER, "LOG_ROOT", tmp_path / "logs")
+    monkeypatch.setattr(RUNNER.time, "sleep", lambda _: None)
+    monkeypatch.setattr(RUNNER, "qvm", lambda *_args, **_kwargs: result(0))
+    monkeypatch.setattr(RUNNER, "disk_write_stats", lambda _env: "0 0")
+    monkeypatch.setattr(RUNNER, "guest", lambda _env, _command, **_kwargs:
+                        subprocess.CompletedProcess([], 1, "Empty password.", ""))
+    monkeypatch.setattr(RUNNER, "probe_installed_boot", lambda *_args, **_kwargs: False)
+    case = {
+        "id": "case-0004", "disk_size": "40", "encryption": "off", "expected": "failure",
+        "filesystem": "ext4", "firmware": "bios", "moons": "none", "password": "empty",
+        "reason": "empty-password", "sun": "sol", "swap": "none",
+    }
+    assert RUNNER.run_case(tmp_path / "test.iso", case, 0)

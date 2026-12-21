@@ -1,0 +1,12 @@
+pkgbase = sunshine-art-collection
+	pkgdesc = Sunshine OS wallpaper collection: six composition styles for ten suns
+	pkgver = 1.3.0
+	pkgrel = 1
+	url = https://github.com/tak0dan/sunshineos-wallpapers
+	arch = any
+	license = LicenseRef-SunshineOS-Images
+	makedepends = git
+	source = art::git+https://github.com/tak0dan/sunshineos-wallpapers.git#commit=22568dd
+	sha256sums = SKIP
+
+pkgname = sunshine-art-collection

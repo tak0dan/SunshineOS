@@ -119,6 +119,10 @@ def start(iso, bios):
             raise SystemExit(f"qvm: invalid QVM_DISK_SIZE: {disk_size!r} (expected e.g. 80G)")
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(disk), disk_size], check=True)
         (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
+    elif not bios and not (D / "vars.fd").exists():
+        # A BIOS-installed target can later be rebooted with UEFI to exercise
+        # the opposite firmware path in the same VM directory.
+        (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
     firmware = [] if bios else ["-drive", f"if=pflash,format=raw,readonly=on,file={CODE}", "-drive", f"if=pflash,format=raw,file={D}/vars.fd"]
     media = ["-drive", f"file={os.path.abspath(iso)},media=cdrom,readonly=on", "-boot", "d"] if iso else []
     subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '

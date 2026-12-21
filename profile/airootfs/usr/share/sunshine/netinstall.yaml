@@ -6,6 +6,20 @@
   critical: false
   expanded: false
   subgroups:
+    - name: "KDE Plasma"
+      description: "The Sunshine live desktop and a complete installed Plasma session (official repos)"
+      selected: false
+      packages:
+        - plasma-desktop
+        - kdeplasma-addons
+        - plasma-nm
+        - plasma-pa
+        - plasma-systemmonitor
+        - plasma-firewall
+        - powerdevil
+        - kscreen
+        - kde-gtk-config
+        - xdg-desktop-portal-kde
     - name: "GNOME desktop"
       description: "A focused, modern desktop; choose it at the login screen (official repos)"
       selected: false
@@ -33,6 +47,8 @@
       description: "Minimal Sunshine styling; light and traditional (official repos)"
       selected: false
       packages:
+        - xfce4
+        - xfce4-goodies
         - xfce4-session
         - xfce4-panel
         - xfdesktop
@@ -53,6 +69,46 @@
         - plasma-integration
         - noto-fonts
         - flat-remix-gtk
+    - name: "Cinnamon desktop"
+      description: "Familiar, Windows-like (official repos)"
+      selected: false
+      packages:
+        - cinnamon
+        - nemo
+        - gnome-terminal
+    - name: "MATE desktop"
+      description: "The classic GNOME 2 desktop (official repos)"
+      selected: false
+      packages:
+        - mate-desktop
+        - mate-session-manager
+        - mate-panel
+        - marco
+        - caja
+        - mate-terminal
+        - mate-control-center
+    - name: "LXQt desktop"
+      description: "Very light Qt desktop (official repos)"
+      selected: false
+      packages:
+        - lxqt-session
+        - lxqt-panel
+        - lxqt-config
+        - pcmanfm-qt
+        - qterminal
+        - openbox
+    - name: "i3 (tiling)"
+      description: "Tiling window manager on X11 (official repos)"
+      selected: false
+      packages:
+        - i3-wm
+        - i3status
+        - i3lock
+        - dmenu
+        - rofi
+        - alacritty
+        - feh
+        - picom
     - name: "Sway (tiling)"
       description: "i3-style tiling on Wayland (official repos)"
       selected: false
@@ -117,6 +173,100 @@
         - cosmic-workspaces
         - popsicle
         - xdg-desktop-portal-cosmic
+    - name: "Hyprland (Sunshine session)"
+      description: "Sunshine's configured Wayland tiling desktop (official repos)"
+      selected: false
+      packages:
+        - hyprland
+        - hypridle
+        - hyprlock
+        - hyprsunset
+        - hyprpolkitagent
+        - hyprland-guiutils
+        - xdg-desktop-portal-hyprland
+        - uwsm
+        - hyprshot
+        - hyprpicker
+        - cliphist
+        - grim
+        - slurp
+        - swappy
+        - wf-recorder
+        - wtype
+        - fuzzel
+        - foot
+        - btop
+        - geoclue
+        - pavucontrol-qt
+        - libdbusmenu-gtk3
+        - yq
+        - adw-gtk-theme
+        - tinyxml2
+        - gtkmm3
+        - gtksourceviewmm
+        - cairomm
+        - clang
+        - uv
+        - cpptrace
+        - jemalloc
+        - tesseract
+        - tesseract-data-eng
+        - upower
+        - python-numpy
+        - python-pillow
+        - lm_sensors
+        - libnotify
+        - polkit-gnome
+        - qt5ct
+        - qt6ct
+        - kvantum
+        - kvantum-qt5
+        - nwg-look
+        - wlogout
+        - gnome-keyring
+        - polkit-kde-agent
+        - systemsettings
+        - playerctl
+        - brightnessctl
+        - ddcutil
+        - cmake
+        - ripgrep
+        - jq
+        - xdg-user-dirs
+        - rsync
+        - fontconfig
+        - eza
+        - fish
+        - starship
+        - wl-clipboard
+        - xdg-desktop-portal
+        - xdg-desktop-portal-gtk
+        - gtk4
+        - libadwaita
+        - libsoup3
+        - libportal-gtk4
+        - gobject-introspection
+        - glib2
+        - imagemagick
+        - qt6-5compat
+        - qt6-imageformats
+        - qt6-multimedia
+        - qt6-positioning
+        - qt6-sensors
+        - qt6-translations
+        - qt6-virtualkeyboard
+        - qt6-wayland
+        - qt6-declarative
+        - qt6-svg
+        - qt6-tools
+        - kirigami
+        - kdialog
+        - syntax-highlighting
+        - libqalculate
+        - cava
+        - lsd
+        - quickshell
+        - matugen
 - name: "Everyday"
   description: "Browser, office, viewers"
   hidden: false

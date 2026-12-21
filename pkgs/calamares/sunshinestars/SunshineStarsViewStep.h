@@ -30,6 +30,7 @@ public:
 private:
     StarMapPage* m_page;
     QString m_choiceFile = QStringLiteral( "/run/sunshine-flavor" );
+    QString m_methodsFile = QStringLiteral( "/usr/share/sunshine/install-methods.json" );
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION( SunshineStarsViewStepFactory )

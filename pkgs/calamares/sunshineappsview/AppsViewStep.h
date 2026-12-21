@@ -30,6 +30,9 @@ private:
   QString m_appsFile = QStringLiteral("/usr/share/sunshine/apps.json");
   QString m_selectionFile = QStringLiteral("/run/sunshine-installer/apps.json");
   QString m_flavorsDir = QStringLiteral("/usr/share/sunshine/flavors");
+  QString m_mode = QStringLiteral("apps");
+  QString m_desktopPrimaryFile = QStringLiteral("/run/sunshine-installer/desktop-primary.json");
+  QString m_desktopAdditionalFile = QStringLiteral("/run/sunshine-installer/desktop-additional.json");
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION(SunshineAppsViewStepFactory)

@@ -358,7 +358,21 @@ aur = ["pamac-aur"]
 setup = "pamac-theme"
 
 
+# ------------------------------------------------------------------ Security bundles
+[[app]]
+id = "polaris-pentest"
+name = "Polaris pentest toolkit"
+group = "Security"
+desc = "Polaris's preselected penetration-testing, privacy and forensic toolkit; optional and removable unless another selected app depends on it"
+pacman = ["tor", "torsocks", "nyx", "obfs4proxy", "torbrowser-launcher", "nftables", "proxychains-ng", "macchanger", "bleachbit", "mat2", "nmap", "masscan", "arp-scan", "wireshark-qt", "tcpdump", "mitmproxy", "bettercap", "aircrack-ng", "reaver", "kismet", "john", "hashcat", "hydra", "sqlmap", "nikto", "gobuster", "wpscan", "zaproxy", "metasploit", "exploitdb", "impacket", "smbclient", "sslscan", "socat", "openbsd-netcat", "binwalk", "ghidra", "radare2", "gdb", "sleuthkit", "foremost", "testdisk", "volatility3", "yara", "lynis", "whois", "bind"]
+
 # ------------------------------------------------------------------ Desktops (next to Plasma; pick one at the login screen; more: sunshine-desktops)
+[[app]]
+id = "desktop-plasma"
+name = "KDE Plasma"
+group = "Desktops"
+desc = "The Sunshine live desktop and a complete installed Plasma session"
+pacman = ["plasma-desktop", "kdeplasma-addons", "plasma-nm", "plasma-pa", "plasma-systemmonitor", "plasma-firewall", "powerdevil", "kscreen", "kde-gtk-config", "xdg-desktop-portal-kde"]
 [[app]]
 id = "desktop-gnome"
 name = "GNOME desktop"
@@ -371,7 +385,7 @@ id = "desktop-xfce"
 name = "Xfce desktop"
 group = "Desktops"
 desc = "Minimal Sunshine styling; light and traditional"
-pacman = ["xfce4-session", "xfce4-panel", "xfdesktop", "xfwm4", "xfce4-settings", "thunar", "xfce4-terminal", "xfce4-whiskermenu-plugin", "xfce4-docklike-plugin", "xfce4-pulseaudio-plugin", "xfce4-notifyd", "xfce4-power-manager", "xfce4-screensaver", "breeze", "breeze-gtk", "breeze-icons", "breeze-cursors", "plasma-integration", "noto-fonts"]
+pacman = ["xfce4", "xfce4-goodies", "xfce4-session", "xfce4-panel", "xfdesktop", "xfwm4", "xfce4-settings", "thunar", "xfce4-terminal", "xfce4-whiskermenu-plugin", "xfce4-docklike-plugin", "xfce4-pulseaudio-plugin", "xfce4-notifyd", "xfce4-power-manager", "xfce4-screensaver", "breeze", "breeze-gtk", "breeze-icons", "breeze-cursors", "plasma-integration", "noto-fonts"]
 sunshine = ["flat-remix-gtk"]
 [[app]]
 id = "desktop-cinnamon"
@@ -415,3 +429,10 @@ name = "COSMIC desktop"
 group = "Desktops"
 desc = "System76's Rust desktop"
 pacman = ["cosmic-app-library", "cosmic-applets", "cosmic-bg", "cosmic-comp", "cosmic-files", "cosmic-greeter", "cosmic-idle", "cosmic-initial-setup", "cosmic-launcher", "cosmic-monitor", "cosmic-notifications", "cosmic-osd", "cosmic-osk", "cosmic-panel", "cosmic-player", "cosmic-randr", "cosmic-screenshot", "cosmic-session", "cosmic-settings", "cosmic-settings-daemon", "cosmic-sound-theme", "cosmic-store", "cosmic-terminal", "cosmic-text-editor", "cosmic-theme-bundles", "cosmic-viewer", "cosmic-wallpapers", "cosmic-workspaces", "popsicle", "xdg-desktop-portal-cosmic"]
+[[app]]
+id = "desktop-hyprland"
+name = "Hyprland (Sunshine session)"
+group = "Desktops"
+desc = "Sunshine's configured Wayland tiling desktop"
+pacman = ["hyprland", "hypridle", "hyprlock", "hyprsunset", "hyprpolkitagent", "hyprland-guiutils", "xdg-desktop-portal-hyprland", "uwsm", "hyprshot", "hyprpicker", "cliphist", "grim", "slurp", "swappy", "wf-recorder", "wtype", "fuzzel", "foot", "btop", "geoclue", "pavucontrol-qt", "libdbusmenu-gtk3", "yq", "adw-gtk-theme", "tinyxml2", "gtkmm3", "gtksourceviewmm", "cairomm", "clang", "uv", "cpptrace", "jemalloc", "tesseract", "tesseract-data-eng", "upower", "python-numpy", "python-pillow", "lm_sensors", "libnotify", "polkit-gnome", "qt5ct", "qt6ct", "kvantum", "kvantum-qt5", "nwg-look", "wlogout", "gnome-keyring", "polkit-kde-agent", "systemsettings", "playerctl", "brightnessctl", "ddcutil", "cmake", "ripgrep", "jq", "xdg-user-dirs", "rsync", "fontconfig", "eza", "fish", "starship", "wl-clipboard", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "gtk4", "libadwaita", "libsoup3", "libportal-gtk4", "gobject-introspection", "glib2", "imagemagick", "qt6-5compat", "qt6-imageformats", "qt6-multimedia", "qt6-positioning", "qt6-sensors", "qt6-translations", "qt6-virtualkeyboard", "qt6-wayland", "qt6-declarative", "qt6-svg", "qt6-tools", "kirigami", "kdialog", "syntax-highlighting", "libqalculate", "cava", "lsd"]
+sunshine = ["quickshell", "matugen"]

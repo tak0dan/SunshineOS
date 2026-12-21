@@ -17,6 +17,23 @@ options=$(sed -n 3p /run/sunshine-flavor 2>/dev/null | tr -s ' ,' '\n\n' | grep 
 [[ $options =~ ^[a-z0-9-]{1,40}(,[a-z0-9-]{1,40})*$ ]] || options=
 args=(); [ -n "$moons" ] && args+=(--moons "$moons"); [ -n "$options" ] && args+=(--options "$options")
 [ "$mode" = --offline ] && args+=(--offline)
+selection=/run/sunshine-installer/apps.json
+if [ "${SUNSHINE_USE_APP_SELECTION:-0}" = 1 ]; then
+  [ -f "$selection" ] || { echo "sunshine-flavor-install: Calamares app selection is missing" >&2; exit 1; }
+  app_ids=$(python3 - "$selection" "$flavor" <<'PY'
+import json, re, sys
+with open(sys.argv[1], encoding="utf-8") as source:
+    data = json.load(source)
+if data.get("sun") != sys.argv[2] or not isinstance(data.get("selected"), list):
+    raise SystemExit("sunshine-flavor-install: app selection does not match the selected Sun")
+ids = data["selected"]
+if any(not isinstance(item, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", item) for item in ids) or len(ids) != len(set(ids)):
+    raise SystemExit("sunshine-flavor-install: app selection has invalid IDs")
+print(",".join(ids))
+PY
+  )
+  args+=(--apps "$app_ids")
+fi
 [[ -d "$T/etc" && -d "$T/var" ]] || { echo "sunshine-flavor-install: target root is not available: $T" >&2; exit 1; }
 mkdir -p "$T/var/log" || { echo "sunshine-flavor-install: cannot prepare the target log directory: $T/var/log" >&2; exit 1; }
 log=$T/var/log/sunshine-flavor.log

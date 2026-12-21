@@ -4,7 +4,7 @@
 sunshine-flavor list                                             the suns, with the number of moons
 sunshine-flavor current [--root DIR]
 sunshine-flavor moons [ID] [--root DIR]                          the moons of sun ID; without ID the moons chosen on this system
-sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c]
+sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c] [--apps id,id]
                                                                  make DIR (default /) that flavor, with the chosen moons
 sunshine-flavor finish [--root DIR]                              complete a flavor whose packages were installed later
 
@@ -366,7 +366,7 @@ def keep_visuals(root):
         subprocess.run(["sunshine-visuals", "reapply"])
 
 
-def apply(ident, root, online, moon_ids=(), option_ids=()):
+def apply(ident, root, online, moon_ids=(), option_ids=(), app_ids=None):
     known = flavors()
     if ident not in known:
         raise SystemExit(f"sunshine-flavor: unknown flavor {ident!r}")
@@ -382,7 +382,17 @@ def apply(ident, root, online, moon_ids=(), option_ids=()):
     nixos_backend = flavor.get("package_backend", "arch") == "nixos"
     own = [] if nixos_backend else [p for p in flavor.get("packages", []) if NAME.fullmatch(p)]
     packages = [] if nixos_backend else [p for part in parts for p in part.get("packages", []) + part.get("sunshine", []) if NAME.fullmatch(p)]
-    apps = [] if nixos_backend else [a for part in parts for a in part.get("apps", [])]
+    apps = [] if nixos_backend else ([a for part in parts for a in part.get("apps", [])]
+                                    if app_ids is None else list(dict.fromkeys(app_ids)))
+    if not nixos_backend:
+        catalogue = catalogue_apps(root)
+        # Older installs may lack the generated catalogue; their Sun/Moon
+        # defaults are still queued by ID. Explicit page selections must be
+        # checked against the catalogue and fail closed.
+        unknown = ([app for app in apps if not APP.fullmatch(app) or app not in catalogue]
+                   if app_ids is not None else [])
+        if unknown:
+            raise SystemExit(f"sunshine-flavor: unknown selected app {unknown[0]!r}")
     packages += queue_apps(root, apps, catalogue_apps(root)) if apps else []
     packages = list(dict.fromkeys(packages))
     if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):
@@ -526,7 +536,15 @@ def main(argv):
             if bad:
                 print(f"sunshine-flavor: invalid option id {bad[0]!r}", file=sys.stderr)
                 return 2
-        apply(argv[1], root, online, moon_ids, option_ids)
+        app_ids = None
+        if "--apps" in argv:
+            i = argv.index("--apps")
+            raw = argv[i + 1] if i + 1 < len(argv) else ""
+            app_ids = [app for app in raw.split(",") if app]
+            if any(not APP.fullmatch(app) for app in app_ids) or len(app_ids) != len(set(app_ids)):
+                print("sunshine-flavor: invalid or duplicate app id", file=sys.stderr)
+                return 2
+        apply(argv[1], root, online, moon_ids, option_ids, app_ids)
         return 0
     print(__doc__)
     return 2

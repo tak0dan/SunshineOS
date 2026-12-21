@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "stability_levels": ["stable", "beta", "alpha", "preview"],
+  "default_stability": "stable",
+  "filters": [
+    {
+      "id": "online-and-offline",
+      "name": "Online and Offline installation",
+      "require": "offline",
+      "default": true
+    },
+    {
+      "id": "online-only",
+      "name": "Only Online Installation",
+      "require": "online",
+      "default": false
+    }
+  ],
+  "suns": {
+    "sol": ["online", "offline"],
+    "sirius": ["online"],
+    "betelgeuse": ["online", "offline"],
+    "capella": ["online", "offline"],
+    "polaris": ["online", "offline"],
+    "canopus": ["online", "offline"],
+    "eirwen": ["online"],
+    "eliz": ["online", "offline"],
+    "midra": ["online"]
+  }
+}

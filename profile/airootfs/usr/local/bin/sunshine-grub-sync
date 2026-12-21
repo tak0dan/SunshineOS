@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Keep both GRUB targets usable on a dual-firmware GPT system. Optional disk is
+# explicit for installers; ordinary maintenance resolves it from the root FS.
+set -euo pipefail
+disk=${1:-}
+require_fallback=${2:-}
+if [[ -z "$disk" ]]; then
+  source=$(findmnt -rn -o SOURCE / | sed 's/\[.*//')
+  disk=$(lsblk -s -nrpo NAME,TYPE "$source" | awk '$2 == "disk" { print $1; exit }')
+fi
+[[ -b "$disk" ]] || { echo "Cannot identify a whole boot disk: ${disk:-unknown}" >&2; exit 1; }
+esp_guid=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+bios_guid=21686148-6449-6e6f-744e-656564454649
+parts=$(lsblk -nrpo NAME,PARTTYPE "$disk")
+if ! grep -qi "$esp_guid" <<<"$parts" || ! grep -qi "$bios_guid" <<<"$parts"; then
+  echo "Single-firmware partition layout on $disk; no additional GRUB target to refresh."
+  exit 0
+fi
+mountpoint -q /boot/efi || mount /boot/efi
+esp_source=$(findmnt -rn -o SOURCE /boot/efi | sed 's/\[.*//')
+lsblk -s -nrpo NAME "$esp_source" | grep -Fxq "$disk" || { echo "/boot/efi is not on $disk" >&2; exit 1; }
+grub-install --target=i386-pc --recheck "$disk"
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=SunshineOS --no-nvram --recheck
+fallback=0; /usr/local/bin/sunshine-esp-fallback /boot/efi || fallback=$?
+case "$fallback" in
+  0)
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --no-nvram --removable --recheck
+    /usr/local/bin/sunshine-esp-fallback --record /boot/efi || echo "WARNING: could not record the UEFI fallback loader."
+    ;;
+  1)
+    echo "EFI/BOOT/BOOTX64.EFI belongs to another system and was preserved; cross-PC UEFI boot is not guaranteed."
+    [[ "$require_fallback" != --require-fallback ]] || exit 1
+    ;;
+  *)
+    echo "Could not verify EFI fallback ownership; the fallback path was preserved."
+    [[ "$require_fallback" != --require-fallback ]] || exit 1
+    ;;
+esac
+if [[ -f /boot/grub/grub.cfg ]]; then grub-mkconfig -o /boot/grub/grub.cfg; fi
