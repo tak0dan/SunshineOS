@@ -14,7 +14,7 @@ class FastfetchPackage(unittest.TestCase):
     def test_system_logo_is_scaled_for_konsole_without_distorting_aspect_ratio(self):
         config = (ROOT / "profile/airootfs/etc/xdg/fastfetch/config.jsonc").read_text()
         logo = config.split('"logo": {', 1)[1].split("\n  },", 1)[0]
-        self.assertIn('"width": 28', logo)
+        self.assertIn('"width": 20', logo)
         self.assertNotIn('"height"', logo)
 
     def test_terminal_text_logos_are_scaled_once_to_24_columns(self):
