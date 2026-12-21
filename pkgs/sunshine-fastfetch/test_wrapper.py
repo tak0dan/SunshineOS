@@ -103,6 +103,15 @@ class WrapperTests(unittest.TestCase):
         output = self.run_wrapper("--list-logos=false").stdout
         self.assertEqual(json.loads(output), ["--list-logos=false"])
 
+    def test_completion_list_is_plain_one_name_per_line(self):
+        (self.aliases / "sol.png").touch()
+        (self.aliases / "sunshineos.txt").touch()
+        output = self.run_wrapper("--list-logos", "autocompletion").stdout.splitlines()
+        self.assertIn("Sol", output)
+        self.assertIn("SunshineOS", output)
+        self.assertNotIn("SunshineOS logos (use with --logo NAME):", output)
+        self.assertTrue(all(not line.startswith("  ") for line in output))
+
     def test_list_logos_without_aliases_preserves_upstream_output(self):
         output = self.run_wrapper("--list-logos").stdout
         self.assertIn('1) "Linux"', output)

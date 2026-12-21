@@ -8,12 +8,16 @@ args=("$@")
 logo_type=auto
 type_was_set=0
 list_logos=0
+list_mode=human
 
 for ((i = 0; i < ${#args[@]}; ++i)); do
     [[ ${args[i]} == -- ]] && break
     case ${args[i]} in
         --list-logos)
             list_logos=1
+            if ((i + 1 < ${#args[@]})) && [[ ${args[i + 1]} == autocompletion ]]; then
+                list_mode=autocompletion
+            fi
             ;;
         --logo-type)
             if ((i + 1 < ${#args[@]})); then
@@ -94,8 +98,12 @@ if ((list_logos)); then
             names+=("$name")
         done
         if ((${#names[@]})); then
-            printf '\nSunshineOS logos (use with --logo NAME):\n'
-            printf '  %s\n' "${names[@]}"
+            if [[ $list_mode == autocompletion ]]; then
+                printf '%s\n' "${names[@]}"
+            else
+                printf '\nSunshineOS logos (use with --logo NAME):\n'
+                printf '  %s\n' "${names[@]}"
+            fi
         fi
         exit 0
     else
