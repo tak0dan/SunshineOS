@@ -5,8 +5,15 @@ set -euo pipefail
 disk=${1:-}
 require_fallback=${2:-}
 if [[ -z "$disk" ]]; then
-  source=$(findmnt -rn -o SOURCE / | sed 's/\[.*//')
-  disk=$(lsblk -s -nrpo NAME,TYPE "$source" | awk '$2 == "disk" { print $1; exit }')
+  root_source=$(findmnt -rn -o SOURCE / | sed 's/\[.*//')
+  # Package installation also runs while mkarchiso assembles the live image.
+  # Its overlay root has no backing block device to update; skip this runtime
+  # maintenance hook there. An installed system must still resolve a real disk.
+  if [[ ! -b "$root_source" ]]; then
+    echo "Root filesystem is not backed by a block device; skipping live-image GRUB refresh."
+    exit 0
+  fi
+  disk=$(lsblk -s -nrpo NAME,TYPE "$root_source" | awk '$2 == "disk" { print $1; exit }')
 fi
 [[ -b "$disk" ]] || { echo "Cannot identify a whole boot disk: ${disk:-unknown}" >&2; exit 1; }
 esp_guid=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
