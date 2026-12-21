@@ -42,6 +42,13 @@
 - `sunshine-starmap` and `calamares-sunshine` source repositories are pushed. AUR `calamares-sunshine` remains at its old release: AUR reports the package as orphaned and rejected the push pending adoption. `sunshine-starmap` has no AUR package. No adoption request was sent. The signed Sunshine repository package release, new zstd 1 ISO, and its VM results remain pending.
 - Cross-firmware text-installer checks on the previous zstd 1 ISO passed BIOS-origin Capella -> UEFI and UEFI-origin Sol -> BIOS. Calamares cross-firmware and all-sun coverage still require the new image. A foreign `EFI/BOOT/BOOTX64.EFI` on a retained ESP may still prevent UEFI fallback portability.
 
+## Update (2026-12-21, filter-state regression)
+
+- Adversarial review found the filter-change signal handler visually unchecked all Moon and option boxes while the Starmap model retained their IDs. This could submit choices the user believed were cleared. The handler now rehydrates visible controls from model state; an actual offscreen Qt test covers stability and online/offline transitions, visible checkbox state, serialized IDs, Next validity, and missing-method JSON fail-closed behavior.
+- The regression test and fix are published in `calamares-sunshine` commit `06c32ff`, tag `v3.4.2-27`. Its clean package build completed all 553 Calamares targets, including the updated `sunshinestars` plugin.
+- SunshineOS full source suite after the fix: 894 passed, 3 skipped, 120 subtests. The only warning is the upstream AnyIO `CallSpec2` deprecation. These source results do not replace VM testing of the rebuilt ISO.
+- The next ISO attempt first failed before image creation because the persistent public Quickshell source cache pointed to a different upstream. That cache was preserved under `quickshell-wrong-origin-20261221`; a clean package build from the recipe's expected remote completed all 1,321 Quickshell targets. Re-run the zstd 1 preflight and installer matrix against the resulting image.
+
 ## Done when
 
 A table sun x (installs, boots, features, integrity, update) with evidence, and every defect fixed or filed.

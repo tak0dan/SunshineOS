@@ -601,20 +601,22 @@ StarMapPage::StarMapPage( QWidget* parent )
 
     connect( m_map, &StarMap::looking, this, &StarMapPage::describe );
     connect( m_map, &StarMap::chosenChanged, this, [ this ] {
-        for ( const auto& boxes : m_boxes )  // ticks are for one Sun only
+        const auto& flavors = m_map->flavors();
+        for ( int fi = 0; fi < m_boxes.size(); ++fi )  // reflect model state after Sun or availability changes
         {
-            for ( QCheckBox* box : boxes )
+            for ( int mi = 0; mi < m_boxes[ fi ].size(); ++mi )
             {
+                QCheckBox* box = m_boxes[ fi ][ mi ];
                 const QSignalBlocker blocker( box );
-                box->setChecked( false );
+                const bool ticked = fi < flavors.size() && mi < flavors[ fi ].moons.size() && flavors[ fi ].moons[ mi ].ticked;
+                box->setChecked( ticked );
             }
-        }
-        for ( const auto& boxes : m_optionBoxes )
-        {
-            for ( QCheckBox* box : boxes )
+            for ( int oi = 0; oi < m_optionBoxes[ fi ].size(); ++oi )
             {
+                QCheckBox* box = m_optionBoxes[ fi ][ oi ];
                 const QSignalBlocker blocker( box );
-                box->setChecked( false );
+                const bool ticked = fi < flavors.size() && oi < flavors[ fi ].options.size() && flavors[ fi ].options[ oi ].ticked;
+                box->setChecked( ticked );
             }
         }
         describe( -1 );
