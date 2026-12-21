@@ -9,6 +9,7 @@
   "logo": {
     "type": "auto",
     "source": "~/.config/fastfetch/logo/current",
+    "width": 28,
     "padding": { "top": 1, "right": 3 }
   },
   "display": {

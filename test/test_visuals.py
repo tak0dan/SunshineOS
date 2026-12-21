@@ -9,6 +9,10 @@ class Visuals(unittest.TestCase):
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
+        flavors = self.root / "usr/share/sunshine/flavors"
+        flavors.mkdir(parents=True)
+        for flavor in (REPO / "pkgs/sunshine-starmap/flavors").glob("*.json"):
+            shutil.copy(flavor, flavors / flavor.name)
         editions = self.root / "usr/share/sunshine/editions"
         shutil.copytree(REPO / "overlay/system/usr/share/sunshine/editions/sol", editions / "sol")
         for sun in ("sirius", "canopus"):
@@ -52,6 +56,67 @@ class Visuals(unittest.TestCase):
                      "usr/share/sddm/themes/sunshine-sunrise/theme.conf.user",
                      "usr/local/share/icons/hicolor/48x48/apps/start-here.png"):
             self.assertFalse((self.root / gone).exists(), gone)
+
+    def test_theme_palette_uses_starmap_color_and_preserves_user_css(self):
+        home = self.root / "home/palette-user"
+        gtk = home / ".config/gtk-3.0/gtk.css"
+        gtk.parent.mkdir(parents=True)
+        gtk.write_text("/* personal rules */\nbutton { padding: 9px; }\n")
+        gtk.chmod(0o600)
+        env = {**os.environ, "SUNSHINE_VISUALS_ROOT": str(self.root), "HOME": str(home)}
+        run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        first = gtk.read_text()
+        self.assertIn("/* personal rules */", first)
+        self.assertIn("button { padding: 9px; }", first)
+        self.assertIn("@define-color sunshine_accent #ffc46b;", first)
+        self.assertIn("#ffc46b", (home / ".config/waybar/style.css").read_text())
+        self.run_tool("set", "sirius")
+        (self.root / "etc/sunshine/visuals").write_text("sirius\n")
+        run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        second = gtk.read_text()
+        self.assertIn("@define-color sunshine_accent #4d8bff;", second)
+        self.assertEqual(second.count("sunshine-palette:begin"), 1)
+        self.assertEqual(second.count("sunshine-palette:end"), 1)
+        self.assertIn("button { padding: 9px; }", second)
+        self.assertEqual(gtk.stat().st_mode & 0o777, 0o600)
+
+    def test_selected_color_reaches_native_wm_theme_fragments(self):
+        home = self.root / "home/wm-user"
+        config = home / "custom-config"
+        for directory in ("sway", "i3", "hypr", "niri", "bspwm", "awesome"):
+            (config / directory).mkdir(parents=True)
+        (config / "sway/config").write_text("# my sway config\n")
+        (config / "i3/config").write_text("# my i3 config\n")
+        (config / "hypr/hyprland.conf").write_text("# my hyprland config\n")
+        (config / "niri/config.kdl").write_text('include optional=true "custom.kdl"\n')
+        (config / "bspwm/bspwmrc").write_text("#!/bin/sh\n")
+        (config / "awesome/rc.lua").write_text("-- my awesome config\n")
+        cosmic = config / "cosmic/com.system76.CosmicTheme.Dark/v2"
+        cosmic.mkdir(parents=True)
+        (cosmic / "accent").write_text('(base: "#E1A361FF", hover: "#C99660FF")\n')
+        (self.root / "etc/sunshine").mkdir(parents=True)
+        (self.root / "etc/sunshine/visuals").write_text("eirwen\n")
+        env = {**os.environ, "SUNSHINE_VISUALS_ROOT": str(self.root), "HOME": str(home),
+               "XDG_CONFIG_HOME": str(config)}
+        run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        expected = {"sway/config": "#39cbed", "i3/config": "#39cbed",
+                    "hypr/hyprland.conf": "rgba(39cbedff)", "niri/custom.kdl": "#39cbed",
+                    "bspwm/bspwmrc": "#39cbed", "awesome/rc.lua": "#39cbed"}
+        for relative, color in expected.items():
+            value = (config / relative).read_text().lower()
+            self.assertIn(color, value, relative)
+            self.assertIn("sunshine-palette:begin", value, relative)
+        self.assertIn("#39cbedff", (cosmic / "accent").read_text().lower())
+        (config / "sway/config").write_text((config / "sway/config").read_text() + "# manual after palette\n")
+        run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        sway = (config / "sway/config").read_text()
+        self.assertIn("# my sway config", sway)
+        self.assertIn("# manual after palette", sway)
+        self.assertEqual(sway.count("sunshine-palette:begin"), 1)
 
     def test_choice_comes_back_after_an_update(self):
         self.run_tool("set", "canopus")

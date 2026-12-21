@@ -3,7 +3,7 @@
 # branding/editions/polaris and are copied to art/ by tools/make-edition-art.py --pack (not in source=() on purpose: same pattern as sunshine-icon-theme).
 pkgname=sunshine-art-polaris
 pkgver=1.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Sunshine OS Polaris: edition logo, fastfetch logo and five wallpapers (KDE Plasma packages and /usr/share/backgrounds)'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'

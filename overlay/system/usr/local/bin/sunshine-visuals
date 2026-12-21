@@ -7,6 +7,7 @@ sunshine-visuals current                  the sun worn now
 sunshine-visuals set SUN [--wallpaper]    wear that sun: logo, terminal logo, login screen, boot menu, accent colour
 sunshine-visuals default [--wallpaper]    back to the visuals of this edition (its logo, and the Gate wallpaper on the login screen)
 sunshine-visuals reapply                  put the chosen visuals back after an update (run by pacman)
+sunshine-visuals apply-user               apply the chosen Sun's accent to the current user's desktop and WM theme
   --root DIR with set/default works on an installed system mounted at DIR (the installer uses it)
 
 Per user (no password), for the terminal logo that fastfetch shows. fastfetch reads ~/.config/fastfetch/logo/current,
@@ -35,6 +36,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -116,6 +118,92 @@ def chosen():
     return value if value in SUNS else ""
 
 
+def sun_color(sun):
+    """Use Starmap's validated palette value, retaining a fallback for older installs."""
+    try:
+        with open(path(f"/usr/share/sunshine/flavors/{sun}.json"), encoding="utf-8") as f:
+            value = json.load(f).get("color", "")
+        if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            return value.lower()
+    except (OSError, ValueError, TypeError):
+        pass
+    return COLORS.get(sun, "#ffc46b")
+
+
+def managed_block(existing, start, end, body):
+    """Replace only our marked CSS block; leave any user-authored rules intact."""
+    pattern = re.compile(rf"(?ms)^{re.escape(start)}\n.*?^{re.escape(end)}\n?")
+    existing = pattern.sub("", existing).rstrip()
+    return (existing + "\n\n" if existing else "") + f"{start}\n{body.rstrip()}\n{end}\n"
+
+
+def apply_user_palette(sun):
+    """Apply the Starmap accent to GTK desktops, bars, and supported tiling-WM borders."""
+    color = sun_color(sun)
+    home_config = os.environ.get("XDG_CONFIG_HOME", os.path.join(home(), ".config"))
+    block = (f"@define-color sunshine_accent {color};\n"
+             f"button.suggested-action, button.pill.suggested-action {{ border-color: {color}; box-shadow: inset 0 -2px 0 {color}; }}\n"
+             f"entry:focus, textview:focus, notebook tab:checked {{ border-color: {color}; }}")
+    for version in ("gtk-3.0", "gtk-4.0"):
+        target = os.path.join(home_config, version, "gtk.css")
+        existing = read_user_file(target)
+        write_user_file(target, managed_block(existing, "/* sunshine-palette:begin */",
+                                               "/* sunshine-palette:end */", block) + "\n")
+    waybar = os.path.join(home_config, "waybar/style.css")
+    waybar_block = (f"@define-color sunshine_accent {color};\n"
+                    f"window#waybar {{ border-bottom: 2px solid {color}; }}\n"
+                    f"#workspaces button.focused, #workspaces button.active {{ color: {color}; }}")
+    write_user_file(waybar, managed_block(read_user_file(waybar), "/* sunshine-palette:begin */",
+                                           "/* sunshine-palette:end */", waybar_block) + "\n")
+    sway = os.path.join(home_config, "sway/config")
+    client_colors = f"client.focused {color} #211b2c #fff4e8 {color} {color}"
+    update_user_block(sway, "# sunshine-palette:begin", "# sunshine-palette:end", client_colors,
+                      "include /etc/sway/config\n" if os.path.isfile("/etc/sway/config") else None)
+    i3 = os.path.join(home_config, "i3/config")
+    update_user_block(i3, "# sunshine-palette:begin", "# sunshine-palette:end", client_colors,
+                      "include /etc/i3/config\n" if os.path.isfile("/etc/i3/config") else None)
+    hypr = os.path.join(home_config, "hypr/hyprland.conf")
+    rgba = color[1:] + "ff"
+    update_user_block(hypr, "# sunshine-palette:begin", "# sunshine-palette:end",
+                      f"general {{\n    col.active_border = rgba({rgba})\n}}")
+    niri = os.path.join(home_config, "niri/config.kdl")
+    if os.path.isfile(niri):
+        custom = os.path.join(home_config, "niri/custom.kdl")
+        block = f'layout {{\n    border {{ active-color "{color}" }}\n    focus-ring {{ active-color "{color}" }}\n}}'
+        update_user_block(custom, "// sunshine-palette:begin", "// sunshine-palette:end", block, "")
+    bspwm = os.path.join(home_config, "bspwm/bspwmrc")
+    update_user_block(bspwm, "# sunshine-palette:begin", "# sunshine-palette:end",
+                      f"bspc config focused_border_color '{color}'")
+    awesome = os.path.join(home_config, "awesome/rc.lua")
+    update_user_block(awesome, "-- sunshine-palette:begin", "-- sunshine-palette:end",
+                      f'if beautiful then beautiful.border_focus = "{color}" end')
+    # COSMIC stores its theme as typed text. Change just accent fields in an existing user theme.
+    cosmic = os.path.join(home_config, "cosmic/com.system76.CosmicTheme.Dark/v2")
+    for key in ("accent", "accent_button", "accent_text"):
+        target = os.path.join(cosmic, key)
+        current = read_user_file(target)
+        if current:
+            updated = re.sub(r'(?m)(base|hover|pressed|selected|selected_text|focus|disabled|border):\s*"#[0-9a-fA-F]{8}"',
+                             lambda match: f'{match.group(1)}: "{color.upper()}FF"', current)
+            if updated != current:
+                write_user_file(target, updated)
+
+
+def read_user_file(file):
+    try:
+        with open(file, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def update_user_block(file, start, end, body, initial=None):
+    if not os.path.isfile(file) and initial is None:
+        return
+    current = read_user_file(file) if os.path.isfile(file) else initial
+    write_user_file(file, managed_block(current, start, end, body))
+
+
 def terminal_logo(sun):
     """Fastfetch follows this link to the edition's PNG; Sol alone keeps its text logo as a fallback."""
     remove(EDITION_LOGO_TEXT)
@@ -146,7 +234,7 @@ def login_screen(sun):
         if not sun:
             remove(user)
             continue
-        lines = ["[General]", f"logo={art(sun, 'logo.png')}", f"accentColor={COLORS[sun]}"]
+        lines = ["[General]", f"logo={art(sun, 'logo.png')}", f"accentColor={sun_color(sun)}"]
         if os.path.isfile(path(wallpaper(sun))):
             lines += ["type=image", f"background={wallpaper(sun)}"]
         write(user, "\n".join(lines) + "\n")
@@ -301,10 +389,14 @@ def copy_user_image(source, destination):
 
 
 def write_user_file(destination, text):
-    os.makedirs(os.path.dirname(destination), exist_ok=True)
-    with open(destination + ".new", "w", encoding="utf-8") as f:
+    target = os.path.realpath(destination) if os.path.islink(destination) else destination
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    mode = stat.S_IMODE(os.stat(target).st_mode) if os.path.exists(target) else 0o644
+    temporary = target + ".new"
+    with open(temporary, "w", encoding="utf-8") as f:
         f.write(text)
-    os.replace(destination + ".new", destination)
+    os.chmod(temporary, mode)
+    os.replace(temporary, target)
 
 
 def custom_file(name, extension):
@@ -524,9 +616,17 @@ def set_wallpaper(ident=None, file=None):
 
 
 def user_look(sun, with_wallpaper):
-    """The parts that belong to the person, not to the system; only on a running Plasma session."""
+    """The parts that belong to the person; accent GTK, bars, and native focus borders from the selected Sun."""
+    apply_user_palette(sun)
     if shutil.which("plasma-apply-colorscheme"):
-        subprocess.run(["plasma-apply-colorscheme", "--accent-color", COLORS[sun]], capture_output=True)
+        subprocess.run(["plasma-apply-colorscheme", "--accent-color", sun_color(sun)], capture_output=True)
+    if shutil.which("gsettings"):
+        # GNOME only accepts a named accent. The generated GTK stylesheet retains the exact Sun color.
+        named = {"#ffc46b": "orange", "#4d8bff": "blue", "#4cc94c": "green", "#ffd83d": "yellow",
+                 "#f4f6ff": "blue", "#a566ff": "purple", "#39cbed": "blue", "#f06fbd": "pink"}.get(sun_color(sun))
+        if named:
+            subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "accent-color", named],
+                           capture_output=True)
     if with_wallpaper and os.path.isfile(wallpaper(sun)):
         if not apply_wallpaper(wallpaper(sun)):
             print(f"Set the wallpaper in your desktop's settings: {wallpaper(sun)}")
@@ -582,7 +682,7 @@ def main(argv):
         return 0
     if command == "list":
         for sun in installed():
-            print(f"{sun}\t{COLORS[sun]}\t{'current' if sun == (chosen() or edition()) else ''}")
+            print(f"{sun}\t{sun_color(sun)}\t{'current' if sun == (chosen() or edition()) else ''}")
         return 0
     if command == "current":
         print(chosen() or edition())
@@ -619,6 +719,12 @@ def main(argv):
         if chosen_wallpaper() or not os.path.isfile(path(wallpaper(sun))):
             return 0
         return set_wallpaper(f"{sun}-gate")
+    if command == "apply-user":
+        sun = chosen() or edition()
+        if sun not in SUNS:
+            return 1
+        user_look(sun, False)
+        return 0
     if command == "reapply":
         sun = chosen()
         return system(sun, sun) if sun in installed() else 0

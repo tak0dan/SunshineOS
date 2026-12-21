@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine Sun palette
+Comment=Apply the selected Sun's accent colors to desktop themes
+Exec=/usr/local/bin/sunshine-visuals apply-user
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

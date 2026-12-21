@@ -48,7 +48,8 @@ cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine
 # first-user logo link and login-session defaults in sunshine-base along with the tools and assets that consume them.
 # /etc/environment is owned by Arch's pam package. Packaging it here causes duplicate ownership and makes pacman -Dk
 # report a broken package database on later transactions. The live ISO still receives this file from overlay/system.
-for f in etc/xdg/fastfetch/config.jsonc etc/profile.d/sunshine-fastfetch-logo.sh \
+for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.desktop \
+         etc/profile.d/sunshine-fastfetch-logo.sh \
          etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
          etc/sddm.conf.d/20-sunshine-sessions.conf; do
   [ -f "$A/$f" ] || { echo "sunshine-base: required installed-system file is missing: $f" >&2; exit 1; }

@@ -16,12 +16,14 @@
 /etc/systemd/system/sunshine-live-setup.service
 /etc/systemd/user/graphical-session.target.wants/sunshine-diagnose.timer
 /etc/systemd/user/plasma-ksplash.service.d/timeout.conf
+/etc/xdg/autostart/sunshine-user-palette.desktop
 /etc/xdg/mimeapps.list
 /usr/lib/systemd/system/sunshine-performance-boot.service
 /usr/lib/systemd/system/sunshine-readonly.service
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
+/usr/local/bin/__pycache__/sunshine-visualscpython-314.pyc
 /usr/local/bin/sunshine-autorotate
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard

@@ -3,7 +3,7 @@
 # branding/editions/betelgeuse and are copied to art/ by tools/make-edition-art.py --pack (not in source=() on purpose: same pattern as sunshine-icon-theme).
 pkgname=sunshine-art-betelgeuse
 pkgver=1.1.1
-pkgrel=3
+pkgrel=4
 pkgdesc='Sunshine OS Betelgeuse: edition logo, fastfetch logo and five wallpapers (KDE Plasma packages and /usr/share/backgrounds)'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'

@@ -1,5 +1,8 @@
 """The Sunshine CLI adapter preserves upstream Fastfetch and Sun logo support."""
+import importlib.util
 import pathlib
+import shutil
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -8,6 +11,31 @@ EIRWEN = ROOT / "profile/airootfs/usr/share/sunshine/nixos/eirwen"
 
 
 class FastfetchPackage(unittest.TestCase):
+    def test_system_logo_is_scaled_for_konsole_without_distorting_aspect_ratio(self):
+        config = (ROOT / "profile/airootfs/etc/xdg/fastfetch/config.jsonc").read_text()
+        logo = config.split('"logo": {', 1)[1].split("\n  },", 1)[0]
+        self.assertIn('"width": 28', logo)
+        self.assertNotIn('"height"', logo)
+
+    def test_terminal_text_logos_are_scaled_once_to_24_columns(self):
+        tool = ROOT / "tools/scale-fastfetch-text.py"
+        spec = importlib.util.spec_from_file_location("scale_fastfetch_text", tool)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        paths = [ROOT / "profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt",
+                 ROOT / "overlay/system/usr/share/sunshine/editions/sol/fastfetch.txt"]
+        for sun in ("betelgeuse", "canopus", "capella", "polaris", "sirius"):
+            paths.extend((ROOT / f"branding/editions/{sun}/fastfetch.txt",
+                          ROOT / f"pkgs/sunshine-art-{sun}/art/fastfetch.txt"))
+        for path in paths:
+            rows = module.parse(path)
+            self.assertLessEqual(len(rows[0]), 24, str(path))
+            self.assertLessEqual(len(rows), 22, str(path))
+        with tempfile.TemporaryDirectory() as temp:
+            copy = pathlib.Path(temp) / "fastfetch.txt"
+            shutil.copy(paths[0], copy)
+            self.assertFalse(module.scale(copy))
+
     def test_sunshine_package_provides_and_replaces_upstream(self):
         text = PKGBUILD.read_text()
         self.assertIn("pkgname=sunshine-fastfetch", text)
