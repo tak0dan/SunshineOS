@@ -91,6 +91,25 @@ def test_start_failure_is_not_a_pass(tmp_path):
     assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
 
 
+def test_failed_installed_verifier_saves_service_diagnostics(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        if args[0] == "ssh" and "pacman -Dk" in args[1]:
+            return subprocess.CompletedProcess([], 1, "failed unit: sunshine-apps.service\\n", "")
+        if args[0] == "ssh" and "systemctl status sunshine-apps.service" in args[1]:
+            return ok("apps service journal and /var/log/sunshine/apps.log")
+        return ok("boot evidence")
+
+    case = {"firmware": "uefi", "encryption": "off", "sun": "polaris", "moons": "none"}
+    assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+    details = tmp_path / "installed-service-details.log"
+    assert details.exists()
+    assert "apps service journal and /var/log/sunshine/apps.log" in details.read_text()
+    assert any("systemctl status sunshine-apps.service" in args[1] for args in calls if args[0] == "ssh")
+
+
 def test_cross_firmware_override_starts_the_opposite_mode(tmp_path):
     calls = []
 
