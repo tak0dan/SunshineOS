@@ -19,7 +19,10 @@ file directly, so the adapter does not need to parse or rewrite user config.
 on the system, including `SunshineOS` when its ASCII mark is installed. Use any
 listed name with `fastfetch --logo NAME`; aliases are case-insensitive. The list
 is built from installed files, so it only advertises logos that are actually
-available on that Sun.
+available on that Sun. The upstream `--list-logos autocompletion` mode keeps its
+one-name-per-line output and appends the same aliases, so Fastfetch's Bash, Fish,
+and Zsh completions can offer the Sun names without parsing the human-readable
+list.
 
 The adapter intentionally avoids patching Fastfetch internals. That keeps it
 independent of upstream C source layout and permits the same argument boundary
