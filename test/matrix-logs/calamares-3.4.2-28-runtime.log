@@ -1,0 +1,9 @@
+Build: Calamares 3.4.2-27 patched package, compiled from the source patch now assigned pkgrel 28 (the pkgrel 28 archive is not built yet)
+Runtime: Eirwen live QEMU, UEFI; installed package into live root; launched sudo -n -E calamares -d; remained running; navigated to Partitions page.
+Warning: Permanently added '[127.0.0.1]:2227' (ED25519) to the list of known hosts.
+warning: database file for 'core' does not exist (use '-Sy' to download)
+warning: database file for 'extra' does not exist (use '-Sy' to download)
+warning: database file for 'multilib' does not exist (use '-Sy' to download)
+warning: database file for 'sunshine' does not exist (use '-Sy' to download)
+calamares 3.4.2-27
+5650 calamares -d

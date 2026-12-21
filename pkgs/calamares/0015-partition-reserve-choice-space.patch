@@ -6,15 +6,12 @@ diff --git a/src/modules/partition/gui/ChoicePage.cpp b/src/modules/partition/gu
 index 2dc5a61..651ef58 100644
 --- a/src/modules/partition/gui/ChoicePage.cpp
 +++ b/src/modules/partition/gui/ChoicePage.cpp
-@@ -130,6 +130,7 @@ ChoicePage::ChoicePage( Config* config, QWidget* parent )
-     m_encryptWidget->hide();
-     m_reuseHomeCheckBox->hide();
-     gs->insert( "reuseHome", false );
+@@ -354,3 +354,4 @@ ChoicePage::setupChoices()
+     updateSwapChoicesTr();
+     updateChoiceButtonsTr();
 +    reserveButtonSpace( true );  // Sunshine: the choices keep their place while the disks are scanned (no jump when they appear)
- 
-     updateNextEnabled();
  }
-@@ -375,9 +376,26 @@ ChoicePage::selectedDevice()
+@@ -369,11 +370,28 @@ ChoicePage::selectedDevice()
      return currentDevice;
  }
  
@@ -41,6 +38,8 @@ index 2dc5a61..651ef58 100644
      m_eraseButton->hide();
      m_replaceButton->hide();
      m_alongsideButton->hide();
+     m_somethingElseButton->hide();
+ }
 @@ -1371,6 +1389,11 @@ deviceNeedsExplicitChoice( Device* device )
  void
  ChoicePage::setupActions()

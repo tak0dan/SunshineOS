@@ -1,6 +1,6 @@
 # SunshineOS task hub
 
-Every open task, with its owner decision, where the work lives in this repository and what "done" means. Updated 2026-12-16. Partial work that is not in the repository is noted as such.
+Every open task, with its owner decision, where the work lives in this repository and what "done" means. Updated 2026-12-22. Partial work that is not in the repository is noted as such.
 
 | # | Task | State |
 |---|------|-------|
@@ -9,7 +9,7 @@ Every open task, with its owner decision, where the work lives in this repositor
 | 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Logo and five collection roles are published; theme/package/Starmap/site integration remains open. |
 | 04 | [Midra art: wire what exists](04-midra-art.md) | Five wallpapers, logo, and collection are published; package/installer/site integration remains open. |
 | 05 | [Betelgeuse: Fedora-level immutability](05-betelgeuse-immutability.md) | Research and design started; nothing merged. |
-| 06 | [Test all suns](06-suns-test.md) | Full source suite 1,166 passed, 1 skipped, 246 subtests; SSH/TLS hybrid negotiation and Fastfetch compatibility probes pass. The 301-case matrix has 24 passes; case 25 hit the old 30-minute host/guest timeout, now fixed in the runner but not rerun. Fastfetch/crypto packages and tools are published; the updated UNI package needs a signed Sunshine release before the next ISO build. Eirwen still needs a fresh install check; Midra/Priorus remain disabled and unverified. |
+| 06 | [Test all suns](06-suns-test.md) | Calamares 3.4.2-28 source and AUR recipes build; the live Eirwen VM reaches the Partitions page without the prior crash. Its source tag is published; the AUR package push is waiting on the orphaned package's adoption request. The refreshed 301-case matrix has 19 passes and one inconclusive special-password GUI-login failure. The 65,535 desktop dependency combinations are running. Eirwen full install, Midra, and Priorus still block the shared ISO. |
 | 07 | [After the new ISO: site, READMEs, screenshots](07-after-iso-site.md) | Suns page and editions already list all suns (Priorus and Midra marked as not yet tested); screenshots missing. |
 | 08 | [Finish testing the features shipped untested in 1.9](08-release-tests.md) | Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM. |
 | 09 | [WSL root filesystem and Docker builder](09-wsl-docker.md) | Static checks pass; builds not rerun since the earlier fixes. |
