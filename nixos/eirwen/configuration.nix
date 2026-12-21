@@ -10,11 +10,15 @@ let
     done
     ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"
   '';
-  patchedFastfetchUnwrapped = pkgs.fastfetch-unwrapped.overrideAttrs (old: {
-    patches = (old.patches or []) ++ [ ./fastfetch-logo-aliases.patch ];
-  });
-  sunshineFastfetch = pkgs.fastfetch.override {
-    fastfetch-unwrapped = patchedFastfetchUnwrapped;
+  # Keep upstream Fastfetch intact; resolve Sun aliases at the CLI boundary.
+  sunshineFastfetch = pkgs.writeShellApplication {
+    name = "fastfetch";
+    runtimeInputs = [ pkgs.fastfetch ];
+    text = ''
+      export SUNSHINE_FASTFETCH_REAL="${pkgs.fastfetch}/bin/fastfetch"
+      export FASTFETCH_LOGO_ALIAS_DIR="/etc/sunshine/fastfetch/logos"
+      exec ${pkgs.bash}/bin/bash ${./sunshine-fastfetch} "$@"
+    '';
   };
   eirwenWallpapers = pkgs.runCommand "sunshine-eirwen-wallpapers" {} ''
     for n in 1 2 3 4 5; do
@@ -146,7 +150,7 @@ in
   environment.etc."sunshine/eirwen".source = ./assets;
   environment.etc."xdg/fastfetch/config.jsonc".text = ''
     { "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-      "logo": { "type": "auto", "source": "Eirwen" },
+      "logo": { "type": "auto", "source": "/etc/sunshine/fastfetch/logos/eirwen.png" },
       "display": { "separator": "  " },
       "modules": [ "title", "os", "host", "kernel", "uptime", "packages", "shell", "display", "de", "wm", "theme", "icons", "terminal", "cpu", "gpu", "memory", "disk", "break", "colors" ] }
   '';

@@ -63,7 +63,8 @@ class Visuals(unittest.TestCase):
         gtk.parent.mkdir(parents=True)
         gtk.write_text("/* personal rules */\nbutton { padding: 9px; }\n")
         gtk.chmod(0o600)
-        env = {**os.environ, "SUNSHINE_VISUALS_ROOT": str(self.root), "HOME": str(home)}
+        env = {**os.environ, "SUNSHINE_VISUALS_ROOT": str(self.root), "HOME": str(home),
+               "XDG_CONFIG_HOME": str(home / ".config")}
         run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
         self.assertEqual(run.returncode, 0, run.stderr)
         first = gtk.read_text()

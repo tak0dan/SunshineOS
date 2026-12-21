@@ -57,26 +57,29 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn("ctest --test-dir build --output-on-failure", text)
         self.assertNotIn("patch -p1", text)
 
-    def test_arch_adapter_keeps_eirwen_source_patch_available(self):
-        patch = ROOT / "pkgs/sunshine-fastfetch/fastfetch-logo-aliases.patch"
-        self.assertEqual((ROOT / "nixos/eirwen/fastfetch-logo-aliases.patch").read_bytes(), patch.read_bytes())
+    def test_upstream_compatibility_covers_oldest_published_baseline(self):
+        script = (ROOT / "pkgs/sunshine-fastfetch/test-upstream-compat.sh").read_text()
+        self.assertIn("for version in 2.15.0", script)
+        self.assertIn("2.72.0", script)
 
-    def test_eirwen_uses_the_same_patch_and_exposes_every_sun_alias(self):
+    def test_eirwen_uses_upstream_neutral_alias_adapter(self):
         config = (EIRWEN / "configuration.nix").read_text()
-        self.assertIn("pkgs.fastfetch-unwrapped.overrideAttrs", config)
-        self.assertIn("pkgs.fastfetch.override", config)
+        self.assertIn("pkgs.writeShellApplication", config)
+        self.assertNotIn("overrideAttrs", config)
+        self.assertNotIn("fastfetch-logo-aliases.patch", config)
+        self.assertIn("exec ${pkgs.bash}/bin/bash ${./sunshine-fastfetch}", config)
         self.assertIn('environment.sessionVariables.FASTFETCH_LOGO_ALIAS_DIR = "/etc/sunshine/fastfetch/logos"', config)
         self.assertIn('environment.etc."xdg/fastfetch/config.jsonc".text', config)
-        self.assertIn('"logo": { "type": "auto", "source": "Eirwen" }', config)
+        self.assertIn('"logo": { "type": "auto", "source": "/etc/sunshine/fastfetch/logos/eirwen.png" }', config)
         for sun in ("sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "eirwen", "eliz"):
             with self.subTest(sun=sun):
                 art = ROOT / f"pkgs/sunshine-starmap/flavors/{sun}/logo.png"
                 self.assertEqual((ROOT / f"nixos/eirwen/assets/fastfetch/{sun}.png").read_bytes(), art.read_bytes())
         self.assertIn('ln -s ${./assets/fastfetch}/sunshine_os.txt "$out/sunshineos.txt"', config)
+        self.assertTrue((EIRWEN / "sunshine-fastfetch").is_file())
         fetcher = (ROOT / "profile/airootfs/usr/local/bin/sunshine-fetch-eirwen-assets").read_text()
         self.assertIn("22568dd30751289445407643e0339fd95c5cf35d", fetcher)
         self.assertIn("git -C \"$work/repo\" sparse-checkout set eirwen", fetcher)
-        self.assertIn("assets source unexpectedly contains software patches", fetcher)
 
 
 if __name__ == "__main__":

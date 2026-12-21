@@ -21,7 +21,7 @@ preserving active `/dev`, `/proc`, `/sys`, and `/run` mounts. Eirwen app and Sun
 packages are resolved by the NixOS path and are never passed to pacman. A QEMU
 install and reboot check is still required before this path is considered ready.
 
-Fastfetch is built from the pinned Nixpkgs source with the same small upstream
-logo-alias patch as the Arch suns. Its default logo is Eirwen's PNG; setting
-`FASTFETCH_LOGO_ALIAS_DIR` lets `fastfetch --logo Sol` select any Sun's PNG,
-and `fastfetch --logo SunshineOS` select the installer ASCII mark.
+Fastfetch comes from the pinned Nixpkgs source and remains unmodified. A small
+CLI adapter resolves `fastfetch --logo <sun>` against the installed Sun PNGs;
+`fastfetch --logo SunshineOS` selects the installer ASCII mark. The adapter only
+uses the stable upstream `--logo` option and passes all other arguments through.

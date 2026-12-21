@@ -33,10 +33,6 @@ for style in professional ascii minimal abstract unique; do
     exit 1
   }
 done
-[[ -f "$source_dir/fastfetch/fastfetch-logo-aliases.patch" ]] && {
-  echo "Eirwen assets source unexpectedly contains software patches" >&2
-  exit 1
-}
 install -d -m755 "$DEST" "$DEST/fastfetch"
 install -d -m755 "$DEST/collection"
 install -m644 "$work/repo/LICENSE" "$DEST/LICENSE"

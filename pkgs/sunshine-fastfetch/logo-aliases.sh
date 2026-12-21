@@ -25,6 +25,14 @@ run --logo-type auto --logo sOL > "$tmp/sol.out" 2> "$tmp/sol.err"
 ! grep -q 'ALIAS_SOL_TEXT' "$tmp/sol.out"
 grep -q 'not a png' "$tmp/sol.out"
 
+# Every shipped Sun has a case-insensitive CLI alias; fixtures stand in for its installed logo.
+for sun in sirius betelgeuse capella polaris canopus eirwen eliz; do
+    printf 'ALIAS_%s
+' "${sun^^}" > "$tmp/$sun.txt"
+    run --logo-type auto --logo "${sun^^}" > "$tmp/$sun.out" 2> "$tmp/$sun.err"
+    grep -q "ALIAS_${sun^^}" "$tmp/$sun.out"
+done
+
 # Explicit builtin mode and a builtin with no matching alias retain upstream behavior.
 run --logo-type builtin --logo SunshineOS > "$tmp/builtin.out" 2> "$tmp/builtin.err"
 ! grep -q 'ALIAS_SUNSHINEOS_TEXT' "$tmp/builtin.out"

@@ -17,7 +17,7 @@ file directly, so the adapter does not need to parse or rewrite user config.
 
 The adapter intentionally avoids patching Fastfetch internals. That keeps it
 independent of upstream C source layout and permits the same argument boundary
-to be tested against upstream releases from 2.15.0 through 2.72.0. The regular
+to be tested against upstream releases from the first published 2.15.x release (2.15.0) through 2.72.0. The regular
 package build tests the pinned upstream binary; run
 `./test-upstream-compat.sh` to fetch, build and test the representative release
 matrix (2.15.0, 2.30.0, 2.45.0, 2.50.0, 2.60.0 and 2.72.0). This networked

@@ -73,7 +73,7 @@ class StagedBaseFiles(unittest.TestCase):
         for path in (
             "usr/share/sunshine/nixos/eirwen/configuration.nix",
             "usr/share/sunshine/nixos/eirwen/configure-install.py",
-            "usr/share/sunshine/nixos/eirwen/fastfetch-logo-aliases.patch",
+            "usr/share/sunshine/nixos/eirwen/sunshine-fastfetch",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, self.entries)
