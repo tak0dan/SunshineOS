@@ -44,6 +44,7 @@ for p in "${pkgs[@]}"; do
   msg=""
   if [[ $url =~ github.com/tak0dan/([^/.]+) ]]; then
     repo=${BASH_REMATCH[1]}
+    tag=
     if [ "$repo" = SunshineOS ]; then   # built from this tree: the source is the commit, so it must be pushed
       [ -z "$(git log --oneline '@{u}..HEAD' -- "pkgs/$p" 2>/dev/null)" ] && [ -z "$(git status --porcelain -- "pkgs/$p")" ] || msg="changes in pkgs/$p are not pushed to tak0dan/SunshineOS"
       repo=""
@@ -60,7 +61,13 @@ for p in "${pkgs[@]}"; do
         msg="NEWER or stale VCS source: pkgver $ver records ${BASH_REMATCH[1]}, current source is ${source_commit:0:12} in $source_remote"
       fi
     else
-      [ -n "$repo" ] && tag=$(git ls-remote --tags "https://github.com/tak0dan/$repo.git" 2>/dev/null | sed 's#.*refs/tags/##; s#\^{}##' | sed 's/^v//' | sort -uV | tail -1)
+      if [ "$p" = sunshine-art-collection ]; then
+        # This repository also has historical collection-N tags. For the
+        # versioned art package, verify its matching release tag explicitly.
+        [ -n "$repo" ] && git ls-remote --tags "https://github.com/tak0dan/$repo.git" "refs/tags/v$ver" 2>/dev/null | grep -q . && tag=$ver
+      else
+        [ -n "$repo" ] && tag=$(git ls-remote --tags "https://github.com/tak0dan/$repo.git" 2>/dev/null | sed 's#.*refs/tags/##; s#\^{}##' | sed 's/^v//' | sort -uV | tail -1)
+      fi
       if [ -z "$repo" ]; then :
       elif [ -z "$tag" ]; then msg="no tag in tak0dan/$repo (push and tag it first)"
       elif [ "$(vercmp "$ver" "$tag")" -gt 0 ]; then msg="NEWER than its repository: pkgver $ver, latest tag $tag in tak0dan/$repo"; fi
