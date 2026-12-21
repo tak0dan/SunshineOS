@@ -63,6 +63,10 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     rm -rf "$sunshine_key_tmp"
     # a hook that aborts on failure cannot be in an empty root: there is no bash yet. Installed systems get it from sunshine-base.
     rm -f /profile/airootfs/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
+    # This pre-transaction hook needs /usr/bin/env and bash, which are not
+    # installed in the empty pacstrap target yet. /usr is writable during the
+    # initial install; sunshine-base installs the hook for later transactions.
+    rm -f /profile/airootfs/usr/share/libalpm/hooks/00-sunshine-readonly-open.hook
     bash /tools/prefetch.sh || { echo "ERROR: profile package prefetch failed; refusing to build an incomplete ISO"; exit 1; }
     # Nix is included in the live environment because the Eirwen Calamares path
     # uses it to install NixOS over the temporary Arch target.
