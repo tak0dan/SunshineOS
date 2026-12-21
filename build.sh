@@ -37,8 +37,8 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
   sunshineos-builder bash -c '
     set -u
     umask 022
-    for i in 1 2 3; do pacman -Sy --noconfirm --needed grub >/tmp/grub-install.log 2>&1 && break; echo "grub install failed (try $i/3)"; sleep 5; done
-    command -v grub-install >/dev/null || { cat /tmp/grub-install.log; echo "ERROR: grub could not be installed in the builder"; exit 1; }
+    for i in 1 2 3; do pacman -Syu --noconfirm --needed grub >/tmp/grub-install.log 2>&1 && break; echo "builder update failed (try $i/3)"; sleep 5; done
+    command -v grub-install >/dev/null || { cat /tmp/grub-install.log; echo "ERROR: the builder could not be fully synchronized with Arch"; exit 1; }
     rm -rf /profile && cp -r /profile-src /profile && chown -R root:root /profile && chmod -R go=u /profile && chmod -R go-w /profile
     # Chaotic-AUR is a repository of the image (profile/pacman.conf): its keyring and mirror list come from ./repo (tools/fetch-chaotic.sh)
     pacman -U --noconfirm --needed /repo/chaotic-keyring-*.pkg.tar.zst /repo/chaotic-mirrorlist-*.pkg.tar.zst >/tmp/chaotic-install.log 2>&1 \
@@ -63,7 +63,7 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     rm -rf "$sunshine_key_tmp"
     # a hook that aborts on failure cannot be in an empty root: there is no bash yet. Installed systems get it from sunshine-base.
     rm -f /profile/airootfs/usr/share/libalpm/hooks/60-sunshine-bootguard.hook
-    bash /tools/prefetch.sh || true
+    bash /tools/prefetch.sh || { echo "ERROR: profile package prefetch failed; refusing to build an incomplete ISO"; exit 1; }
     # Nix is included in the live environment because the Eirwen Calamares path
     # uses it to install NixOS over the temporary Arch target.
     if [ "${SUNSHINE_EDITION,,}" = sirius ]; then
