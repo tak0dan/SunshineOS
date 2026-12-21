@@ -339,9 +339,12 @@ exit 2
         with open(f"{REPO}/pkgs/calamares/sunshinestars/StarMap.cpp") as source:
             starmap = source.read()
         self.assertIn('o.value( "network_required" ).toBool', starmap)
-        self.assertIn("flavor.available = flavor.released && ( !flavor.networkRequired || m_networkReady );", starmap)
-        self.assertIn("flavor.available = flavor.released && m_networkReady;", starmap)
-        self.assertIn('!f->released ? tr( "Not released yet" )', starmap)
+        # Availability combines the release flag with the user-selected
+        # stability threshold and the separately declared install methods.
+        self.assertIn("flavor.stability >= 0 && flavor.stability <= m_maximumStability", starmap)
+        self.assertIn("flavor.installationMethods.contains( requiredMethod )", starmap)
+        self.assertIn("( !flavor.networkRequired || m_networkReady )", starmap)
+        self.assertIn('return tr( "Preview only; not released yet" )', starmap)
 
     def parts(self):
         for name, d in self.all_flavors():
