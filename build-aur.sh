@@ -40,6 +40,23 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
   "${SUNSHINE_BUILDER:-sunshineos-builder}" bash -c '
   # packages built earlier in ./repo can be dependencies of later ones (sunshine-store needs the UNI engine)
   chmod -R a+rX /repo; [ -f /repo/sunshine.db.tar.gz ] && ! grep -q "^\[sunshine\]" /etc/pacman.conf && printf "[sunshine]\\nSigLevel = Optional TrustAll\\nServer = file:///repo\\n" >> /etc/pacman.conf
+  # A local repository package such as uni-pkg-git may already be signed by
+  # Sunshine release key. Bootstrap only the pinned public signer before
+  # resolving dependencies; pacman still verifies the package signature.
+  sunshine_key_fpr=D529E172B85954614BE625CDA74372511A583EBA
+  sunshine_key_pkg=(/repo/sunshine-keyring-*.pkg.tar.zst)
+  if [ -f "${sunshine_key_pkg[0]}" ]; then
+    sunshine_key_tmp=$(mktemp -d)
+    if ! bsdtar -xOf "${sunshine_key_pkg[0]}" usr/share/pacman/keyrings/sunshine-2026.gpg >"$sunshine_key_tmp/sunshine-2026.gpg" \
+      || ! gpg --batch --show-keys --with-colons "$sunshine_key_tmp/sunshine-2026.gpg" | grep -Fqx "fpr:::::::::$sunshine_key_fpr:"; then
+      rm -rf "$sunshine_key_tmp"
+      echo "ERROR: the Sunshine keyring does not contain its pinned signer"; exit 1
+    fi
+    pacman-key --add "$sunshine_key_tmp/sunshine-2026.gpg" >/dev/null \
+      && pacman-key --lsign-key "$sunshine_key_fpr" >/dev/null \
+      || { rm -rf "$sunshine_key_tmp"; echo "ERROR: the pinned Sunshine package signer could not be trusted"; exit 1; }
+    rm -rf "$sunshine_key_tmp"
+  fi
   pacman -Sy --noconfirm >/dev/null 2>&1
   id builder &>/dev/null || useradd -m builder
   echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
