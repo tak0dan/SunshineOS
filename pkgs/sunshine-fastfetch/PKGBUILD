@@ -3,7 +3,7 @@ pkgname=sunshine-fastfetch
 pkgver=2.72.0
 pkgrel=3
 pkgdesc="Fastfetch with Sunshine Sun aliases through an upstream CLI adapter"
-# Keep the NixOS source patch for its separate adapter; this Arch package uses the version-independent CLI wrapper.
+# The upstream binary is unchanged; the wrapper resolves Sun aliases at the CLI boundary.
 arch=('x86_64')
 url="https://github.com/fastfetch-cli/fastfetch"
 license=('MIT')
