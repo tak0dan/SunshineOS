@@ -15,6 +15,12 @@ without an installed alias, path-like names and all unrelated arguments retain
 upstream handling. The system Fastfetch config points at the current Sun logo
 file directly, so the adapter does not need to parse or rewrite user config.
 
+`fastfetch --list-logos` keeps the upstream list and appends the aliases present
+on the system, including `SunshineOS` when its ASCII mark is installed. Use any
+listed name with `fastfetch --logo NAME`; aliases are case-insensitive. The list
+is built from installed files, so it only advertises logos that are actually
+available on that Sun.
+
 The adapter intentionally avoids patching Fastfetch internals. That keeps it
 independent of upstream C source layout and permits the same argument boundary
 to be tested against upstream releases from the first published 2.15.x release (2.15.0) through 2.72.0. The regular

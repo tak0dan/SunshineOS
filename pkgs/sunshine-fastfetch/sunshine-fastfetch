@@ -7,10 +7,14 @@ alias_dir=${FASTFETCH_LOGO_ALIAS_DIR:-/usr/share/sunshine/fastfetch/logos}
 args=("$@")
 logo_type=auto
 type_was_set=0
+list_logos=0
 
 for ((i = 0; i < ${#args[@]}; ++i)); do
     [[ ${args[i]} == -- ]] && break
     case ${args[i]} in
+        --list-logos)
+            list_logos=1
+            ;;
         --logo-type)
             if ((i + 1 < ${#args[@]})); then
                 logo_type=${args[i + 1],,}
@@ -67,6 +71,36 @@ if [[ $logo_type == auto ]]; then
     # explicit Sunshine alias, auto is required to render the selected file.
     if ((alias_used && !type_was_set)); then
         args+=(--logo-type auto)
+    fi
+fi
+
+# Fastfetch's built-in registry cannot know about files supplied by SunshineOS.
+# Extend its listing at the process boundary, leaving upstream output intact.
+if ((list_logos)); then
+    if "$real" "${args[@]}"; then
+        names=()
+        declare -A seen=()
+        for path in "$alias_dir"/*.png "$alias_dir"/*.txt; do
+            [[ -f $path ]] || continue
+            name=${path##*/}
+            name=${name%.*}
+            if [[ $name == sunshineos ]]; then
+                name=SunshineOS
+            else
+                name=${name^}
+            fi
+            [[ ${seen[${name,,}]+yes} ]] && continue
+            seen[${name,,}]=1
+            names+=("$name")
+        done
+        if ((${#names[@]})); then
+            printf '\nSunshineOS logos (use with --logo NAME):\n'
+            printf '  %s\n' "${names[@]}"
+        fi
+        exit 0
+    else
+        status=$?
+        exit "$status"
     fi
 fi
 

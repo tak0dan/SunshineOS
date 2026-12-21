@@ -20,7 +20,10 @@ class WrapperTests(unittest.TestCase):
         self.aliases.mkdir()
         self.real = self.root / "upstream-fastfetch"
         self.real.write_text(
-            "#!/usr/bin/env python3\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n"
+            "#!/usr/bin/env python3\nimport json,sys\n"
+            "if '--list-logos' in sys.argv:\n"
+            " print('Builtin logos:\\n1) \\\"Linux\\\"')\n"
+            "else: print(json.dumps(sys.argv[1:]))\n"
         )
         self.real.chmod(0o755)
 
@@ -83,6 +86,27 @@ class WrapperTests(unittest.TestCase):
     def test_option_terminator_prevents_alias_rewriting(self):
         (self.aliases / "sol.txt").write_text("ASCII\n")
         self.assertEqual(self.forwarded("--", "--logo", "Sol"), ["--", "--logo", "Sol"])
+
+    def test_list_logos_keeps_upstream_and_adds_installed_sun_aliases_once(self):
+        (self.aliases / "sol.png").touch()
+        (self.aliases / "sol.txt").write_text("ASCII\n")
+        (self.aliases / "sunshineos.txt").write_text("ASCII\n")
+        output = self.run_wrapper("--list-logos").stdout
+        self.assertTrue(output.startswith('Builtin logos:\n1) "Linux"\n'))
+        self.assertIn('1) "Linux"', output)
+        self.assertIn("SunshineOS logos (use with --logo NAME):", output)
+        self.assertIn("  Sol\n", output)
+        self.assertIn("  SunshineOS\n", output)
+        self.assertEqual(output.count("  Sol\n"), 1)
+
+    def test_list_logos_lookalikes_are_forwarded_unchanged(self):
+        output = self.run_wrapper("--list-logos=false").stdout
+        self.assertEqual(json.loads(output), ["--list-logos=false"])
+
+    def test_list_logos_without_aliases_preserves_upstream_output(self):
+        output = self.run_wrapper("--list-logos").stdout
+        self.assertIn('1) "Linux"', output)
+        self.assertNotIn("SunshineOS logos", output)
 
 
 if __name__ == "__main__":

@@ -120,6 +120,8 @@ o=run("b=/tmp/sunshine-base-check; FASTFETCH_LOGO_ALIAS_DIR=$b/usr/share/sunshin
 check("fastfetch --logo SunshineOS renders the ASCII alias",o=="yes",o or "ASCII alias did not render")
 o=run("b=/tmp/sunshine-base-check; FASTFETCH_LOGO_ALIAS_DIR=$b/usr/share/sunshine/fastfetch/logos fastfetch --logo-type auto --logo Sol --structure Title --pipe --show-errors >/tmp/fastfetch-sol.out 2>/tmp/fastfetch-sol.err; rc=$?; test $rc = 0 && ! grep -qi error /tmp/fastfetch-sol.err && echo yes")
 check("fastfetch --logo Sol resolves the PNG alias",o=="yes",o or "PNG alias did not resolve")
+o=run("b=/tmp/sunshine-base-check; FASTFETCH_LOGO_ALIAS_DIR=$b/usr/share/sunshine/fastfetch/logos fastfetch --list-logos >/tmp/fastfetch-logo-list.out && grep -Fq 'SunshineOS logos (use with --logo NAME):' /tmp/fastfetch-logo-list.out && grep -Fxq '  SunshineOS' /tmp/fastfetch-logo-list.out && for sun in Sol Sirius Betelgeuse Capella Polaris Canopus Eirwen Eliz; do grep -Fxq \"  $sun\" /tmp/fastfetch-logo-list.out || exit 1; done && echo yes")
+check("fastfetch --list-logos includes every installed Sun and SunshineOS",o=="yes",o or "custom logos are missing from the list")
 o=run("timeout 12 runuser -u sunshine -- env HOME=/home/sunshine QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp calamares -d >/tmp/calamares-smoke.log 2>&1; r=$?; echo rc=$r; grep -Ei 'sunshineswap|sunshinedbpass|failed to load|cannot load|not found' /tmp/calamares-smoke.log | tail -20",timeout=25)
 bad=o and re.search(r"failed to load|cannot load|module .*not found",o,re.I)
 check("Calamares starts and loads both custom view modules",bool(o) and "sunshineswap" in o and "sunshinedbpass" in o and not bad,o or "timed out")

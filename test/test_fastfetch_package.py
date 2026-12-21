@@ -1,7 +1,9 @@
 """The Sunshine CLI adapter preserves upstream Fastfetch and Sun logo support."""
 import importlib.util
+import os
 import pathlib
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -54,6 +56,8 @@ class FastfetchPackage(unittest.TestCase):
         self.assertIn('install -Dm755 "$srcdir/sunshine-fastfetch" "$pkgdir/usr/bin/fastfetch"', text)
         self.assertIn("test_wrapper.py", text)
         self.assertIn("logo-aliases.sh", text)
+        self.assertIn("--list-logos", (ROOT / "pkgs/sunshine-fastfetch/sunshine-fastfetch").read_text())
+        self.assertIn("fastfetch --list-logos", (ROOT / "pkgs/sunshine-fastfetch/README.md").read_text())
         self.assertIn("ctest --test-dir build --output-on-failure", text)
         self.assertNotIn("patch -p1", text)
 
@@ -80,6 +84,26 @@ class FastfetchPackage(unittest.TestCase):
         fetcher = (ROOT / "profile/airootfs/usr/local/bin/sunshine-fetch-eirwen-assets").read_text()
         self.assertIn("22568dd30751289445407643e0339fd95c5cf35d", fetcher)
         self.assertIn("git -C \"$work/repo\" sparse-checkout set eirwen", fetcher)
+
+    def test_eirwen_lists_locally_installed_logo_aliases(self):
+        wrapper = EIRWEN / "sunshine-fastfetch"
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            aliases = root / "aliases"
+            aliases.mkdir()
+            (aliases / "eirwen.png").touch()
+            (aliases / "sunshineos.txt").write_text("ASCII\n")
+            upstream = root / "fastfetch"
+            upstream.write_text("#!/bin/sh\nprintf 'Builtin logos:\\n  Linux\\n'\n")
+            upstream.chmod(0o755)
+            result = subprocess.run(
+                [str(wrapper), "--list-logos"], capture_output=True, text=True, check=True,
+                env={**os.environ, "SUNSHINE_FASTFETCH_REAL": str(upstream),
+                     "FASTFETCH_LOGO_ALIAS_DIR": str(aliases)},
+            )
+        self.assertTrue(result.stdout.startswith("Builtin logos:\n  Linux\n"))
+        self.assertIn("  Eirwen\n", result.stdout)
+        self.assertIn("  SunshineOS\n", result.stdout)
 
 
 if __name__ == "__main__":

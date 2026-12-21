@@ -42,17 +42,25 @@ for version in 2.15.0 2.30.0 2.45.0 2.50.0 2.60.0 2.72.0; do
         -DPACKAGES_DISABLE_XBPS=ON \
         -Wno-dev >/dev/null
     cmake --build "$build" --parallel "${JOBS:-2}" >/dev/null
-    output=$(FASTFETCH_LOGO_ALIAS_DIR="$tmp/aliases" SUNSHINE_FASTFETCH_REAL="$build/fastfetch" \
-        "$wrapper" --logo SoL --structure Title --pipe)
-    [[ $output == *SUNSHINE_COMPATIBILITY_SENTINEL* ]] || {
-        printf 'FAIL Fastfetch %s: Sun alias did not resolve\n' "$version" >&2
-        exit 1
-    }
-    output=$(FASTFETCH_LOGO_ALIAS_DIR="$tmp/aliases" SUNSHINE_FASTFETCH_REAL="$build/fastfetch" \
-        "$wrapper" --logo-type builtin --logo Sol --structure Title --pipe)
-    [[ $output != *SUNSHINE_COMPATIBILITY_SENTINEL* ]] || {
-        printf 'FAIL Fastfetch %s: explicit builtin mode was overridden\n' "$version" >&2
-        exit 1
-    }
-    printf 'PASS Fastfetch %s CLI adapter\n' "$version"
+    for adapter in "$wrapper" "$root/../../nixos/eirwen/sunshine-fastfetch"; do
+        output=$(FASTFETCH_LOGO_ALIAS_DIR="$tmp/aliases" SUNSHINE_FASTFETCH_REAL="$build/fastfetch" \
+            "$adapter" --logo SoL --structure Title --pipe)
+        [[ $output == *SUNSHINE_COMPATIBILITY_SENTINEL* ]] || {
+            printf 'FAIL Fastfetch %s: Sun alias did not resolve (%s)\n' "$version" "$adapter" >&2
+            exit 1
+        }
+        output=$(FASTFETCH_LOGO_ALIAS_DIR="$tmp/aliases" SUNSHINE_FASTFETCH_REAL="$build/fastfetch" \
+            "$adapter" --logo-type builtin --logo Sol --structure Title --pipe)
+        [[ $output != *SUNSHINE_COMPATIBILITY_SENTINEL* ]] || {
+            printf 'FAIL Fastfetch %s: explicit builtin mode was overridden (%s)\n' "$version" "$adapter" >&2
+            exit 1
+        }
+        output=$(FASTFETCH_LOGO_ALIAS_DIR="$tmp/aliases" SUNSHINE_FASTFETCH_REAL="$build/fastfetch" \
+            "$adapter" --list-logos)
+        [[ $output == *'Builtin logos:'* && $output == *'SunshineOS logos (use with --logo NAME):'* && $output == *'Sol'* ]] || {
+            printf 'FAIL Fastfetch %s: SunshineOS logo names missing from --list-logos (%s)\n' "$version" "$adapter" >&2
+            exit 1
+        }
+    done
+    printf 'PASS Fastfetch %s CLI adapters (Arch and Eirwen)\n' "$version"
 done
