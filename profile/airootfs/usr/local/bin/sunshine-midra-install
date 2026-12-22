@@ -84,6 +84,8 @@ mode=bios; [ -d /sys/firmware/efi ] && mode=uefi
 # the whole disk under the root (also through LUKS/LVM), for a BIOS boot loader
 src=$(findmnt -no SOURCE "$T" | sed 's/\[.*//')
 disk=$(lsblk -nslo NAME,TYPE "$src" 2>/dev/null | awk '$2=="disk"{print $1; exit}'); [ -n "$disk" ] && disk=/dev/$disk
+# the hybrid GPT layout of the installer (ESP + BIOS boot partition) boots in both firmware modes, as for the other Suns
+bios_also=0; [ -n "$disk" ] && lsblk -nrpo PARTTYPE "$disk" 2>/dev/null | grep -qi 21686148-6449-6e6f-744e-656564454649 && bios_also=1
 luks=0; [ -s "$T/etc/crypttab" ] && grep -qv '^#' "$T/etc/crypttab" && luks=1
 mk=$(midra_makeopts); jobs=${mk#-j}; [ "$jobs" -gt 2 ] && jobs=2
 umask 077
@@ -96,6 +98,7 @@ MAKEOPTS="$mk"
 JOBS=$jobs
 BOOT_MODE=$mode
 BOOT_DISK=$disk
+BIOS_ALSO=$bios_also
 LUKS=$luks
 ENV
 echo "Midra [5/6]: configuring and installing (kernel, boot loader, NetworkManager, KDE Plasma, SDDM). This is the long part."

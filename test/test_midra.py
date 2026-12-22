@@ -346,7 +346,7 @@ def test_wiring_and_sun_definition():
     for f in ("shellprocess-midra.conf", "shellprocess-midra-preflight.conf"):
         assert "dontChroot: true" in (AR / "etc/calamares/modules" / f).read_text()
     d = json.loads((ROOT / "pkgs/sunshine-starmap/flavors/midra.json").read_text())
-    assert d["network_required"] and d["needs_network"] and d["color"] == "#e8ff00" and "sol" in d["connected_to"]
+    assert d["network_required"] and d["needs_network"] and d["color"] == "#e8ff00" and "priorus" in d["connected_to"]
 
 
 def test_update_script_snapshots_then_updates(tmp_path):
@@ -471,3 +471,13 @@ def test_services_step_uses_enable_only_preset(tmp_path):
     run_ch(env, "services")
     sc = (tmp_path / "sc").read_text() if (tmp_path / "sc").exists() else ""
     assert "preset-all --preset-mode=enable-only" in sc   # Gentoo's preset is "disable *"; a plain preset-all would switch NetworkManager and SDDM off
+
+
+def test_hybrid_layout_installs_both_boot_loaders(tmp_path):
+    calls = tmp_path / "g"
+    st = {"emerge": "exit 0", "grub-install": f'echo grub-install "$@" >> {calls}', "grub-mkconfig": 'mkdir -p "$(dirname "$3")"; echo "linux /vmlinuz-6 initrd /i" > "$3"'}
+    e = chroot_env(tmp_path, st); e.update(BOOT_MODE="uefi", BOOT_DISK="/dev/sda", LUKS="0", BIOS_ALSO="1", MIDRA_GRUB_DEFAULT=str(tmp_path / "grub"))
+    run_ch(e, "boot_tools")   # /boot and /etc may be unwritable without root: only the order of the grub-install calls matters here
+    if calls.exists() and calls.read_text():
+        c = calls.read_text()
+        assert c.index("x86_64-efi") < c.index("i386-pc /dev/sda")

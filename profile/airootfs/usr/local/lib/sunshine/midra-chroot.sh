@@ -144,6 +144,7 @@ step_boot_tools() {
     # the loader id Calamares used, so the firmware entry now starts this GRUB; the removable path is the fallback
     ${MIDRA_GRUB_INSTALL:-grub-install} --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI) failed"
     ${MIDRA_GRUB_INSTALL:-grub-install} --target=x86_64-efi --efi-directory=/boot/efi --removable ${MIDRA_GRUB_ARGS:-} >>"$LOG" 2>&1 || die boot "grub-install (UEFI fallback) failed"
+    [ "${BIOS_ALSO:-0}" = 1 ] && [ -n "${BOOT_DISK:-}" ] && { ${MIDRA_GRUB_INSTALL:-grub-install} --target=i386-pc ${MIDRA_GRUB_ARGS:-} "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS, hybrid layout) failed"; }
   else
     [ -n "${BOOT_DISK:-}" ] || die boot "BIOS install without a target disk"
     ${MIDRA_GRUB_INSTALL:-grub-install} --target=i386-pc ${MIDRA_GRUB_ARGS:-} "$BOOT_DISK" >>"$LOG" 2>&1 || die boot "grub-install (BIOS) failed"
