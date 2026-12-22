@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Generate the fastfetch text logos from the PNG artwork: <sun>-ascii.txt (keyboard characters) and the
-SunshineOS block logo. Also draws Temple's placeholder PNG. Run from anywhere; rewrites the files in the tree."""
+"""Fastfetch logos of the suns.
+  make-fastfetch-logos.py OUTDIR   for every sun in sunshineos_suns_logos.json: <sun>-ascii.txt (keyboard characters),
+                                   <sun>.png unless OUTDIR has one, and descriptions.tsv. The build runs this.
+  make-fastfetch-logos.py mark     redraw the committed SunshineOS block logo from branding/logo.png
+"""
 import hashlib
+import json
 import re
+import sys
+import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGOS = ROOT / "overlay/system/usr/share/sunshine/fastfetch/logos"
-FLAVORS = ROOT / "pkgs/sunshine-starmap/flavors"
+POINTERS = ROOT / "sunshineos_suns_logos.json"
 WIDTH = 34
 RAMP = ".:-=+*#%@"
 
@@ -57,26 +62,34 @@ def block_art(path, width=24):   # the size every SunshineOS text logo has (scal
     return "\n".join(lines) + "\n"
 
 
-def temple(path):
-    """Placeholder until Temple has artwork of its own: a sun over a temple front."""
-    image = Image.new("RGBA", (1024, 1024))
-    draw = ImageDraw.Draw(image)
-    gold, orange = (255, 214, 40, 255), (246, 110, 20, 255)
-    draw.ellipse((392, 60, 632, 300), fill=gold)
-    draw.polygon((512, 300, 960, 530, 64, 530), fill=orange)
-    draw.rectangle((100, 560, 924, 630), fill=gold)
-    for x in (140, 350, 574, 784):
-        draw.rectangle((x, 660, x + 100, 870), fill=orange)
-    draw.rectangle((64, 900, 960, 980), fill=gold)
-    image.resize((256, 256), Image.Resampling.LANCZOS).save(path, optimize=True)
+def fetch(base, name):
+    """The pointed file, kept in cache/ (base is pinned to a commit, so a cached file never goes stale)."""
+    url = base + name
+    cached = ROOT / "cache/fastfetch-logos" / hashlib.sha256(url.encode()).hexdigest()
+    if not cached.exists():
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(url, timeout=60) as response:
+            data = response.read()
+        cached.with_suffix(".part").write_bytes(data)
+        cached.with_suffix(".part").replace(cached)
+    return cached
 
 
-def main():
-    temple(LOGOS / "temple.png")
-    suns = {p.parent.name: p for p in FLAVORS.glob("*/logo.png")}
-    suns.update({p.stem: p for p in LOGOS.glob("*.png")})
-    for sun, png in suns.items():
-        (LOGOS / f"{sun}-ascii.txt").write_text(ascii_art(png), encoding="utf-8")
+def suns(out):
+    pointers = json.loads(POINTERS.read_text(encoding="utf-8"))
+    out.mkdir(parents=True, exist_ok=True)
+    described = []
+    for sun, entry in pointers["suns"].items():
+        source = fetch(pointers["base"], entry["logo"])
+        (out / f"{sun}-ascii.txt").write_text(ascii_art(source), encoding="utf-8")
+        png = out / f"{sun}.png"
+        if not png.exists() and not png.is_symlink():
+            png.write_bytes(source.read_bytes())
+        described.append(f"{sun}\t{entry['description']}\n")
+    (out / "descriptions.tsv").write_text("".join(described), encoding="utf-8")
+
+
+def redraw_mark():
     mark = block_art(ROOT / "branding/logo.png")
     for target in ("profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt",
                    "overlay/system/usr/share/sunshine/logos/fastfetch/sol.txt"):
@@ -87,4 +100,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    redraw_mark() if sys.argv[1] == "mark" else suns(Path(sys.argv[1]))

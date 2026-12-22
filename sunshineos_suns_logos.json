@@ -1,0 +1,50 @@
+{
+  "_about": "Where each Sun's logo artwork and description come from. Read at every build by tools/make-fastfetch-logos.py; paths are relative to base, which is pinned to a commit.",
+  "base": "https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/8835c3c736b553567588f1e4f1a45a56c3bd9eb2/",
+  "suns": {
+    "sol": {
+      "logo": "sol/logo.png",
+      "description": "The Sunshine system"
+    },
+    "sirius": {
+      "logo": "sirius/logo-256.png",
+      "description": "Declared, not assembled"
+    },
+    "betelgeuse": {
+      "logo": "betelgeuse/logo-256.png",
+      "description": "Your living room console, in Sunshine style"
+    },
+    "capella": {
+      "logo": "capella/logo-256.png",
+      "description": "A workshop for people who build things"
+    },
+    "polaris": {
+      "logo": "polaris/logo-256.png",
+      "description": "Privacy-hardened, with a pentest lab"
+    },
+    "canopus": {
+      "logo": "canopus/logo-256.png",
+      "description": "For the people who build Sunshine OS"
+    },
+    "eirwen": {
+      "logo": "eirwen/logo-256.png",
+      "description": "A NixOS system for the Sunshine family"
+    },
+    "eliz": {
+      "logo": "eliz/logo-256.png",
+      "description": "The easiest, most welcoming way to use SunshineOS"
+    },
+    "priorus": {
+      "logo": "priorus/logo-256.png",
+      "description": "Arch underneath, Portage on top"
+    },
+    "midra": {
+      "logo": "midra/logo-256.png",
+      "description": "Gentoo, translated for familiar hands"
+    },
+    "temple": {
+      "logo": "temple/logo-256.png",
+      "description": "TempleOS, with components added from a CD"
+    }
+  }
+}

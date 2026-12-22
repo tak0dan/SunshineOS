@@ -110,7 +110,15 @@ if ((list_logos)); then
             if [[ $list_mode == autocompletion ]]; then
                 block=$(printf '%s\n' "${names[@]}")
             else
-                block=$(printf 'SunshineOS logos (use with --logo NAME):\n'; printf '  %s\n' "${names[@]}")
+                declare -A about=()
+                if [[ -f $alias_dir/descriptions.tsv ]]; then
+                    while IFS=$'\t' read -r name text; do about[$name]=$text; done < "$alias_dir/descriptions.tsv"
+                fi
+                block=$(printf 'SunshineOS logos (use with --logo NAME):\n'
+                        for name in "${names[@]}"; do
+                            key=${name,,}
+                            printf '  %s\n' "$name${about[$key]:+  - ${about[$key]}}"
+                        done)
             fi
         fi
         # after all the built-in logos, before the user's own
