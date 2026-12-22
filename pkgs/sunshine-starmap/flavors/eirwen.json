@@ -25,6 +25,7 @@
   "vlc",
   "gwenview"
  ],
+ "tools_repo": "sunshine-tools-nixos",
  "packages": [],
  "needs_network": "An internet connection is required to select and install Eirwen.",
  "connected_to": [
