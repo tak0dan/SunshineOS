@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Does the terminal draw sixel pictures? Asked directly (device attributes, "4"): $TERM does not tell, foot is often
+# set to xterm-256color.
+[ -t 1 ] && command -v magick >/dev/null && { exec 3<>/dev/tty; } 2>/dev/null || exit 1
+old=$(stty -g <&3) || exit 1
+trap 'stty "$old" <&3' EXIT
+stty -echo -icanon <&3
+printf '\033[c' >&3
+IFS= read -r -d c -t 1 reply <&3 || exit 1
+[[ ";${reply##*\?};" == *';4;'* ]]

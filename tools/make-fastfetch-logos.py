@@ -2,7 +2,7 @@
 """Fastfetch logos of the suns.
   make-fastfetch-logos.py OUTDIR   for every sun in sunshineos_suns_logos.json: <sun>-ascii.txt (keyboard characters),
                                    <sun>.png unless OUTDIR has one, and descriptions.tsv. The build runs this.
-  make-fastfetch-logos.py mark     redraw the committed SunshineOS block logo from branding/logo.png
+  make-fastfetch-logos.py mark     redraw the committed Sol text logo from branding/logo.png
 """
 import hashlib
 import json
@@ -91,9 +91,7 @@ def suns(out):
 
 def redraw_mark():
     mark = block_art(ROOT / "branding/logo.png")
-    for target in ("profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt",
-                   "overlay/system/usr/share/sunshine/logos/fastfetch/sol.txt"):
-        (ROOT / target).write_text(mark, encoding="utf-8")
+    (ROOT / "overlay/system/usr/share/sunshine/logos/fastfetch/sol.txt").write_text(mark, encoding="utf-8")
     manifest = ROOT / "overlay/system/usr/share/sunshine/logos/MANIFEST"
     digest = hashlib.sha256(mark.encode()).hexdigest()
     manifest.write_text(re.sub(r"(?m)^[0-9a-f]{64}(?=\s+fastfetch/sol\.txt$)", digest, manifest.read_text()))

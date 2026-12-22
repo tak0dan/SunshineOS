@@ -24,8 +24,7 @@ class FastfetchPackage(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("scale_fastfetch_text", tool)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        paths = [ROOT / "profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt",
-                 ROOT / "overlay/system/usr/share/sunshine/editions/sol/fastfetch.txt"]
+        paths = [ROOT / "overlay/system/usr/share/sunshine/editions/sol/fastfetch.txt"]
         for sun in ("betelgeuse", "canopus", "capella", "polaris", "sirius"):
             paths.extend((ROOT / f"branding/editions/{sun}/fastfetch.txt",
                           ROOT / f"pkgs/sunshine-art-{sun}/art/fastfetch.txt"))

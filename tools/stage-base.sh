@@ -83,7 +83,8 @@ for logo in "$ROOT"/pkgs/sunshine-starmap/flavors/*/logo.png; do
   ln -sfn "../../flavors/$sun/logo.png" "$alias_dir/$sun.png"
 done
 ln -sfn ../sunshine_os.txt "$alias_dir/sunshineos.txt"
-ln -sfn ../sunshine.txt "$alias_dir/sunshine.txt"
+ln -sfn ../sunshine_os.txt "$alias_dir/sunshine.txt"
+ln -sfn ../sunshine_os.txt "$alias_dir/sunshine_os.txt"
 # keyboard-character logos, the remaining pictures and the descriptions, from what sunshineos_suns_logos.json points at
 python3 "$ROOT/tools/make-fastfetch-logos.py" "$alias_dir"
 test -s "$B/usr/share/sunshine/fastfetch/sunshine_os.txt" || { echo "sunshine-base: installer ASCII logo is missing" >&2; exit 1; }

@@ -15,7 +15,7 @@ if ! grep -v '^[[:space:]]*//' "$cfg" 2>/dev/null | grep -qE '"source"|"logo"[[:
   [ -n "$sun" ] && { [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; } || sun=sunshineos
   # no logos installed (not SunshineOS): leave fastfetch's own choice
   if [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; then set -- --logo "$sun" "$@"; fi
-elif [ -t 1 ] && [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == *.png && ${TERM:-} == foot* ]] && command -v magick >/dev/null; then
+elif [ -t 1 ] && [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == *.png ]] && bash "${SUNSHINE_HAS_SIXEL:-/usr/lib/sunshine-fastfetch/has-sixel}" 2>/dev/null; then
   set -- --logo-type sixel "$@"   # the system config shows a picture: draw it as one
 fi
 exec "$wrapper" "$@"

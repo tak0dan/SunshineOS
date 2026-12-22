@@ -339,3 +339,4 @@ Built from `main`, so it carries the Priorus, Eirwen and catalogue commits that 
 **Tests:** unit tests for the launcher, the package and the install script; package install and removal in a container.
 **Dependencies:** `fastfetch`; logo files from `sunshine-base`.
 **Following steps:** None.
+Pictures are chosen by asking the terminal for sixel support; `SunshineOS`, `Sunshine` and `Sunshine_OS` share one art.

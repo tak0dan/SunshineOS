@@ -12,11 +12,13 @@ optdepends=('sunshine-base: the Sun logos'
             'chafa: pictures in terminals without an image protocol')
 install=$pkgname.install
 source=('launcher'
+        'has-sixel'
         'sunshine-fastfetch'
         'logo-aliases.sh'
         'test_wrapper.py')
-sha256sums=('6f599a17d10269c52aba7c846a0d0fce3b23f7e4e32ec6edb86c90c941490070'
-            'cbbffb41a5dda72fb0b96e33b5f8bb57ab4cf679fb8b5dfb7278b3f3ba04d4c8'
+sha256sums=('677d1d500269c1dd9f48c746ba3d623b4c5819de1211a29682473f0cdd1ae18c'
+            'da289673c6fc974b080b4617fabc90216281219d917b1c91fabf0d08e155b88a'
+            '010fdb87f895091a3c21450012f58fb840e857e19d1d2e760627d7ba1dc2a09a'
             '87c1cf7e86cce0d526e9d42faf2e19b3449d4a4b40e828d67813c4779c5848e5'
             '96064fc3011c998716df8d59d4af5dd1bde1bbe569987d65f7b7186f8b3e78e8')
 
@@ -28,4 +30,5 @@ check() {
 package() {
   install -Dm755 "$srcdir/launcher" "$pkgdir/usr/lib/sunshine-fastfetch/launcher"
   install -Dm755 "$srcdir/sunshine-fastfetch" "$pkgdir/usr/lib/sunshine-fastfetch/wrapper"
+  install -Dm755 "$srcdir/has-sixel" "$pkgdir/usr/lib/sunshine-fastfetch/has-sixel"
 }

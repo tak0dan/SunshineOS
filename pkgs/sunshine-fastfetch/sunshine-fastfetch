@@ -77,10 +77,9 @@ if [[ $logo_type == auto ]]; then
     if ((alias_used && !type_was_set)); then
         # A real picture where the terminal speaks sixel: "auto" would draw it with characters there
         picture=auto
-        case "${TERM:-}:${TERM_PROGRAM:-}" in
-            foot*|mlterm*|*sixel*|*:WezTerm)
-                if [[ -t 1 && " ${args[*]} " == *.png[\ ]* ]] && command -v magick >/dev/null; then picture=sixel; fi ;;
-        esac
+        if [[ " ${args[*]} " == *'.png '* ]] && bash "${SUNSHINE_HAS_SIXEL:-/usr/lib/sunshine-fastfetch/has-sixel}" 2>/dev/null; then
+            picture=sixel
+        fi
         args+=(--logo-type "$picture")
     fi
 fi
@@ -106,7 +105,7 @@ if ((list_logos)); then
         done
         block=
         if ((${#names[@]})); then
-            mapfile -t names < <(printf '%s\n' "${names[@]}" | LC_ALL=C sort -f)   # <Sun> next to <Sun>-ascii
+            mapfile -t names < <(printf '%s\n' "${names[@]}" | grep -vix sunshine_os | LC_ALL=C sort -f)   # <Sun> next to <Sun>-ascii
             if [[ $list_mode == autocompletion ]]; then
                 block=$(printf '%s\n' "${names[@]}")
             else
