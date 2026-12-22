@@ -92,6 +92,35 @@ midra_get_stage3() {
 midra_free_mib() { df -Pm "$1" | awk 'NR==2{print $4}'; }
 midra_size_mib() { df -Pm "$1" | awk 'NR==2{print $2}'; }
 
+# Remove a temporary target tree without crossing any mounted child. Btrfs
+# subvolumes can share st_dev, so find -xdev is not a mount boundary here.
+# Return 2 when a mount or preserved path remains below this directory.
+midra_clear_target() {
+  local dir=$1 keep=$2 root=${3:-$1} path rc preserve=0
+  [ "$dir" != / ] && [ -d "$dir" ] && command -v mountpoint >/dev/null || return 1
+  for path in "$dir"/.[!.]* "$dir"/..?* "$dir"/*; do
+    [ -e "$path" ] || [ -L "$path" ] || continue
+    case "$path" in
+      "$keep"|"$keep/"*|"$root/swap"|"$root/swap/"*|"$root/swapfile") preserve=1; continue ;;
+    esac
+    if mountpoint -q "$path"; then
+      preserve=1
+    elif [ -d "$path" ] && [ ! -L "$path" ]; then
+      if midra_clear_target "$path" "$keep" "$root"; then
+        rmdir -- "$path" || return 1
+      else
+        rc=$?
+        [ "$rc" -eq 2 ] || return "$rc"
+        preserve=1
+      fi
+    else
+      rm -f -- "$path" || return 1
+    fi
+  done
+  [ "$preserve" -eq 1 ] && return 2
+  return 0
+}
+
 # midra_cpu_flags [cpuinfo] : CPU_FLAGS_X86 value, only flags Gentoo knows
 midra_cpu_flags() {
   local info=${1:-/proc/cpuinfo} f out=

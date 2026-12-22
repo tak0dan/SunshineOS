@@ -49,8 +49,11 @@ if [ ! -e "$fetch/unpacked" ]; then
   install -m600 /dev/null "$keep/hash"; printf '%s\n' "$hash" > "$keep/hash"
   # the old kernels and boot loader files of the Arch system, also when /boot is a separate filesystem
   rm -rf "$T"/boot/vmlinuz-* "$T"/boot/initramfs-* "$T"/boot/grub "$T"/boot/*-ucode.img 2>/dev/null || true
-  # -xdev: mount points (/boot/efi, /home, /proc, /dev, subvolumes) and what is mounted on them stay; so does the swap file
-  find "$T" -mindepth 1 -xdev -depth ! -path "$fetch" ! -path "$fetch/*" ! -path "$T/swap" ! -path "$T/swap/*" ! -path "$T/swapfile" -delete 2>/dev/null || true
+  # Check every directory mountpoint: Btrfs @home and nested subvolumes may share st_dev with @.
+  if midra_clear_target "$T" "$fetch"; then :; else
+    rc=$?
+    [ "$rc" -eq 2 ] || { echo "Midra: could not safely clear the temporary target; refusing to unpack" >&2; exit 1; }
+  fi
   echo "Midra [3/6]: unpacking $(basename "$tarball")"
   # the virtual filesystems are mounted on the target already; the stage3's empty directories must not touch them
   tar xpf "$tarball" --xattrs-include='*.*' --numeric-owner --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' --exclude='./run/*' -C "$T" || { echo "Midra: unpacking failed" >&2; exit 1; }

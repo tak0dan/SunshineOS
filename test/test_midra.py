@@ -369,12 +369,84 @@ def test_rollback_validates_ids(tmp_path):
     assert subprocess.run(["bash", str(p), str(tmp_path), "midra-pre-20260101-000000"], capture_output=True).returncode != 0
 
 
+def test_rollback_restores_snapshot_inside_renamed_root(tmp_path):
+    top = tmp_path / "top"
+    current = top / "@"
+    snap = current / ".snapshots/midra-pre-20260101-000000"
+    (current / "etc").mkdir(parents=True)
+    (current / "etc/version").write_text("current")
+    (snap / "etc").mkdir(parents=True)
+    (snap / "etc/version").write_text("previous")
+    b = tmp_path / "bin"; b.mkdir()
+    stub(b, "btrfs", 'if [ "$1 $2" = "subvolume delete" ]; then rm -rf "$3"; exit; fi; test "$1 $2" = "subvolume snapshot" || exit 1; mkdir -p "$4"; cp -a "$3/." "$4/"')
+    env = dict(os.environ, PATH=f"{b}:/usr/bin:/bin")
+    p = AR / "usr/local/bin/sunshine-midra-rollback"
+    r = subprocess.run(["bash", str(p), str(top), "midra-pre-20260101-000000"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    assert (current / "etc/version").read_text() == "previous"
+    assert list(top.glob("@.broken-*"))
+
+
+def test_rollback_puts_current_root_back_if_restore_rename_fails(tmp_path):
+    top = tmp_path / "top"; current = top / "@"
+    snap = current / ".snapshots/midra-pre-20260101-000000"
+    (current / "etc").mkdir(parents=True); (current / "etc/version").write_text("current")
+    (snap / "etc").mkdir(parents=True); (snap / "etc/version").write_text("previous")
+    b = tmp_path / "bin"; b.mkdir()
+    stub(b, "btrfs", 'if [ "$1 $2" = "subvolume delete" ]; then rm -rf "$3"; exit; fi; test "$1 $2" = "subvolume snapshot" || exit 1; mkdir -p "$4"; cp -a "$3/." "$4/"')
+    stub(b, "mv", f'case "$2" in "{top}"/.sunshine-rollback-*) exit 1;; esac; exec /usr/bin/mv "$@"')
+    env = dict(os.environ, PATH=f"{b}:/usr/bin:/bin")
+    p = AR / "usr/local/bin/sunshine-midra-rollback"
+    r = subprocess.run(["bash", str(p), str(top), "midra-pre-20260101-000000"], capture_output=True, text=True, env=env)
+    assert r.returncode != 0 and "previous root was preserved" in r.stderr
+    assert (current / "etc/version").read_text() == "current"
+    assert not list(top.glob(".sunshine-rollback-*"))
+
+
 def test_install_refuses_root_and_unmounted_targets(tmp_path):
     r, _ = run_install(tmp_path, extra={"MIDRA_ALLOW_NONMOUNT": ""})
     assert r.returncode != 0 and "not a mounted filesystem" in r.stderr
     ch = tmp_path / "c"; ch.write_text("midra\n")
     r = subprocess.run(["bash", str(AR / "usr/local/bin/sunshine-midra-install"), "/"], capture_output=True, text=True, env=dict(os.environ, SUNSHINE_FLAVOR_FILE=str(ch), MIDRA_LIB=str(LIB)))
     assert r.returncode != 0 and "refusing" in r.stderr
+
+
+def test_target_cleanup_preserves_same_device_and_nested_mountpoints(tmp_path):
+    root = tmp_path / "target"
+    (root / "home/alice").mkdir(parents=True)
+    (root / "home/alice/keep.txt").write_text("user data")
+    (root / "var/cache/portage-mount").mkdir(parents=True)
+    (root / "var/cache/portage-mount/keep.txt").write_text("mounted data")
+    (root / ".midra-fetch/keep").mkdir(parents=True)
+    (root / ".midra-fetch/keep/hash").write_text("kept")
+    (root / "swap").mkdir(); (root / "swap/state").write_text("swap")
+    (root / "swapfile").write_text("swap")
+    (root / "etc/old-config").parent.mkdir()
+    (root / "etc/old-config").write_text("remove")
+    outside = tmp_path / "outside"; outside.write_text("outside target")
+    (root / "etc/old-link").symlink_to(outside)
+    b = tmp_path / "bin"; b.mkdir()
+    stub(b, "mountpoint", f'case "$2" in "{root}/home"|"{root}/var/cache/portage-mount") exit 0;; *) exit 1;; esac')
+    r = lib("", "", f'midra_clear_target "{root}" "{root}/.midra-fetch"; rc=$?; test "$rc" -eq 2', {"PATH": f"{b}:/usr/bin:/bin"})
+    assert r.returncode == 0, r.stderr
+    assert (root / "home/alice/keep.txt").read_text() == "user data"
+    assert (root / "var/cache/portage-mount/keep.txt").read_text() == "mounted data"
+    assert (root / ".midra-fetch/keep/hash").read_text() == "kept"
+    assert (root / "swap/state").read_text() == "swap" and (root / "swapfile").read_text() == "swap"
+    assert not (root / "etc/old-config").exists() and not (root / "etc/old-link").is_symlink()
+    assert outside.read_text() == "outside target"
+
+
+def test_target_cleanup_stops_on_removal_error(tmp_path):
+    root = tmp_path / "target"; root.mkdir()
+    protected = root / ".midra-fetch"; protected.mkdir()
+    victim = root / "old-file"; victim.write_text("old")
+    b = tmp_path / "bin"; b.mkdir()
+    stub(b, "mountpoint", "exit 1")
+    stub(b, "rm", "exit 1")
+    r = lib("", "", f'midra_clear_target "{root}" "{protected}"; rc=$?; test "$rc" -eq 1', {"PATH": f"{b}:/usr/bin:/bin"})
+    assert r.returncode == 0
+    assert victim.read_text() == "old" and protected.is_dir()
 
 
 def test_install_dry_run_verifies_but_changes_nothing(tmp_path, keys):
