@@ -91,6 +91,18 @@ def test_install_command_timeout_has_host_side_transport_margin():
     assert RUNNER.INSTALL_SSH_TIMEOUT > RUNNER.INSTALL_TIMEOUT
 
 
+def test_secret_file_command_preserves_printf_and_shell_metacharacters(tmp_path):
+    secret_path = tmp_path / "matrix password"
+    injected_path = tmp_path / "injected"
+    secret = f"test!@#$%^&*' $(touch {injected_path})"
+    command = RUNNER.secret_file_command(str(secret_path), secret)
+
+    subprocess.run(["bash", "-c", command], check=True)
+
+    assert secret_path.read_text() == secret
+    assert not injected_path.exists()
+
+
 def test_btrfs_install_verification_mounts_the_home_subvolume(monkeypatch):
     commands = []
 

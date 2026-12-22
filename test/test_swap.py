@@ -33,6 +33,7 @@ STUBS = {
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
         t = pathlib.Path(self.tmp.name)
         self.root, bin_ = t / "root", t / "bin"
         bin_.mkdir()
@@ -51,9 +52,6 @@ class Base(unittest.TestCase):
         self.env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", SUNSHINE_MEMINFO=str(t / "meminfo"),
                         SUNSHINE_POWER_STATE=str(t / "power_state"), SUNSHINE_LOCKDOWN=str(t / "lockdown"),
                         FAKE_FS="ext4", FAKE_DF_AVAIL="53687091200", LOG=str(self.log))
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def put(self, rel, text):
         (self.root / rel).write_text(text)

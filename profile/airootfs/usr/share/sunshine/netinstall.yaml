@@ -203,7 +203,6 @@
         - adw-gtk-theme
         - tinyxml2
         - gtkmm3
-        - gtksourceviewmm
         - cairomm
         - clang
         - uv
@@ -222,7 +221,6 @@
         - kvantum
         - kvantum-qt5
         - nwg-look
-        - wlogout
         - gnome-keyring
         - polkit-kde-agent
         - systemsettings
@@ -267,6 +265,8 @@
         - lsd
         - quickshell
         - matugen
+        - gtksourceviewmm
+        - wlogout
 - name: "Everyday"
   description: "Browser, office, viewers"
   hidden: false

@@ -17,6 +17,8 @@ import subprocess
 import time
 import tomllib
 
+DESKTOP_IDS = {"plasma": "kde"}
+
 
 def offered(source):
     chooser = source / 'overlay/system/usr/local/bin/sunshine-desktops'
@@ -28,6 +30,7 @@ def offered(source):
         if app.get('group') != 'Desktops':
             continue
         name = app['id'].removeprefix('desktop-')
+        name = DESKTOP_IDS.get(name, name)
         assert name in targets, f'Catalogue desktop absent in chooser: {name}'
         assert not app.get('aur'), f'Add real AUR repository for {name}'
         targets[name].update(app.get('pacman', []) + app.get('sunshine', []))
@@ -40,6 +43,8 @@ def offered(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', required=True, type=Path)
+    parser.add_argument('--config', type=Path, default=Path('/etc/pacman.conf'))
+    parser.add_argument('--sync-dir', type=Path, default=Path('/var/lib/pacman/sync'))
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--extract-only', action='store_true')
     parser.add_argument('--limit', type=int, default=65535)
@@ -54,14 +59,21 @@ def main():
         print(' '.join(sorted(set(itertools.chain.from_iterable(targets.values())))))
         return
     import pyalpm
+    repos = subprocess.check_output(['pacman-conf', '--config', str(args.config), '--repo-list'], text=True).split()
+    sync_source = args.sync_dir
     dbpath = Path(f'/tmp/sunshine-matrix-db{suffix}')
     if dbpath.exists():
         shutil.rmtree(dbpath)
+    sync_target = dbpath / 'sync'
     (dbpath / 'local').mkdir(parents=True)
-    shutil.copytree('/var/lib/pacman/sync', dbpath / 'sync')
+    sync_target.mkdir()
+    for repo in repos:
+        database = sync_source / f'{repo}.db'
+        if not database.is_file():
+            raise SystemExit(f'Missing enabled repository database: {database}')
+        shutil.copy2(database, sync_target / database.name)
     handle = pyalpm.Handle('/', str(dbpath))
     handle.arch = ['x86_64']
-    repos = subprocess.check_output(['pacman-conf', '--repo-list'], text=True).split()
     dbs = [handle.register_syncdb(n, 0) for n in repos]
     groupmap = {}
     for db in dbs:
@@ -84,8 +96,11 @@ def main():
     if missing:
         (args.out / 'desktop-missing.json').write_text(json.dumps(missing, indent=2)+'\n')
         raise SystemExit(f'Unresolved offered desktop targets: {missing}')
+    (args.out / 'desktop-missing.json').unlink(missing_ok=True)
     names = list(targets)
-    summary = {'source_sha256': source_hashes, 'repositories': repos,
+    summary = {'source_sha256': source_hashes,
+               'pacman_config_sha256': hashlib.sha256(args.config.read_bytes()).hexdigest(),
+               'repositories': repos,
                'database_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                    for p in (dbpath / 'sync').glob('*.db')},
                'pyalpm': pyalpm.version(), 'libalpm': pyalpm.alpmversion(),

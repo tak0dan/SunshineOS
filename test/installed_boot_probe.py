@@ -74,9 +74,14 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         entered = qvm(["type", password], env, timeout=30)
         if entered.returncode:
             raise RuntimeError(entered.stderr or "could not enter installed password")
-        submitted = qvm(["key", "enter"], env, timeout=30)
+        # Click the visible login button. Tab navigation also reaches power
+        # controls in the greeter's custom focus chain and is unsafe to probe.
+        submitted = qvm(["click", "1085", "608"], env, timeout=30)
         if submitted.returncode:
             raise RuntimeError(submitted.stderr or "could not submit installed login")
+        immediate = qvm(["shot", str(artifact_dir / "installed-submitted.png")], env, timeout=30)
+        if immediate.returncode:
+            (artifact_dir / "installed-submitted-capture.log").write_text(immediate.stderr or immediate.stdout)
         sleep(30)
         checkpoint = artifact_dir / "installed-after-login.png"
         try:

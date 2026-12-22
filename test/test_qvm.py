@@ -8,6 +8,21 @@ QVM = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(QVM)
 
 
+def test_type_text_sends_the_full_special_password_at_a_safe_cadence(monkeypatch):
+    sent, delays = [], []
+    monkeypatch.setattr(QVM, "send", sent.append)
+    monkeypatch.setattr(QVM.time, "sleep", delays.append)
+
+    QVM.type_text("test!@#$%^&*")
+
+    assert sent == [
+        ["t"], ["e"], ["s"], ["t"],
+        ["shift", "1"], ["shift", "2"], ["shift", "3"], ["shift", "4"],
+        ["shift", "5"], ["shift", "6"], ["shift", "7"], ["shift", "8"],
+    ]
+    assert delays == [QVM.TEXT_KEY_DELAY] * 12
+
+
 def test_qvm_disk_size_defaults_to_80g_and_rejects_malformed_sizes(tmp_path, monkeypatch):
     monkeypatch.setattr(QVM, "D", tmp_path)
     monkeypatch.setattr(QVM, "alive", lambda: False)

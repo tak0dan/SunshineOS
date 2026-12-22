@@ -26,6 +26,7 @@ import time
 D = pathlib.Path(os.environ.get("SUNSHINE_QVM", pathlib.Path.home() / ".cache/sunshine-qvm"))
 PORT = os.environ.get("QVM_PORT", "2224")
 LIVE_SSH_ATTEMPTS = 3
+TEXT_KEY_DELAY = 0.1
 CODE = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
 VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
 SSH = ["ssh", "-i", str(D / "key"), "-p", PORT, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
@@ -71,6 +72,8 @@ def type_text(text):
             send([PLAIN[c]])
         else:
             send(["shift", SHIFT[c]])
+        # SDDM can drop consecutive QMP key events at the default send cadence.
+        time.sleep(TEXT_KEY_DELAY)
 
 
 def screenshot(path):
@@ -172,6 +175,7 @@ def live_ssh(password=None):
         if ok:
             break
     server.shutdown()
+    server.server_close()
     if not ok:
         raise SystemExit("qvm: no ssh; take a screenshot and look")
 

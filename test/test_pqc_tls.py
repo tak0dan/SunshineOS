@@ -74,6 +74,8 @@ def run_tls13_probe(server_groups=None, client_groups=None):
             except subprocess.TimeoutExpired:
                 server.kill()
                 server.wait(timeout=2)
+            if server.stderr:
+                server.stderr.close()
 
 
 class OpenSSLHybridTLSTests(unittest.TestCase):

@@ -65,6 +65,11 @@ def install_command(case):
     return password, command
 
 
+def secret_file_command(path, secret):
+    """Write a matrix password literally, even if it contains printf or shell metacharacters."""
+    return f"printf '%s' {shlex.quote(secret)} >{shlex.quote(path)}"
+
+
 def timeout_text(value):
     if value is None:
         return ""
@@ -199,7 +204,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
             raise RuntimeError("could not read target-disk write counters before negative case")
         password, command = install_command(case)
         pass_path = "/tmp/matrix-password"
-        guest(env, "printf '%s' '%s' >%s" % (password, password, pass_path))
+        guest(env, secret_file_command(pass_path, password))
         if case["encryption"] == "on":
             guest(env, "printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
         try:
