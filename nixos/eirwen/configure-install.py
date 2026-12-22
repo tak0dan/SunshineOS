@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate host-specific NixOS modules from Calamares' installed target."""
+import glob
 import json
 import os
 import re
@@ -10,6 +11,15 @@ import tempfile
 target = os.path.realpath(sys.argv[1])
 username = sys.argv[2]
 selected_options = set(sys.argv[3].split(",")) if len(sys.argv) > 3 and sys.argv[3] else set()
+extra_args = sys.argv[4:]
+test_disk_id_arg = next((arg for arg in extra_args if arg.startswith("--test-disk-by-id-dir=")), None)
+if test_disk_id_arg:
+    extra_args.remove(test_disk_id_arg)
+    if os.geteuid() == 0:
+        raise SystemExit("Eirwen: test disk-ID override is disabled for privileged installs")
+    test_disk_by_id_dir = test_disk_id_arg.split("=", 1)[1]
+else:
+    test_disk_by_id_dir = "/dev/disk/by-id"
 allowed_options = {"allow-unfree", "experimental-features"}
 if selected_options - allowed_options:
     raise SystemExit("Eirwen: invalid star-map option")
@@ -23,6 +33,21 @@ def run(*args):
 
 def nix_string(s):
     return json.dumps(s)
+
+
+def root_disk(source):
+    try:
+        parent = run("lsblk", "-nro", "PKNAME", source)
+    except subprocess.CalledProcessError:
+        parent = ""
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", parent):
+        raise SystemExit("Eirwen: root storage must resolve to one supported parent disk")
+    device = "/dev/" + parent
+    by_id_dir = test_disk_by_id_dir
+    for candidate in sorted(glob.glob(os.path.join(by_id_dir, "*"))):
+        if os.path.realpath(candidate) == os.path.realpath(device):
+            return "/dev/disk/by-id/" + os.path.basename(candidate)
+    raise SystemExit("Eirwen: no persistent whole-disk ID is available for GRUB; refusing a device-name-dependent install")
 
 
 def atomic_write(path, content):
@@ -78,10 +103,21 @@ def selected_nix_packages(selection_path, catalogue_path):
 
 
 app_packages = []
-if len(sys.argv) > 4:
-    if len(sys.argv) < 6:
-        raise SystemExit("Eirwen: both the app selection and app catalogue paths are required")
-    app_packages = selected_nix_packages(sys.argv[4], sys.argv[5])
+if len(extra_args) not in (0, 2):
+    raise SystemExit("Eirwen: expected both app selection and catalogue paths")
+if extra_args:
+    app_packages = selected_nix_packages(extra_args[0], extra_args[1])
+
+configuration = os.path.join(target, "etc/nixos/configuration.nix")
+with open(configuration, encoding="utf-8") as source:
+    text = source.read()
+app_begin = "    # SUNSHINE_APP_PACKAGES_BEGIN"
+app_end = "    # SUNSHINE_APP_PACKAGES_END"
+marker = "  # Install-time opt-ins from the SunshineOS star map are inserted below."
+if text.count(app_begin) != 1 or text.count(app_end) != 1 or text.index(app_begin) > text.index(app_end):
+    raise SystemExit("Eirwen: configuration.nix is missing its app package insertion points")
+if marker not in text:
+    raise SystemExit("Eirwen: configuration.nix is missing its opt-in insertion point")
 
 
 root_source = run("findmnt", "-nro", "SOURCE", "-T", target).split("[", 1)[0]
@@ -151,17 +187,14 @@ esp_uuid = run("blkid", "-s", "UUID", "-o", "value", esp_source) if esp_fs == "v
 if esp_uuid:
     root_lines += [
         f'  fileSystems."/boot/efi" = {{ device = "/dev/disk/by-uuid/{esp_uuid}"; fsType = "vfat"; }};',
-        '  boot.loader.grub.device = "nodev";',
+        f'  boot.loader.grub.device = {nix_string(root_disk(raw_root))};',
         '  boot.loader.grub.efiSupport = true;',
         '  boot.loader.grub.efiInstallAsRemovable = true;',
         '  boot.loader.efi.canTouchEfiVariables = false;',
         '  boot.loader.efi.efiSysMountPoint = "/boot/efi";',
     ]
 else:
-    parent = run("lsblk", "-nro", "PKNAME", raw_root)
-    if not parent:
-        raise SystemExit("Eirwen: Calamares target is neither EFI-booted nor on a discoverable BIOS disk")
-    root_lines.append(f"  boot.loader.grub.device = {nix_string('/dev/' + parent)};")
+    root_lines.append(f"  boot.loader.grub.device = {nix_string(root_disk(raw_root))};")
 
 hardware_configuration = "{ ... }: {\n" + "\n".join(root_lines) + "\n}\n"
 sunshine_user = (
@@ -173,18 +206,8 @@ sunshine_user = (
     "}\n"
 )
 
-configuration = os.path.join(target, "etc/nixos/configuration.nix")
-with open(configuration) as f:
-    text = f.read()
-app_begin = "    # SUNSHINE_APP_PACKAGES_BEGIN"
-app_end = "    # SUNSHINE_APP_PACKAGES_END"
-if text.count(app_begin) != 1 or text.count(app_end) != 1 or text.index(app_begin) > text.index(app_end):
-    raise SystemExit("Eirwen: configuration.nix is missing its app package insertion points")
 app_lines = [app_begin, *(f"    {package}" for package in app_packages), app_end]
 text = re.sub(re.escape(app_begin) + r".*?" + re.escape(app_end), "\n".join(app_lines), text, count=1, flags=re.S)
-marker = "  # Install-time opt-ins from the SunshineOS star map are inserted below."
-if marker not in text:
-    raise SystemExit("Eirwen: configuration.nix is missing its opt-in insertion point")
 generated = [
     "  nixpkgs.config.allowUnfree = true;",
     '  nix.settings.experimental-features = [ "nix-command" ];',

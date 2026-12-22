@@ -64,3 +64,11 @@
 A table sun x (installs, boots, features, integrity, update) with evidence, and every defect fixed or filed.
 
 [← task hub](README.md)
+
+## Update (2026-12-22, Eirwen dual-firmware follow-up)
+
+- Code review of NixOS's current GRUB module confirmed that `boot.loader.grub.device = "nodev"` installs only the EFI target. Eirwen now resolves the root parent disk to a persistent `/dev/disk/by-id` whole-disk link, so NixOS can install both BIOS GRUB and removable-path EFI GRUB. Root and ESP remain UUID-addressed; BIOS-only layouts retain the BIOS-only target.
+- The generator fails closed for missing or ambiguous parent disks and when no persistent whole-disk ID is available; it no longer saves temporary names such as `/dev/vda` into NixOS config. It validates configuration insertion markers before probing disks or writing generated files. Its maintained and runtime copies match. The expanded Eirwen tests cover ext4/Btrfs, encrypted/un-encrypted, EFI/BIOS, opt-ins and negative storage identity cases.
+- The full source suite passes: 907 passed, 3 skipped and 121 subtests passed. The unencrypted Eirwen install from the older candidate reaches its graphical session in UEFI; the same disk fails in BIOS with GRUB rescue, confirming the existing portability defect. This does not verify the patch, which still needs a fresh install.
+- The refreshed install matrix found a special-character-password login failure in Sol UEFI/Btrfs/LUKS (`case-0029`); Eliz has the same class of failure at `case-0020`. Both installations reach their success marker, but the post-install GUI/login probe fails. Keep these cases open and identify whether this is credential provisioning or test keyboard input before passing them.
+- Still required: build a new zstd 1 candidate containing this change, install Eirwen, and boot that same disk in both BIOS and UEFI. The currently running live Eirwen install uses the older ISO and therefore does not verify this change.

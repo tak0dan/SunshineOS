@@ -10,6 +10,14 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def eirwen_disk_id_fixture(tmp_path, monkeypatch):
+    by_id = tmp_path / "disk-by-id"
+    by_id.mkdir()
+    (by_id / "virtio-test-disk").symlink_to("/dev/vda")
+    monkeypatch.setenv("SUNSHINE_EIRWEN_DISK_BY_ID_DIR", str(by_id))
+
+
 def make_command(folder, name, body):
     path = folder / name
     path.write_text("#!/bin/sh\n" + body)
@@ -34,7 +42,7 @@ def make_eirwen_app_inputs(tmp_path, selected, package_overrides=None, dependenc
     return selection, catalogue
 
 
-def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencies=None, create_home=False):
+def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencies=None, create_home=False, root_parent="vda"):
     target = tmp_path / "target"
     (target / "etc/nixos").mkdir(parents=True)
     (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
@@ -47,12 +55,28 @@ def run_eirwen_configure(tmp_path, selected, package_overrides=None, dependencie
     make_command(fakebin, "findmnt", f'case "$*" in *TARGET*) echo {target};; *OPTIONS*) echo rw;; *SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; *SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; esac\n')
     make_command(fakebin, "blkid", 'echo "ROOT-UUID"\n')
     make_command(fakebin, "cryptsetup", "exit 1\n")
-    make_command(fakebin, "lsblk", 'echo vda\n')
+    make_command(fakebin, "lsblk", f'printf "%s\\n" "{root_parent}"\n')
     result = subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "", str(selection), str(catalogue)],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "", str(selection), str(catalogue),
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
         env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
     )
     return result, target
+
+
+def test_eirwen_refuses_grub_install_without_a_persistent_disk_id(tmp_path, monkeypatch):
+    by_id = tmp_path / "empty-by-id"
+    by_id.mkdir()
+    monkeypatch.setenv("SUNSHINE_EIRWEN_DISK_BY_ID_DIR", str(by_id))
+    result, _ = run_eirwen_configure(tmp_path, ["firefox"])
+    assert result.returncode != 0
+    assert "no persistent whole-disk ID" in result.stderr
+
+
+def test_eirwen_rejects_unsupported_multi_parent_root_storage(tmp_path):
+    result, _ = run_eirwen_configure(tmp_path, ["firefox"], root_parent="vda\\nvdb")
+    assert result.returncode != 0
+    assert "root storage must resolve to one supported parent disk" in result.stderr
 
 
 def test_eirwen_preflight_rejects_offline_before_partitioning_or_nix_build(tmp_path):
@@ -234,7 +258,8 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted,
     make_command(fakebin, "lsblk", 'echo vda\n')
     env = dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin")
     subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", options],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", options,
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
         check=True,
         env=env,
     )
@@ -251,9 +276,12 @@ def test_eirwen_hardware_config_tracks_calamres_mounts(tmp_path, efi, encrypted,
     assert 'fileSystems."/"' in hardware and "ROOT-UUID" in hardware
     if efi:
         assert "ESP-UUID" in hardware
+        assert 'boot.loader.grub.device = "/dev/disk/by-id/virtio-test-disk";' in hardware
         assert 'boot.loader.grub.efiSupport = true;' in hardware
+        assert 'boot.loader.grub.efiInstallAsRemovable = true;' in hardware
+        assert 'boot.loader.efi.efiSysMountPoint = "/boot/efi";' in hardware
     else:
-        assert 'boot.loader.grub.device = "/dev/vda";' in hardware
+        assert 'boot.loader.grub.device = "/dev/disk/by-id/virtio-test-disk";' in hardware
         assert "efiSupport = true" not in hardware
     if encrypted:
         assert "boot.initrd.luks.devices.cryptroot.device" in hardware
@@ -289,7 +317,8 @@ def test_eirwen_preserves_and_declares_a_separate_btrfs_home_mount(tmp_path):
     make_command(fakebin, "cryptsetup", "exit 1\n")
     make_command(fakebin, "lsblk", "echo vda\n")
     subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
         check=True,
         env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"),
     )
@@ -325,13 +354,39 @@ def test_eirwen_rejects_ambiguous_successful_home_mount_lookup_before_writing(tm
     make_command(fakebin, "blkid", 'echo ROOT-UUID\n')
     make_command(fakebin, "cryptsetup", "exit 1\n")
     result = subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
         env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
     )
     assert result.returncode != 0
     assert "unexpected target /home mount" in result.stderr
     assert not (target / "etc/nixos/hardware-configuration.nix").exists()
     assert not (target / "etc/nixos/sunshine-user.nix").exists()
+
+
+def test_eirwen_refuses_efi_install_when_root_disk_cannot_be_identified(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    (target / "boot/efi").mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(
+        fakebin,
+        "findmnt",
+        'case "$*" in *SOURCE*boot/efi*) echo /dev/vda1;; *FSTYPE*boot/efi*) echo vfat;; *SOURCE*) echo /dev/vda2;; *FSTYPE*) echo ext4;; *OPTIONS*) echo rw;; esac\n',
+    )
+    make_command(fakebin, "blkid", 'echo TEST-UUID\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    make_command(fakebin, "lsblk", "exit 1\n")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "root storage must resolve to one supported parent disk" in result.stderr
+    assert not (target / "etc/nixos/hardware-configuration.nix").exists()
 
 
 def test_eirwen_invalid_configuration_markers_do_not_leave_partial_generated_files(tmp_path):
@@ -350,7 +405,8 @@ def test_eirwen_invalid_configuration_markers_do_not_leave_partial_generated_fil
     make_command(fakebin, "blkid", 'echo ROOT-UUID\n')
     make_command(fakebin, "cryptsetup", "exit 1\n")
     result = subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
         env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
     )
     assert result.returncode != 0
@@ -372,7 +428,8 @@ def test_eirwen_rejects_unsafe_home_path_before_writing_configuration(tmp_path):
     make_command(fakebin, "blkid", 'echo ROOT-UUID\n')
     make_command(fakebin, "cryptsetup", "exit 1\n")
     result = subprocess.run(
-        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", ""],
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
         env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
     )
     assert result.returncode != 0
@@ -469,6 +526,9 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
     assert "pacman -Sy --needed --noconfirm nix" in nix_preflight
     assert "sunshine-fetch-eirwen-assets" in nix_preflight
     configure = (ROOT / "nixos/eirwen/configure-install.py").read_text()
+    assert 'if os.geteuid() == 0:' in configure
+    assert 'test disk-ID override is disabled for privileged installs' in configure
+    assert 'if len(extra_args) not in (0, 2):' in configure
     assert "selected_options" in configure
     assert 'nix.settings.experimental-features = [ "nix-command" ];' in configure
     assert not (ROOT / "nixos/eirwen/flake.nix").exists()
