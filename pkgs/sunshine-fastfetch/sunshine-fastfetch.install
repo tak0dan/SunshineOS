@@ -5,7 +5,7 @@ _target=/usr/lib/sunshine-fastfetch/launcher
 post_install() {
   case $(readlink "$_link") in
     "$_target") return 0 ;;
-    */bin/sunshine-fastfetch) rm -f "$_link" ;;   # the link sunshine-base 0.9-83 made
+    */bin/sunshine-fastfetch|*/bin/sunshine-fastfetch-default) rm -f "$_link" ;;   # links sunshine-base made
   esac
   if [ -e "$_link" ] || [ -L "$_link" ]; then
     echo "sunshine-fastfetch: $_link is yours, so fastfetch does not show the Sun logos"

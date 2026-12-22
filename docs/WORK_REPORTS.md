@@ -341,3 +341,9 @@ Built from `main`, so it carries the Priorus, Eirwen and catalogue commits that 
 **Following steps:** None.
 Pictures are chosen by asking the terminal for sixel support; `SunshineOS`, `Sunshine` and `Sunshine_OS` share one art.
 Sol's default logo is the original SunshineOS art, shipped in the add-on until upstream fastfetch carries it.
+
+## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-22]-[fastfetch]-[removal respected]:
+`sunshine-fastfetch` stays in the image package list. `sunshine-update` no longer installs it: while the add-on is absent and upstream fastfetch has no SunshineOS logo, it only makes that logo the default (`sunshine-fastfetch-default`).
+**Tests:** `test_fastfetch_default`, package and stage tests. No ISO build.
+**Dependencies:** `fastfetch`; the art from `sunshine-base`.
+**Following steps:** check an installed system from the next ISO.

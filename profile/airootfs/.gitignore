@@ -32,6 +32,7 @@
 /usr/local/bin/sunshine-diagnose
 /usr/local/bin/sunshine-drivers
 /usr/local/bin/sunshine-factory-reset
+/usr/local/bin/sunshine-fastfetch-default
 /usr/local/bin/sunshine-fix
 /usr/local/bin/sunshine-fix-pacman
 /usr/local/bin/sunshine-game-run
