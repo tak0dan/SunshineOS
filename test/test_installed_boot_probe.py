@@ -44,9 +44,10 @@ def test_bios_boot_uses_user_ssh_and_verifies_installed_guest(tmp_path):
     assert calls[3] == ["shot", str(tmp_path / "installed-login.png")]
     assert calls[4] == ["type", "pass"]
     assert calls[5] == ["key", "enter"]
-    assert calls[6] == ["user-ssh", "pass"]
+    assert calls[6] == ["shot", str(tmp_path / "installed-after-login.png")]
+    assert calls[7] == ["user-ssh", "pass"]
     assert not any(args == ["type", "tester"] for args in calls)
-    assert "pacman -Dk" in calls[7][1]
+    assert "pacman -Dk" in calls[8][1]
     assert (tmp_path / "installed-verify.log").read_text() == "verified"
 
 
@@ -64,7 +65,25 @@ def test_uefi_encrypted_boot_unlocks_before_user_login(tmp_path):
     assert calls[2] == ["type", "luks-secret\n"]
     assert calls[3] == ["click", "20", "20"]
     assert calls[4] == ["shot", str(tmp_path / "installed-login.png")]
-    assert calls[7] == ["user-ssh", "pass"]
+    assert calls[7] == ["shot", str(tmp_path / "installed-after-login.png")]
+    assert calls[8] == ["user-ssh", "pass"]
+
+
+def test_login_checkpoint_capture_failure_does_not_hide_ssh_failure(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        if args == ["shot", str(tmp_path / "installed-after-login.png")]:
+            return subprocess.CompletedProcess([], 1, "capture unavailable", "")
+        if args == ["user-ssh", "pass"]:
+            return subprocess.CompletedProcess([], 1, "", "ssh unavailable")
+        return ok("boot evidence")
+
+    case = {"firmware": "uefi", "encryption": "off", "sun": "sol", "moons": "none"}
+    assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert calls.index(["shot", str(tmp_path / "installed-after-login.png")]) < calls.index(["user-ssh", "pass"])
+    assert (tmp_path / "installed-after-login-capture.log").read_text() == "capture unavailable"
 
 
 def test_failed_installed_login_saves_screenshot_and_logs(tmp_path):

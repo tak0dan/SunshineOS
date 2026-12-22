@@ -78,6 +78,13 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         if submitted.returncode:
             raise RuntimeError(submitted.stderr or "could not submit installed login")
         sleep(30)
+        checkpoint = artifact_dir / "installed-after-login.png"
+        try:
+            captured = qvm(["shot", str(checkpoint)], env, timeout=30)
+            if captured.returncode:
+                (artifact_dir / "installed-after-login-capture.log").write_text(captured.stderr or captured.stdout)
+        except (OSError, subprocess.TimeoutExpired) as capture_error:
+            (artifact_dir / "installed-after-login-capture.log").write_text(f"{type(capture_error).__name__}: {capture_error}\n")
         login = qvm(["user-ssh", password], env, timeout=180)
         if login.returncode:
             raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
