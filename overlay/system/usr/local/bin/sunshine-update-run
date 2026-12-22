@@ -572,8 +572,8 @@ say "Tidying up"
 command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
 orph=$(pacman -Qdtq 2>/dev/null || true)
 [ -n "$orph" ] && echo "Unused packages (you can remove later): $(echo $orph | wc -w)"
-# the distribution's fastfetch logos, restored before any config merge (an upgrade to stock fastfetch drops them)
-if [ -x /usr/local/bin/sunshine-fastfetch-patch ] && [ ! -d /run/archiso ]; then say "Fastfetch logos"; /usr/local/bin/sunshine-fastfetch-patch </dev/null || true; fi
+# the distribution's fastfetch logos, set up before any config merge (instant: one link)
+if [ -x /usr/local/bin/sunshine-fastfetch-patch ] && [ ! -d /run/archiso ]; then /usr/local/bin/sunshine-fastfetch-patch </dev/null || true; fi
 [ -x /usr/local/bin/sunshine-pacnew ] && /usr/local/bin/sunshine-pacnew auto 2>/dev/null | sed 's/^/  /'
 pn=$(find /etc -name '*.pacnew' 2>/dev/null | head -5)
 [ -n "$pn" ] && { echo "$(loc "Config updates waiting for review (*.pacnew):")"; echo "$pn"; }

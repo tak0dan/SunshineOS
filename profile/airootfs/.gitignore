@@ -32,6 +32,7 @@
 /usr/local/bin/sunshine-diagnose
 /usr/local/bin/sunshine-drivers
 /usr/local/bin/sunshine-factory-reset
+/usr/local/bin/sunshine-fastfetch
 /usr/local/bin/sunshine-fastfetch-patch
 /usr/local/bin/sunshine-fix
 /usr/local/bin/sunshine-fix-pacman
@@ -272,7 +273,6 @@
 /usr/share/sunshine/editions/sol/logo-256.png
 /usr/share/sunshine/editions/sol/logo-mono.png
 /usr/share/sunshine/editions/sol/logo.png
-/usr/share/sunshine/fastfetch/sunshine-logos.patch
 /usr/share/sunshine/i18n/uk.tsv
 /usr/share/sunshine/login.png
 /usr/share/sunshine/logos/MANIFEST

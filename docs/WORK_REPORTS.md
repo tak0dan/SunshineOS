@@ -307,3 +307,27 @@ Merged `feat/pq-framework`. Review fixes: the previous generation is deleted onl
 **Dependencies:** `nano`; for the fastfetch rebuild `cmake`, `gcc`, `make`, `patch`, `pkgconf` and the headers Arch builds fastfetch with (without `efl`).
 
 **Following steps:** Update an installed system and check the logo and a real merge.
+
+## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-22]-[Fastfetch logos without a rebuild]-[sunshine-base 0.9-83: launcher and one link replace the patched build]:
+
+`/usr/local/bin/fastfetch` links to `sunshine-fastfetch`, which passes to stock fastfetch through the existing Sun alias wrapper and adds the Sun's logo when no config or option names one. Nothing is compiled; the patch and the build dependencies are gone.
+
+**Tests:** `test_fastfetch_launcher`; the launcher against fastfetch 2.15.0, 2.16.0 and 2.73.1 release binaries.
+
+**Results:** See the release.
+
+**Dependencies:** `nano`; `chafa` optional for image logos.
+
+**Following steps:** None.
+
+## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-22]-[Release the day's commits in sunshine-base]-[sunshine-base 0.9-83: Priorus installer, Eirwen boot and catalogue changes]:
+
+Built from `main`, so it carries the Priorus, Eirwen and catalogue commits that 0.9-82 left out.
+
+**Tests:** `pytest test` in the builder container; package diff against 0.9-82; signed download in a clean container.
+
+**Results:** See the release. No VM or ISO run.
+
+**Dependencies:** The Priorus packages already in `repo-2026d`.
+
+**Following steps:** VM install of a Priorus and an Eirwen system.
