@@ -21,7 +21,7 @@ def plan(manifest, sources_dir):
     """Return sorted (host file, target path under C:) pairs, or raise ValueError."""
     out, seen = [], {}
     for c in manifest:
-        base = pathlib.Path(sources_dir) / c["source"] / c["from"]
+        base = (HERE / "payload" if c["source"] == "local" else pathlib.Path(sources_dir) / c["source"]) / c["from"]
         if not base.is_dir():
             raise ValueError(f"{c['name']}: no directory {base}")
         for f in sorted(base.rglob("*")):
@@ -77,6 +77,10 @@ def build(manifest, sources_dir, out_iso):
 if __name__ == "__main__":
     import fetch
     manifest = json.loads((HERE / "components.json").read_text())
-    for name in sorted({c["source"] for c in manifest}):
+    args = sys.argv[1:]
+    only = args[args.index("--only") + 1].split(",") if "--only" in args else None
+    if only:    # shortcut: development builds
+        manifest = [c for c in manifest if c["name"] in only]
+    for name in sorted({c["source"] for c in manifest} - {"local"}):
         fetch.fetch(name)
-    print(build(manifest, fetch.CACHE, sys.argv[1]))
+    print(build(manifest, fetch.CACHE, args[0]))
