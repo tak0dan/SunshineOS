@@ -304,6 +304,6 @@ Merged `feat/pq-framework`. Review fixes: the previous generation is deleted onl
 
 **Results:** Pass. No full `sunshine-update` run, no root run of the logo build, meld only stubbed.
 
-**Dependencies:** `nano`. The logo step needs `cmake`, `gcc`, `make`; without them fastfetch stays stock.
+**Dependencies:** `nano`; for the fastfetch rebuild `cmake`, `gcc`, `make`, `patch`, `pkgconf` and the headers Arch builds fastfetch with (without `efl`).
 
 **Following steps:** Update an installed system and check the logo and a real merge.
