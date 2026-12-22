@@ -84,6 +84,7 @@ for logo in "$ROOT"/pkgs/sunshine-starmap/flavors/*/logo.png; do
   ln -sfn "../../flavors/$sun/logo.png" "$alias_dir/$sun.png"
 done
 ln -sfn ../sunshine_os.txt "$alias_dir/sunshineos.txt"
+ln -sfn ../sunshine.txt "$alias_dir/sunshine.txt"
 test -s "$B/usr/share/sunshine/fastfetch/sunshine_os.txt" || { echo "sunshine-base: installer ASCII logo is missing" >&2; exit 1; }
 expected=$(find "$ROOT/pkgs/sunshine-starmap/flavors" -mindepth 2 -maxdepth 2 -type f -name logo.png | wc -l)
 actual=$(find "$alias_dir" -maxdepth 1 -type l -name '*.png' | wc -l)

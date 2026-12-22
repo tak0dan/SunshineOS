@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Resolve Sunshine Sun names at the CLI boundary; the upstream binary stays unmodified.
 set -u
+shopt -s extglob
 
 real=${SUNSHINE_FASTFETCH_REAL:-/usr/lib/sunshine-fastfetch/fastfetch}
 alias_dir=${FASTFETCH_LOGO_ALIAS_DIR:-/usr/share/sunshine/fastfetch/logos}
@@ -74,14 +75,20 @@ if [[ $logo_type == auto ]]; then
     # A configured non-auto logo type may exist in the user's config. For an
     # explicit Sunshine alias, auto is required to render the selected file.
     if ((alias_used && !type_was_set)); then
-        args+=(--logo-type auto)
+        # A real picture where the terminal speaks sixel: "auto" would draw it with characters there
+        picture=auto
+        case "${TERM:-}:${TERM_PROGRAM:-}" in
+            foot*|mlterm*|*sixel*|*:WezTerm)
+                if [[ -t 1 && " ${args[*]} " == *.png[\ ]* ]] && command -v magick >/dev/null; then picture=sixel; fi ;;
+        esac
+        args+=(--logo-type "$picture")
     fi
 fi
 
 # Fastfetch's built-in registry cannot know about files supplied by SunshineOS.
 # Extend its listing at the process boundary, leaving upstream output intact.
 if ((list_logos)); then
-    if "$real" "${args[@]}"; then
+    if listing=$("$real" "${args[@]}"); then
         names=()
         declare -A seen=()
         for path in "$alias_dir"/*.png "$alias_dir"/*.txt; do
@@ -97,13 +104,22 @@ if ((list_logos)); then
             seen[${name,,}]=1
             names+=("$name")
         done
+        block=
         if ((${#names[@]})); then
+            mapfile -t names < <(printf '%s\n' "${names[@]}" | LC_ALL=C sort -f)   # <Sun> next to <Sun>-ascii
             if [[ $list_mode == autocompletion ]]; then
-                printf '%s\n' "${names[@]}"
+                block=$(printf '%s\n' "${names[@]}")
             else
-                printf '\nSunshineOS logos (use with --logo NAME):\n'
-                printf '  %s\n' "${names[@]}"
+                block=$(printf 'SunshineOS logos (use with --logo NAME):\n'; printf '  %s\n' "${names[@]}")
             fi
+        fi
+        # after all the built-in logos, before the user's own
+        if [[ $list_mode != autocompletion && -n $block && $listing == *'Custom logos:'* ]]; then
+            printf '%s\n\n%s\n' "${listing%%$'\n'*([[:space:]])'Custom logos:'*}" "$block"
+            printf '\nCustom logos:%s\n' "${listing##*'Custom logos:'}"
+        else
+            printf '%s\n' "$listing"
+            [[ -z $block ]] || printf '%s\n' "$block"
         fi
         exit 0
     else

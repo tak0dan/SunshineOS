@@ -318,6 +318,8 @@ Merged `feat/pq-framework`. Review fixes: the previous generation is deleted onl
 
 **Dependencies:** `nano`; `chafa` optional for image logos.
 
+Logos: every Sun as `<Sun>` (picture) and `<Sun>-ascii` (keyboard characters), Priorus, Midra and Temple added (Temple is a placeholder drawn by `tools/make-fastfetch-logos.py`), `Sunshine` shipped as a file, the broken `SunshineOS` art regenerated, the Sun list printed before the custom logos.
+
 **Following steps:** None.
 
 ## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-22]-[Release the day's commits in sunshine-base]-[sunshine-base 0.9-83: Priorus installer, Eirwen boot and catalogue changes]:

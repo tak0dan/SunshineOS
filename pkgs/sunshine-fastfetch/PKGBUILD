@@ -1,7 +1,7 @@
 # Maintainer: SunshineOS maintainers
 pkgname=sunshine-fastfetch
 pkgver=2.72.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Fastfetch with Sunshine Sun aliases through an upstream CLI adapter"
 # The upstream binary is unchanged; the wrapper resolves Sun aliases at the CLI boundary.
 arch=('x86_64')
@@ -38,7 +38,7 @@ source=("fastfetch-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz"
         'test_wrapper.py'
         'test-upstream-compat.sh')
 sha256sums=('7d5964e7e91a2bc04725cf8fb7f4b0481d528e797dbf2ef60a095cc1b82123e7'
-            '9e60e335b9891c338d56984873e7043622976af072b0817a687fcea88249766d'
+            'caf102b374d6ed00e6c3388111dc70288439c466ef27e85d3caa2bab9d4c4d4b'
             '87c1cf7e86cce0d526e9d42faf2e19b3449d4a4b40e828d67813c4779c5848e5'
             '96064fc3011c998716df8d59d4af5dd1bde1bbe569987d65f7b7186f8b3e78e8'
             '3007a4ca1601e3e9e517142d0b1dfeb60c530beabdaeb05e6280f686bd021386')

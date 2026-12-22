@@ -15,5 +15,7 @@ if ! grep -v '^[[:space:]]*//' "$cfg" 2>/dev/null | grep -qE '"source"|"logo"[[:
   sun=$(. "${SUNSHINE_OS_RELEASE:-/etc/os-release}" 2>/dev/null; printf '%s' "${VARIANT_ID:-}")
   [ -n "$sun" ] && { [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; } || sun=sunshineos
   set -- --logo "$sun" "$@"
+elif [ -t 1 ] && [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == *.png && ${TERM:-} == foot* ]] && command -v magick >/dev/null; then
+  set -- --logo-type sixel "$@"   # the system config shows a picture: draw it as one
 fi
 exec "$wrapper" "$@"
