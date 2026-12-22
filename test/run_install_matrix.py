@@ -2,6 +2,8 @@
 """Run isolated BIOS/UEFI text-installer cases and assert success or safe rejection."""
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import pathlib
@@ -284,12 +286,25 @@ def passed_ids(results):
     return {row["id"] for row in rows if row["result"] in ("PASS", "FAIL")}
 
 
+@contextlib.contextmanager
+def vm_slot():
+    """Hold the shared VM slot lock (SUNSHINE_VM_SLOT_LOCK) for one case, so agents never run two VMs at once."""
+    path = os.environ.get("SUNSHINE_VM_SLOT_LOCK")
+    if not path:
+        yield
+        return
+    with open(path, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
 def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
     """Run one case; a harness or VM error is recorded and must not abort the remaining matrix."""
     started = time.monotonic()
     detail = ""
     try:
-        outcome = "PASS" if run_case(iso, case, boot_wait, cross_firmware) else "FAIL"
+        with vm_slot():
+            outcome = "PASS" if run_case(iso, case, boot_wait, cross_firmware) else "FAIL"
     except Exception as error:
         outcome, detail = "ERROR", f"{type(error).__name__}: {error}"[-500:]
         print(f"ERROR {case['id']} {detail}", flush=True)

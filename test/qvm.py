@@ -16,6 +16,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import socket
 import struct
 import subprocess
@@ -217,12 +218,13 @@ def live_ssh(password=None):
             type_text("konsole")
             send(["ret"])
             time.sleep(5)
-            type_text("curl -fsS http://10.0.2.2:%d/boot -o /tmp/sunshine-qvm-bootstrap.sh && sudo -S sh /tmp/sunshine-qvm-bootstrap.sh\n" % server.server_port)
+            # sudo's first-use lecture flushes keystrokes typed before its prompt, so an
+            # installed system's password travels inside the command, never typed separately.
+            sudo = "sudo -S sh" if password is None else f"printf '%s\\n' {shlex.quote(password)} | sudo -S -p '' sh"
+            type_text("curl -fsS http://10.0.2.2:%d/boot -o /tmp/sunshine-qvm-bootstrap.sh && " % server.server_port
+                      + sudo + " /tmp/sunshine-qvm-bootstrap.sh\n")
             if not requested.wait(15):
                 continue
-            if password is not None:
-                time.sleep(0.3)
-                type_text(password + "\n")
             if not completed.wait(45):
                 raise SystemExit("qvm: bootstrap command did not complete")
             ok = wait_ssh(60)
