@@ -187,7 +187,6 @@ U0 TlLayout()
     } else {	//shortcut: TempleOS has no minimise, so a window on another workspace is parked as a small box in the corner
       LBtr(&tl_win[i]->display_flags,DISPLAYf_SHOW);
       TlPlace(tl_win[i],TEXT_COLS-5,TEXT_ROWS-3,TEXT_COLS-1,TEXT_ROWS-1);
-      WinToBottom(tl_win[i]);
     }
   }
   for (i=0;i<tl_n;i++) {

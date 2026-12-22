@@ -31,10 +31,10 @@ U0 SunDesktop(U8 *which=NULL)
     return;
   }
   if (!StrCmp(which,"tiling")) {
-    Adam("#include \"C:/Sun/Tile/Tile.HC\";TileStart;");
+    ExePrint("#include \"C:/Sun/Tile/Tile.HC\";TileStart;");
   } else if (!StrCmp(which,"temple")) {
     if (FileFind("C:/Sun/Tile/Tile.HC",NULL,FUF_JUST_FILES))
-      Adam("#include \"C:/Sun/Tile/Tile.HC\";TileStop;");
+      ExePrint("#include \"C:/Sun/Tile/Tile.HC\";TileStop;");
   } else {
     "SUNDESKTOP-FAIL use \"temple\" or \"tiling\"\n";
     return;

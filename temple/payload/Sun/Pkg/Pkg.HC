@@ -47,7 +47,7 @@ U0 SpkMkDirs(U8 *path)
     if (*q=='/') {
       *q=0;
       if (!FileFind(p,NULL,FUF_JUST_DIRS))
-        MkDir(p);
+        DirMk(p);
       *q='/';
     }
     q++;
@@ -244,7 +244,7 @@ I64 SpkInstall(U8 *name)
   i=0;
   for (p=pkg;i<n;p=SpkNext(p)) {
     path=SpkField(p,1);
-    {U8 *fp=MStrPrint("C:%s",path);Free(path);path=fp;}
+    {U8 *fq=MStrPrint("C:%s",path);Free(path);path=fq;}
     SpkMkDirs(path);
     FileWrite(path,datas[i],sizes[i]);
     Free(path);
