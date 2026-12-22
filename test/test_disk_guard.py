@@ -59,8 +59,9 @@ class Guard(unittest.TestCase):
 
     def test_the_module_is_in_front_of_the_partition_job(self):
         text = (SRC / "profile/airootfs/etc/calamares/settings.conf").read_text()
-        self.assertIn("  - sunshinediskguard\n  - partition\n  - mount", text)
-        self.assertIn("sunshinediskguard", text)
+        sequence = text.split("- exec:\n", 1)[1]
+        self.assertLess(sequence.index("  - sunshinediskguard"), sequence.index("  - partition"))
+        self.assertLess(sequence.index("  - partition"), sequence.index("  - mount"))
 
 
 if __name__ == "__main__":
