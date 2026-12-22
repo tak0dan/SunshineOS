@@ -10,11 +10,22 @@ for a in "$@"; do
 done
 cfg=${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc
 [ -f "$cfg" ] || cfg=${SUNSHINE_FASTFETCH_SYSCONF:-/etc/xdg/fastfetch/config.jsonc}
-if ! grep -v '^[[:space:]]*//' "$cfg" 2>/dev/null | grep -qE '"source"|"logo"[[:space:]]*:[[:space:]]*(null|")'; then
+# The add-on carries the SunshineOS logo only while upstream fastfetch has none (see the PKGBUILD).
+os_art=${SUNSHINE_OS_ART:-/usr/lib/sunshine-fastfetch/sunshineos.txt}
+[ -f "$os_art" ] || export SUNSHINE_OS_UPSTREAM=1
+# No logo chosen: the config names none, or it is the system one still pointing at Sol's stock picture.
+if [ -d "$FASTFETCH_LOGO_ALIAS_DIR" ] &&
+   { ! grep -v '^[[:space:]]*//' "$cfg" 2>/dev/null | grep -qE '"source"|"logo"[[:space:]]*:[[:space:]]*(null|")' ||
+     [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == */editions/sol/logo.png ]]; }; then
   sun=$(. "${SUNSHINE_OS_RELEASE:-/etc/os-release}" 2>/dev/null; printf '%s' "${VARIANT_ID:-}")
-  [ -n "$sun" ] && { [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; } || sun=sunshineos
-  # no logos installed (not SunshineOS): leave fastfetch's own choice
-  if [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; then set -- --logo "$sun" "$@"; fi
+  # Sol, the first sun, and a system naming none wear the SunshineOS logo; the others their own
+  if [ "$sun" != sol ] && [ -n "$sun" ] && { [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; }; then
+    set -- --logo "$sun" "$@"
+  elif [ -f "$os_art" ]; then
+    set -- --logo "$os_art" "$@"
+  else
+    exec "$SUNSHINE_FASTFETCH_REAL" --logo sunshineos "$@"   # upstream's own
+  fi
 elif [ -t 1 ] && [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == *.png ]] && bash "${SUNSHINE_HAS_SIXEL:-/usr/lib/sunshine-fastfetch/has-sixel}" 2>/dev/null; then
   set -- --logo-type sixel "$@"   # the system config shows a picture: draw it as one
 fi

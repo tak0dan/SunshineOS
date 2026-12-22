@@ -60,6 +60,7 @@ if [[ $logo_type == auto ]]; then
                 value=${args[i]#*=}
                 lower=${value,,}
                 [[ $lower =~ ^[a-z0-9_-]+$ ]] || continue
+                [[ -n ${SUNSHINE_OS_UPSTREAM:-} && $lower == sunshine?(_)os ]] && continue
                 if [[ -f $alias_dir/$lower.png ]]; then
                     args[i]=--logo=$alias_dir/$lower.png
                     alias_used=1

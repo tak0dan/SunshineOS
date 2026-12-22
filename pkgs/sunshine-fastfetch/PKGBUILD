@@ -14,11 +14,13 @@ install=$pkgname.install
 source=('launcher'
         'has-sixel'
         'sunshine-fastfetch'
+        'sunshineos.txt'
         'logo-aliases.sh'
         'test_wrapper.py')
-sha256sums=('677d1d500269c1dd9f48c746ba3d623b4c5819de1211a29682473f0cdd1ae18c'
+sha256sums=('cbe8e4330daa62bb90e17879f88c5be1eddb3be0ae80eb088ed4fb487eb4c79f'
             'da289673c6fc974b080b4617fabc90216281219d917b1c91fabf0d08e155b88a'
-            '010fdb87f895091a3c21450012f58fb840e857e19d1d2e760627d7ba1dc2a09a'
+            'cd8cff1dddcd9c6f553341a0208a4860f0dc564bb4dbcecb8c75c369a642da10'
+            'e206e549d93d22269c9efe77c7eca0372078bbec0708dc0ad26222313fddb2a3'
             '87c1cf7e86cce0d526e9d42faf2e19b3449d4a4b40e828d67813c4779c5848e5'
             '96064fc3011c998716df8d59d4af5dd1bde1bbe569987d65f7b7186f8b3e78e8')
 
@@ -31,4 +33,12 @@ package() {
   install -Dm755 "$srcdir/launcher" "$pkgdir/usr/lib/sunshine-fastfetch/launcher"
   install -Dm755 "$srcdir/sunshine-fastfetch" "$pkgdir/usr/lib/sunshine-fastfetch/wrapper"
   install -Dm755 "$srcdir/has-sixel" "$pkgdir/usr/lib/sunshine-fastfetch/has-sixel"
+  # Once upstream fastfetch has the SunshineOS logo, its own is used (also as Sol's default) and none is shipped here.
+  if /usr/bin/fastfetch --list-logos | grep -qiE '"sunshine_?os"'; then
+    local upstream
+    upstream=$(/usr/bin/fastfetch --version | awk '{print $2}')
+    depends=('bash' "fastfetch>=$upstream")
+  else
+    install -Dm644 "$srcdir/sunshineos.txt" "$pkgdir/usr/lib/sunshine-fastfetch/sunshineos.txt"
+  fi
 }

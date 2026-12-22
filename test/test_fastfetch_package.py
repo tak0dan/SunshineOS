@@ -70,6 +70,11 @@ class FastfetchPackage(unittest.TestCase):
             run("post_install; pre_remove")
             self.assertEqual(link.read_text(), "mine")
 
+    def test_sunshineos_art_is_shipped_only_until_upstream_has_it(self):
+        self.assertEqual((ROOT / "pkgs/sunshine-fastfetch/sunshineos.txt").read_bytes(),
+                         (ROOT / "profile/airootfs/usr/share/sunshine/fastfetch/sunshine_os.txt").read_bytes())
+        self.assertIn("--list-logos | grep -qiE '\"sunshine_?os\"'", PKGBUILD.read_text())
+
     def test_iso_installs_fastfetch_and_the_logos(self):
         packages = (ROOT / "profile/packages.x86_64").read_text().splitlines()
         self.assertIn("sunshine-fastfetch", packages)

@@ -340,3 +340,4 @@ Built from `main`, so it carries the Priorus, Eirwen and catalogue commits that 
 **Dependencies:** `fastfetch`; logo files from `sunshine-base`.
 **Following steps:** None.
 Pictures are chosen by asking the terminal for sixel support; `SunshineOS`, `Sunshine` and `Sunshine_OS` share one art.
+Sol's default logo is the original SunshineOS art, shipped in the add-on until upstream fastfetch carries it.
