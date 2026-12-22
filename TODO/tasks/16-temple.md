@@ -7,3 +7,4 @@ Beta built and tested in QEMU (see `temple/README.md`). Open:
 - Package manager: version comparison beyond string order, dependencies, removal of empty directories, signatures (hash pins only today).
 - Pin `sunshine-tools-temple` as a component once its repository fix is released.
 - Real hardware (BIOS, USB) is out of scope for the beta.
+- `sunshine-tools-temple`: its fix (boot kernel path, test ternary; QEMU suite all PASS) is committed locally as f932b60 and **not pushed**. After the push, add to `temple/sources.json` (`commit` = the pushed id) and `temple/components.json` (`{"name":"sunshine-tools","source":"sunshine-tools-temple","from":"HolyC","to":"/Sunshine","exclude":[],"license":"Unlicense"}`), and extend `test_sources_are_pinned`.
