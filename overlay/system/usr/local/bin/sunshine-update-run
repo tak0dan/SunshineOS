@@ -572,6 +572,8 @@ say "Tidying up"
 command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
 orph=$(pacman -Qdtq 2>/dev/null || true)
 [ -n "$orph" ] && echo "Unused packages (you can remove later): $(echo $orph | wc -w)"
+# the distribution's fastfetch logos, restored before any config merge (an upgrade to stock fastfetch drops them)
+if [ -x /usr/local/bin/sunshine-fastfetch-patch ] && [ ! -d /run/archiso ]; then say "Fastfetch logos"; /usr/local/bin/sunshine-fastfetch-patch </dev/null || true; fi
 [ -x /usr/local/bin/sunshine-pacnew ] && /usr/local/bin/sunshine-pacnew auto 2>/dev/null | sed 's/^/  /'
 pn=$(find /etc -name '*.pacnew' 2>/dev/null | head -5)
 [ -n "$pn" ] && { echo "$(loc "Config updates waiting for review (*.pacnew):")"; echo "$pn"; }
@@ -603,7 +605,8 @@ say "Health check"
 mark_update_finished
 [ -n "${REAL_USER:-}" ] && { sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check seen; sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check --quiet; } >/dev/null 2>&1
 if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; else ok "$(t all_done "All done")"; fi
-[ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update >/dev/null 2>&1 &
+# no controlling terminal: anything in the diagnosis that tries sudo must fail, never prompt over the questions below
+[ -x /usr/local/bin/sunshine-diagnose ] && [ -n "${REAL_USER:-}" ] && setsid -f sudo -u "$REAL_USER" /usr/local/bin/sunshine-diagnose --after-update </dev/null >/dev/null 2>&1
 [ "$(sun_conf visuals_on_update off 2>/dev/null)" = on ] && [ -n "${REAL_USER:-}" ] && sudo -u "$REAL_USER" /usr/local/bin/sunshine-restore-visuals >/dev/null 2>&1
 # Config files waiting for a decision are asked about here, before the update says it is done (only with a person at the terminal).
 if [ -t 0 ] && [ -x /usr/local/bin/sunshine-pacnew ] && [ -n "$(find /etc -xdev -name '*.pacnew' -print -quit 2>/dev/null)" ]; then

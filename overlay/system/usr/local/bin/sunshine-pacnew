@@ -4,10 +4,13 @@
 #   sunshine-pacnew auto             only the safe cases: a .pacnew identical to your file is removed; a .pacnew for a file you never changed
 #                                    (your file equals the version in the package cache) replaces it. Everything else is left for you.
 #   sunshine-pacnew review           one file at a time: see the difference, then keep yours, take the new one, or open both in a merge tool
+#                                    (a graphical diff when a display is available, otherwise a nano merge session; no vim needed).
 # Your old file is always kept as FILE.sunshine-old before anything is replaced. Files like /etc/passwd, shadow, group, sudoers are never touched automatically.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
-NEVER='^/etc/(passwd|shadow|group|gshadow|sudoers|fstab|crypttab|machine-id|hostname)(\.|$)'
+NEVER='(^|/)etc/(passwd|shadow|group|gshadow|sudoers|fstab|crypttab|machine-id|hostname)(\.|$)'
+REAL_USER=${SUDO_USER:-}
+[ -n "$REAL_USER" ] || [ -z "${PKEXEC_UID:-}" ] || REAL_USER=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
 files() { find /etc -xdev \( -name '*.pacnew' -o -name '*.pacsave' \) 2>/dev/null | sort; }
 orig_of() { local f=$1; echo "${f%.pacnew}"; }
 pristine() {   # is the installed file still the one the package shipped? compare with the file in the newest cached package of its owner
@@ -17,6 +20,66 @@ pristine() {   # is the installed file still the one the package shipped? compar
   [ -n "$pkg" ] || return 1
   tmp=$(mktemp); bsdtar -xOf "$pkg" "${cur#/}" > "$tmp" 2>/dev/null && cmp -s "$tmp" "$cur" && rc=0
   rm -f "$tmp"; return $rc
+}
+# The desktop session's display variables, for running a graphical merge tool as the user when we were elevated from a terminal.
+display_vars() {
+  local pid
+  for pid in $(pgrep -u "$REAL_USER" -f 'Xorg|wayland|gnome-shell|plasmashell|kwin|sway|labwc|hyprland' 2>/dev/null | head -5); do
+    tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -E '^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|XDG_RUNTIME_DIR)=' && return 0
+  done
+  return 1
+}
+# Launch a graphical merge/diff tool detached from the updater's stdin so it can never hold the terminal or the file list pipe.
+gui_merge() {
+  local tool=$1 cur=$2 new=$3; shift 3
+  [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || return 1
+  if [ "$(id -u)" -eq 0 ] && [ -n "$REAL_USER" ] && [ "$REAL_USER" != root ]; then
+    local -a vars=()
+    while IFS= read -r line; do vars+=("$line"); done < <(display_vars)
+    runuser -u "$REAL_USER" -H -- env "${vars[@]}" "$tool" "$cur" "$new" "$@" </dev/null >/dev/null 2>&1
+  else
+    "$tool" "$cur" "$new" "$@" </dev/null >/dev/null 2>&1
+  fi
+}
+finish_merge() {
+  local cur=$1 new=$2 tmp=$3
+  if cmp -s "$cur" "$tmp"; then
+    echo "$(loc "no changes made; both files were kept")"; return 0
+  fi
+  cp -a "$cur" "$cur.sunshine-old" && cat "$tmp" > "$cur" && rm -f "$new" &&
+    ok "$(loc "merged"): $cur" || { bad "$(loc "could not save the merged file")"; return 1; }
+}
+# A merge session on a scratch copy: a graphical tool edits a copy of your file, nano gets one file with every difference
+# marked. The original is replaced only after a change with no markers left; FILE.sunshine-old keeps your version.
+merge_in_tool() {
+  local cur=$1 new=$2 dir tmp tool rc
+  # a private directory: the file may change owner for a graphical tool (fs.protected_regular forbids that directly in /tmp)
+  dir=$(mktemp -d) && cp "$cur" "$dir/${cur##*/}" || { bad "$(loc "could not make a temporary merge file")"; return 1; }
+  tmp=$dir/${cur##*/}
+  if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    for tool in meld kdiff3; do
+      command -v "$tool" >/dev/null || continue
+      if [ -n "$REAL_USER" ]; then cp "$new" "$dir/new" && chown -R "$REAL_USER" "$dir" || continue; else cp "$new" "$dir/new"; fi
+      local -a out=(); [ "$tool" != kdiff3 ] || out=(-o "$tmp")
+      if gui_merge "$tool" "$tmp" "$dir/new" "${out[@]}"; then finish_merge "$cur" "$new" "$tmp"; rc=$?; rm -rf "$dir"; return $rc; fi
+    done
+    [ "$(id -u)" -ne 0 ] || chown -R root "$dir"
+  fi
+  if ! command -v nano >/dev/null; then
+    bad "$(loc "nano is not installed: install nano or a graphical merge tool (meld, kdiff3).")"
+    rm -rf "$dir"; return 1
+  fi
+  local both=$'<<<<<<< yours\n%<=======\n%>>>>>>>> new\n'
+  diff --old-group-format="$both" --new-group-format="$both" --changed-group-format="$both" "$cur" "$new" > "$tmp"
+  [ $? -le 1 ] || { bad "$(loc "could not make a temporary merge file")"; rm -rf "$dir"; return 1; }
+  cp "$tmp" "$dir/marked"
+  printf '%s\n' "$(loc "Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.")" >&4
+  read -rp "$(loc "Press Enter to open nano.")" _ <&3
+  nano -w "$tmp" <&3 >&4 2>&4; rc=$?
+  if [ $rc != 0 ] || cmp -s "$tmp" "$dir/marked"; then echo "$(loc "no changes made; both files were kept")"
+  elif grep -qE '^(<<<<<<< yours|>>>>>>> new)$' "$tmp"; then echo "$(loc "markers are still in the file: nothing was changed")"
+  else finish_merge "$cur" "$new" "$tmp"; rc=$?; fi
+  rm -rf "$dir"; return $rc
 }
 case "${1:-list}" in
   list)
@@ -33,19 +96,24 @@ case "${1:-list}" in
     done < <(files)
     echo "$(loc "handled"): $done_n, $(loc "left for you"): $left" ;;
   review)
+    unset TMOUT   # a shell timeout must never interrupt the merge question
     [ -t 0 ] || { bad "$(loc "review needs a terminal")"; exit 1; }
+    # One real terminal for the whole session: interactive reads and editors never inherit the process-substitution pipe.
+    # fd 3 reads, fd 4 writes (nano needs both; a read-only fd 3 cannot be used for output).
+    if { exec 3</dev/tty && exec 4<>/dev/tty; } 2>/dev/null; then :; else exec 3<&0; exec 4>&1; fi
     while read -r f; do
       [ -n "$f" ] || continue; case "$f" in *.pacsave) continue;; esac
       o=$(orig_of "$f"); [[ "$o" =~ $NEVER ]] && { echo "$(loc "skipping (never merged automatically)"): $o"; continue; }
       cmp -s "$f" "$o" 2>/dev/null && { rm -f "$f"; continue; }
       sec "$o"; diff -u --color=always "$o" "$f" | head -80
-      read -rp "[k] $(loc "keep mine")  [n] $(loc "take new")  [m] $(loc "merge in a tool")  [s] $(loc "skip") > " a </dev/tty
+      printf '%s' "[k] $(loc "keep mine")  [n] $(loc "take new")  [m] $(loc "merge in a tool")  [s] $(loc "skip") > " >&4
+      read -r a <&3
       case "$a" in
         k) rm -f "$f"; ok "$(loc "kept"): $o";;
         n) cp -a "$o" "$o.sunshine-old" 2>/dev/null; mv -f "$f" "$o"; ok "$(loc "replaced"): $o";;
-        m) for t in kdiff3 meld vimdiff; do command -v $t >/dev/null && { cp -a "$o" "$o.sunshine-old"; $t "$o" "$f"; break; }; done;;
+        m) merge_in_tool "$o" "$f" || bad "$(loc "merge did not finish; run sunshine-pacnew review again")";;
         *) ;;
       esac
     done < <(files) ;;
-  *) sed -n 2,8p "$0"; exit 2 ;;
+  *) sed -n 2,9p "$0"; exit 2 ;;
 esac

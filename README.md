@@ -288,7 +288,7 @@ Something wrong? Start with the [first-aid guide](docs/FIRST-AID.md) ([укра�
 | `sunshine-boot-repair` | Rebuilds the initramfs, checks the kernel image, regenerates GRUB and its menu on an installed system |
 | `sunshine-fix-pacman` | Clears stale locks, repairs a broken keyring, ranks mirrors, rebuilds damaged databases, repairs the AUR helper; every step reports what really happened |
 | `sunshine-cleanup` | Frees disk space: old package files, unused packages (asks first), old logs, old restore points |
-| `sunshine-update` | GUI entry point for the full update: system, AUR, Flatpak, migrations and health check |
+| `sunshine-update` | GUI entry point for the full update: system, AUR, Flatpak, migrations and health check. Restores the Sunshine fastfetch logos and merges changed config files in nano (or meld/kdiff3) |
 | `sunshine-update-notifier`, `sunshine-update-check` | User timer that checks for updates; the state drives the taskbar update widget (red dot: package updates; download arrow: a new release, Sunshine repository updates or more than 50 packages) |
 | `sunshine-diagnose` | Full system diagnosis written to `~/Sunshine-Diagnostics` (the newest 20 are kept), 10 minutes after each graphical login and after every update |
 | `sunshine-restore-visuals` | Pulls the themes and visual configs from [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) and applies them; offline it applies the installed ones and says what is missing |

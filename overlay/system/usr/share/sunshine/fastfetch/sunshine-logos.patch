@@ -77,3 +77,66 @@ index 0000000..72f7e66
 +  [38;2;234;125;20m[48;2;251;127;19m▀[0m[38;2;255;146;20m[48;2;250;126;18m▀[0m[38;2;249;135;19m[48;2;250;126;19m▀[0m[38;2;248;135;20m[48;2;255;134;20m▀[0m[38;2;249;133;21m[48;2;255;129;20m▀[0m[38;2;253;131;20m[48;2;246;123;20m▀[0m[38;2;255;145;22m[48;2;243;124;22m▀[0m[38;2;233;118;20m▀[0m   [38;2;222;143;26m▀[0m[38;2;238;166;42m▀[0m[38;2;244;168;42m▀[0m[38;2;238;164;48m▀[0m[38;2;238;161;46m[48;2;217;122;27m▀[0m[38;2;243;166;42m▀[0m[38;2;243;166;41m▀[0m[38;2;232;154;36m▀[0m[38;2;221;136;23m▀[0m   [38;2;243;121;21m[48;2;232;114;20m▀[0m[38;2;255;131;22m[48;2;245;118;22m▀[0m[38;2;248;119;20m[48;2;249;116;21m▀[0m[38;2;248;117;20m[48;2;255;119;21m▀[0m[38;2;247;112;21m[48;2;253;110;20m▀[0m[38;2;255;114;21m[48;2;246;103;19m▀[0m[38;2;243;106;21m[48;2;255;107;21m▀[0m[38;2;232;91;20m▄[0m 
 + [38;2;238;110;18m[48;2;255;114;20m▀[0m[38;2;255;123;20m[48;2;249;112;19m▀[0m[38;2;255;124;21m[48;2;240;112;20m▀[0m[38;2;248;120;20m▀[0m[38;2;242;120;21m▀[0m                      [38;2;241;106;19m▀[0m[38;2;245;102;19m▀[0m[38;2;255;104;21m[48;2;236;93;20m▀[0m[38;2;251;96;20m[48;2;245;90;20m▀[0m[38;2;238;89;19m[48;2;255;96;22m▀[0m[38;2;225;82;22m▄[0m
 +[38;2;236;102;18m[48;2;223;96;15m▀[0m[38;2;248;109;19m▀[0m                              [38;2;244;88;20m▀[0m[38;2;233;83;18m[48;2;211;76;19m▀[0m
+diff --git a/src/logo/logo.c b/src/logo/logo.c
+index 44d76ce0c..390a191c7 100644
+--- a/src/logo/logo.c
++++ b/src/logo/logo.c
+@@ -14,6 +14,48 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++/** Resolve custom logo names from FASTFETCH_LOGO_ALIAS_DIR.
++ * Only simple identifiers are accepted so a logo name cannot escape the
++ * configured directory. PNG is preferred; text logos remain universally
++ * renderable and are the fallback.
++ */
++static bool logoResolveAlias(const FFstrbuf* name) {
++    if (instance.config.logo.type != FF_LOGO_TYPE_AUTO || name->length == 0)
++        return false;
++
++    const char* directory = getenv("FASTFETCH_LOGO_ALIAS_DIR");
++    if (directory == NULL || directory[0] == '\0')
++        return false;
++
++    for (uint32_t i = 0; i < name->length; ++i) {
++        unsigned char c = (unsigned char) name->chars[i];
++        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) && c != '_' && c != '-')
++            return false;
++    }
++
++    FF_STRBUF_AUTO_DESTROY path = ffStrbufCreate();
++    ffStrbufSetS(&path, directory);
++    if (path.length > 0 && path.chars[path.length - 1] != '/' && path.chars[path.length - 1] != '\\')
++        ffStrbufAppendC(&path, '/');
++    for (uint32_t i = 0; i < name->length; ++i)
++        ffStrbufAppendC(&path, (char) tolower((unsigned char) name->chars[i]));
++
++    ffStrbufAppendS(&path, ".png");
++    if (!ffPathExists(path.chars, FF_PATHTYPE_FILE)) {
++        ffStrbufSetS(&path, directory);
++        if (path.length > 0 && path.chars[path.length - 1] != '/' && path.chars[path.length - 1] != '\\')
++            ffStrbufAppendC(&path, '/');
++        for (uint32_t i = 0; i < name->length; ++i)
++            ffStrbufAppendC(&path, (char) tolower((unsigned char) name->chars[i]));
++        ffStrbufAppendS(&path, ".txt");
++        if (!ffPathExists(path.chars, FF_PATHTYPE_FILE))
++            return false;
++    }
++
++    ffStrbufSet(&instance.config.logo.source, &path);
++    return true;
++}
++
+ typedef struct FFLogoCachedLine {
+     FFstrbuf chars;
+     uint32_t width;
+@@ -650,6 +692,9 @@ static bool logoTryKnownType(void) {
+ void ffLogoPrint(void) {
+     const FFOptionsLogo* options = &instance.config.logo;
+ 
++    // Resolve configured short names before built-in and file handling.
++    logoResolveAlias(&options->source);
++
+     if (options->type == FF_LOGO_TYPE_NONE) {
+         logoPrintNone();
+         return;

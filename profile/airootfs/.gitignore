@@ -23,7 +23,6 @@
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
-/usr/local/bin/__pycache__/sunshine-visualscpython-314.pyc
 /usr/local/bin/sunshine-autorotate
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard
@@ -33,6 +32,7 @@
 /usr/local/bin/sunshine-diagnose
 /usr/local/bin/sunshine-drivers
 /usr/local/bin/sunshine-factory-reset
+/usr/local/bin/sunshine-fastfetch-patch
 /usr/local/bin/sunshine-fix
 /usr/local/bin/sunshine-fix-pacman
 /usr/local/bin/sunshine-game-run
@@ -74,8 +74,6 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
-/usr/local/lib/sunshine/__pycache__/eirwen_target.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
 /usr/local/lib/sunshine/eirwen_target.py
 /usr/local/lib/sunshine/i18n.py
 /usr/local/lib/sunshine/initcpio-dropins.sh
@@ -274,6 +272,7 @@
 /usr/share/sunshine/editions/sol/logo-256.png
 /usr/share/sunshine/editions/sol/logo-mono.png
 /usr/share/sunshine/editions/sol/logo.png
+/usr/share/sunshine/fastfetch/sunshine-logos.patch
 /usr/share/sunshine/i18n/uk.tsv
 /usr/share/sunshine/login.png
 /usr/share/sunshine/logos/MANIFEST

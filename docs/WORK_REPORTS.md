@@ -295,3 +295,15 @@ Merged `feat/pq-framework`. Review fixes: the previous generation is deleted onl
 **Following steps:** Publish `sunshine-crypto-profile` 0.2.0-1 to the SAUR, build the ISO and run the smoke test.
 
 **Additional:** Downgrading to 0.1.x without running `off` first still leaves 0.2 settings behind (README).
+
+## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-22]-[Updater: vim merge, missing fastfetch logo, sudo prompt freeze]-[sunshine-base 0.9-82: nano merge, fastfetch logo step, detached diagnosis]:
+
+`sunshine-pacnew` merges in nano (both versions marked in one file) or meld/kdiff3, reading the terminal instead of the file list. `sunshine-update-run` rebuilds the installed fastfetch with the Sunshine logos and Sun names before the config merge. The diagnosis it starts in the background has no controlling terminal, so it cannot ask for sudo.
+
+**Tests:** `test_pacnew_merge` (pty, real nano), the update, desktop, stage-base and packaging policy tests; patched fastfetch 2.73.1 built unprivileged.
+
+**Results:** Pass. No full `sunshine-update` run, no root run of the logo build, meld only stubbed.
+
+**Dependencies:** `nano`. The logo step needs `cmake`, `gcc`, `make`; without them fastfetch stays stock.
+
+**Following steps:** Update an installed system and check the logo and a real merge.
