@@ -26,7 +26,8 @@ cfg=${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc
 # no logo chosen: the config names none, or it is the system one still pointing at Sol's stock picture
 if [ -f "$art" ] &&
    { ! grep -v '^[[:space:]]*//' "$cfg" 2>/dev/null | grep -qE '"source"|"logo"[[:space:]]*:[[:space:]]*(null|")' ||
-     [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == */editions/sol/logo.png ]]; }; then
+     [[ $cfg == */etc/xdg/* && ( ! -e $HOME/.config/fastfetch/logo/current ||
+        $(readlink -f "$HOME/.config/fastfetch/logo/current") == */editions/sol/logo.png ) ]]; }; then
   exec "$real" --logo "$art" "$@"
 fi
 exec "$real" "$@"
