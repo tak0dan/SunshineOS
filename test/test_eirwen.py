@@ -676,6 +676,16 @@ def test_calamares_does_not_ignore_required_flavor_setup_failure():
     assert 'command: "-SUNSHINE_USE_APP_SELECTION' not in config
 
 
+def test_priorus_declared_backend_dependencies_are_buildable_for_the_sunshine_repo():
+    for package in ("portage-unprefixed", "gemato", "openpgp-keys-gentoo-release"):
+        assert (ROOT / "pkgs" / package / "PKGBUILD").is_file(), package
+
+
+def test_priorus_art_package_reads_its_committed_license_from_recipe_root():
+    recipe = (ROOT / "pkgs/sunshine-art-priorus/PKGBUILD").read_text()
+    assert '"$startdir/IMAGES-LICENSE"' in recipe
+
+
 def test_flavor_install_rejects_an_unavailable_target_root_before_running_packages(tmp_path):
     target = tmp_path / "target"
     target.mkdir()

@@ -45,5 +45,5 @@ package() {
     install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-3840x2160.$ext"
     install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-1920x1080.$ext"
   done
-  install -Dm644 IMAGES-LICENSE "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
+  install -Dm644 "$startdir/IMAGES-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
 }
