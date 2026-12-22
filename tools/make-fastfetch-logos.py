@@ -15,7 +15,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 POINTERS = ROOT / "sunshineos_suns_logos.json"
-WIDTH = 34
+MAX_WIDTH, MAX_HEIGHT = 49, 19
 RAMP = ".:-=+*#%@"
 
 
@@ -30,19 +30,21 @@ def sgr(code, color):
 
 def ascii_art(path):
     image = art(path)
-    height = max(1, round(WIDTH * image.height / image.width / 2))   # a cell is twice as tall as wide
-    small = image.resize((WIDTH, height), Image.Resampling.BOX)
+    # as large as fastfetch accepts for a logo (smaller than 50x20); a cell is twice as tall as wide
+    width = min(MAX_WIDTH, round(MAX_HEIGHT * 2 * image.width / image.height))
+    height = max(1, min(MAX_HEIGHT, round(width * image.height / image.width / 2)))
+    small = image.resize((width, height), Image.Resampling.BOX)
     lines = []
     for y in range(height):
         line = ""
-        for x in range(WIDTH):
+        for x in range(width):
             r, g, b, a = small.getpixel((x, y))
             line += " " if a < 28 else sgr(38, (r, g, b)) + RAMP[min(len(RAMP) - 1, a * len(RAMP) // 256)]
         lines.append(line.rstrip() + "\x1b[0m")
     return "\n".join(lines) + "\n"
 
 
-def block_art(path, width=24):   # the size every SunshineOS text logo has (scale-fastfetch-text.py)
+def block_art(path, width=24):   # the size of the Sol text logo (scale-fastfetch-text.py)
     image = art(path)
     height = 2 * max(1, round(width * image.height / image.width / 2))
     small = image.resize((width, height), Image.Resampling.LANCZOS)

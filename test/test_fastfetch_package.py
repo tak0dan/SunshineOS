@@ -2,6 +2,7 @@
 import importlib.util
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -36,6 +37,16 @@ class FastfetchPackage(unittest.TestCase):
             copy = pathlib.Path(temp) / "fastfetch.txt"
             shutil.copy(paths[0], copy)
             self.assertFalse(module.scale(copy))
+
+    def test_ascii_sun_logos_fit_fastfetch_limit(self):
+        spec = importlib.util.spec_from_file_location("logos", ROOT / "tools/make-fastfetch-logos.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for png in (ROOT / "pkgs/sunshine-starmap/flavors").glob("*/logo.png"):
+            lines = re.sub(r"\x1b\[[0-9;]*m", "", module.ascii_art(png)).splitlines()
+            self.assertLess(len(lines), 20, png)
+            self.assertLess(max(map(len, lines)), 50, png)
+            self.assertGreaterEqual(len(lines), 18, png)
 
     def test_package_adds_to_stock_fastfetch_without_replacing_it(self):
         text = PKGBUILD.read_text()
