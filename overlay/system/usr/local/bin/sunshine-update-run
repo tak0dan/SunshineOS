@@ -573,7 +573,12 @@ command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleane
 orph=$(pacman -Qdtq 2>/dev/null || true)
 [ -n "$orph" ] && echo "Unused packages (you can remove later): $(echo $orph | wc -w)"
 # the distribution's fastfetch logos, set up before any config merge (instant: one link)
-if [ -x /usr/local/bin/sunshine-fastfetch-patch ] && [ ! -d /run/archiso ]; then /usr/local/bin/sunshine-fastfetch-patch </dev/null || true; fi
+# Sun logos in fastfetch: installed once. Removing sunshine-fastfetch afterwards is respected.
+ff_offered=/var/lib/sunshine/fastfetch-logos-offered
+if [ ! -e "$ff_offered" ] && [ ! -d /run/archiso ] && pacman -S --needed --noconfirm sunshine-fastfetch </dev/null; then
+  pacman -D --asexplicit fastfetch >/dev/null || true   # so that "pacman -Rs sunshine-fastfetch" keeps fastfetch
+  mkdir -p "${ff_offered%/*}" && : > "$ff_offered"
+fi
 [ -x /usr/local/bin/sunshine-pacnew ] && /usr/local/bin/sunshine-pacnew auto 2>/dev/null | sed 's/^/  /'
 pn=$(find /etc -name '*.pacnew' 2>/dev/null | head -5)
 [ -n "$pn" ] && { echo "$(loc "Config updates waiting for review (*.pacnew):")"; echo "$pn"; }

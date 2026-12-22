@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Stock fastfetch with the Sunshine logos, nothing patched or rebuilt: /usr/local/bin/fastfetch links here.
-# Adds the Sun's own logo when neither the command line nor the config names one; --logo <sun> and --list-logos
-# come from the sunshine-fastfetch wrapper.
+# /usr/local/bin/fastfetch while sunshine-fastfetch is installed: stock fastfetch with the Sun logos added. Removing
+# the package removes the link, and "fastfetch" is the untouched /usr/bin/fastfetch again.
 export SUNSHINE_FASTFETCH_REAL=${SUNSHINE_FASTFETCH_REAL:-/usr/bin/fastfetch}
 export FASTFETCH_LOGO_ALIAS_DIR=${FASTFETCH_LOGO_ALIAS_DIR:-/usr/share/sunshine/fastfetch/logos}
-wrapper=${SUNSHINE_FASTFETCH_WRAPPER:-/usr/lib/sunshine/fastfetch-wrapper}
+wrapper=${SUNSHINE_FASTFETCH_WRAPPER:-/usr/lib/sunshine-fastfetch/wrapper}
 [ -x "$wrapper" ] || exec "$SUNSHINE_FASTFETCH_REAL" "$@"
 for a in "$@"; do
   case $a in -l|--logo|--logo=*|--logo-*|-c|--config|--config=*|--list-*|-h|--help|-v|--version|--gen-*|--print-*) exec "$wrapper" "$@" ;; esac
@@ -14,7 +13,8 @@ cfg=${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc
 if ! grep -v '^[[:space:]]*//' "$cfg" 2>/dev/null | grep -qE '"source"|"logo"[[:space:]]*:[[:space:]]*(null|")'; then
   sun=$(. "${SUNSHINE_OS_RELEASE:-/etc/os-release}" 2>/dev/null; printf '%s' "${VARIANT_ID:-}")
   [ -n "$sun" ] && { [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; } || sun=sunshineos
-  set -- --logo "$sun" "$@"
+  # no logos installed (not SunshineOS): leave fastfetch's own choice
+  if [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.png" ] || [ -f "$FASTFETCH_LOGO_ALIAS_DIR/$sun.txt" ]; then set -- --logo "$sun" "$@"; fi
 elif [ -t 1 ] && [[ $cfg == */etc/xdg/* && $(readlink -f "$HOME/.config/fastfetch/logo/current") == *.png && ${TERM:-} == foot* ]] && command -v magick >/dev/null; then
   set -- --logo-type sixel "$@"   # the system config shows a picture: draw it as one
 fi

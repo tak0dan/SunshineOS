@@ -38,28 +38,32 @@ class FastfetchPackage(unittest.TestCase):
             shutil.copy(paths[0], copy)
             self.assertFalse(module.scale(copy))
 
-    def test_sunshine_package_provides_and_replaces_upstream(self):
+    def test_package_adds_to_stock_fastfetch_without_replacing_it(self):
         text = PKGBUILD.read_text()
-        self.assertIn("pkgname=sunshine-fastfetch", text)
-        self.assertIn("provides=('fastfetch=2.72.0')", text)
-        self.assertIn("conflicts=('fastfetch')", text)
-        self.assertIn("replaces=('fastfetch')", text)
+        self.assertIn("depends=('bash' 'fastfetch')", text)
+        for field in ("provides=", "conflicts=", "replaces=", "/usr/bin/fastfetch\"\n  install"):
+            self.assertNotIn(field, text)
+        self.assertNotIn('"$pkgdir/usr/bin', text)
 
-    def test_iso_installs_patched_package_not_official_fastfetch(self):
+    def test_removing_the_package_removes_the_injection(self):
+        script = (ROOT / "pkgs/sunshine-fastfetch/sunshine-fastfetch.install").read_text()
+        with tempfile.TemporaryDirectory() as temp:
+            link = pathlib.Path(temp) / "bin/fastfetch"
+            run = lambda call: subprocess.run(
+                ["bash", "-c", script.replace("_link=/usr/local/bin/fastfetch", f"_link={link}") + call], check=True,
+                capture_output=True)
+            run("post_install")
+            self.assertEqual(os.readlink(link), "/usr/lib/sunshine-fastfetch/launcher")
+            run("post_upgrade; pre_remove")
+            self.assertFalse(link.is_symlink())
+            link.write_text("mine")
+            run("post_install; pre_remove")
+            self.assertEqual(link.read_text(), "mine")
+
+    def test_iso_installs_fastfetch_and_the_logos(self):
         packages = (ROOT / "profile/packages.x86_64").read_text().splitlines()
         self.assertIn("sunshine-fastfetch", packages)
-        self.assertNotIn("fastfetch", packages)
-
-    def test_cli_adapter_and_runtime_regressions_are_checked_by_package(self):
-        text = PKGBUILD.read_text()
-        self.assertIn("sunshine-fastfetch", text)
-        self.assertIn('install -Dm755 "$srcdir/sunshine-fastfetch" "$pkgdir/usr/bin/fastfetch"', text)
-        self.assertIn("test_wrapper.py", text)
-        self.assertIn("logo-aliases.sh", text)
-        self.assertIn("--list-logos", (ROOT / "pkgs/sunshine-fastfetch/sunshine-fastfetch").read_text())
-        self.assertIn("fastfetch --list-logos", (ROOT / "pkgs/sunshine-fastfetch/README.md").read_text())
-        self.assertIn("ctest --test-dir build --output-on-failure", text)
-        self.assertNotIn("patch -p1", text)
+        self.assertIn("fastfetch", packages)
 
     def test_upstream_compatibility_covers_oldest_published_baseline(self):
         script = (ROOT / "pkgs/sunshine-fastfetch/test-upstream-compat.sh").read_text()

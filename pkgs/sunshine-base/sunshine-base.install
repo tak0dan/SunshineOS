@@ -46,7 +46,12 @@ _wire_initcpio_dropins() {
   ( . /usr/lib/sunshine/initcpio-dropins.sh && sunshine_dropins_present "" && ! sunshine_dropins_wired "" && sunshine_dropins_wire "" ) || true
 }
 
-post_upgrade() { _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
+# 0.9-83 linked fastfetch to a launcher of this package; the logos are sunshine-fastfetch's job now
+_drop_fastfetch_link() {
+  case $(readlink /usr/local/bin/fastfetch) in */bin/sunshine-fastfetch) rm -f /usr/local/bin/fastfetch ;; esac
+}
+
+post_upgrade() { _drop_fastfetch_link; _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
 
 # also after an upgrade that was cut off and is installed again from scratch
 post_install() { _restore_rescue; _unshadow_tools; }

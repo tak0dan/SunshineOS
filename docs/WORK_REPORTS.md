@@ -333,3 +333,9 @@ Built from `main`, so it carries the Priorus, Eirwen and catalogue commits that 
 **Dependencies:** The Priorus packages already in `repo-2026d`.
 
 **Following steps:** VM install of a Priorus and an Eirwen system.
+
+## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-22]-[fastfetch]-[reversible add-on]:
+`sunshine-fastfetch` 3.0.0 adds the Sun logos on top of stock `fastfetch` through one link, removed with the package. `sunshine-base` 0.9-84 no longer injects anything; `sunshine-update` installs the add-on once.
+**Tests:** unit tests for the launcher, the package and the install script; package install and removal in a container.
+**Dependencies:** `fastfetch`; logo files from `sunshine-base`.
+**Following steps:** None.

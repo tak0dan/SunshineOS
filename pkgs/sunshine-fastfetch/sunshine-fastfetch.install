@@ -1,0 +1,21 @@
+# The injection is this one link: created on install, removed with the package. /usr/bin/fastfetch is never touched.
+_link=/usr/local/bin/fastfetch
+_target=/usr/lib/sunshine-fastfetch/launcher
+
+post_install() {
+  case $(readlink "$_link") in
+    "$_target") return 0 ;;
+    */bin/sunshine-fastfetch) rm -f "$_link" ;;   # the link sunshine-base 0.9-83 made
+  esac
+  if [ -e "$_link" ] || [ -L "$_link" ]; then
+    echo "sunshine-fastfetch: $_link is yours, so fastfetch does not show the Sun logos"
+  else
+    mkdir -p "${_link%/*}" && ln -s "$_target" "$_link"
+  fi
+}
+
+post_upgrade() { post_install; }
+
+pre_remove() {
+  if [ "$(readlink "$_link")" = "$_target" ]; then rm -f "$_link"; fi
+}

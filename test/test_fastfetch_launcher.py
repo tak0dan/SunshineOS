@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / "overlay/system/usr/local/bin/sunshine-fastfetch"
+BIN = ROOT / "pkgs/sunshine-fastfetch/launcher"
 
 
 class Launcher(unittest.TestCase):

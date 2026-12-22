@@ -3,7 +3,7 @@
 set -u
 shopt -s extglob
 
-real=${SUNSHINE_FASTFETCH_REAL:-/usr/lib/sunshine-fastfetch/fastfetch}
+real=${SUNSHINE_FASTFETCH_REAL:-/usr/bin/fastfetch}
 alias_dir=${FASTFETCH_LOGO_ALIAS_DIR:-/usr/share/sunshine/fastfetch/logos}
 args=("$@")
 logo_type=auto

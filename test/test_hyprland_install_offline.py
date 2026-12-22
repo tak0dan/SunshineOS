@@ -70,7 +70,7 @@ if __name__ == "__main__":
 
 
 class Provided(unittest.TestCase):
-    """B8 of research/300: fastfetch conflicts with the shipped sunshine-fastfetch and was retried ten times and skipped."""
+    """B8 of research/300: fastfetch conflicted with the sunshine-fastfetch of that time and was retried ten times and skipped."""
     def test_the_list_has_no_fastfetch_and_the_step_asks_pacman_what_is_provided(self):
         self.assertNotIn("fastfetch", [l.strip() for l in (ROOT / "hyprland/packages.txt").read_text().splitlines()])
         self.assertIn("pacman -T", TOOL.read_text())

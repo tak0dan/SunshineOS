@@ -1,10 +1,9 @@
 # Fastfetch Sun aliases
 
-This package ships the unmodified upstream Fastfetch binary and a small Bash
-adapter at `/usr/bin/fastfetch`. The upstream binary lives at
-`/usr/lib/sunshine-fastfetch/fastfetch`; all normal arguments and output are passed
-through unchanged unless `--logo NAME` or `--logo=NAME` names an installed Sun
-alias.
+An add-on to the stock `fastfetch` package. Installing it links `/usr/local/bin/fastfetch`
+to `/usr/lib/sunshine-fastfetch/launcher`, which shows the Sun's logo when no config names one and
+passes everything to `/usr/bin/fastfetch`. Removing it (`pacman -R sunshine-fastfetch`) deletes that
+link: `fastfetch` is exactly the stock one again. The logo files come from `sunshine-base`.
 
 The adapter checks `FASTFETCH_LOGO_ALIAS_DIR` (default:
 `/usr/share/sunshine/fastfetch/logos`) for `name.png`, then `name.txt`, using
@@ -26,8 +25,7 @@ list.
 
 The adapter intentionally avoids patching Fastfetch internals. That keeps it
 independent of upstream C source layout and permits the same argument boundary
-to be tested against upstream releases from the first published 2.15.x release (2.15.0) through 2.72.0. The regular
-package build tests the pinned upstream binary; run
-`./test-upstream-compat.sh` to fetch, build and test the representative release
-matrix (2.15.0, 2.30.0, 2.45.0, 2.50.0, 2.60.0 and 2.72.0). This networked
+to be tested against upstream releases from 2.15.0 through 2.72.0. The package build tests the
+installed `/usr/bin/fastfetch`; run `./test-upstream-compat.sh` to fetch, build and test the
+representative release matrix (2.15.0, 2.30.0, 2.45.0, 2.50.0, 2.60.0 and 2.72.0). This networked
 matrix is a maintainer test, not part of routine package builds.

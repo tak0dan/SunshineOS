@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# Puts the Sunshine launcher in front of stock fastfetch with one link in /usr/local/bin (ahead of /usr/bin in PATH).
-# No build, no version to track: upgrades of fastfetch never touch the link. sunshine-update runs this.
-[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
-link=${SUNSHINE_FASTFETCH_LINK:-/usr/local/bin/fastfetch}
-launcher=/usr/local/bin/sunshine-fastfetch
-[ "$(readlink "$link")" = "$launcher" ] && exit 0
-if [ -e "$link" ] || [ -L "$link" ]; then echo "$link is your own file: left alone (Sunshine logos not set up)"; exit 0; fi
-ln -s "$launcher" "$link" && echo "fastfetch now shows the Sunshine logos"

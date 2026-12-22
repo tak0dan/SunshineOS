@@ -217,6 +217,7 @@ xf86-input-libinput
 git
 base-devel
 htop
+fastfetch
 sunshine-fastfetch
 dialog
 zram-generator
