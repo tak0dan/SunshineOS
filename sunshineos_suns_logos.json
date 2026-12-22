@@ -1,6 +1,6 @@
 {
   "_about": "Where each Sun's logo artwork and description come from. Read at every build by tools/make-fastfetch-logos.py; paths are relative to base, which is pinned to a commit.",
-  "base": "https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/e7536fd2e453523e604506c65406c150f6640609/",
+  "base": "https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/bcb2f85e8050abf4da8f3fcae7e69b2c4c9d92a4/",
   "suns": {
     "sol": {
       "logo": "sol/logo.png",
