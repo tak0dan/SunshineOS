@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Check what the Temple sun needs before Calamares partitions anything. Temple is hosted: the installed system boots the
+# Sunshine base and opens the converted TempleOS disk image full-screen in QEMU (TempleOS itself is BIOS-only, ring 0,
+# and cannot boot from UEFI, so a VM works on every machine the base works on).
+set -euo pipefail
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+[ "$(head -n1 "$choice" 2>/dev/null || true)" = temple ] || exit 0
+command -v qemu-system-x86_64 >/dev/null && command -v qemu-img >/dev/null || {
+  echo "Temple needs QEMU in the live installer; the selected disk has not been changed." >&2; exit 1; }
+[[ -w /dev/kvm ]] || echo "Temple: /dev/kvm is not available; the image build and the installed Temple will be slow." >&2
+curl -fsS --max-time 15 -I https://templeos.org/Downloads/TOS_Distro.ISO >/dev/null || {
+  echo "Temple fetches the pinned TempleOS image from templeos.org. Connect to the internet; the selected disk has not been changed." >&2
+  exit 1
+}

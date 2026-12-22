@@ -1,6 +1,11 @@
 {
   "schema_version": 1,
-  "stability_levels": ["stable", "beta", "alpha", "preview"],
+  "stability_levels": [
+    "stable",
+    "beta",
+    "alpha",
+    "preview"
+  ],
   "default_stability": "stable",
   "filters": [
     {
@@ -17,15 +22,44 @@
     }
   ],
   "suns": {
-    "sol": ["online", "offline"],
-    "sirius": ["online"],
-    "betelgeuse": ["online", "offline"],
-    "capella": ["online", "offline"],
-    "polaris": ["online", "offline"],
-    "canopus": ["online", "offline"],
-    "eirwen": ["online"],
-    "eliz": ["online", "offline"],
-    "priorus": ["online"],
-    "midra": ["online"]
+    "sol": [
+      "online",
+      "offline"
+    ],
+    "sirius": [
+      "online"
+    ],
+    "betelgeuse": [
+      "online",
+      "offline"
+    ],
+    "capella": [
+      "online",
+      "offline"
+    ],
+    "polaris": [
+      "online",
+      "offline"
+    ],
+    "canopus": [
+      "online",
+      "offline"
+    ],
+    "eirwen": [
+      "online"
+    ],
+    "eliz": [
+      "online",
+      "offline"
+    ],
+    "priorus": [
+      "online"
+    ],
+    "midra": [
+      "online"
+    ],
+    "temple": [
+      "online"
+    ]
   }
 }

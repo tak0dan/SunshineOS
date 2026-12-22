@@ -1,52 +1,37 @@
 # Temple: a Sunshine OS sun that converts TempleOS
 
-A CD that adds components to a fresh, pure TempleOS V5.03, and can take them back out.
-Milestone 1: TOOM (with Freedoom) and TinkerOS Minesweeper.
+TempleOS V5.03, converted in place. Status: **beta, tested in QEMU only.** Design: `docs/superpowers/specs/2026-12-16-temple-sun-design.md`.
 
-**Do not publish the CD.** TOOM has no licence; the image is for local testing until its authors agree.
+| Part | What it is | State |
+|---|---|---|
+| Conversion CD (`build_cd.py`, `cd/`) | adds components to a fresh TempleOS, backs up what it overwrites, writes its own `Undo.HC` | tested (milestone 1 and again here with the Sun payload) |
+| Temple DE | the stock desktop; nothing is added to it until you ask. `SunDesktop;` shows the saved choice, `SunDesktop("temple")` returns to it | tested: converted system boots to the stock screen |
+| Networking (`payload/Sun/Net`) | Shrine's TCP/IP stack and PCNet driver, loaded only by `SunNet;` | tested: DHCP and an HTTP GET from a host server in QEMU user networking |
+| Package manager (`payload/Sun/Pkg`, `pkgrepo.py`) | `Spkg("install"\|"remove"\|"search"\|"update"\|"list",name)` and the paru-style `-S -R -Ss -Syu -Q`; sources in `C:/Sun/Pkg/Sources.TXT` | tested: search, install, update with an overwritten file, hash mismatch refused, remove restores the old file; SHA-256 checked against the "abc" vector |
+| Tiling WM (`payload/Sun/Tile`) | `SunDesktop("tiling")`; dwindle layout of the TempleOS windows, workspaces 1-4, binds from `C:/Sun/Tile/hyprland.conf` (a subset of Hyprland: `bind`, `gaps_in`, `gaps_out`, variables; dispatchers `exec killactive movefocus movewindow workspace movetoworkspace`) | layout and new-window tiling tested by screenshot; **key binds only partly** (see below) |
+| Hosted install (`image.py`, installer hooks) | the installed system opens the converted disk image full-screen in QEMU | written, **not run** end to end |
 
-## Build
+## Use
 
-    python3 temple/build_cd.py out/temple-convert.iso
+    python3 temple/build_cd.py out/temple-convert.iso          # TOOM is left out
+    python3 temple/build_cd.py out/temple-convert.iso --with-toom   # local tests only: TOOM has no licence
 
-Fetches the pinned sources (`temple/sources.json`) and writes a RedSea CD. TempleOS V5.03 has no
-ISO9660 file system, so ordinary ISO tools cannot make this disc (`temple/redsea.py` does).
+In TempleOS: `#include "T:/Convert.HC";`, reboot, then `SunNet;` (network on), `Spkg("search","");`, `SunDesktop("tiling");`.
+Undo: `#include "C:/Temple/Undo.HC";`. A repository is a folder made by `python3 temple/pkgrepo.py SRC OUT` (see `test/testrepo`) and served over http.
 
-## Convert
+## Key binds
 
-In TempleOS, with the CD in drive T: (use the letter your CD drive has):
-
-    #include "T:/Convert.HC";
-
-Then start TOOM with `#include "C:/Home/TOOM/SinglePlayer.HC";`.
-
-The conversion backs up every file it would overwrite into `C:/Temple/Backup` and writes the whole
-of `C:/Temple/Undo.HC` before the first copy. Running it again changes nothing. A conversion that
-stopped half-way must be undone before it can run again.
-
-## Undo
-
-    #include "C:/Temple/Undo.HC";
-
-Works without the CD. Files you added to the new directories stay, and so do those directories.
-Changes you made to files the conversion installed are lost.
-
-## Test
-
-    python3 -m unittest discover -s test -p test_temple.py    # host
-    python3 temple/e2e.py                                     # VM, needs clean.qcow2 (INSTALL.md)
-
-`SelfTest.HC` on the CD checks the converter inside TempleOS on a scratch directory.
-`e2e.py` saves screenshots to `out/temple-evidence/` for a person to read.
-
-## Known limits
-
-- TempleOS `FileRead`/`FileWrite` decompress and recompress `.Z` files, so backing up and restoring a `.Z`
-  file keeps its content but not necessarily its compressed bytes. No current component touches a `.Z` file.
-- `Undo.HC` is written with one `FileWrite`; power loss during that write leaves a truncated file, and
-  Convert then refuses to run until it is undone or `C:/Temple` is deleted by hand.
+TempleOS hands a window manager only Ctrl+Alt+letter, so in the config SUPER means Ctrl+Alt and every key is a letter. Ctrl+Alt+T (stock) opens a terminal that the manager tiles. In QEMU the workspace bind was seen to run its handler (the workspace number changed), but moving windows between workspaces was not shown on screen, and the saved "tiling" choice at boot was not shown working.
 
 ## Not tested
 
-Real hardware; a CD drive other than T:; a disk that fills up mid-copy; power loss during
-conversion or undo; TOOM sound, mouse, saving and multiplayer; playing Minesweeper.
+Real hardware; the Calamares install path and `image.py` (about 15 minutes, needs KVM); hiding windows of another workspace (they are parked as a small box in the corner); `movefocus`, `movewindow`, `killactive` on screen; the tiling choice surviving a reboot; Sunshine tools repo beyond what its own suite shows; TOOM after the new layout (TOOM itself was tested in milestone 1); a disk that fills up mid-copy; power loss. Empty directories stay after `Spkg("remove")`.
+
+## Donor code and licences
+
+`DONORS.md` lists every transplanted file with origin and pinned commit. TOOM and Freedoom are never in a repository or ISO: `--with-toom` fetches TOOM from its author's repository on the user's machine.
+
+## Tests
+
+    python3 -m unittest test.test_temple      # host: builder, repo builder, HolyC pitfalls (DolDoc $, no ternary/continue)
+    python3 temple/e2e.py                      # VM (needs a clean install, INSTALL.md)

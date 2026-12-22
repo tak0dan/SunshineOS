@@ -248,3 +248,61 @@ class Vm(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Payload(unittest.TestCase):
+    """The HolyC we ship cannot be compiled on the host: these checks catch the mistakes the VM runs found."""
+    HC = sorted((ROOT / "temple" / "payload").rglob("*.HC"))
+
+    def test_payload_builds_into_a_cd(self):
+        from temple import build_cd
+        manifest = [c for c in __import__("json").loads((ROOT / "temple" / "components.json").read_text())
+                    if c["source"] == "local"]
+        targets = [t for _, t in build_cd.plan(manifest, ROOT / "out")]
+        self.assertIn("/Sun/Sun.HC", targets)
+        self.assertIn("/Home/HomeSys.HC", targets)
+
+    def test_dollar_sign_is_doubled_in_holyc(self):
+        for f in (f for f in self.HC if "Net" not in f.parts):   # donor code uses DolDoc colour codes on purpose
+            for n, line in enumerate(f.read_text().splitlines(), 1):
+                self.assertNotRegex(line.replace("$$", ""), r"\$", f"{f.name}:{n} a single $ starts a DolDoc command")
+
+    def test_no_holyc_gotchas(self):
+        for f in self.HC:
+            code = re.sub(r'"(\\.|[^"\\])*"', '""', f.read_text())
+            for n, line in enumerate(code.splitlines(), 1):
+                line = line.split("//")[0]
+                self.assertNotRegex(line, r"\bcontinue\b", f"{f.name}:{n} HolyC has no continue")
+                self.assertNotRegex(line, r"\?[^;]*:", f"{f.name}:{n} HolyC has no ternary operator")
+
+    def test_net_is_off_until_switched_on(self):
+        boot = (ROOT / "temple" / "payload" / "Sun" / "Sun.HC").read_text()
+        self.assertNotIn("Net/Load", boot.split("//Boot:")[1])
+
+
+class PkgRepo(unittest.TestCase):
+    def test_index_pins_the_manifest_and_the_manifest_pins_every_file(self):
+        from temple import pkgrepo
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "src/p/1.0/tree/Apps/P").mkdir(parents=True)
+            (d / "src/p/1.0/DESC.txt").write_text("a package\n")
+            (d / "src/p/1.0/tree/Apps/P/P.HC").write_bytes(b"hello")
+            pkgrepo.build(d / "src", d / "out")
+            name, ver, pin, desc = (d / "out/index.TXT").read_text().rstrip("\n").split("\t")
+            pkg = (d / "out/p-1.0.PKG").read_bytes()
+            self.assertEqual((name, ver, desc), ("p", "1.0", "a package"))
+            self.assertEqual(pin, hashlib.sha256(pkg).hexdigest())
+            kind, path, size, h = pkg.decode().rstrip("\n").split("\t")
+            self.assertEqual((kind, path, size, h), ("file", "/Apps/P/P.HC", "5", hashlib.sha256(b"hello").hexdigest()))
+            self.assertEqual((d / "out/files/p-1.0/Apps/P/P.HC").read_bytes(), b"hello")
+
+    def test_refuses_names_temple_cannot_hold(self):
+        from temple import pkgrepo
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / "src/p/1.0/tree").mkdir(parents=True)
+            (d / "src/p/1.0/DESC.txt").write_text("x")
+            (d / "src/p/1.0/tree/a.Z").write_bytes(b"x")
+            with self.assertRaises(ValueError):
+                pkgrepo.build(d / "src", d / "out")

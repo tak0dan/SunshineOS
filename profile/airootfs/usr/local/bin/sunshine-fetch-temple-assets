@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Temple artwork is version-pinned to a published commit of the assets repository (same scheme as Eirwen).
+readonly ASSET_REPO=https://github.com/tak0dan/sunshineos-wallpapers.git
+readonly ASSET_COMMIT=7bf7906e3ed833a89d5fc8f50c1c5aa1a2aa78fe
+readonly DEST=${SUNSHINE_TEMPLE_ASSET_ROOT:-/usr/share/sunshine/temple/assets}
+work=$(mktemp -d "${SUNSHINE_TEMPLE_ASSET_TMP:-/run}/sunshine-temple-assets.XXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+git clone --quiet --filter=blob:none --no-checkout "$ASSET_REPO" "$work/repo"
+git -C "$work/repo" sparse-checkout init --cone
+git -C "$work/repo" sparse-checkout set temple
+git -C "$work/repo" checkout --quiet --detach "$ASSET_COMMIT"
+src=$work/repo/temple
+[[ -s "$work/repo/LICENSE" && -s "$src/logo.png" ]] || { echo "Temple artwork commit is missing the licence or the logo" >&2; exit 1; }
+for n in 1 2 3 4 5; do
+  [[ -s "$src/wallpaper-$n-3840x2160.jpg" && -s "$src/wallpaper-$n-1920x1080.jpg" ]] || { echo "Temple artwork commit is missing wallpaper $n" >&2; exit 1; }
+done
+install -d -m755 "$DEST/collection"
+install -m644 "$work/repo/LICENSE" "$DEST/LICENSE"
+for f in "$src"/*.png "$src"/*.jpg; do install -m644 "$f" "$DEST/$(basename "$f")"; done
+for f in "$src"/collection/*.jpg; do install -m644 "$f" "$DEST/collection/$(basename "$f")"; done
+echo "Temple artwork fetched from sunshineos-wallpapers@$ASSET_COMMIT"

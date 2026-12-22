@@ -34,11 +34,13 @@ def qcodes(text):
     return out
 
 
-def command(cd, disk):
+def command(cd, disk, net=None):
+    """net: None = no network device; else a QEMU -nic spec such as 'user,model=pcnet'."""
+    cdrom = ["-drive", f"file={cd},if=ide,index=2,media=cdrom,readonly=on"] if cd else []
     return ["qemu-system-x86_64", "-name", "temple-vm", "-machine", "pc", "-accel", "kvm",
-            "-m", "1g", "-smp", "4", "-nic", "none", "-display", "none",
-            "-drive", f"file={disk},if=ide,index=0,media=disk",
-            "-drive", f"file={cd},if=ide,index=2,media=cdrom,readonly=on", "-boot", "order=cd",
+            "-m", "1g", "-smp", "4", "-nic", net or "none", "-display", "none",
+            "-drive", f"file={disk},if=ide,index=0,media=disk", *cdrom,
+            "-boot", "order=cd" if cd else "order=c",
             "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"]
 
 
@@ -73,20 +75,20 @@ def pid():
         return None
 
 
-def start(cd, disk):
+def start(cd, disk, net=None):
     if pid():
         raise SystemExit("temple-vm: already running")
     D.mkdir(parents=True, exist_ok=True)
     if not disk.exists():
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(disk), "2G"], check=True)
-    subprocess.run(command(os.path.abspath(cd), disk), check=True)
+    subprocess.run(command(cd and os.path.abspath(cd), disk, net), check=True)
 
 
 def main(argv):
     cmd, args = argv[0], argv[1:]
     if cmd == "start":
         opt = dict(zip(args[::2], args[1::2]))
-        start(opt["--cd"], pathlib.Path(opt.get("--disk", D / "disk.qcow2")).resolve())
+        start(opt.get("--cd"), pathlib.Path(opt.get("--disk", D / "disk.qcow2")).resolve(), opt.get("--net"))
     elif cmd == "key":
         for chord in args:
             send(chord.split("+"))

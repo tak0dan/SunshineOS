@@ -1,6 +1,38 @@
 [
-  {"name": "toom", "source": "toom", "from": ".", "to": "/Home/TOOM",
-   "exclude": ["doom1.wad", ".git*", "Install.HC"], "license": "none"},
-  {"name": "minesweeper", "source": "tinkeros", "from": "Apps/Minesweeper", "to": "/Apps/Minesweeper",
-   "exclude": [], "license": "Unlicense"}
+  {
+    "name": "toom",
+    "source": "toom",
+    "from": ".",
+    "to": "/Home/TOOM",
+    "exclude": [
+      "doom1.wad",
+      ".git*",
+      "Install.HC"
+    ],
+    "license": "none"
+  },
+  {
+    "name": "minesweeper",
+    "source": "tinkeros",
+    "from": "Apps/Minesweeper",
+    "to": "/Apps/Minesweeper",
+    "exclude": [],
+    "license": "Unlicense"
+  },
+  {
+    "name": "sun",
+    "source": "local",
+    "from": "Sun",
+    "to": "/Sun",
+    "exclude": [],
+    "license": "Unlicense"
+  },
+  {
+    "name": "homesys",
+    "source": "local",
+    "from": "Home",
+    "to": "/Home",
+    "exclude": [],
+    "license": "Unlicense"
+  }
 ]
