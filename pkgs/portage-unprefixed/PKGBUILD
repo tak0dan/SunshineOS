@@ -3,17 +3,18 @@
 # Why not the AUR "portage": that package installs the PyPI wheel, which is built with EPREFIX=/usr. That Portage reads /usr/etc/portage
 # and writes /usr/var/db/pkg, so it ignores /etc/portage (the Sunshine ownership guard, FEATURES, package.provided) and sees no installed
 # packages. sunshine-portage refuses it. This package therefore provides and conflicts with `portage` instead of reusing the name.
-# Sandbox: sys-apps/sandbox is a Gentoo-only C library with no Arch package; Portage detects the missing binary and builds unsandboxed
-# (it prints "Problem with sandbox binary. Disabling"). Builds on Priorus are therefore not sandboxed. That is the honest state.
+# Sandbox: sys-apps/sandbox has no Arch package, so the Sunshine repo ships it as gentoo-sandbox (upstream release tarball, 64-bit).
+# Without /usr/bin/sandbox Portage prints "Problem with sandbox binary. Disabling" and builds unconfined, so it is a hard dependency here.
+# The 32-bit multilib half of sandbox is not built: the Arch base has no 32-bit userland.
 pkgname=portage-unprefixed
 _upstream=portage
 pkgver=3.0.84
-pkgrel=1
+pkgrel=2
 pkgdesc='Gentoo Portage (emerge) built with an empty EPREFIX so it reads /etc/portage and /var/db/pkg'
 arch=('x86_64')
 url='https://wiki.gentoo.org/wiki/Project:Portage'
 license=('GPL-2.0-only')
-depends=('python' 'bash' 'sed' 'findutils' 'grep' 'diffutils' 'tar' 'xz' 'bzip2' 'gzip' 'zstd' 'lz4' 'file' 'util-linux' 'coreutils' 'wget' 'gnupg' 'rsync')
+depends=('python' 'bash' 'sed' 'findutils' 'grep' 'diffutils' 'tar' 'xz' 'bzip2' 'gzip' 'zstd' 'lz4' 'file' 'util-linux' 'coreutils' 'wget' 'gnupg' 'rsync' 'gentoo-sandbox')
 makedepends=('meson' 'ninja' 'gcc' 'python-setuptools')
 optdepends=('gemato: verified tree syncs (required by sunshine-portage)'
             'openpgp-keys-gentoo-release: Gentoo release keys (required by sunshine-portage)')

@@ -700,7 +700,7 @@ def test_calamares_does_not_ignore_required_flavor_setup_failure():
 
 
 def test_priorus_declared_backend_dependencies_are_buildable_for_the_sunshine_repo():
-    for package in ("portage-unprefixed", "gemato", "openpgp-keys-gentoo-release"):
+    for package in ("portage-unprefixed", "gentoo-sandbox", "gemato", "openpgp-keys-gentoo-release"):
         assert (ROOT / "pkgs" / package / "PKGBUILD").is_file(), package
 
 
