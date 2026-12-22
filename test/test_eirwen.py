@@ -629,23 +629,46 @@ def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     assert not (target / "var/lib/sunshine/flavor").exists()
 
 
-def test_priorus_bootstrap_failure_is_fatal_and_not_recorded_as_installed(tmp_path):
+def test_priorus_bootstrap_failure_finishes_as_plain_sol_with_a_notice(tmp_path):
     target = tmp_path / "target"
     (target / "etc").mkdir(parents=True)
     (target / "var").mkdir()
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
+    calls = tmp_path / "arch-chroot.calls"
     make_command(fakebin, "sunshine-flavor", "exit 0\n")
     make_command(fakebin, "chroot", "exit 0\n")
-    make_command(fakebin, "arch-chroot", "echo simulated Portage bootstrap failure >&2; exit 9\n")
+    make_command(fakebin, "arch-chroot", f"printf '%s\\n' \"$*\" >> '{calls}'\necho simulated Portage bootstrap failure >&2; exit 9\n")
     result = subprocess.run(
         [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "priorus"],
-        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_PRIORUS_RETRY_SLEEP="0"), capture_output=True, text=True,
     )
-    assert result.returncode != 0
-    assert "Priorus Portage bootstrap failed" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().count("setup --sync --webrsync") == 3          # the snapshot is tried three times
+    assert "plain Sol" in result.stdout + result.stderr
     assert "simulated Portage bootstrap failure" in result.stdout + result.stderr
-    assert not (target / "var/lib/sunshine/flavor").exists()
+    assert (target / "var/lib/sunshine/flavor").read_text() == "sol\n"
+    assert "plain Sol" in (target / "var/lib/sunshine/priorus-setup-failed").read_text()
+    assert "plain Sol" in (target / "etc/motd").read_text()
+
+
+def test_priorus_bootstrap_that_fails_once_is_retried_and_stays_priorus(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc").mkdir(parents=True)
+    (target / "var").mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    once = tmp_path / "once"
+    make_command(fakebin, "sunshine-flavor", "exit 0\n")
+    make_command(fakebin, "chroot", "exit 0\n")
+    make_command(fakebin, "arch-chroot", f"if [[ \"$*\" == *webrsync* && ! -e '{once}' ]]; then touch '{once}'; exit 1; fi\nexit 0\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "priorus"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_PRIORUS_RETRY_SLEEP="0"), capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (target / "var/lib/sunshine/flavor").read_text() == "priorus\n"
+    assert not (target / "var/lib/sunshine/priorus-setup-failed").exists()
 
 
 def test_priorus_bootstrap_and_ownership_check_share_the_installer_target(tmp_path):

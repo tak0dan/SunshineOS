@@ -47,17 +47,26 @@ if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
         "$T/etc/systemd/system/sockets.target.wants/nix-daemon.socket"
   mountpoint -q "$T/nix" || rm -rf "$T/nix"
 fi
-# Portage is Priorus's only Sun-specific setup. Keep shared base setup above,
-# and fail installation if the separate package backend cannot be initialized.
+# Portage is Priorus's only Sun-specific setup. If it cannot be set up the install does NOT fail: the Arch system underneath is complete
+# and bootable, so it finishes as plain Sol with a clear notice (identity and visuals below are then applied for Sol).
+# The signed snapshot (webrsync) is tried three times: a mirror can be caught mid-update, and Portage then fails closed.
 if [[ "$flavor" == priorus ]]; then
-  timeout 1500 arch-chroot "$T" sunshine-portage setup --sync --webrsync 2>&1 | tee -a "$log" || {
-    echo "sunshine-flavor-install: Priorus Portage bootstrap failed; see $log" >&2
-    exit 1
-  }
-  arch-chroot "$T" sunshine-portage check 2>&1 | tee -a "$log" || {
-    echo "sunshine-flavor-install: Priorus package ownership check failed; see $log" >&2
-    exit 1
-  }
+  priorus_ok=
+  for attempt in 1 2 3; do
+    if { timeout 600 arch-chroot "$T" sunshine-portage setup --sync --webrsync && arch-chroot "$T" sunshine-portage check; } 2>&1 | tee -a "$log"; then
+      priorus_ok=1; break
+    fi
+    echo "sunshine-flavor-install: Priorus Portage setup failed (attempt $attempt of 3); see $log" >&2
+    [[ $attempt -lt 3 ]] && sleep "${SUNSHINE_PRIORUS_RETRY_SLEEP:-30}"
+  done
+  if [[ -z "$priorus_ok" ]]; then
+    flavor=sol
+    mkdir -p "$T/var/lib/sunshine"
+    printf "%s\n" sol > "$T/var/lib/sunshine/flavor"
+    priorus_msg="Priorus could not be set up (Portage or the Gentoo tree failed during installation), so this system is plain Sol. Details: /var/log/sunshine-flavor.log. To try again later run: sudo sunshine-portage setup --sync"
+    printf "%s\n" "$priorus_msg" > "$T/var/lib/sunshine/priorus-setup-failed"
+    echo "sunshine-flavor-install: $priorus_msg" | tee -a "$log" >&2
+  fi
 fi
 [ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
 # The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
@@ -70,5 +79,9 @@ if [[ "$backend" != nixos ]]; then
   if command -v sunshine-visuals >/dev/null; then
     sunshine-visuals default --root "$T" 2>&1 | tee -a "$log" || echo "Sun visuals setup was deferred." | tee -a "$log"
   fi
+fi
+# the identity step rewrites /etc/motd: the Priorus failure notice is added last
+if [[ -f "$T/var/lib/sunshine/priorus-setup-failed" ]]; then
+  printf "\n%s\n" "$(cat "$T/var/lib/sunshine/priorus-setup-failed")" >> "$T/etc/motd"
 fi
 exit 0
