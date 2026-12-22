@@ -386,9 +386,9 @@ def apply(ident, root, online, moon_ids=(), option_ids=(), app_ids=None):
                                     if app_ids is None else list(dict.fromkeys(app_ids)))
     if not nixos_backend:
         catalogue = catalogue_apps(root)
-        # Older installs may lack the generated catalogue; their Sun/Moon
-        # defaults are still queued by ID. Explicit page selections must be
-        # checked against the catalogue and fail closed.
+        # A legacy install may not carry the generated catalogue; Sun/Moon
+        # defaults are still queued by ID in that case. Explicit selections
+        # must always be validated against the catalogue and fail closed.
         unknown = ([app for app in apps if not APP.fullmatch(app) or app not in catalogue]
                    if app_ids is not None else [])
         if unknown:

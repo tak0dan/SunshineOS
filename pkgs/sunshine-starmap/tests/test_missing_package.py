@@ -17,11 +17,14 @@ class MissingPackage(unittest.TestCase):
             # arch-chroot ROOT pacman ...: refuses any transaction that names the package nobody has
             with open(fake, "w") as f:
                 f.write(
-                    f'#!/bin/sh\nshift\necho "$*" >> {work}/calls\n'
-                    'case " $* " in '
-                    '*" -Si "*) echo "Name : nix";; '
-                    '*" sunshine-art-sirius "*) exit 1;; '
-                    'esac\n'
+                    f'#!/bin/sh\n'
+                    f'shift\n'
+                    f'echo "$*" >> {work}/calls\n'
+                    f'case " $* " in\n'
+                    f'  *" -Si "*) printf "Name : nix\\n"; exit 1;;\n'
+                    f'  *" sunshine-art-sirius "*) exit 1;;\n'
+                    f'esac\n'
+                    f'exit 0\n'
                 )
             os.chmod(fake, 0o755)
             env = dict(os.environ, SUNSHINE_FLAVORS=f"{HERE}/../flavors", PATH=f"{bin_dir}:{os.environ['PATH']}")
@@ -29,7 +32,10 @@ class MissingPackage(unittest.TestCase):
                                  capture_output=True, text=True, env=env)
             self.assertEqual(run.returncode, 0, run.stderr)
             with open(f"{work}/calls") as f:
-                self.assertRegex(f.read(), r"pacman -S --needed --noconfirm (--overwrite \S+ )+nix\n")
+                calls = f.read()
+                self.assertIn("pacman -Sy --needed --noconfirm", calls)
+                self.assertIn("pacman -Si nix sunshine-art-sirius", calls)
+                self.assertRegex(calls, r"pacman -S --needed --noconfirm (--overwrite \S+ )+nix\n")
             with open(f"{root}/var/lib/sunshine/wanted-packages") as f:
                 self.assertEqual(f.read().split(), ["sunshine-art-sirius"])
             self.assertTrue(os.path.exists(f"{root}/var/lib/sunshine/flavor-finished"))

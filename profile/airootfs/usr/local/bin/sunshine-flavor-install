@@ -47,6 +47,18 @@ if [[ "$flavor" != sirius && "$flavor" != eirwen ]]; then
         "$T/etc/systemd/system/sockets.target.wants/nix-daemon.socket"
   mountpoint -q "$T/nix" || rm -rf "$T/nix"
 fi
+# Portage is Priorus's only Sun-specific setup. Keep shared base setup above,
+# and fail installation if the separate package backend cannot be initialized.
+if [[ "$flavor" == priorus ]]; then
+  timeout 1800 arch-chroot "$T" sunshine-portage setup --sync --webrsync 2>&1 | tee -a "$log" || {
+    echo "sunshine-flavor-install: Priorus Portage bootstrap failed; see $log" >&2
+    exit 1
+  }
+  arch-chroot "$T" sunshine-portage check 2>&1 | tee -a "$log" || {
+    echo "sunshine-flavor-install: Priorus package ownership check failed; see $log" >&2
+    exit 1
+  }
+fi
 [ -s "$T/var/lib/sunshine/flavor" ] || { mkdir -p "$T/var/lib/sunshine" && printf "%s\n" "$flavor" > "$T/var/lib/sunshine/flavor"; }
 # The sun is now recorded in $T/var/lib/sunshine/flavor: put it into the identity (os-release: "Sunshine OS x86_64 (Sirius)") and
 # dress the login screen with the Gate wallpaper of that sun. Each step is independent and never fails the installation.

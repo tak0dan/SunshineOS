@@ -1,0 +1,49 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-art-priorus
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Sunshine OS Priorus edition logo and five yellow-and-purple Portage wallpapers'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
+_wallpapers_commit=22568dd30751289445407643e0339fd95c5cf35d
+source=(
+  "logo.png::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/priorus/logo.png"
+  "logo-256.png::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/priorus/logo-256.png"
+  "logo-mono.png::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/priorus/logo-mono.png"
+)
+for n in 1 2 3 4 5; do
+  source+=("wallpaper-$n-1920x1080.jpg::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/priorus/wallpaper-$n-1920x1080.jpg")
+  source+=("wallpaper-$n-3840x2160.jpg::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/priorus/wallpaper-$n-3840x2160.jpg")
+done
+sha256sums=(
+  d50dfbeb5303be0b2da1d4aa7cb277e88cdf4bc52d0e8704e9185c515ea7983e
+  fc4c680bf4b246460d8e2cdaa6f4be9146dacbbf095eb32fc54a9b349112c862
+  d9b2894e9582782e58e724e2a772f57cddde0a9d4016ec17d24bbf5f5428f624
+  044f1392c4da91df8464a94c13c3f8bd0eb36996f650e65900246e9cd7092b68
+  c3d0e48599c644b61a258dae7699294dd1083408c1d9bba792b0cc702e72c04a
+  5954b1b99e24de0ab4c898bd69b7804b4aa63ad9c536ea90088744efa29b418a
+  7966d7c19fbec2f2e26234dfa0e86bfaf44700329198d15c66243638a5efe1d2
+  c814533b4227b12b536949ba9969ec7698a17dd885fe500de2f44bb550d74d95
+  efa2dfba4f8f3c2f258874de6c0a8e6ac55dff86a5d1614fee3238666de44490
+  47ffc4cdff33381d16b7320e8786adfd5fb11379f2b0da73e56c56ba8f4f399b
+  2b7010c134517f7dc48596ff63f01fb3e2811f51a523f78b0363bec58c37f7ca
+  77f7beb4ea12d534bd083aa3442ed31ff7a771e2c19743b1e4ab65d51678d5f9
+  b428c6ba3a577f36d7b4d33736134e1d212d4854893d75a4542a7e1c2a65b6d8
+)
+
+package() {
+  local sun=priorus Sun=Priorus n ext=jpg d
+  install -Dm644 -t "$pkgdir/usr/share/sunshine/editions/$sun" "$srcdir/logo.png" "$srcdir/logo-256.png" "$srcdir/logo-mono.png"
+  for n in 1 2 3 4 5; do
+    d="$pkgdir/usr/share/wallpapers/Sunshine-$Sun-$n"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$d/contents/images/3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/images/1920x1080.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/screenshot.$ext"
+    printf '{ "KPlugin": { "Id": "Sunshine-%s-%s", "Name": "Sunshine %s %s", "Authors": [ { "Name": "SunshineOS" } ], "License": "LicenseRef-SunshineOS-Images" } }\n' "$Sun" "$n" "$Sun" "$n" > "$d/metadata.json"
+    chmod 644 "$d/metadata.json"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-1920x1080.$ext"
+  done
+  install -Dm644 IMAGES-LICENSE "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
+}

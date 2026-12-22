@@ -629,6 +629,53 @@ def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     assert not (target / "var/lib/sunshine/flavor").exists()
 
 
+def test_priorus_bootstrap_failure_is_fatal_and_not_recorded_as_installed(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc").mkdir(parents=True)
+    (target / "var").mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    make_command(fakebin, "sunshine-flavor", "exit 0\n")
+    make_command(fakebin, "chroot", "exit 0\n")
+    make_command(fakebin, "arch-chroot", "echo simulated Portage bootstrap failure >&2; exit 9\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "priorus"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "Priorus Portage bootstrap failed" in result.stderr
+    assert "simulated Portage bootstrap failure" in result.stdout + result.stderr
+    assert not (target / "var/lib/sunshine/flavor").exists()
+
+
+def test_priorus_bootstrap_and_ownership_check_share_the_installer_target(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc").mkdir(parents=True)
+    (target / "var").mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    calls = tmp_path / "arch-chroot.calls"
+    make_command(fakebin, "sunshine-flavor", "exit 0\n")
+    make_command(fakebin, "chroot", "exit 0\n")
+    make_command(fakebin, "arch-chroot", f"printf '%s\\n' \"$*\" >> '{calls}'\nexit 0\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "priorus"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().splitlines() == [
+        f"{target} sunshine-portage setup --sync --webrsync",
+        f"{target} sunshine-portage check",
+    ]
+    assert (target / "var/lib/sunshine/flavor").read_text() == "priorus\n"
+
+
+def test_calamares_does_not_ignore_required_flavor_setup_failure():
+    config = (ROOT / "profile/airootfs/etc/calamares/modules/shellprocess-flavor.conf").read_text()
+    assert 'command: "SUNSHINE_USE_APP_SELECTION=1 /usr/local/bin/sunshine-flavor-install ${ROOT}"' in config
+    assert 'command: "-SUNSHINE_USE_APP_SELECTION' not in config
+
+
 def test_flavor_install_rejects_an_unavailable_target_root_before_running_packages(tmp_path):
     target = tmp_path / "target"
     target.mkdir()

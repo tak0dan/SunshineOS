@@ -25,6 +25,7 @@
     "canopus": ["online", "offline"],
     "eirwen": ["online"],
     "eliz": ["online", "offline"],
+    "priorus": ["online"],
     "midra": ["online"]
   }
 }

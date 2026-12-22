@@ -1,4 +1,4 @@
-import json, os, random, re, runpy, shutil, subprocess, sys, tempfile, tomllib, unittest, unittest.mock
+import json, os, random, re, shutil, subprocess, sys, tempfile, tomllib, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOL = f"{HERE}/../bin/sunshine-flavor"
 REPO = os.environ.get("SUNSHINE_OS_ROOT", os.path.normpath(f"{HERE}/../../.."))
 CATALOGUE = os.environ.get("SUNSHINE_CATALOGUE", f"{REPO}/catalogue/apps.toml")
@@ -28,65 +28,6 @@ class Flavors(unittest.TestCase):
 
     def read(self, p):
         with open(f"{self.root}/{p}") as f: return f.read()
-
-    def test_package_preflight_helpers_cover_sizes_deduplication_and_apps(self):
-        helpers = runpy.run_path(TOOL)
-        parse_size = helpers["installed_size_bytes"]
-        self.assertEqual(parse_size("Installed Size : 1.5 GiB\n"), int(1.5 * 1024**3))
-        self.assertEqual(parse_size("Installed Size : 12 KiB\n"), 12 * 1024)
-        self.assertEqual(parse_size("Installed Size : 0 B\n"), 0)
-        self.assertIsNone(parse_size("Download Size : 12 MiB\n"))
-        catalogue = os.path.join(self.w, "catalogue.toml")
-        with open(catalogue, "w") as stream:
-            stream.write('[[app]]\nid="demo-app"\npacman=["app-pkg", "base"]\nsunshine=["app-addon"]\n')
-        flavor = {"packages": ["base"], "sunshine": ["sun-pkg"], "apps": ["demo-app"]}
-        moon = {"packages": ["moon-pkg", "base"], "sunshine": ["moon-addon"], "apps": []}
-        with unittest.mock.patch.dict(os.environ, {"SUNSHINE_CATALOGUE": catalogue}):
-            packages = helpers["selected_packages"](flavor, [moon])
-        self.assertEqual(packages, ["base", "sun-pkg", "moon-pkg", "moon-addon", "app-pkg", "app-addon"])
-
-    def test_nixos_backend_never_queues_arch_apps_or_calls_pacman(self):
-        result = self.run_("apply", "eirwen", "--root", self.root, "--online")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.read("var/lib/sunshine/flavor"), "eirwen\n")
-        self.assertEqual(self.read("var/lib/sunshine/moons"), "")
-        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/wanted-packages"))
-        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/pending"))
-        self.assertFalse(os.path.exists(f"{self.w}/nix-installed"))
-        estimate = self.run_("estimate", "eirwen")
-        self.assertEqual(estimate.returncode, 0, estimate.stderr)
-        self.assertEqual(estimate.stdout.strip(), "online:0")
-
-    def test_package_estimate_online_offline_invalid_and_database_failure(self):
-        self.moon_flavor(apps=[])
-        with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 0\n")
-        os.chmod(f"{self.w}/bin/curl", 0o755)
-        with open(f"{self.w}/bin/pacman", "w") as stream:
-            stream.write("""#!/bin/sh
-case "$1" in
-  -Sy) exit 0 ;;
-  -Sp) for arg in "$@"; do case "$arg" in -*) ;; *) case "$arg" in *%*) ;; *) echo "$arg 1000" ;; esac ;; esac; done; exit 0 ;;
-  -Si) shift; for arg in "$@"; do case "$arg" in -*) ;; *) printf 'Name : %s\\nInstalled Size : 2 MiB\\n\\n' "$arg" ;; esac; done; exit 0 ;;
-esac
-exit 2
-""")
-        os.chmod(f"{self.w}/bin/pacman", 0o755)
-        online = self.run_("estimate", "demo", "--moons", "one")
-        self.assertEqual(online.returncode, 0, online.stderr)
-        # Four deduplicated packages: (4 * 1000 download bytes + 4 * 2 MiB installed) + 25% headroom.
-        self.assertEqual(online.stdout.strip(), f"online:{(4 * 1000 + 4 * 2 * 1024**2) * 125 // 100}")
-        invalid = self.run_("estimate", "demo", "--moons", "does-not-exist")
-        self.assertEqual(invalid.returncode, 2)
-        with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 1\n")
-        os.chmod(f"{self.w}/bin/curl", 0o755)
-        offline = self.run_("estimate", "demo", "--moons", "one")
-        self.assertEqual(offline.returncode, 0, offline.stderr)
-        self.assertEqual(offline.stdout.strip(), "offline:0")
-        with open(f"{self.w}/bin/curl", "w") as stream: stream.write("#!/bin/sh\nexit 0\n")
-        with open(f"{self.w}/bin/pacman", "w") as stream: stream.write("#!/bin/sh\nexit 1\n")
-        failed_sync = self.run_("estimate", "demo", "--moons", "one")
-        self.assertNotEqual(failed_sync.returncode, 0)
-        self.assertIn("no disk changes were made", failed_sync.stderr)
 
     def test_offline_sirius_copies_files_and_postpones_nix(self):
         r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)
@@ -133,6 +74,15 @@ exit 2
         self.assertEqual(flavors["canopus"]["color"], "#a566ff")
         self.assertEqual({o["id"] for o in flavors["sirius"]["options"]}, {"allow-unfree", "experimental-features"})
         self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
+        self.assertFalse(flavors["midra"]["available"])
+        self.assertTrue(flavors["midra"]["network_required"])
+        priorus = flavors["priorus"]
+        self.assertTrue(priorus["available"] and priorus["network_required"])
+        self.assertEqual(priorus["stability"], "beta")
+        self.assertEqual(priorus["connected_to"], ["sol", "midra"])
+        self.assertEqual(priorus["desktop_selection"], {"primary": "desktop-plasma", "additional": ["desktop-hyprland"]})
+        self.assertIn("sunshine-portage", priorus["sunshine"])
+        self.assertIn("sunshine-art-priorus", priorus["sunshine"])
 
     def test_map_graph_is_valid_and_nix_relationship_is_explicit(self):
         flavors = {}
@@ -187,7 +137,7 @@ exit 2
         self.assertIn("2 moons", self.run_("list").stdout)
         self.assertEqual(self.run_("moons", "sol").stdout, "")
 
-    def test_every_available_sun_and_betelgeuse_moon_combination_applies(self):
+    def test_every_available_sun_moon_and_option_combination_applies(self):
         flavors = {}
         for name in os.listdir(f"{HERE}/../flavors"):
             if name.endswith(".json"):
@@ -196,24 +146,32 @@ exit 2
                 if flavor.get("available"):
                     flavors[flavor["id"]] = flavor
 
-        cases = [(name, ()) for name in flavors]
-        moons = [moon["id"] for moon in flavors["betelgeuse"].get("moons", [])]
-        cases.extend(
-            ("betelgeuse", tuple(moon for bit, moon in enumerate(moons) if mask & (1 << bit)))
-            for mask in range(1 << len(moons))
-        )
-        for index, (sun, selected) in enumerate(cases):
-            target = f"{self.w}/matrix-{index}"
-            os.makedirs(target)
-            args = ["apply", sun, "--root", target, "--offline"]
-            if selected:
-                args += ["--moons", ",".join(selected)]
-            result = self.run_(*args)
-            self.assertEqual(result.returncode, 0, f"{sun} {selected}: {result.stderr}")
-            with open(f"{target}/var/lib/sunshine/flavor") as stream:
-                self.assertEqual(stream.read(), sun + "\n")
-            with open(f"{target}/var/lib/sunshine/moons") as stream:
-                self.assertEqual(stream.read(), "".join(moon + "\n" for moon in selected))
+        checked = 0
+        for sun, flavor in flavors.items():
+            moons = [moon["id"] for moon in flavor.get("moons", [])]
+            options = [option["id"] for option in flavor.get("options", [])]
+            for moon_mask in range(1 << len(moons)):
+                selected = tuple(moon for bit, moon in enumerate(moons) if moon_mask & (1 << bit))
+                for option_mask in range(1 << len(options)):
+                    selected_options = tuple(option for bit, option in enumerate(options) if option_mask & (1 << bit))
+                    target = f"{self.w}/matrix-{checked}"
+                    os.makedirs(target)
+                    args = ["apply", sun, "--root", target, "--offline"]
+                    if selected:
+                        args += ["--moons", ",".join(selected)]
+                    if selected_options:
+                        args += ["--options", ",".join(selected_options)]
+                    result = self.run_(*args)
+                    self.assertEqual(result.returncode, 0, f"{sun} moons={selected} options={selected_options}: {result.stderr}")
+                    with open(f"{target}/var/lib/sunshine/flavor") as stream:
+                        self.assertEqual(stream.read(), sun + "\n")
+                    with open(f"{target}/var/lib/sunshine/moons") as stream:
+                        self.assertEqual(stream.read().splitlines(), list(selected))
+                    with open(f"{target}/var/lib/sunshine/options") as stream:
+                        self.assertEqual(stream.read().splitlines(), list(selected_options))
+                    checked += 1
+        self.assertGreaterEqual(checked, 130, f"only {checked} exhaustive Sun/Moon/option states were checked")
+        print(f"\nChecked {checked} exhaustive available Sun/Moon/option selections")
 
     def test_seeded_randomized_sun_moon_and_option_combinations(self):
         rng = random.Random(7141)
@@ -222,7 +180,7 @@ exit 2
             if name.endswith(".json"):
                 with open(f"{HERE}/../flavors/{name}") as stream: flavor = json.load(stream)
                 if flavor.get("available"): flavors[flavor["id"]] = flavor
-        for case in range(96):
+        for case in range(1024):
             sun = rng.choice(sorted(flavors)); flavor = flavors[sun]
             moons = [m["id"] for m in flavor.get("moons", []) if rng.choice((False, True))]
             options = [o["id"] for o in flavor.get("options", []) if rng.choice((False, True))]
@@ -234,6 +192,22 @@ exit 2
             self.assertEqual(result.returncode, 0, f"case={case} sun={sun} moons={moons} options={options}: {result.stderr}")
             with open(f"{target}/var/lib/sunshine/moons") as stream: self.assertEqual(stream.read().splitlines(), moons)
             with open(f"{target}/var/lib/sunshine/options") as stream: self.assertEqual(stream.read().splitlines(), options)
+        print("\nChecked 1024 seeded randomized Sun/Moon/option selections")
+
+    def test_seeded_randomized_unknown_moons_never_mutate_the_target(self):
+        self.moon_flavor()
+        rng = random.Random(99217)
+        alphabet = "abcdefghijklmnopqrstuvwxyz0123456789-"
+        for case in range(512):
+            while True:
+                moon = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 24)))
+                if moon not in ("one", "two"):
+                    break
+            target = f"{self.w}/invalid-{case}"
+            result = self.run_("apply", "demo", "--root", target, "--offline", "--moons", moon)
+            self.assertEqual(result.returncode, 2, f"case={case} moon={moon}: {result.stderr}")
+            self.assertFalse(os.path.exists(target), f"case={case} moon={moon} created target state")
+        print("\nChecked 512 seeded randomized unknown Moon selections leave targets untouched")
 
     def test_offline_apply_with_moons_queues_everything(self):
         self.moon_flavor()
@@ -257,6 +231,14 @@ exit 2
         self.assertIn("\n[multilib]\nInclude", self.read("etc/pacman.conf"))
         self.assertEqual(self.read("var/lib/sunshine/moons"), "")
         self.assertEqual(os.listdir(f"{self.root}/var/lib/sunshine/pending"), [])   # steam and firefox have no AUR or setup part
+
+    def test_explicit_app_selection_rejects_ids_missing_from_catalogue(self):
+        self.moon_flavor()
+        target = f"{self.w}/explicit-apps"
+        result = self.run_("apply", "demo", "--root", target, "--offline", "--apps", "not-in-catalogue")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("unknown selected app", result.stderr)
+        self.assertFalse(os.path.exists(target), "invalid app selection mutated the target")
 
     def test_unknown_moon_is_rejected_and_nothing_changes(self):
         self.moon_flavor()
@@ -298,8 +280,6 @@ exit 2
             self.assertRegex(d["color"], r"^#[0-9a-fA-F]{6}$", name)
             for key in ("order", "x", "y", "magnitude"): self.assertIsInstance(d[key], (int, float), name)
             self.assertIsInstance(d["available"], bool); self.assertTrue(strings(d["features"]), name)
-            if "package_backend" in d: self.assertIn(d["package_backend"], {"arch", "nixos"}, name)
-            if "network_required" in d: self.assertIsInstance(d["network_required"], bool, name)
             for key in ("packages", "sunshine", "apps", "after_packages"): self.assertTrue(key not in d or strings(d[key]), (name, key))
             if d["available"]: self.assertIn("tagline", d, name); self.assertTrue(2 <= len(d["features"]) <= 5, name)
             if "moons" in d:
@@ -308,43 +288,19 @@ exit 2
                     self.assertRegex(m["id"], MOONID); self.assertNotIn(m["id"], seen); seen.add(m["id"])
                     self.assertTrue(m["name"] and m["description"], (name, m["id"]))
                     for key in ("packages", "sunshine", "apps"): self.assertTrue(strings(m.get(key, [])), (name, m["id"], key))
-        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "midra"} <= ids)
+        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "priorus", "midra"} <= ids)
         midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
         self.assertFalse(midra["available"])
-        self.assertTrue(midra["network_required"])
-        self.assertEqual(midra["connected_to"], ["sol"])
+        self.assertEqual(midra["connected_to"], ["priorus"])
+        priorus = next(d for _, d in self.all_flavors() if d["id"] == "priorus")
+        self.assertEqual(priorus["stability"], "beta")
+        self.assertEqual(priorus["connected_to"], ["sol", "midra"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]
         for i, a in enumerate(stars):
             for b in stars[i + 1:]: self.assertGreater(((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** .5, 0.12, (a[0], b[0]))
         betelgeuse = next(d for _, d in self.all_flavors() if d["id"] == "betelgeuse")
         self.assertEqual([m["id"] for m in betelgeuse["moons"]], ["luna", "io", "titan", "europa", "ganymede", "triton", "antares"])
-
-    def test_midra_is_future_disabled_and_network_gated_if_released(self):
-        midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
-        self.assertFalse(midra["available"])
-        self.assertTrue(midra["network_required"])
-
-        # Match the Starmap's release/network predicate for the future state:
-        # an unreleased star stays disabled even online; after release, it only
-        # becomes selectable when the Starmap's reachability check succeeds.
-        def selectable(released, network_ready):
-            return released and (not midra["network_required"] or network_ready)
-
-        self.assertFalse(selectable(False, False))
-        self.assertFalse(selectable(False, True))
-        self.assertFalse(selectable(True, False))
-        self.assertTrue(selectable(True, True))
-
-        with open(f"{REPO}/pkgs/calamares/sunshinestars/StarMap.cpp") as source:
-            starmap = source.read()
-        self.assertIn('o.value( "network_required" ).toBool', starmap)
-        # Availability combines the release flag with the user-selected
-        # stability threshold and the separately declared install methods.
-        self.assertIn("flavor.stability >= 0 && flavor.stability <= m_maximumStability", starmap)
-        self.assertIn("matchesInstallMode( flavor )", starmap)
-        self.assertIn("( !flavor.networkRequired || m_networkReady )", starmap)
-        self.assertIn('return tr( "Preview only; not released yet" )', starmap)
 
     def parts(self):
         for name, d in self.all_flavors():

@@ -1,0 +1,30 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-portage
+pkgver=0.2.1
+pkgrel=1
+pkgdesc='Pacman-style commands for Gentoo Portage on an Arch base, with ownership checks'
+arch=('any')
+url='https://github.com/tak0dan/sunshine-portage'
+license=('GPL-3.0-or-later')
+depends=('python' 'portage-unprefixed' 'gemato' 'openpgp-keys-gentoo-release' 'rsync' 'wget' 'gnupg' 'pacman')
+optdepends=('eix: faster package searches' 'gentoolkit: eclean-dist cleanup' 'getuto: verify Gentoo binary package signatures after initial tree setup')
+source=("sunshine-portage-${pkgver}.tar.gz::https://github.com/tak0dan/sunshine-portage/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('6c786fa78919a1335f33b5f25ad9d35f82c73de969e81e9fbfd29e6917c390e0')
+
+package() {
+  cd "$srcdir/sunshine-portage-$pkgver"
+  local py
+  py=$(python -c 'import sysconfig;print(sysconfig.get_path("purelib"))')
+  install -Dm644 -t "$pkgdir$py/sunshine_portage" sunshine_portage/__init__.py sunshine_portage/setup.py
+  install -Dm644 sunshine_portage/atoms.json "$pkgdir/usr/share/sunshine-portage/atoms.json"
+  install -Dm644 data/bashrc.sunshine "$pkgdir/usr/share/sunshine-portage/bashrc.sunshine"
+  install -Dm644 hooks/sunshine-portage-map.hook "$pkgdir/usr/share/libalpm/hooks/sunshine-portage-map.hook"
+  install -Dm644 docs/DESIGN.md "$pkgdir/usr/share/doc/$pkgname/DESIGN.md"
+  install -Dm644 CHANGELOG.md "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -d "$pkgdir/usr/bin"
+  ln -s tar "$pkgdir/usr/bin/gtar"
+  install -Dm755 bin/sunshine-portage "$pkgdir/usr/bin/sunshine-portage"
+  sed -i "s|sys.path.insert(0, .*|sys.path.insert(0, '$py')|" "$pkgdir/usr/bin/sunshine-portage"
+}
