@@ -2,6 +2,11 @@
 let
   nixpkgsRevision = lib.removeSuffix "\n" (builtins.readFile ./nixpkgs-revision);
   nixpkgsChannel = "https://github.com/NixOS/nixpkgs/archive/${nixpkgsRevision}.tar.gz";
+  # Sunshine command-line tools for NixOS (doctor, update, snapshot, backup, ...), pinned to a release
+  sunshineTools = pkgs.callPackage ((builtins.fetchTarball {
+    url = "https://github.com/tak0dan/sunshine-tools-nixos/archive/refs/tags/v0.1.1.tar.gz";
+    sha256 = "0127zj9j1zi80kqjv4h9vnnd82laywvvpfarxawjg9ylsg7m0v6s";
+  }) + "/nix/package.nix") { };
   eirwenAssets = ./assets;
   fastfetchLogoAliases = pkgs.runCommand "sunshine-eirwen-fastfetch-logo-aliases" {} ''
     mkdir -p "$out"
@@ -94,7 +99,7 @@ in
     # Optional applications selected in Calamares are declared as plain Nixpkgs attributes here.
     # SUNSHINE_APP_PACKAGES_BEGIN
     # SUNSHINE_APP_PACKAGES_END
-    kdePackages.kate kdePackages.ark git sunshineFastfetch eirwenWallpapers firstLoginWallpaper
+    kdePackages.kate kdePackages.ark git sunshineTools sunshineFastfetch eirwenWallpapers firstLoginWallpaper
     nixos-install-tools nixos-rebuild nix
     (writeShellApplication {
       name = "eirwen-config-editor";
@@ -148,6 +153,7 @@ in
     NoDisplay=true
   '';
   environment.etc."sunshine/eirwen".source = ./assets;
+  environment.etc."sunshine/sun".text = "eirwen\n";
   environment.etc."xdg/fastfetch/config.jsonc".text = ''
     { "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
       "logo": { "type": "auto", "source": "/etc/sunshine/fastfetch/logos/eirwen.png" },

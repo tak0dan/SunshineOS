@@ -1,0 +1,24 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Priorus: the Gentoo/Portage side of the Sunshine tools, installed next to the Arch tools. Only suffixed names are put on PATH
+# (sunshine-update-portage, ...), so nothing shadows the Arch commands; Midra installs the repository directly (make install).
+pkgname=sunshine-tools-gentoo
+pkgver=0.1.1
+pkgrel=1
+pkgdesc='Sunshine tools for Portage (doctor, update, repos, health, kernel, snapshot), as -portage commands on Priorus'
+arch=('any')
+url='https://github.com/tak0dan/sunshine-tools-gentoo'
+license=('GPL-3.0-or-later')
+depends=('bash' 'coreutils' 'gawk' 'sed' 'curl')
+optdepends=('restic: sunshine-backup' 'pciutils: sunshine-drivers' 'sunshine-portage: Portage on an Arch base')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('fe0bb51488070cef45ee9d181f0dcd4d9e627d52b24ca36f8ea302eedc89043c')
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  make install DESTDIR="$pkgdir" PREFIX=/usr/lib/sunshine-tools-gentoo
+  install -d "$pkgdir/usr/bin"
+  for t in update update-check doctor repos health kernel snapshot fix; do
+    ln -s "/usr/lib/sunshine-tools-gentoo/bin/sunshine-$t" "$pkgdir/usr/bin/sunshine-$t-portage"
+  done
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

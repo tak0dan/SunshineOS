@@ -5,6 +5,7 @@
  "available": true,
  "stability": "beta",
  "network_required": true,
+ "tools_repo": "sunshine-tools-gentoo",
  "order": 9,
  "color": "#c070c5",
  "accent": "#e5af26",
@@ -21,7 +22,8 @@
  ],
  "sunshine": [
   "sunshine-art-priorus",
-  "sunshine-portage"
+  "sunshine-portage",
+  "sunshine-tools-gentoo"
  ],
  "packages": [],
  "needs_network": "An internet connection is required to select and install Priorus.",
