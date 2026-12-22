@@ -318,7 +318,7 @@ Merged `feat/pq-framework`. Review fixes: the previous generation is deleted onl
 
 **Dependencies:** `nano`; `chafa` optional for image logos.
 
-Logos: every Sun as `<Sun>` (picture) and `<Sun>-ascii` (keyboard characters), Priorus, Midra and Temple added (sources and descriptions in `sunshineos_suns_logos.json`, read at each build; Temple art is a placeholder in sunshineos-wallpapers), `Sunshine` shipped as a file, the broken `SunshineOS` art regenerated, the Sun list printed before the custom logos.
+Logos: every Sun as `<Sun>` (picture) and `<Sun>-ascii` (keyboard characters), Priorus, Midra and Temple added (sources and descriptions in `sunshineos_suns_logos.json`, read at each build; Temple art is in sunshineos-wallpapers), `Sunshine` shipped as a file, the broken `SunshineOS` art regenerated, the Sun list printed before the custom logos.
 
 **Following steps:** None.
 
