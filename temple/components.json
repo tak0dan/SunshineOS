@@ -20,10 +20,18 @@
     "license": "Unlicense"
   },
   {
-    "name": "net",
+    "name": "sun",
     "source": "local",
-    "from": "Sun/Net",
-    "to": "/Sun/Net",
+    "from": "Sun",
+    "to": "/Sun",
+    "exclude": [],
+    "license": "Unlicense"
+  },
+  {
+    "name": "homesys",
+    "source": "local",
+    "from": "Home",
+    "to": "/Home",
     "exclude": [],
     "license": "Unlicense"
   }
