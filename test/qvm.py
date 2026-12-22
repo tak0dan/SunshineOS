@@ -9,7 +9,7 @@
 Installed systems run no sshd: log in on the display first, then use user-ssh. live-ssh/user-ssh type keys, so never run them while GRUB
 or the login screen has the focus (the letter e in "konsole" opens GRUB's edit mode).
 Coordinates are those of the screenshot. live-ssh opens a terminal in the live session and lets this host in over ssh.
-State lives in ~/.cache/sunshine-qvm (SUNSHINE_QVM overrides). QVM_MEM, QVM_PORT (2224).
+State lives in ~/.cache/sunshine-qvm (SUNSHINE_QVM overrides). QVM_MEM sets memory; QVM_PORT overrides the per-VM SSH port.
 """
 import http.server
 import json
@@ -24,7 +24,43 @@ import threading
 import time
 
 D = pathlib.Path(os.environ.get("SUNSHINE_QVM", pathlib.Path.home() / ".cache/sunshine-qvm"))
-PORT = os.environ.get("QVM_PORT", "2224")
+
+
+def port_for(directory, override=None):
+    """Persist one locally allocated SSH forward per VM directory; retain explicit ports for older scripts."""
+    if override is not None:
+        try:
+            port = int(override)
+        except ValueError as error:
+            raise SystemExit(f"qvm: invalid QVM_PORT: {override!r}") from error
+        if not 1 <= port <= 65535:
+            raise SystemExit(f"qvm: invalid QVM_PORT: {override!r}")
+        return str(port)
+
+    directory = pathlib.Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "ssh-port"
+    try:
+        port = path.read_text(encoding="ascii").strip()
+        if not port.isdecimal() or not 1 <= int(port) <= 65535:
+            raise SystemExit(f"qvm: invalid saved SSH port in {path}")
+        return port
+    except FileNotFoundError:
+        pass
+
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = str(reservation.getsockname()[1])
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return port_for(directory)
+    with os.fdopen(fd, "w", encoding="ascii") as saved:
+        saved.write(port + "\n")
+    return port
+
+
+PORT = port_for(D, os.environ.get("QVM_PORT"))
 LIVE_SSH_ATTEMPTS = 3
 TEXT_KEY_DELAY = 0.1
 CODE = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
@@ -141,13 +177,26 @@ def start(iso, bios):
 
 def live_ssh(password=None):
     """Type one command into a terminal that fetches this host's key and starts sshd. The live user has passwordless sudo;
-    on an installed system the logged-in user's sudo password is typed at the prompt."""
+    on an installed system the logged-in user's sudo password is sent only after the bootstrap command reaches the host."""
     public = (D / "key.pub").read_text().strip()
-    script = (f"install -d -m700 /root/.ssh; echo '{public}' >> /root/.ssh/authorized_keys; systemctl start sshd; command -v ufw >/dev/null && ufw allow 22/tcp\n").encode()
+    requested, completed = new_event(), new_event()
 
     class Once(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path == "/done":
+                completed.set()
+                self.send_response(204)
+                self.end_headers()
+                return
+            script = ("#!/bin/sh\nset -eu\n"
+                      "install -d -m700 /root/.ssh\n"
+                      f"echo '{public}' >> /root/.ssh/authorized_keys\n"
+                      "systemctl start sshd\n"
+                      "if command -v ufw >/dev/null 2>&1; then ufw allow 22/tcp; fi\n"
+                      f"curl -fsS http://10.0.2.2:{server.server_port}/done >/dev/null\n").encode()
+            requested.set()
             self.send_response(200)
+            self.send_header("Content-Length", str(len(script)))
             self.end_headers()
             self.wfile.write(script)
 
@@ -158,26 +207,31 @@ def live_ssh(password=None):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     # Calamares can cover the desktop on first boot, so coordinates for a dock
     # icon are unreliable. KRunner is a global Plasma shortcut and opens
-    # Konsole even while the installer window has focus. Retry only on the
-    # live session; installed-system password entry must never be repeated.
+    # Konsole even while the installer window has focus. Retry until the command
+    # fetches the script; after that, never retype an installed-system password.
     ok = False
-    for _ in range(1 if password else LIVE_SSH_ATTEMPTS):
-        send(["alt", "spc"])
-        time.sleep(2)
-        type_text("konsole")
-        send(["ret"])
-        time.sleep(5)
-        type_text("curl -s 10.0.2.2:%d | sudo sh\n" % server.server_port)
-        if password:
-            time.sleep(4)
-            type_text(password + "\n")
-        ok = wait_ssh(60)
-        if ok:
+    try:
+        for _ in range(LIVE_SSH_ATTEMPTS):
+            send(["alt", "spc"])
+            time.sleep(2)
+            type_text("konsole")
+            send(["ret"])
+            time.sleep(5)
+            type_text("curl -fsS http://10.0.2.2:%d/boot -o /tmp/sunshine-qvm-bootstrap.sh && sudo -S sh /tmp/sunshine-qvm-bootstrap.sh\n" % server.server_port)
+            if not requested.wait(15):
+                continue
+            if password is not None:
+                time.sleep(0.3)
+                type_text(password + "\n")
+            if not completed.wait(45):
+                raise SystemExit("qvm: bootstrap command did not complete")
+            ok = wait_ssh(60)
             break
-    server.shutdown()
-    server.server_close()
+    finally:
+        server.shutdown()
+        server.server_close()
     if not ok:
-        raise SystemExit("qvm: no ssh; take a screenshot and look")
+        raise SystemExit("qvm: bootstrap command was not received or SSH did not start; take a screenshot and look")
 
 
 def wait_ssh(seconds):
@@ -187,6 +241,10 @@ def wait_ssh(seconds):
             return True
         time.sleep(5)
     return False
+
+
+def new_event():
+    return threading.Event()
 
 
 def main(argv):

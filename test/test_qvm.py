@@ -23,6 +23,26 @@ def test_type_text_sends_the_full_special_password_at_a_safe_cadence(monkeypatch
     assert delays == [QVM.TEXT_KEY_DELAY] * 12
 
 
+def test_qvm_allocates_and_persists_a_distinct_port_per_vm(tmp_path):
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    port = QVM.port_for(first)
+
+    assert port.isdecimal() and 1 <= int(port) <= 65535
+    assert QVM.port_for(first) == port
+    assert QVM.port_for(second) != port
+    assert (first / "ssh-port").read_text().strip() == port
+
+
+def test_qvm_port_override_is_validated_and_preserved(tmp_path):
+    import pytest
+
+    assert QVM.port_for(tmp_path / "unused", "2224") == "2224"
+    for invalid in ("0", "65536", "bad"):
+        with pytest.raises(SystemExit, match="invalid QVM_PORT"):
+            QVM.port_for(tmp_path / invalid, invalid)
+
+
 def test_qvm_disk_size_defaults_to_80g_and_rejects_malformed_sizes(tmp_path, monkeypatch):
     monkeypatch.setattr(QVM, "D", tmp_path)
     monkeypatch.setattr(QVM, "alive", lambda: False)
@@ -59,10 +79,37 @@ def test_qvm_refuses_to_replace_a_existing_disk_without_reset_opt_in(tmp_path, m
     assert (tmp_path / "target.qcow2").read_bytes() == b"preserve"
 
 
-def _fake_desktop(monkeypatch, ssh_results):
-    typed, sent, results = [], [], iter(ssh_results)
+def _fake_desktop(monkeypatch, ssh_results, *, password=None, request_after=1):
+    typed, sent, results, events = [], [], iter(ssh_results), []
+
+    class Event:
+        def __init__(self):
+            self.ready = False
+            events.append(self)
+
+        def set(self):
+            self.ready = True
+
+        def wait(self, _timeout):
+            return self.ready
+
+    commands = 0
+
+    def type_text(text):
+        nonlocal commands
+        typed.append(text)
+        if "/boot -o /tmp/sunshine-qvm-bootstrap.sh" in text:
+            commands += 1
+            if commands >= request_after:
+                events[0].set()
+                if password is None:
+                    events[1].set()
+        elif password is not None and text == password + "\n":
+            events[1].set()
+
     monkeypatch.setattr(QVM, "send", sent.append)
-    monkeypatch.setattr(QVM, "type_text", typed.append)
+    monkeypatch.setattr(QVM, "type_text", type_text)
+    monkeypatch.setattr(QVM, "new_event", Event)
     monkeypatch.setattr(QVM.time, "sleep", lambda s: None)
     monkeypatch.setattr(QVM, "wait_ssh", lambda s: next(results))
     return typed, sent
@@ -73,14 +120,14 @@ def test_live_ssh_retries_a_missed_terminal_click_on_the_live_session(tmp_path, 
 
     monkeypatch.setattr(QVM, "D", tmp_path)
     (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
-    typed, sent = _fake_desktop(monkeypatch, [False, True])
+    typed, sent = _fake_desktop(monkeypatch, [True], request_after=2)
     QVM.live_ssh()
     assert len(typed) == 4
     assert typed[0::2] == ["konsole", "konsole"]
-    assert all(t.startswith("curl -s 10.0.2.2:") for t in typed[1::2])
+    assert all("/boot -o /tmp/sunshine-qvm-bootstrap.sh" in t for t in typed[1::2])
     assert sent[0] == ["alt", "spc"] and sent[1] == ["ret"]
-    typed, _ = _fake_desktop(monkeypatch, [False] * QVM.LIVE_SSH_ATTEMPTS)
-    with pytest.raises(SystemExit, match="no ssh"):
+    typed, _ = _fake_desktop(monkeypatch, [], request_after=QVM.LIVE_SSH_ATTEMPTS + 1)
+    with pytest.raises(SystemExit, match="bootstrap command was not received"):
         QVM.live_ssh()
     assert len(typed) == 2 * QVM.LIVE_SSH_ATTEMPTS
 
@@ -90,7 +137,7 @@ def test_user_ssh_never_retypes_the_password(tmp_path, monkeypatch):
 
     monkeypatch.setattr(QVM, "D", tmp_path)
     (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
-    typed, _ = _fake_desktop(monkeypatch, [False])
-    with pytest.raises(SystemExit, match="no ssh"):
+    typed, _ = _fake_desktop(monkeypatch, [False], password="secret")
+    with pytest.raises(SystemExit, match="bootstrap command was not received"):
         QVM.live_ssh("secret")
     assert typed.count("secret\n") == 1

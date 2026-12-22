@@ -13,9 +13,15 @@ SPEC.loader.exec_module(GEN)
 def test_seeded_randomized_matrix_is_reproducible_valid_and_covers_each_sun_and_moon():
     rows = GEN.generate()
     assert rows == GEN.generate()
-    assert len(rows) == 300
+    assert len(rows) == 400
     assert {row["sun"] for row in rows} == set(GEN.OPTIONS["sun"])
     assert {row["moons"] for row in rows if row["sun"] == "betelgeuse"} >= set(GEN.MOONS)
+
+
+def test_priorus_is_covered_as_an_arch_sun_without_moons():
+    rows = GEN.generate()
+    assert any(row["sun"] == "priorus" and row["expected"] == "success" for row in rows)
+    assert all(row["moons"] == "none" for row in rows if row["sun"] == "priorus")
     for row in rows:
         assert GEN.validate(row) is row
 
@@ -37,6 +43,17 @@ def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     assert {row["reason"] for row in rows if row["expected"] == "failure"} >= {
         "empty-password", "disk-too-small", "selected-packages-too-large",
     }
+
+
+def test_each_sun_covers_every_pair_of_install_settings():
+    rows = GEN.generate()
+    settings = {name: values for name, values in GEN.OPTIONS.items() if name != "sun"}
+    for sun in GEN.OPTIONS["sun"]:
+        scoped = [row for row in rows if row["sun"] == sun]
+        for left, right in itertools.combinations(settings, 2):
+            covered = {(row[left], row[right]) for row in scoped}
+            expected = set(itertools.product(settings[left], settings[right]))
+            assert covered >= expected, (sun, left, right, expected - covered)
 
 
 @pytest.mark.parametrize("patch", [

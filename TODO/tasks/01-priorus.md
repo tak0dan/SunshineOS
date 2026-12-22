@@ -18,4 +18,8 @@ Implementation exists only on the unmerged `wip/priorus` branch. A hostile revie
 
 Priorus installs on a real VM (QEMU), boots, installs one package through the interpreter, and `pacman -Qkk` plus Portage's own check agree.
 
+## Update (2026-12-22)
+
+Priorus is now integrated in main and selectable as a Beta Arch Sun. The separate `sunshine-portage` v0.2.2 source and the Gentoo native dependency packages are published in the signed Sunshine repo; package freshness checks pass. The shared `sunshine-flavor-install` owns the common setup path, with Portage bootstrap/check as the small Priorus-specific step. The current zstd 1 candidate includes Priorus and its expected-rejection matrix cases have passed; a successful Priorus install, post-install package operation, target boot, and opposite-firmware boot are still required before treating it as stable.
+
 [← task hub](README.md)

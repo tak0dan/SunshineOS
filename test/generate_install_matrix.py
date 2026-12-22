@@ -10,7 +10,7 @@ import sys
 
 # Eirwen is intentionally absent: it installs NixOS through Calamares, never the text Arch installer.
 OPTIONS = {
-    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz"],
+    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz", "priorus"],
     "filesystem": ["btrfs", "ext4"],
     "firmware": ["uefi", "bios"],
     "encryption": ["off", "on"],
@@ -80,7 +80,7 @@ def pairwise(rows, options, rng):
     return rows
 
 
-def generate(count=300):
+def generate(count=400):
     rng = random.Random(1316)
     rows = []
     for name, values in OPTIONS.items():
@@ -90,6 +90,15 @@ def generate(count=300):
             row["moons"] = "none"
             rows.append(row)
     pairwise(rows, OPTIONS, rng)
+
+    # Global pairwise coverage can omit Sun-specific combinations when the
+    # Sun factor is correlated with the other settings. Keep the hardware,
+    # storage, and credential interactions covered independently per Sun.
+    per_sun_options = {name: values for name, values in OPTIONS.items() if name != "sun"}
+    for sun in OPTIONS["sun"]:
+        scoped = []
+        pairwise(scoped, per_sun_options, random.Random(f"{rng.getrandbits(64)}:{sun}"))
+        rows.extend({"sun": sun, "moons": "none", **row} for row in scoped)
 
     # Include every named moon profile with Betelgeuse. The full 128 subsets are covered by unit tests.
     for moons in MOONS:
