@@ -50,7 +50,7 @@ fi
 # Portage is Priorus's only Sun-specific setup. Keep shared base setup above,
 # and fail installation if the separate package backend cannot be initialized.
 if [[ "$flavor" == priorus ]]; then
-  timeout 1800 arch-chroot "$T" sunshine-portage setup --sync --webrsync 2>&1 | tee -a "$log" || {
+  timeout 1500 arch-chroot "$T" sunshine-portage setup --sync --webrsync 2>&1 | tee -a "$log" || {
     echo "sunshine-flavor-install: Priorus Portage bootstrap failed; see $log" >&2
     exit 1
   }

@@ -16,7 +16,7 @@
  "features": [
   "Arch base owned by pacman, everything else by Portage, with a generated map so the two never own the same file",
   "Pacman-style commands (-S, -R, -Q, -Syu) translated to emerge, with notes on names, USE flags and slots",
-  "Gentoo tree synced over signed HTTPS; source builds by default, with a binary host available after its verifier is configured",
+  "Gentoo tree snapshots are signature-checked; software builds from source by default, and binary packages require a verified signer",
   "Yellow and purple artwork: five wallpapers and a unique Priorus logo"
  ],
  "sunshine": [

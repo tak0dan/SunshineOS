@@ -1,0 +1,6 @@
+# Local packages intentionally published at their recipe's normal pkgrel.
+# One package name per line; use this for non-Sunshine-named dependencies
+# owned by the Sunshine repo, not third-party AUR prepacked copies.
+gemato
+openpgp-keys-gentoo-release
+portage-unprefixed

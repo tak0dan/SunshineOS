@@ -112,6 +112,7 @@ class BuildAur(Tmp):
         (work / f"aur/{package}").mkdir(parents=True, exist_ok=True)
         (work / "tools").mkdir(exist_ok=True)
         (work / "tools/ambiguous-aur.txt").write_text(f"{package}\n" if ambiguous else "")
+        (work / "tools/native-packages.txt").write_text("gemato\nopenpgp-keys-gentoo-release\nportage-unprefixed\n")
         if aur_recipe is not None:
             (work / f"aur/{package}/PKGBUILD").write_text(aur_recipe)
         for old in (work / "repo").iterdir():
@@ -130,6 +131,11 @@ class BuildAur(Tmp):
         self.assertFalse(self.build(recipe, "1.2.0-0.1"))   # a prepacked upstream package sorts below upstream's own
         self.assertTrue(self.build(recipe, "1.2.0-1"))
         self.assertTrue(self.build(recipe, "1.1.0-1"))
+
+    def test_explicit_native_package_follows_normal_release(self):
+        recipe = "pkgname=gemato\npkgver=20.15\npkgrel=1\n"
+        self.assertFalse(self.build(recipe, "20.15-1", package="gemato"))
+        self.assertTrue(self.build(recipe, "20.15-0.1", package="gemato"))
 
     def test_git_version_follows_upstream(self):
         up = self.tmp / "up"
