@@ -149,3 +149,13 @@ name = "sunshine-devvm"
 url = "https://github.com/tak0dan/sunshine-devvm"
 role = "pkgs/sunshine-devvm (pull the repository and boot it in a VM or container)"
 
+
+[[repo]]
+name = "sunshine-portage"
+url = "https://github.com/tak0dan/sunshine-portage"
+role = "pkgs/sunshine-portage"
+
+[[repo]]
+name = "sunshine-tools-gentoo"
+url = "https://github.com/tak0dan/sunshine-tools-gentoo"
+role = "pkgs/sunshine-tools-gentoo"
