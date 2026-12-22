@@ -79,8 +79,10 @@ if __name__ == "__main__":
     manifest = json.loads((HERE / "components.json").read_text())
     args = sys.argv[1:]
     only = args[args.index("--only") + 1].split(",") if "--only" in args else None
+    if "--with-toom" not in args:   # TOOM has no licence: only on request, fetched from its author's repository
+        manifest = [c for c in manifest if c["license"] != "none"]
     if only:    # shortcut: development builds
         manifest = [c for c in manifest if c["name"] in only]
     for name in sorted({c["source"] for c in manifest} - {"local"}):
         fetch.fetch(name)
-    print(build(manifest, fetch.CACHE, args[0]))
+    print(build(manifest, fetch.CACHE, [a for a in args if not a.startswith("--") and a != (only and ",".join(only))][0]))

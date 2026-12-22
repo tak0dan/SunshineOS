@@ -1,13 +1,14 @@
 //Sunshine tiling window manager: a subset of Hyprland's behaviour and config syntax.
 //  TileStart; / TileStop;   config: C:/Sun/Tile/hyprland.conf  (bind = SUPER, Q, killactive ...)
-//SUPER is the Alt key here (TempleOS keeps Ctrl-Alt for itself).  Windows are TempleOS tasks in the window ring.
+//TempleOS hands a window manager only Ctrl-Alt-<letter> keys, so SUPER means Ctrl+Alt and every bind key is a letter.
+//Windows are TempleOS tasks in the window ring.
 #define TL_MAX 64
 #define TL_WS  9
 #define TL_BINDS 96
 
 class CTlBind {
-  I64 mods;     //SCF_ALT|SCF_SHIFT|SCF_CTRL bits that must be down
-  I64 sc;       //scan code (low byte) of the key
+  I64 mods;     //SCF_CTRL|SCF_ALT (SUPER) and SCF_SHIFT as the bind asks
+  I64 sc;       //upper-case letter of the key
   U8 disp[16];
   U8 arg[64];
 };
@@ -17,13 +18,14 @@ CTask *tl_win[TL_MAX];
 I64 tl_wsof[TL_MAX];
 I64 tl_n=0,tl_ws=1,tl_nb=0,tl_gaps_in=0,tl_gaps_out=0,tl_gen=1,tl_laid=0;
 CTlBind tl_bind[TL_BINDS];
-CKeyDevEntry *tl_kd=NULL;
+I64 tl_hooked[26];
+I64 tl_dbg=0,tl_dbg2=0;
 U8 tl_var[16];
 
 I64 TlMod(U8 *name)
 {
-  if (!StrICmp(name,"SUPER") || !StrICmp(name,"ALT") || !StrICmp(name,"MOD"))
-    return SCF_ALT;
+  if (!StrICmp(name,"SUPER") || !StrICmp(name,"MOD"))
+    return SCF_CTRL|SCF_ALT;
   if (!StrICmp(name,"SHIFT"))
     return SCF_SHIFT;
   if (!StrICmp(name,"CTRL") || !StrICmp(name,"CONTROL"))
@@ -32,19 +34,9 @@ I64 TlMod(U8 *name)
 }
 
 I64 TlKey(U8 *name)
-{//scan code of a key name from the config, -1 when unknown
-  if (!StrICmp(name,"Return") || !StrICmp(name,"Enter"))
-    return SC_ENTER;
-  if (!StrICmp(name,"left"))
-    return SC_CURSOR_LEFT;
-  if (!StrICmp(name,"right"))
-    return SC_CURSOR_RIGHT;
-  if (!StrICmp(name,"up"))
-    return SC_CURSOR_UP;
-  if (!StrICmp(name,"down"))
-    return SC_CURSOR_DOWN;
-  if (StrLen(name)==1)
-    return Char2ScanCode(ToUpper(*name)) & 0xFF;
+{//the letter of a key name from the config, -1 when it is not a letter (TempleOS offers only Ctrl-Alt-letter)
+  if (StrLen(name)==1 && ToUpper(*name)>='A' && ToUpper(*name)<='Z')
+    return ToUpper(*name);
   return -1;
 }
 
@@ -192,8 +184,11 @@ U0 TlLayout()
     if (tl_wsof[i]==tl_ws) {
       LBts(&tl_win[i]->display_flags,DISPLAYf_SHOW);
       cnt++;
-    } else
+    } else {	//shortcut: TempleOS has no minimise, so a window on another workspace is parked as a small box in the corner
       LBtr(&tl_win[i]->display_flags,DISPLAYf_SHOW);
+      TlPlace(tl_win[i],TEXT_COLS-5,TEXT_ROWS-3,TEXT_COLS-1,TEXT_ROWS-1);
+      WinToBottom(tl_win[i]);
+    }
   }
   for (i=0;i<tl_n;i++) {
     if (tl_wsof[i]==tl_ws) {
@@ -292,16 +287,15 @@ U0 TlDispatch(U8 *disp,U8 *arg)
     Spawn(&UserCmdLine,,"Term");	//shortcut: exec always opens a terminal; upgrade to run the command in arg
 }
 
-Bool TlKeyFilter(I64 ch,I64 sc)
-{//key filter: runs a bind and eats the key
-  I64 i,mods=sc&(SCF_ALT|SCF_SHIFT|SCF_CTRL);
-  if (!(sc&SCF_KEY_UP) && mods&SCF_ALT)
-    for (i=0;i<tl_nb;i++)
-      if (tl_bind[i].sc==(sc&0xFF) && tl_bind[i].mods==mods) {
-        TlDispatch(tl_bind[i].disp,tl_bind[i].arg);
-        return TRUE;
-      }
-  return FALSE;
+U0 TlCB(I64 sc)
+{//Ctrl-Alt-<letter> callback: run the matching bind
+  I64 i,ch=ToUpper(ScanCode2Char(sc&0xFF));
+  tl_dbg=sc;tl_dbg2=ch;
+  for (i=0;i<tl_nb;i++)
+    if (tl_bind[i].sc==ch && (tl_bind[i].mods&SCF_SHIFT)==(sc&SCF_SHIFT)) {
+      TlDispatch(tl_bind[i].disp,tl_bind[i].arg);
+      return;
+    }
 }
 
 U0 TlTask(I64)
@@ -320,10 +314,11 @@ U0 TlTask(I64)
 U0 TileStop()
 {
   I64 i;
-  if (tl_kd) {
-    KeyDevRem(tl_kd);
-    tl_kd=NULL;
-  }
+  for (i=0;i<26;i++)
+    if (tl_hooked[i]) {
+      CtrlAltCBSet('A'+i,NULL);
+      tl_hooked[i]=0;
+    }
   if (tl_task) {
     Kill(tl_task);
     tl_task=NULL;
@@ -335,10 +330,16 @@ U0 TileStop()
 
 U0 TileStart(U8 *conf="C:/Sun/Tile/hyprland.conf")
 {
+  I64 i;
   if (tl_task)
     TileStop;
   TlLoadConf(conf);
-  tl_ws=1;tl_gen++;
-  tl_kd=KeyDevAdd(&TlKeyFilter,0x60000000,FALSE);
+  MemSet(tl_hooked,0,sizeof(tl_hooked));	//globals are not zero when this file is compiled twice
+  tl_n=0;tl_ws=1;tl_gen++;
+  for (i=0;i<tl_nb;i++)
+    if (!tl_hooked[tl_bind[i].sc-'A']) {
+      CtrlAltCBSet(tl_bind[i].sc,&TlCB,"Tiling WM","Tiling WM");
+      tl_hooked[tl_bind[i].sc-'A']=1;
+    }
   tl_task=Spawn(&TlTask,NULL,"Tiling WM");
 }

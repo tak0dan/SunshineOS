@@ -2,9 +2,9 @@
 //The desktop is Temple DE (stock TempleOS, nothing added) until SunDesktop("tiling"); is run.
 U0 SunNet()
 {//switch the network on (PCNet, DHCP) and load the package manager
-  ExePrint("#include \"C:/Sun/Net/Load.HC\";");
-  ExePrint("Netcfg;");
-  ExePrint("#include \"C:/Sun/Pkg/Pkg.HC\";");
+  Adam("#include \"C:/Sun/Net/Load.HC\";");	//in the Adam task, so closing this window never frees the code
+  Adam("Netcfg;");
+  Adam("#include \"C:/Sun/Pkg/Pkg.HC\";");
 }
 
 U8 *SunDesktopNow()
@@ -31,11 +31,10 @@ U0 SunDesktop(U8 *which=NULL)
     return;
   }
   if (!StrCmp(which,"tiling")) {
-    ExePrint("#include \"C:/Sun/Tile/Tile.HC\";");
-    ExePrint("TileStart;");
+    Adam("#include \"C:/Sun/Tile/Tile.HC\";TileStart;");
   } else if (!StrCmp(which,"temple")) {
     if (FileFind("C:/Sun/Tile/Tile.HC",NULL,FUF_JUST_FILES))
-      ExePrint("#include \"C:/Sun/Tile/Tile.HC\";TileStop;");
+      Adam("#include \"C:/Sun/Tile/Tile.HC\";TileStop;");
   } else {
     "SUNDESKTOP-FAIL use \"temple\" or \"tiling\"\n";
     return;
