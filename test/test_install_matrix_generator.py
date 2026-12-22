@@ -16,6 +16,8 @@ def test_seeded_randomized_matrix_is_reproducible_valid_and_covers_each_sun_and_
     assert len(rows) == 400
     assert {row["sun"] for row in rows} == set(GEN.OPTIONS["sun"])
     assert {row["moons"] for row in rows if row["sun"] == "betelgeuse"} >= set(GEN.MOONS)
+    assert all(any(row["moons"] == moons and row["expected"] == "success" and row["disk_size"] == "80"
+                    for row in rows if row["sun"] == "betelgeuse") for moons in GEN.MOONS)
 
 
 def test_priorus_is_covered_as_an_arch_sun_without_moons():

@@ -100,9 +100,11 @@ def generate(count=400):
         pairwise(scoped, per_sun_options, random.Random(f"{rng.getrandbits(64)}:{sun}"))
         rows.extend({"sun": sun, "moons": "none", **row} for row in scoped)
 
-    # Include every named moon profile with Betelgeuse. The full 128 subsets are covered by unit tests.
+    # Exercise every named Moon profile as an install, not only as a rejection
+    # caused by the small baseline disk. The 128 individual subsets stay in unit tests.
     for moons in MOONS:
-        rows.append({"sun": "betelgeuse", "moons": moons, **{k: v[0] for k, v in OPTIONS.items() if k != "sun"}})
+        rows.append({"sun": "betelgeuse", "moons": moons, "disk_size": "80",
+                     **{k: v[0] for k, v in OPTIONS.items() if k not in {"sun", "disk_size"}}})
 
     # Explicitly exercise the package-size boundary: a 40 GiB ext4 disk must
     # reject all Moons before partitioning because its initial restore point
