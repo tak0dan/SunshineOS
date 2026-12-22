@@ -342,7 +342,7 @@ exit 2
         # Availability combines the release flag with the user-selected
         # stability threshold and the separately declared install methods.
         self.assertIn("flavor.stability >= 0 && flavor.stability <= m_maximumStability", starmap)
-        self.assertIn("flavor.installationMethods.contains( requiredMethod )", starmap)
+        self.assertIn("matchesInstallMode( flavor )", starmap)
         self.assertIn("( !flavor.networkRequired || m_networkReady )", starmap)
         self.assertIn('return tr( "Preview only; not released yet" )', starmap)
 

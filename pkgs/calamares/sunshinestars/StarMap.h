@@ -90,6 +90,7 @@ private:
     int starAt( const QPointF& point ) const;
     void tick();
     void checkNetworkAvailability();
+    bool matchesInstallMode( const Flavor& flavor ) const;
     void updateAvailability();
 
     QVector< Flavor > m_flavors;

@@ -20,7 +20,7 @@ def test_install_method_manifest_covers_every_flavor():
 
     filters = {item["id"]: item for item in manifest["filters"]}
     assert filters["online-and-offline"]["require"] == "offline"
-    assert filters["online-only"]["require"] == "online"
+    assert filters["online-only"]["require"] == "online-only"
     assert sum(bool(item.get("default")) for item in manifest["filters"]) == 1
 
     for sun, flavor in flavors.items():
@@ -29,6 +29,8 @@ def test_install_method_manifest_covers_every_flavor():
         assert methods and set(methods) <= {"online", "offline"}, sun
         if flavor.get("network_required"):
             assert "online" in methods, sun
+    assert manifest["suns"]["sirius"] == ["online"]
+    assert manifest["suns"]["eirwen"] == ["online"]
 
 
 def test_manifest_rejects_unknown_sun_and_method_in_fixture():

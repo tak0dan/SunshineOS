@@ -12,7 +12,7 @@
     {
       "id": "online-only",
       "name": "Only Online Installation",
-      "require": "online",
+      "require": "online-only",
       "default": false
     }
   ],

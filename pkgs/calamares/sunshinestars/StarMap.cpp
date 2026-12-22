@@ -83,12 +83,18 @@ void StarMap::setFilters( int maximumStability, bool onlineOnly )
 
 void StarMap::updateAvailability()
 {
-    const QString requiredMethod = m_onlineOnly ? QStringLiteral( "online" ) : QStringLiteral( "offline" );
     for ( auto& flavor : m_flavors )
     {
         flavor.available = flavor.released && flavor.stability >= 0 && flavor.stability <= m_maximumStability
-            && flavor.installationMethods.contains( requiredMethod ) && ( !flavor.networkRequired || m_networkReady );
+            && matchesInstallMode( flavor ) && ( !flavor.networkRequired || m_networkReady );
     }
+}
+
+bool StarMap::matchesInstallMode( const Flavor& flavor ) const
+{
+    const bool online = flavor.installationMethods.contains( QStringLiteral( "online" ) );
+    const bool offline = flavor.installationMethods.contains( QStringLiteral( "offline" ) );
+    return m_onlineOnly ? online && !offline : offline;
 }
 
 QString StarMap::availabilityReason( const Flavor& flavor ) const
@@ -96,9 +102,12 @@ QString StarMap::availabilityReason( const Flavor& flavor ) const
     if ( !flavor.released ) return tr( "Preview only; not released yet" );
     static const QStringList levels{ QStringLiteral( "Stable" ), QStringLiteral( "Beta" ), QStringLiteral( "Alpha" ), QStringLiteral( "Preview" ) };
     if ( flavor.stability > m_maximumStability ) return tr( "Raise the stability filter to %1" ).arg( levels.value( flavor.stability ) );
-    const QString method = m_onlineOnly ? QStringLiteral( "online" ) : QStringLiteral( "offline" );
-    if ( !flavor.installationMethods.contains( method ) )
-        return m_onlineOnly ? tr( "No online installer is available" ) : tr( "Enable Only Online Installation" );
+    if ( !matchesInstallMode( flavor ) )
+    {
+        if ( m_onlineOnly && flavor.installationMethods.contains( QStringLiteral( "offline" ) ) )
+            return tr( "This Sun also supports offline installation" );
+        return m_onlineOnly ? tr( "No online-only installer is available" ) : tr( "Enable Only Online Installation" );
+    }
     if ( flavor.networkRequired && !m_networkReady ) return tr( "Connect to the internet to select this Sun" );
     return {};
 }
@@ -474,7 +483,8 @@ void StarMap::paintEvent( QPaintEvent* )
             p.setPen( QColor( 200, 202, 235, 120 ) );
             QString reason = availabilityReason( f );
             if ( reason.startsWith( tr( "Raise the stability filter" ) ) ) reason = tr( "higher stability" );
-            else if ( reason == tr( "No online installer is available" ) ) reason = tr( "offline installer only" );
+            else if ( reason == tr( "No online-only installer is available" ) ) reason = tr( "offline installer only" );
+            else if ( reason == tr( "This Sun also supports offline installation" ) ) reason = tr( "online and offline installer" );
             else if ( reason == tr( "Enable Only Online Installation" ) ) reason = tr( "online installer only" );
             else if ( reason == tr( "Connect to the internet to select this Sun" ) ) reason = tr( "internet required" );
             else reason = tr( "unreleased" );
@@ -844,7 +854,7 @@ void StarMapPage::load( const QString& folder, const QString& methodsFile )
             hasOfflineFilter = !filter.value( "name" ).toString().isEmpty();
             m_bothModesFilterName = filter.value( "name" ).toString();
         }
-        if ( id == QStringLiteral( "online-only" ) && filter.value( "require" ).toString() == QStringLiteral( "online" ) )
+        if ( id == QStringLiteral( "online-only" ) && filter.value( "require" ).toString() == QStringLiteral( "online-only" ) )
         {
             hasOnlineFilter = !filter.value( "name" ).toString().isEmpty();
             m_onlineOnlyFilterName = filter.value( "name" ).toString();
