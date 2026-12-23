@@ -60,5 +60,5 @@ file_permissions=(
 _ar="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/airootfs"
 while IFS= read -r -d '' _f; do
   file_permissions["${_f#"$_ar"}"]="0:0:755"
-done < <(find "$_ar" -type f -perm -u+x -print0)
+done < <(find -L "$_ar" -type f -perm -u+x -print0)   # -L: mkiso-profiles.sh symlinks airootfs into each derived profile
 unset _ar _f
