@@ -1,3 +1,5 @@
+English · [Українська](FIRST-AID.uk.md) · [Español](es/FIRST-AID.md) · [Français](fr/FIRST-AID.md)
+
 # Something is wrong. What do I do?
 
 Every command below exists in Sunshine OS and was run in a virtual machine. Start at the top; stop when the problem is gone.
