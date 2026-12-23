@@ -69,14 +69,15 @@ grub_args() {   # the extra grub-install arguments that make GRUB start under Se
   return 0
 }
 grub_install() {   # grub_install secure|plain
-  local args extra
+  local args extra ours=0
+  fallback_is_ours && ours=1   # asked BEFORE grub-install rewrites grubx64.efi: afterwards our own fallback no longer equals it and would be skipped (break-7)
   args=(--target=x86_64-efi --efi-directory="$SR$ESP" --bootloader-id=SunshineOS --recheck)
   if [ "$1" = secure ]; then
     mapfile -t extra < <(grub_args) && [ ${#extra[@]} -gt 0 ] || return 1
     args+=("${extra[@]}")
   fi
   run grub-install "${args[@]}" || return 1
-  if fallback_is_ours; then run grub-install "${args[@]/--bootloader-id=SunshineOS/--removable}" || return 1; fi
+  if [ $ours = 1 ]; then run grub-install "${args[@]/--bootloader-id=SunshineOS/--removable}" || return 1; fi
 }
 sign_all() {
   local f n=0 bad_=0
@@ -102,7 +103,8 @@ status() {
   case "$sb" in
     on*) if [ -e "$FLAG" ]; then echo "$(loc "Secure Boot is ON and Sunshine OS signs its boot files. After a kernel update the signing runs by itself; check with: sbctl verify")"
          else echo "$(loc "Secure Boot is ON but Sunshine OS does not sign its boot files yet: if the system does not start, switch Secure Boot off in the firmware, or run: sudo sunshine-secureboot setup")"; fi;;
-    off*) echo "$(loc "Secure Boot is OFF: Sunshine OS starts normally. To use it with your own keys: sudo sunshine-secureboot setup")";;
+    off*) if [ -e "$FLAG" ]; then echo "$(loc "Secure Boot is OFF and Sunshine OS already signs its boot files. To switch it on: enrol the keys (sudo sunshine-secureboot enroll, the firmware must be in Setup Mode), then turn Secure Boot ON in the firmware.")"
+          else echo "$(loc "Secure Boot is OFF: Sunshine OS starts normally. To use it with your own keys: sudo sunshine-secureboot setup")"; fi;;
     *) echo "$(loc "The Secure Boot state could not be read: check the firmware settings.")";;
   esac
   echo "$(loc "It protects GRUB and the kernels only, not the initramfs, grub.cfg or DKMS modules (use disk encryption too). Tested in a virtual machine; real computers differ.")"

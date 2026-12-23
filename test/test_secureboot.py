@@ -68,6 +68,14 @@ class Status(Fake):
         self.assertIn("initramfs", out)
         self.assertIn("virtual machine", out)
 
+    def test_off_after_setup_does_not_say_to_run_setup_again(self):
+        # break-7: with signing already set up and the firmware still off, status told the user to run `setup` (which answers "already set up")
+        self.put("etc/sunshine/secureboot/enabled")
+        out = self.run_tool("status").stdout
+        self.assertIn("already signs", out)
+        self.assertIn("sunshine-secureboot enroll", out)
+        self.assertNotIn("To use it with your own keys: sudo sunshine-secureboot setup", out)
+
     def test_status_changes_nothing(self):
         self.run_tool("status")
         self.assertEqual(self.log(), [])
@@ -147,6 +155,32 @@ class Setup(Fake):
         self.run_tool("setup", "--yes")
         self.assertFalse(any("--removable" in l for l in self.log()))
         self.assertNotIn("/boot/efi/EFI/BOOT/BOOTX64.EFI", " ".join(l for l in self.log() if "sign" in l))
+
+
+class OwnFallbackSurvivesTheFirstInstall(Fake):
+    """break-7: setup -> undo -> setup left EFI/BOOT/BOOTX64.EFI signed with the OLD keys. fallback_is_ours compared the fallback with
+    grubx64.efi AFTER grub-install had rewritten grubx64.efi, so our own fallback no longer looked like ours and was skipped."""
+
+    def writing_grub_install(self):
+        # the real grub-install writes the image named by --bootloader-id or, with --removable, the fallback
+        self.stub("grub-install", f'echo "grub-install $*" >>{self.calls}\n'
+                  f'case "$*" in *--removable*) f={self.root}/boot/efi/EFI/BOOT/BOOTX64.EFI;; *) f={self.root}/boot/efi/EFI/SunshineOS/grubx64.efi;; esac\n'
+                  'echo "MZ image $RANDOM" > "$f"')
+        # no sunshine-esp-fallback on the PATH: only the byte comparison with our own loader can tell the fallback is ours
+
+    def test_reinstall_rewrites_both_copies_when_the_fallback_was_ours(self):
+        self.writing_grub_install()
+        r = self.run_tool("reinstall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        installs = [l for l in self.log() if l.startswith("grub-install")]
+        self.assertEqual(len(installs), 2, installs)
+        self.assertTrue(any("--removable" in l for l in installs), installs)
+
+    def test_a_foreign_fallback_is_still_left_alone(self):
+        self.writing_grub_install()
+        self.put("boot/efi/EFI/BOOT/BOOTX64.EFI", "MZ windows")
+        self.assertEqual(self.run_tool("reinstall").returncode, 0)
+        self.assertFalse(any("--removable" in l for l in self.log() if l.startswith("grub-install")))
 
 
 class AfterwardsAndUndo(Fake):
