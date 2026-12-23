@@ -105,7 +105,7 @@ fix_storage() {
 }
 # --- repair presets: plan first, then a yes ---
 YES=0; for a in "$@"; do [ "$a" = --yes ] && YES=1; done
-ask_word() { local a; read -r -p "$(loc "$1") " a < "${SUNSHINE_FIX_TTY:-/dev/tty}" 2>/dev/null || return 1; [ "$a" = "$2" ]; }
+ask_word() { local a; { read -r -p "$(loc "$1") " a < "${SUNSHINE_FIX_TTY:-/dev/tty}"; } 2>/dev/null || return 1; [ "$a" = "$2" ]; }   # no terminal: a plain "no", without the shell's "/dev/tty: No such device" line
 go_ahead() { [ $YES = 1 ] && return 0; ask_word "$(loc "Type yes to go on:")" yes || { echo "$(loc "Nothing was changed.")"; return 1; }; }
 plan() { sec "$1"; shift; printf '  - %s\n' "$@"; }
 restore_point() { sunshine-snapshot check >/dev/null 2>&1 || { warn "restore points are not set up: going on without one"; return 0; }

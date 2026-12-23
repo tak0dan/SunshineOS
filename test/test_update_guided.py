@@ -61,6 +61,11 @@ class Prompts(unittest.TestCase):
                        '[ -z "$GUIDED" ] || { bad "Nothing was updated: read the Arch Linux news above first'):
             self.assertIn(needle, TEXT)
 
+    def test_the_live_session_stop_is_not_reported_as_success(self):
+        # break-7: it ended with `finish 0`, so the update window said "The system is up to date." although nothing was updated
+        self.assertIn('this is the live session."; finish 3; }', TEXT)
+        self.assertNotIn('this is the live session."; finish 0; }', TEXT)
+
     def test_the_news_stop_has_its_own_exit_code(self):
         self.assertIn("finish 3; }", TEXT)
 

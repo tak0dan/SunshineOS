@@ -276,7 +276,7 @@ if [ -d /run/archiso ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ]; then
   printf '\n%sThis is the live session.%s Updates here live in memory and are gone after a restart; to update for good, install Sunshine OS first.\n' "$Y$B" "$N"
   [ -n "$kpkg" ] && printf '  The running kernel (%s) is kept: upgrading it here would remove the drivers of the kernel that is running.\n' "$kpkg"
   # the script runs again under systemd-inhibit (below): ask and sync the tools only the first time
-  [ -z "$GUIDED" ] || [ -n "${SUN_INHIBITED:-}" ] || { bad "Nothing was updated: this is the live session."; finish 0; }
+  [ -z "$GUIDED" ] || [ -n "${SUN_INHIBITED:-}" ] || { bad "Nothing was updated: this is the live session."; finish 3; }   # 3: it needs the user (the window must not say "up to date")
   [ -n "${SUN_INHIBITED:-}" ] || { read -rp "Update the live session anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0; }
 fi
 

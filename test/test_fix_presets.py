@@ -37,6 +37,15 @@ case "$*" in "-Qqn") printf 'bash\\nnano\\n';; "-Qi bash nano") printf 'Installe
         self.assertIn("sunshine-keyring-ensure", r.stdout)
         self.assertNotIn("sunshine-keyring-ensure --force", self.log())
 
+    def test_no_terminal_is_a_quiet_no(self):
+        # break-7: without /dev/tty the shell itself printed "/dev/tty: No such device or address" above "Nothing was changed."
+        self.tmp_missing = str(Path(self.d, "no-such-tty"))
+        r = run(self.d, [TOOL, "keyring"], env={"HOME": self.d, "SUNSHINE_FIX_TTY": self.tmp_missing, "SUNSHINE_ROOT": self.d}, stdin=-3)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("Nothing was changed.", r.stdout)
+        self.assertNotIn("No such", r.stderr + r.stdout)
+        self.assertNotIn("sunshine-keyring-ensure", self.log())
+
     def test_keyring_with_yes(self):
         self.assertEqual(self.go("keyring", "--yes").returncode, 0)
         self.assertIn("sunshine-keyring-ensure --force", self.log())

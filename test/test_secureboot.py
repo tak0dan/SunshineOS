@@ -274,6 +274,20 @@ class Wrapper(Fake):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("--disable-shim-lock", next(l for l in self.log() if l.startswith("real")))
 
+    def test_the_two_word_form_of_the_target_is_treated_the_same(self):
+        # break-7: `--target x86_64-efi` (a space instead of =) skipped the wrapper and left an unsigned GRUB that Secure Boot refuses
+        self.put("etc/sunshine/secureboot/enabled"); self.put("var/lib/sbctl/keys/db/db.key", "k")
+        r = self.wrapped("--target", "x86_64-efi", "--efi-directory=/boot/efi")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        real = next(l for l in self.log() if l.startswith("real"))
+        self.assertIn("--disable-shim-lock", real)
+        self.assertTrue(any(l.startswith("sbctl sign -s") for l in self.log()))
+
+    def test_a_bios_target_in_two_word_form_is_untouched(self):
+        self.put("etc/sunshine/secureboot/enabled")
+        self.wrapped("--target", "i386-pc", "/dev/vda")
+        self.assertEqual(self.log(), ["real --target i386-pc /dev/vda"])
+
     def test_a_failed_install_is_not_signed(self):
         self.put("etc/sunshine/secureboot/enabled")
         self.wrapped("--version")
