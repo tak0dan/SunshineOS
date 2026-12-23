@@ -1,0 +1,2 @@
+CachyOS optimised repositories: Adds the CachyOS x86-64-v3/v4 repositories matching this CPU (needs the internet and a CPU of level v3 or higher)
+Installing this package queues the setup `cachyos-repos` for `sunshine-apps apply`.

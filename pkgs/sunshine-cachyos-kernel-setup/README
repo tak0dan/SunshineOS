@@ -1,0 +1,2 @@
+Linux CachyOS kernel: Performance-tuned CachyOS kernel (needs the internet), installed next to the standard one
+Installing this package queues the setup `kernel-install` for `sunshine-apps apply`.

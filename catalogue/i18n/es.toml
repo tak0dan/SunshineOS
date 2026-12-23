@@ -144,3 +144,12 @@ desc = "El escritorio en Rust de System76"
 [desktop-hyprland]
 name = "Hyprland (sesión Sunshine)"
 desc = "El escritorio en mosaico sobre Wayland configurado por Sunshine"
+[kernel-cachyos]
+name = "Kernel Linux CachyOS"
+desc = "Kernel de CachyOS ajustado al rendimiento (necesita internet), instalado junto al estándar"
+[cachyos-repos]
+name = "Repositorios optimizados de CachyOS"
+desc = "Añade los repositorios x86-64-v3/v4 de CachyOS que corresponden a esta CPU (necesita internet y una CPU de nivel v3 o superior)"
+[gaming]
+name = "Configuración para juegos"
+desc = "Controladores gráficos, Steam, Gamemode y MangoHud y ajustes del sistema para juegos (se activa el repositorio multilib; termina en el primer arranque con internet)"
