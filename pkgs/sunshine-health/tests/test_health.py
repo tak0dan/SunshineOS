@@ -200,6 +200,20 @@ class NoUplink(Fake):
 
 
 class FixTests(Fake):
+    def test_repository_order_is_reported_and_fixed_with_the_shared_module(self):
+        order = HERE.parent.parent / "overlay/system/usr/local/lib/sunshine/repo_order.py"
+        self.write("etc/os-release", "ID=sunshine\n")
+        self.stub("sunshine-repo", f'#!/bin/sh\nif [ "$1" = order ]; then shift; exec python3 {order} "$@" --conf "$SUNSHINE_PACMAN_CONF"; fi\nexit 0\n')
+        self.write("etc/pacman.conf", "[options]\nSigLevel = Required DatabaseOptional\n\n[core]\nInclude = x\n\n[extra]\nInclude = x\n\n"
+                   "[sunshine]\nServer = https://example.invalid/r\n\n[chaotic-aur]\nInclude = y\n\n[multilib]\nInclude = x\n")
+        code, out = self.run_cli("--only", "pacman_conf")
+        self.assertIn("not in order", out)
+        code, out = self.run_cli("--fix", "--only", "pacman_conf")
+        conf = (self.root / "etc/pacman.conf").read_text()
+        self.assertEqual([l for l in conf.splitlines() if l.startswith("[")], ["[options]", "[core]", "[extra]", "[multilib]", "[chaotic-aur]", "[sunshine]"], out)
+        code, out = self.run_cli("--only", "pacman_conf")
+        self.assertNotIn("not in order", out)
+
     def test_fix_repairs_lock_and_config_then_second_run_does_nothing(self):
         self.write("var/lib/pacman/db.lck", "")
         self.write("etc/pacman.conf", "[options]\nSigLevel = Never\n\n[community]\nInclude = x\n\n[custom]\nServer = file:///c\n")

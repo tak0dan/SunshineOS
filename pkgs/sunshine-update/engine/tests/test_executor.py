@@ -169,6 +169,23 @@ class ExecutorTests(unittest.TestCase):
         self.assertIn("No recovery required", result.recovery_report)
         self.assertIsNotNone(Journal(self.root, "std-plan").last_committed())
 
+    def test_repository_order_is_fixed_before_the_sync_and_reported(self):
+        order = "sunshine-repo order fix"
+        class Ordering(FakeSystem):
+            def __call__(inner, cmd):
+                if order in cmd:
+                    inner.commands.append(cmd)
+                    return 0, "pacman.conf: repositories reordered: sunshine core  ->  core sunshine\n", ""
+                return super().__call__(cmd)
+        self.fake = Ordering(); self.fake.root = self.root
+        result = execute_plan(standard_plan(), self.root, self.fake)
+        self.assertEqual(result.status, "success", result.recovery_report)
+        first = [i for i, c in enumerate(self.fake.commands) if order in c]
+        sync = self.fake.commands.index("pacman -Syu --noconfirm")
+        self.assertTrue(first and first[0] < sync, "the order is fixed before pacman -Syu")
+        journal = (self.root / "migration/journal/journal.jsonl").read_text(encoding="utf-8")
+        self.assertIn("repositories reordered", journal)
+
     def test_injected_failure_mid_plan(self):
         plan = standard_plan()
         self.fake.fail("systemctl enable", err="unit not found")

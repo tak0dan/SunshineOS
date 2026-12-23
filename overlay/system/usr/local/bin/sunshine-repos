@@ -7,7 +7,7 @@
                                   and it is put back if the database sync fails   (cachyos: --level v3|v4|znver4 overrides the CPU check)
   sunshine-repos disable NAME     take it out again (its keys and packages stay; remove them with pacman if you want)
 
-core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. [sunshine] always stays the LAST repository.
+core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. The order is core, extra, multilib, chaotic-aur, sunshine, then the optional repositories (CachyOS' optimized ones, which replace Arch's, go on top).
 Data: /usr/share/sunshine/repos.toml.  The choice is remembered in /etc/sunshine/repos.conf (optional=...).  Needs root.
 """
 import io
@@ -163,13 +163,13 @@ def sections():
 
 
 def add_block(rid, sects, place):
-    """sects: [(section, [lines])]. top = before the first repository, bottom = before [sunshine] (which stays last)."""
+    """sects: [(section, [lines])]. top = before the first repository, bottom = at the end, after [sunshine] (repo_order.py is the order's one authority)."""
     text = open(CONF).read()
     body = mark(rid, ">>>") + "\n" + "\n\n".join(f"[{n}]\n" + "\n".join(lines) for n, lines in sects) + "\n" + mark(rid, "<<<") + "\n\n"
     if place == "top":
         m = re.search(r"^\[(?!options\])[^\]]+\]", text, re.M)
     else:
-        m = re.search(r"^(?:# The Sunshine repository is last[^\n]*\n)?\[sunshine\]", text, re.M)
+        m = None
     i = m.start() if m else len(text)
     if not m and not text.endswith("\n\n"):
         body = ("\n" if text.endswith("\n") else "\n\n") + body
@@ -179,6 +179,8 @@ def add_block(rid, sects, place):
 def remove_block(rid):
     text = open(CONF).read()
     new = re.sub(re.escape(mark(rid, ">>>")) + r"\n.*?" + re.escape(mark(rid, "<<<")) + r"\n\n?", "", text, flags=re.S)
+    if new != text and not text[text.index(mark(rid, "<<<")):].strip().splitlines()[1:]:      # it was the last block: no blank line is left behind it
+        new = new.rstrip("\n") + "\n"
     open(CONF, "w").write(new)
 
 

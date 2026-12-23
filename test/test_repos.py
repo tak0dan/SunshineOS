@@ -102,11 +102,11 @@ class Defaults(Base):
 
 
 class Garuda(Base):
-    def test_goes_below_chaotic_and_sunshine_stays_last_and_off_restores_the_file(self):
+    def test_goes_after_sunshine_and_off_restores_the_file(self):
         r = self.run_tool("enable", "garuda")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "garuda", "sunshine"])
-        self.assertIn("Include = /etc/pacman.d/chaotic-mirrorlist", self.conf().split("[garuda]")[1].split("[sunshine]")[0])
+        self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "sunshine", "garuda"])
+        self.assertIn("Include = /etc/pacman.d/chaotic-mirrorlist", self.conf().split("[garuda]")[1])
         self.assertIn("optional=garuda", (self.t / "etc/repos.conf").read_text())
         self.assertEqual(self.run_tool("enable", "garuda").returncode, 0)          # twice: no second block
         self.assertEqual(self.conf().count("[garuda]"), 1)
@@ -144,11 +144,11 @@ class Athena(Base):
         self.net("athena-keyring-1.0.1-1-any.pkg.tar.zst", tar_bytes({"usr/share/pacman/keyrings/athena.gpg": b"KEYDATA"}))
         self.net("athena-mirrorlist-1.0.3-1-any.pkg.tar.zst", tar_bytes({"etc/pacman.d/athena-mirrorlist": b"Server = x"}))
 
-    def test_pinned_key_adds_the_repository_below_chaotic(self):
+    def test_pinned_key_adds_the_repository_after_sunshine(self):
         self.serve(); self.fake("fprs", self.FP)
         r = self.run_tool("enable", "athena")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.order()[-2:], ["athena", "sunshine"])
+        self.assertEqual(self.order()[-2:], ["sunshine", "athena"])
         self.assertIn("pacman-key --add", self.log())
         self.assertIn(f"pacman-key --lsign-key {self.FP}", self.log())
         self.assertRegex(self.log(), r"pacman -U --noconfirm \S*athena-keyring\S* \S*athena-mirrorlist\S*")
@@ -219,11 +219,11 @@ class SteamOS(Base):
             "usr/share/pacman/keyrings/holo.gpg": b"K",
             "usr/share/pacman/keyrings/holo-trusted": "".join(f"{f}:4:\n" for f in (trusted or self.TRUSTED)).encode()}))
 
-    def test_pinned_keys_add_both_repositories_below_the_arch_ones(self):
+    def test_pinned_keys_add_both_repositories_after_sunshine(self):
         self.serve(); self.fake("fprs", " ".join(self.TRUSTED + [self.BUILDER]))
         r = self.run_tool("enable", "steamos")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.order()[-3:], ["holo-rel", "jupiter-rel", "sunshine"])
+        self.assertEqual(self.order()[-3:], ["sunshine", "holo-rel", "jupiter-rel"])
         self.assertIn("Server = https://steamdeck-packages.steamos.cloud/archlinux-mirror/$repo/os/$arch", self.conf())
         self.assertIn("holo-keyring-20250801-1-any", self.log())       # the newest keyring across the stable channel and the newest numbered one
         self.assertIn("pacman-key --populate holo", self.log())
