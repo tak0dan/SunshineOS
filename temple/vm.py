@@ -70,7 +70,7 @@ def send(keys, hold=40):
 BAR = 16        # pixel rows of TempleOS's status bar: clock, FPS and CPU change all the time
 
 
-def changed(a, b, tolerance=0.001):
+def changed(a, b, tolerance=0.005):
     """Do two PPM screenshots differ below the status bar by more than `tolerance` of their bytes? A blinking cursor does not count."""
     def split(ppm):
         head = ppm.split(b"\n", 3)
@@ -82,7 +82,7 @@ def changed(a, b, tolerance=0.001):
     return sum(x != y for x, y in zip(pa, pb)) > tolerance * len(pa)
 
 
-def wait_stable(still=30, timeout=1800, poll=3, tolerance=0.001):
+def wait_stable(still=30, timeout=1800, poll=3, tolerance=0.005):
     """Return True once the picture has not changed for `still` seconds, False after `timeout`. Replaces guessed sleeps:
     the install takes 11 minutes with KVM and much longer without."""
     shot = D / "stable.ppm"
