@@ -10,6 +10,8 @@ import shlex
 import subprocess
 import time
 
+import boot_metrics
+
 
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
     sun = shlex.quote(case["sun"])
@@ -103,6 +105,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
                           env, timeout=60)
             (artifact_dir / "installed-service-details.log").write_text(details.stdout + details.stderr)
             raise RuntimeError("installed verifier failed")
+        boot_metrics.save(qvm, env, artifact_dir / "installed-metrics.json")
         return True
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         error = f"{type(exc).__name__}: {exc}\n"

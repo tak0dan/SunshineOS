@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import boot_metrics
 from matrix_schema import load_cases
 from installed_boot_probe import probe as probe_installed_boot
 
@@ -198,6 +199,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         setup = qvm(["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT)
         if setup.returncode != 0:
             raise RuntimeError(setup.stderr or setup.stdout)
+        boot_metrics.save(qvm, env, LOG_ROOT / f"{case['id']}-live-metrics.json")   # live boot time and memory (research/550 #8)
 
         before = disk_write_stats(env) if case["expected"] == "failure" else ""
         if case["expected"] == "failure" and not before:
