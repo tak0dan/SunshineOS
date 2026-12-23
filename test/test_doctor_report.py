@@ -1,0 +1,55 @@
+"""sunshine-doctor v2: findings carry a severity (info/low/high/critical); --json and --before-update report them."""
+import json
+import unittest
+
+from test_system_tools import Case, ISO, function, text
+
+DOCTOR = text("doctor", ISO)
+LIB = "\n".join(function(DOCTOR, n) for n in ("rec", "ok", "warn", "bad", "note", "sec", "emit_report"))
+PRE = 'Q=0; JSON=0; BEFORE=0; fails=0; warns=0; fixed=0; Y=; G=; R=; D=; B=; N=; loc() { printf "%s" "$*"; }; EV=(); SECNAME=\n'
+
+
+class Report(Case):
+    def report(self, events, health="", mode="json"):
+        flag = "JSON=1" if mode == "json" else "BEFORE=1"
+        code = PRE + f"{flag}\nexec 3>&1\n{LIB}\n{{ {events or ':'}; }} >/dev/null\nemit_report"
+        return self.sh(code, HEALTH_JSON=health)
+
+    def test_findings_get_a_severity_and_a_section(self):
+        r = self.report('sec "Boot"; ok "grub fine"; warn "slow disk"; bad "no kernel in /boot"; note "FYI"')
+        data = json.loads(r.stdout)
+        found = {i["message"]: (i["severity"], i["section"]) for i in data["issues"]}
+        self.assertEqual(found, {"slow disk": ("low", "Boot"), "no kernel in /boot": ("high", "Boot"), "FYI": ("info", "Boot")})
+        self.assertEqual(data["counts"], {"critical": 0, "high": 1, "low": 1, "info": 1, "ok": 1})
+        self.assertEqual(data["status"], "problems")
+
+    def test_health_checks_are_merged_with_their_own_severity(self):
+        health = json.dumps({"CRITICAL": [{"description": "pacman broken", "fix_available": True}],
+                             "LOW": [{"description": "timers off", "fix_available": False}]})
+        data = json.loads(self.report("", health).stdout)
+        sev = {i["message"]: (i["severity"], i["source"]) for i in data["issues"]}
+        self.assertEqual(sev["pacman broken"], ("critical", "health"))
+        self.assertEqual(sev["timers off"], ("low", "health"))
+        self.assertEqual(data["status"], "critical")
+
+    def test_all_good(self):
+        data = json.loads(self.report('ok "fine"').stdout)
+        self.assertEqual((data["status"], data["issues"]), ("ok", []))
+
+    def test_bad_health_json_is_not_fatal(self):
+        r = self.report('ok "fine"', "not json")
+        self.assertEqual(json.loads(r.stdout)["status"], "ok")
+
+    def test_before_update_prints_only_high_and_critical_and_blocks_only_on_critical(self):
+        r = self.report('warn "slow disk"; bad "something high"', mode="before")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("something high", r.stdout)
+        self.assertNotIn("slow disk", r.stdout)
+        crit = json.dumps({"CRITICAL": [{"description": "pacman broken", "fix_available": True}]})
+        r = self.report("", crit, mode="before")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("pacman broken", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
