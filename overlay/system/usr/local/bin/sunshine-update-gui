@@ -150,10 +150,10 @@ class Window(QWidget):
             self.verdict.setObjectName("ok")
             notify(tr("Sunshine OS update"), text)
         else:
-            why = "\n".join("• " + i for i in self.run.issues[-3:]) or tr("The update did not finish.")
+            why = "\n".join("• " + i for i in self.run.issues[-3:])
             head = (tr("The update stopped before changing anything: it needs your decision.")
                     if outcome == up.NEEDS_YOU else tr("The update did not finish."))
-            text = head + "\n" + why
+            text = head + ("\n" + why if why else "")   # no issue line (the helper never started): the sentence is not said twice
             self.verdict.setObjectName("bad")
             self.report.show()
             self.terminal.setVisible(up.terminal_hint())

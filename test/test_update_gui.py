@@ -81,6 +81,11 @@ print(w.run.outcome(w.proc.exitCode()), '|', w.verdict.text().replace(chr(10), '
         self.assertIn("did not finish", r.stdout)
         self.assertTrue(r.stdout.strip().endswith("| False"), r.stdout)
 
+    def test_a_failure_without_an_issue_line_does_not_say_the_same_sentence_twice(self):
+        # break-7: the helper could not even start (no polkit agent): the verdict read "The update did not finish." two times
+        r = self.run_window("#!/bin/sh\nexit 1\n")
+        self.assertEqual(r.stdout.count("did not finish"), 1, r.stdout)
+
 
 class Notify(unittest.TestCase):
     NOTIFIER = REPO / "profile/airootfs/usr/local/bin/sunshine-update-notifier"
