@@ -1,20 +1,182 @@
 #!/usr/bin/env bash
-# Secure Boot status (read-only). Enabling Secure Boot with signed boot files is planned (docs/team/research/secureboot-design-opencode.md): it needs keys
-# enrolled in the firmware and every kernel/GRUB update signed, and a mistake can make a computer unbootable, so this tool only REPORTS for now.
-#   sunshine-secureboot status
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
-[ "${1:-status}" = status ] || { sed -n 2,5p "$0"; exit 2; }
-sec "Secure Boot"
-if [ ! -d /sys/firmware/efi ]; then echo "$(loc "This computer started in BIOS (legacy) mode: Secure Boot does not apply.")"; exit 0; fi
-sb=unknown
-V=/sys/firmware/efi/efivars
-if command -v mokutil >/dev/null; then sb=$(mokutil --sb-state 2>/dev/null | head -1); fi
-sb=${sb:-unknown}   # mokutil failed: ask the firmware variable instead
-[ "$sb" = unknown ] && [ -r "$V"/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c ] && sb=$([ "$(od -An -t u1 -j4 -N1 "$V"/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')" = 1 ] && echo "SecureBoot enabled" || echo "SecureBoot disabled")
-# firmware without Secure Boot has other EFI variables, but no SecureBoot one
-[ "$sb" = unknown ] && ! ls "$V"/SecureBoot-* >/dev/null 2>&1 && ls "$V"/BootOrder-* >/dev/null 2>&1 && sb="SecureBoot disabled (not supported by this firmware)"
-echo "  $sb"
-if command -v sbctl >/dev/null; then sbctl status 2>/dev/null | sed 's/^/  /'; fi
-case "$sb" in *enabled*) echo "$(loc "Secure Boot is ON in the firmware. Sunshine OS boot files are not signed by this system yet: if it does not start, switch Secure Boot off in the firmware settings (UEFI) or boot the live medium.")";;
-  *disabled*) echo "$(loc "Secure Boot is OFF: Sunshine OS starts normally.")";;
-  *) echo "$(loc "The Secure Boot state could not be read: check the firmware settings.")";; esac
+# Guided Secure Boot with your own keys (sbctl), for the installed UEFI system. The design is docs/team/research/secureboot-design-opencode.md.
+#   sunshine-secureboot status               what the firmware and this system say (read-only)
+#   sunshine-secureboot setup [--dry-run] [--yes]
+#                                            keys, GRUB with everything it needs inside, sign GRUB and kernels, enrol the keys when the firmware is in Setup Mode
+#   sunshine-secureboot enroll               enrol the keys (firmware in Setup Mode), after an interrupted setup
+#   sunshine-secureboot sign                 sign GRUB and every kernel again (the pacman hook does this after updates)
+#   sunshine-secureboot reinstall            install GRUB again so that it still starts under Secure Boot (use instead of a plain grub-install)
+#   sunshine-secureboot disable              stop re-signing (turn Secure Boot off in the firmware first)
+#   sunshine-secureboot undo [--dry-run]     disable, GRUB without signing, keys moved aside; the keys in the firmware stay until you clear them there
+# WHAT IT COVERS: the firmware starts only GRUB and kernels signed with your key. It does NOT cover the initramfs, grub.cfg or kernel modules built
+# by DKMS (the kernel does not use the firmware keys for them), so a person with the disk in hand can still change those: use disk encryption too.
+# A mistake can make a computer unbootable, so every step says what it does; --dry-run prints the commands and changes nothing.
+# SUNSHINE_ROOT puts every path under another root (tests).
+SR=${SUNSHINE_ROOT:-}
+[ "$(id -u)" -eq 0 ] || [ -n "${SUNSHINE_ROOT:-}" ] || exec sudo "$0" "$@"
+[ -r "$(dirname "$0")/../lib/sunshine/ui.sh" ] && . "$(dirname "$0")/../lib/sunshine/ui.sh" || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+EFIVARS=$SR/sys/firmware/efi/efivars
+GUID=8be4df61-93ca-11d2-aa0d-00e098032b8c
+ESP=${SUNSHINE_ESP:-/boot/efi}
+FLAG=$SR/etc/sunshine/secureboot/enabled
+LOG=$SR/var/log/sunshine-secureboot.log
+GRUBDIR=$SR/usr/lib/grub/x86_64-efi
+# modules that GRUB cannot load later under Secure Boot (loading is locked): every one it may need has to be inside the image
+BASE_MODULES="all_video btrfs cat configfile cryptodisk echo ext2 font gcry_rijndael gcry_sha256 gcry_sha512 gettext gfxterm keystatus loadenv loopback linux ls luks luks2 lvm minicmd normal part_gpt part_msdos probe reboot regexp search search_fs_file search_fs_uuid search_label sleep test true usb_keyboard video xfs fat gzio gfxmenu png jpeg"
+DRY=0; YES=0; HOOK=0
+cmd=${1:-status}; shift
+for a in "$@"; do case "$a" in --dry-run) DRY=1;; --yes) YES=1;; --hook) HOOK=1;; *) echo "sunshine-secureboot: unknown option $a" >&2; exit 2;; esac; done
+
+say_log() { [ $DRY = 1 ] && return; mkdir -p "${LOG%/*}"; echo "$(date '+%F %T') $*" >>"$LOG"; }
+run() {   # run a command that changes something: shown, logged, skipped with --dry-run
+  if [ $DRY = 1 ]; then echo "  [dry run] $*"; return 0; fi
+  say_log "run: $*"; "$@" >>"$LOG" 2>&1
+}
+efivar_byte() {   # efivar_byte NAME: the one data byte of an EFI variable (the first four bytes are attributes)
+  local f=$EFIVARS/$1-$GUID
+  [ -r "$f" ] || return 1
+  od -An -t u1 -j4 -N1 "$f" 2>/dev/null | tr -d ' '
+}
+is_uefi() { [ -d "$SR/sys/firmware/efi" ]; }
+sb_on() { [ "$(efivar_byte SecureBoot)" = 1 ]; }
+setup_mode() { [ "$(efivar_byte SetupMode)" = 1 ]; }
+keys_exist() { [ -s "$SR/var/lib/sbctl/keys/db/db.key" ]; }
+
+grub_modules() {   # the modules for the GRUB image: what grub.cfg inserts plus the base list, only those this GRUB has
+  { printf '%s\n' $BASE_MODULES; sed -n 's/^[[:space:]]*insmod[[:space:]]\+\([^[:space:]]\+\).*/\1/p' "$SR/boot/grub/grub.cfg" 2>/dev/null; } |
+    sort -u | while read -r m; do [ -e "$GRUBDIR/$m.mod" ] && printf '%s ' "$m"; done
+}
+efi_files() {   # the GRUB programs on the system partition, and the kernels
+  [ -s "$SR$ESP/EFI/SunshineOS/grubx64.efi" ] && echo "$ESP/EFI/SunshineOS/grubx64.efi"
+  [ -s "$SR$ESP/EFI/BOOT/BOOTX64.EFI" ] && fallback_is_ours && echo "$ESP/EFI/BOOT/BOOTX64.EFI"   # another system's loader (Windows) is never touched
+  for f in "$SR"/boot/vmlinuz-*; do [ -e "$f" ] && echo "${f#"$SR"}"; done
+}
+fallback_is_ours() {   # may the fallback loader EFI/BOOT/BOOTX64.EFI be written? (it is shared with other systems on the partition)
+  local fb=$SR$ESP/EFI/BOOT/BOOTX64.EFI
+  [ -s "$fb" ] || return 0
+  cmp -s "$fb" "$SR$ESP/EFI/SunshineOS/grubx64.efi" && return 0
+  command -v sunshine-esp-fallback >/dev/null && sunshine-esp-fallback "$SR$ESP" 2>/dev/null
+}
+
+grub_install() {   # grub_install secure|plain
+  local mods args
+  args=(--target=x86_64-efi --efi-directory="$SR$ESP" --bootloader-id=SunshineOS --recheck)
+  if [ "$1" = secure ]; then
+    mods=$(grub_modules)
+    [ -n "$mods" ] || { bad "$(loc "GRUB has no modules here: is grub installed?")"; return 1; }
+    args+=(--modules="$mods" --disable-shim-lock)
+    [ -r "$SR/usr/share/grub/sbat.csv" ] && args+=(--sbat "$SR/usr/share/grub/sbat.csv")
+  fi
+  run grub-install "${args[@]}" || return 1
+  if fallback_is_ours; then run grub-install "${args[@]/--bootloader-id=SunshineOS/--removable}" || return 1; fi
+}
+sign_all() {
+  local f n=0 bad_=0
+  while read -r f; do
+    [ -n "$f" ] || continue
+    if run sbctl sign -s "$SR$f"; then n=$((n+1)); else bad_=$((bad_+1)); echo "  $(loc "could not sign") $f"; fi
+  done < <(efi_files)
+  echo "  $(loc "signed files"): $n"
+  [ $bad_ = 0 ]
+}
+status() {
+  sec "Secure Boot"
+  if ! is_uefi; then echo "$(loc "This computer started in BIOS (legacy) mode: Secure Boot does not apply.")"; return 0; fi
+  local sb=unknown
+  case $(efivar_byte SecureBoot) in 1) sb=on;; 0) sb=off;; esac
+  [ "$sb" = unknown ] && ! ls "$EFIVARS"/SecureBoot-* >/dev/null 2>&1 && sb="off (this firmware has no Secure Boot)"
+  echo "  $(loc "Secure Boot in the firmware"): $sb"
+  echo "  $(loc "Setup Mode (the firmware accepts new keys)"): $(setup_mode && echo yes || echo no)"
+  echo "  $(loc "Sunshine OS signing"): $([ -e "$FLAG" ] && echo "$(loc "on")" || echo "$(loc "off")")   $(loc "keys"): $(keys_exist && echo "$(loc "created")" || echo "$(loc "none")")"
+  if command -v sbctl >/dev/null && keys_exist; then
+    sbctl verify 2>/dev/null | sed 's/^/  /'
+  fi
+  case "$sb" in
+    on*) if [ -e "$FLAG" ]; then echo "$(loc "Secure Boot is ON and Sunshine OS signs its boot files. After a kernel update the signing runs by itself; check with: sbctl verify")"
+         else echo "$(loc "Secure Boot is ON but Sunshine OS does not sign its boot files yet: if the system does not start, switch Secure Boot off in the firmware, or run: sudo sunshine-secureboot setup")"; fi;;
+    off*) echo "$(loc "Secure Boot is OFF: Sunshine OS starts normally. To use it with your own keys: sudo sunshine-secureboot setup")";;
+    *) echo "$(loc "The Secure Boot state could not be read: check the firmware settings.")";;
+  esac
+  echo "$(loc "It protects GRUB and the kernels only, not the initramfs, grub.cfg or DKMS modules (use disk encryption too). Tested in a virtual machine; real computers differ.")"
+}
+need_ready() {
+  is_uefi || { bad "$(loc "This computer started in BIOS (legacy) mode: Secure Boot needs UEFI.")"; exit 3; }
+  mountpoint -q "$SR$ESP" 2>/dev/null || [ -n "${SUNSHINE_ROOT:-}" ] || { bad "$(loc "The EFI system partition is not mounted at") $ESP."; exit 3; }
+  command -v sbctl >/dev/null || { bad "$(loc "sbctl is missing: install it with: sudo pacman -S sbctl")"; exit 3; }
+}
+enroll() {
+  if ! setup_mode; then
+    echo "$(loc "The firmware is not in Setup Mode, so it cannot take new keys. Open the firmware settings (sudo systemctl reboot --firmware-setup), find Secure Boot, choose 'Clear keys' / 'Reset to Setup Mode', leave Secure Boot OFF, start Sunshine OS and run: sudo sunshine-secureboot enroll")"
+    return 1
+  fi
+  keys_exist || run sbctl create-keys || return 1
+  # -m keeps Microsoft's keys: Windows and the firmware of many graphics cards need them
+  run sbctl enroll-keys -m || return 1
+  ok "$(loc "Keys enrolled. Now open the firmware settings, switch Secure Boot ON and start Sunshine OS. If it does not start: switch Secure Boot off again.")"
+}
+setup() {
+  need_ready
+  keys_exist && [ -e "$FLAG" ] && { echo "$(loc "Secure Boot signing is already set up. To sign again: sudo sunshine-secureboot sign")"; return 0; }
+  cat <<EOF
+$(loc "This will:")
+  1. $(loc "create your own Secure Boot keys (kept in /var/lib/sbctl)")
+  2. $(loc "reinstall GRUB with every module it needs inside, so it starts under Secure Boot")
+  3. $(loc "sign GRUB and all kernels, and sign them again after each update")
+  4. $(loc "enrol the keys, together with Microsoft's, when the firmware is in Setup Mode")
+$(loc "Keep the live medium at hand: if the computer does not start, switch Secure Boot off in the firmware.") $(loc "DKMS modules (VirtualBox, some drivers) cannot be signed this way.")
+EOF
+  if [ $DRY = 0 ] && [ $YES = 0 ]; then
+    [ -t 0 ] || { echo "$(loc "Run it from a terminal, or add --yes.")"; exit 2; }
+    read -r -p "$(loc "Continue? [y/N] ")" a; case "$a" in y|Y|yes) ;; *) echo "$(loc "Nothing changed.")"; exit 0;; esac
+  fi
+  keys_exist || run sbctl create-keys || { bad "$(loc "could not create the keys")"; return 1; }
+  grub_install secure || { bad "$(loc "GRUB could not be installed: nothing was signed or enrolled; the old GRUB is untouched if grub-install failed early")"; return 1; }
+  sign_all || { bad "$(loc "not everything could be signed: the keys were NOT enrolled, so the computer still starts as before")"; return 1; }
+  if [ $DRY = 0 ]; then mkdir -p "${FLAG%/*}"; : >"$FLAG"; fi
+  # the keys go in last: until now nothing the firmware checks has changed
+  if enroll; then :; else
+    echo "$(loc "Signing is ready; enrol the keys later with: sudo sunshine-secureboot enroll")"
+  fi
+  [ $DRY = 1 ] && echo "$(loc "Dry run: nothing was changed.")"
+  return 0
+}
+sign() {
+  if [ $HOOK = 1 ]; then   # the pacman hook: silent and harmless unless Secure Boot signing was set up; never makes an update fail
+    [ -e "$FLAG" ] && command -v sbctl >/dev/null || exit 0
+    sign_all >/dev/null 2>&1 || { echo "sunshine-secureboot: some boot files could not be signed (see $LOG). Run: sudo sunshine-secureboot sign. Do not restart before that works." >&2; }
+    exit 0
+  fi
+  need_ready
+  keys_exist || { bad "$(loc "No keys yet: run sudo sunshine-secureboot setup first.")"; return 1; }
+  sign_all && ok "$(loc "Boot files signed.")"
+}
+reinstall() {
+  need_ready
+  if [ -e "$FLAG" ]; then grub_install secure && sign_all; else grub_install plain; fi
+}
+disable() {
+  rm -f "$FLAG"
+  echo "$(loc "Signing after updates is off. The keys and the signed files stay. Switch Secure Boot off in the firmware if you do not want it (a program cannot do that).")"
+}
+undo() {
+  need_ready
+  if sb_on && [ $YES = 0 ]; then
+    bad "$(loc "Secure Boot is ON: switch it off in the firmware first (otherwise the GRUB installed now would not start), then run this again.")"
+    return 1
+  fi
+  [ $DRY = 1 ] || rm -f "$FLAG"
+  grub_install plain || return 1
+  if keys_exist && [ $DRY = 0 ]; then mv "$SR/var/lib/sbctl/keys" "$SR/var/lib/sbctl/keys.undo-$(date +%s)"; fi
+  echo "$(loc "Secure Boot signing is removed and GRUB is a plain one again. The keys the firmware holds can only be cleared in its settings.")"
+}
+case "$cmd" in
+  status) status ;;
+  setup) setup ;;
+  enroll) need_ready; enroll ;;
+  sign) sign ;;
+  reinstall) reinstall ;;
+  disable) disable ;;
+  undo) undo ;;
+  help|--help|-h) sed -n 2,15p "$0" ;;
+  *) sed -n 2,15p "$0"; exit 2 ;;
+esac

@@ -1,0 +1,15 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = grub
+
+[Action]
+Description = Signing the boot files for Secure Boot (only when it was set up)...
+When = PostTransaction
+Exec = /usr/local/bin/sunshine-secureboot sign --hook
