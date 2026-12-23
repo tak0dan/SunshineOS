@@ -4,9 +4,15 @@ set -euo pipefail
 choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
 [ "$(head -n1 "$choice" 2>/dev/null || true)" = priorus ] || exit 0
 stop() { echo "$* The selected disk has not been changed." >&2; exit 1; }
-pacman -Sy --noconfirm >/dev/null || stop "Priorus needs internet access: the package databases could not be refreshed."
+# The live system's package databases must not move ahead of its installed packages (a partial upgrade), so the sync databases go into a
+# throw-away database path; the live /var/lib/pacman is never written. The empty local database makes -Sp list the full chain, a superset.
+db=$(mktemp -d)
+trap 'rm -rf "$db"' EXIT
+chmod 755 "$db"          # pacman downloads as an unprivileged user that must be able to enter it
+mkdir -p "$db/local"
+pacman --dbpath "$db" -Sy --noconfirm >/dev/null || stop "Priorus needs internet access: the package databases could not be refreshed."
 # -Sp resolves the whole dependency chain (portage-unprefixed, gemato, the Gentoo release key) without installing anything.
-pacman -Sp sunshine-portage portage-unprefixed gentoo-sandbox gemato openpgp-keys-gentoo-release rsync gnupg >/dev/null || stop "Priorus cannot be installed: its packages or their dependencies are not in the repositories."
+pacman --dbpath "$db" -Sp sunshine-portage portage-unprefixed gentoo-sandbox gemato openpgp-keys-gentoo-release rsync gnupg >/dev/null || stop "Priorus cannot be installed: its packages or their dependencies are not in the repositories."
 base=${SUNSHINE_PRIORUS_PROBE:-https://distfiles.gentoo.org/snapshots}
 for file in portage-latest.tar.xz portage-latest.tar.xz.gpgsig; do
   curl -fsSL --connect-timeout 5 --max-time 30 -o /dev/null -I "$base/$file" || stop "Priorus needs internet access: $base/$file is not reachable."

@@ -33,7 +33,7 @@ def test_preflight_passes_only_when_everything_is_there(tmp_path):
 
 
 @pytest.mark.parametrize("broken", [
-    {"pacman": '[[ "$1" == -Sy ]] && exit 1; exit 0\n'},                                  # databases cannot be refreshed
+    {"pacman": '[[ "$*" == *" -Sy "* ]] && exit 1; exit 0\n'},                                  # databases cannot be refreshed
     {"pacman": '[[ "$*" == *sunshine-portage* ]] && exit 1; exit 0\n'},                   # packages not in any repository
     {"curl": '[[ "$*" == *gpgsig* ]] && exit 22; exit 0\n'},                              # snapshot signature not there
     {"curl": '[[ "$*" == *portage-latest.tar.xz ]] && exit 22; exit 0\n'},                # snapshot not there
@@ -42,6 +42,19 @@ def test_preflight_stops_before_partitioning(tmp_path, broken):
     result = preflight(tmp_path, **broken)
     assert result.returncode != 0
     assert "disk has not been changed" in result.stderr
+
+
+def test_preflight_never_touches_the_live_package_database(tmp_path):
+    """-Sy on the live database followed by an install is a partial upgrade; every pacman call must use a throw-away --dbpath."""
+    log = tmp_path / "calls"
+    result = preflight(tmp_path, pacman=f'echo "$@" >> {log}; exit 0\n')
+    assert result.returncode == 0
+    calls = log.read_text().splitlines()
+    assert len(calls) == 2 and all(c.startswith("--dbpath ") for c in calls)
+    dbs = {c.split()[1] for c in calls}
+    assert len(dbs) == 1 and not Path(dbs.pop()).exists()          # cleaned up
+    assert any(" -Sy " in c for c in calls) and any(" -Sp " in c for c in calls)
+    assert not any(c.split()[1] == "/var/lib/pacman" for c in calls)
 
 
 def test_calamares_runs_the_preflight_before_partitioning():
