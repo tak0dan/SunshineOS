@@ -343,6 +343,47 @@ class Payload(unittest.TestCase):
         self.assertNotIn("Net/Load", boot.split("//Boot:")[1])
 
 
+class TileWm(unittest.TestCase):
+    """Rules the VM runs taught the tiling manager (hiding a window needs a z-buffer rebuild; no disk or kill in the key handler)."""
+    TEXT = (ROOT / "temple" / "payload" / "Sun" / "Tile" / "Tile.HC").read_text()
+
+    @classmethod
+    def body(cls, name):
+        m = re.search(r"^\w+\s+\**" + name + r"\(.*?^}", cls.TEXT, re.S | re.M)
+        assert m, name
+        return m.group(0)
+
+    def test_layout_rebuilds_the_z_buffer_after_hiding_windows(self):
+        layout = self.body("TlLayout")
+        self.assertIn("DISPLAYf_SHOW", layout)
+        self.assertIn("WinZBufUpdate", layout)
+        self.assertGreater(layout.index("WinZBufUpdate"), layout.rindex("LBtr(&tl_win"))
+
+    def test_stop_rebuilds_the_z_buffer(self):
+        self.assertIn("WinZBufUpdate", self.body("TileStop"))
+
+    def test_key_callback_only_queues(self):
+        cb = self.body("TlCB")
+        for forbidden in ("TlDispatch", "Kill", "FileWrite", "WinToTop"):
+            self.assertNotIn(forbidden, cb)
+        self.assertIn("TlDispatch", self.body("TlDrain"))
+        self.assertIn("TlDrain", self.body("TlTask"))
+
+    def test_log_is_written_by_the_wm_task_only(self):
+        self.assertNotIn("FileWrite", self.body("TlLog"))
+        self.assertIn("FileWrite", self.body("TlLogFlush"))
+        self.assertIn("TlLogFlush", self.body("TlTask"))
+
+    def test_functions_are_defined_before_use(self):
+        defined = {}
+        for m in re.finditer(r"^(?:\w+\s+\**)(Tl\w+)\(", self.TEXT, re.M):
+            defined.setdefault(m.group(1), m.start())
+        for name, at in defined.items():
+            for use in re.finditer(r"\b" + name + r"\b", self.TEXT):
+                if use.start() < at and not self.TEXT[use.start() - 20:use.start()].count("//"):
+                    self.fail(f"{name} is used before it is defined")
+
+
 class PkgRepo(unittest.TestCase):
     def test_index_pins_the_manifest_and_the_manifest_pins_every_file(self):
         from temple import pkgrepo

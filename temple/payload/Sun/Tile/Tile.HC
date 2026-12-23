@@ -22,6 +22,10 @@ I64 tl_hooked[26];
 I64 tl_dbg=0,tl_dbg2=0,tl_dbg3=0,tl_dbg4=0,tl_trace=0;	//tl_trace=1; logs every key, bind and layout to C:/Sun/tl.log (this kernel has no serial port code)
 U8 tl_var[16];
 U8 *tl_logbuf=StrNew("");
+I64 tl_logdirty=0;
+#define TL_Q 16
+I64 tl_q[TL_Q];		//binds pressed, as index+1; filled by the key callback, drained by the WM task
+I64 tl_qh=0,tl_qt=0;
 
 U0 TlLog(U8 *fmt,...)
 {
@@ -35,7 +39,15 @@ U0 TlLog(U8 *fmt,...)
   Free(tl_logbuf);
   tl_logbuf=n;
   Free(b);
-  FileWrite("C:/Sun/tl.log",tl_logbuf,StrLen(tl_logbuf));
+  tl_logdirty=1;
+}
+
+U0 TlLogFlush()
+{//disk access only from the WM task, never from the key callback
+  if (tl_logdirty) {
+    tl_logdirty=0;
+    FileWrite("C:/Sun/tl.log",tl_logbuf,StrLen(tl_logbuf));
+  }
 }
 
 I64 TlMod(U8 *name)
@@ -176,6 +188,8 @@ U0 TlSync()
       tl_win[j]=tl_win[i];
       tl_wsof[j++]=tl_wsof[i];
     }
+  if (j!=tl_n)
+    tl_gen++;	//a window closed: tile the rest again
   tl_n=j;
   do {
     if (TlIsWin(t) && TlFind(t)<0 && tl_n<TL_MAX) {
@@ -191,6 +205,27 @@ U0 TlPlace(CTask *t,I64 l,I64 top,I64 r,I64 b)
 {
   WinHorz(l,r,t);
   WinVert(top,b,t);
+}
+
+CTask *TlFocused()
+{
+  CTask *t=sys_focus_task;
+  if (TlFind(t)>=0)
+    return t;
+  return NULL;
+}
+
+U0 TlFixFocus()
+{//after a workspace switch or a kill the focus must sit on a window that is shown
+  I64 i;
+  CTask *f=TlFocused;
+  if (f && tl_wsof[TlFind(f)]==tl_ws)
+    return;
+  for (i=0;i<tl_n;i++)
+    if (tl_wsof[i]==tl_ws) {
+      WinToTop(tl_win[i]);
+      return;
+    }
 }
 
 U0 TlLayout()
@@ -223,14 +258,12 @@ U0 TlLayout()
     }
     }
   }
-}
-
-CTask *TlFocused()
-{
-  CTask *t=sys_focus_task;
-  if (TlFind(t)>=0)
-    return t;
-  return NULL;
+  if (tl_trace)
+    for (i=0;i<tl_n;i++)
+      TlLog("  win %d ws=%d show=%d rect=%d,%d-%d,%d\n",i,tl_wsof[i],Bt(&tl_win[i]->display_flags,DISPLAYf_SHOW),
+            tl_win[i]->win_left,tl_win[i]->win_top,tl_win[i]->win_right,tl_win[i]->win_bottom);
+  WinZBufUpdate;	//clearing DISPLAYf_SHOW alone changes nothing on screen: the window manager only redraws after its z buffer is rebuilt
+  TlFixFocus;
 }
 
 U0 TlSetWs(I64 n)
@@ -315,21 +348,36 @@ U0 TlCB(I64 sc)
   for (i=0;i<tl_nb;i++)
     if (tl_bind[i].sc==ch && (tl_bind[i].mods&SCF_SHIFT)==(sc&SCF_SHIFT)) {
       tl_dbg3=i+1;
-      TlDispatch(tl_bind[i].disp,tl_bind[i].arg);
-      tl_dbg4=1;
+      if ((tl_qh+1)%TL_Q!=tl_qt) {	//the callback only queues: killing or raising windows from the key handler is not safe
+        tl_q[tl_qh]=i+1;
+        tl_qh=(tl_qh+1)%TL_Q;
+      }
       return;
     }
+}
+
+U0 TlDrain()
+{//run the queued binds in the WM task
+  I64 i;
+  while (tl_qt!=tl_qh) {
+    i=tl_q[tl_qt]-1;
+    tl_qt=(tl_qt+1)%TL_Q;
+    TlDispatch(tl_bind[i].disp,tl_bind[i].arg);
+    tl_dbg4++;
+  }
 }
 
 U0 TlTask(I64)
 {
   I64 seen=-1;
   while (TRUE) {
+    TlDrain;
     TlSync;
     if (seen!=tl_gen) {
       seen=tl_gen;
       TlLayout;
     }
+    TlLogFlush;
     Sleep(50);
   }
 }
@@ -348,6 +396,7 @@ U0 TileStop()
   }
   for (i=0;i<tl_n;i++)
     LBts(&tl_win[i]->display_flags,DISPLAYf_SHOW);
+  WinZBufUpdate;
   tl_n=0;
 }
 
@@ -363,7 +412,7 @@ U0 TileStart(U8 *conf="C:/Sun/Tile/hyprland.conf")
   TlLoadConf(conf);
   TlLog("TILE start binds=%d\n",tl_nb);
   MemSet(tl_hooked,0,sizeof(tl_hooked));	//globals are not zero when this file is compiled twice
-  tl_n=0;tl_ws=1;tl_gen++;
+  tl_n=0;tl_ws=1;tl_gen++;tl_qh=0;tl_qt=0;
   for (i=0;i<tl_nb;i++)
     if (!tl_hooked[tl_bind[i].sc-'A']) {
       CtrlAltCBSet(tl_bind[i].sc,&TlCB,"Tiling WM","Tiling WM");
