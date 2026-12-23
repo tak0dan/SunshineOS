@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# LIVE MEDIUM ONLY (sunshine-live-wifi.service): a Broadcom Wi-Fi chip that only Broadcom's own driver (wl) can run.
+# The chip list is the one sunshine-hwdetect uses (profile wifi-broadcom-sta), so the live medium and the installed system agree.
+#   - a prebuilt wl module on the medium: the open drivers that fight it are unloaded and wl is loaded
+#   - none (the DKMS package cannot be built on the medium): a note says what to do, and the installer adds the driver afterwards (sunshine-drivers)
+# SUNSHINE_SYS, SUNSHINE_PROFILES, SUNSHINE_MODULES, SUNSHINE_RUN override the paths (tests).
+SYS=${SUNSHINE_SYS:-/sys}
+PROFILES=${SUNSHINE_PROFILES:-/usr/share/sunshine-hwdetect/profiles.toml}
+MODULES=${SUNSHINE_MODULES:-/usr/lib/modules}
+RUN=${SUNSHINE_RUN:-/run/sunshine}
+sta_ids() {
+  python3 -I - "$PROFILES" <<'PY'
+import sys, tomllib
+for p in tomllib.load(open(sys.argv[1], "rb")).get("profile", []):
+    if p.get("id") == "wifi-broadcom-sta":
+        print(*p["when"]["pci"]["ids"])
+PY
+}
+ids=" $(sta_ids 2>/dev/null) "
+found=
+for d in "$SYS"/bus/pci/devices/*; do
+  [ "$(cat "$d/vendor" 2>/dev/null)" = 0x14e4 ] || continue
+  case $(cat "$d/class" 2>/dev/null) in 0x0280*|0x0200*) ;; *) continue ;; esac
+  id=$(cat "$d/device"); id=${id#0x}
+  case "$ids" in *" $id "*) found=$id ;; esac
+done
+[ -n "$found" ] || exit 0
+mkdir -p "$RUN"
+if [ -n "$(find "$MODULES" -name 'wl.ko*' 2>/dev/null | head -1)" ]; then
+  modprobe -r b43 bcma ssb brcmsmac brcmfmac 2>/dev/null
+  modprobe wl && { echo "Broadcom Wi-Fi chip $found: the Broadcom driver (wl) is loaded" > "$RUN/wifi-note"; exit 0; }
+fi
+cat > "$RUN/wifi-note" <<NOTE
+This computer has a Broadcom Wi-Fi chip ($found) that needs Broadcom's own driver, which cannot be built on the live medium.
+Connect with a cable or USB tethering from a phone to install; the installer adds the driver (broadcom-wl-dkms) to the new system, and Wi-Fi works after the first start.
+NOTE
+cat "$RUN/wifi-note" >&2
+exit 0

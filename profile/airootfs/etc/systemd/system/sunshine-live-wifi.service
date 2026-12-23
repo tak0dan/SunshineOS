@@ -1,0 +1,13 @@
+# LIVE MEDIUM ONLY
+[Unit]
+Description=Broadcom Wi-Fi chip check (live medium)
+ConditionPathExists=/run/archiso
+After=systemd-udev-trigger.service
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sunshine-live-wifi
+
+[Install]
+WantedBy=multi-user.target

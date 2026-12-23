@@ -42,13 +42,13 @@ class LiveMenus(Base):
             f.write_text(re.sub(r"%[A-Z_]+%", "x", text))
             out = self.run_("grub-script-check", f)
             self.assertEqual(out.returncode, 0, name + out.stderr)
-            for i in ("archlinux", "archlinux-nomodeset", "archlinux-repair", "archlinux-nvidia"):
+            for i in ("archlinux", "archlinux-nomodeset", "archlinux-repair", "archlinux-nvidia", "archlinux-nouveau"):
                 self.assertEqual(text.count(f"--id '{i}'"), 1, f"{name}: {i}")
             self.assertIn("setpci -s 00:00.0 -v sunshine_pci", text)   # without it a missing setpci hides the NVIDIA entry
 
     def test_syslinux_entries(self):
         text = (R / "profile/syslinux/archiso_sys-linux.cfg").read_text()
-        for label in ("arch", "archsafe", "archrepair", "archnvidia"):
+        for label in ("arch", "archsafe", "archrepair", "archnvidia", "archnouveau"):
             self.assertRegex(text, rf"(?m)^LABEL {label}$")
 
     def test_nvidia_packages_and_live_override(self):
@@ -203,3 +203,14 @@ class LiveNvidia(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FreeDriversEntry(unittest.TestCase):
+    """EndeavourOS's nouveau-boot: an entry that installs without NVIDIA's driver (sunshine-drivers reads driver=free)."""
+    def test_every_menu_has_it_next_to_the_nvidia_entry_and_it_carries_the_token(self):
+        for name in ("grub/grub.cfg", "grub/loopback.cfg", "syslinux/archiso_sys-linux.cfg"):
+            text = (R / "profile" / name).read_text()
+            self.assertEqual(text.count("driver=free"), 1, name)
+            self.assertLess(text.index("nvidia"), text.index("driver=free"))
+            line = next(l for l in text.splitlines() if "driver=free" in l)
+            self.assertNotIn("sunshine.nvidia", line)   # it must not load the NVIDIA driver
