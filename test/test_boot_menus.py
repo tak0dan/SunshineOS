@@ -21,7 +21,7 @@ class Base(unittest.TestCase):
         self.bin.mkdir()
         self.calls = self.t / "calls"
         self.calls.touch()
-        self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", CALLS=str(self.calls), T=str(self.t))
+        self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", CALLS=str(self.calls), FIXT=str(self.t))
 
     def record(self, name, body=""):
         stub(self.bin, name, f'echo "{name} $*" >> "$CALLS"\n{body}')
@@ -120,13 +120,13 @@ class RepairFinder(Base):
 /dev/fake2 btrfs
 /dev/fake3 crypto_LUKS
 /dev/fake4 xfs"
-[ -f $T/opened ] && all="$all
+[ -f $FIXT/opened ] && all="$all
 /dev/mapper/sunshine-luks-fake3 btrfs"
 case "$1 $2" in "-rpno NAME,FSTYPE") echo "$all";; "-rno FSTYPE") echo "$all" | awk -v d="$3" '$1==d{print $2}';; esac''')
-        self.record("mount", 'cp -a "$T/disks/$(basename "$3")/." "$4/"')
+        self.record("mount", 'cp -a "$FIXT/disks/$(basename "$3")/." "$4/"')
         self.record("umount", 'find "$1" -mindepth 1 -delete')
         self.record("findmnt", "exit 1")
-        self.record("cryptsetup", '[ "$(cat)" = right ] && touch $T/opened')
+        self.record("cryptsetup", '[ "$(cat)" = right ] && touch $FIXT/opened')
         self.record("arch-chroot")
 
     def list_(self, password):
