@@ -120,12 +120,34 @@ def sample_report():
 
 class Format(unittest.TestCase):
     def test_golden_full_report(self):
-        text = render.render(sample_report(), color=False)
+        os.environ["SUNSHINE_HEALTH_PLAIN"] = "1"          # the built-in renderer: the same text on a system without the shared library
+        try:
+            text = render.render(sample_report(), color=False)
+        finally:
+            del os.environ["SUNSHINE_HEALTH_PLAIN"]
         golden = TESTS / "golden" / "report.txt"
         if os.environ.get("UPDATE_GOLDEN"):
             golden.parent.mkdir(exist_ok=True)
             golden.write_text(text + "\n")
         self.assertEqual(text + "\n", golden.read_text())
+
+    def test_golden_through_the_shared_library(self):
+        """Needs sunshine_ui.py (docs/tools-style.md). SUNSHINE_UI_DIR points at it; skipped where the library is not in the tree."""
+        ui_dir = os.environ.get("SUNSHINE_UI_DIR") or str(PKG.parent.parent / "overlay/system/usr/local/lib/sunshine")
+        if not (Path(ui_dir) / "sunshine_ui.py").exists():
+            self.skipTest("sunshine_ui.py is not in this tree yet")
+        os.environ["SUNSHINE_UI_DIR"] = ui_dir
+        try:
+            text = render.render(sample_report(), color=False)
+            colored = render.render(sample_report(), color=True)
+        finally:
+            os.environ.pop("SUNSHINE_UI_DIR", None) if not os.environ.get("KEEP_UI_DIR") else None
+        golden = TESTS / "golden" / "report-ui.txt"
+        if os.environ.get("UPDATE_GOLDEN"):
+            golden.write_text(text + "\n")
+        self.assertEqual(text + "\n", golden.read_text())
+        self.assertIn("\033[", colored)
+        self.assertNotIn("\033[", text)
 
     def test_every_check_lists_name_what_why_and_reasoning(self):
         text = render.render(sample_report(), color=False)

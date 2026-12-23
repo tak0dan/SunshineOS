@@ -46,7 +46,7 @@ checks again and reports `fixed`, `failed` (with the error), `skipped` (needs `-
 2. It repairs (its own repairs, then `sunshine-health --fix`; `--dry-run` shows the health commands only).
 3. It runs `sunshine-health --json` again and prints the comparison: found, fixed, still open with the reason (reboot, rescue, user decision, the error of a failed fix),
    new issues, could-not-verify, and the time of both runs. What remains open becomes the doctor's findings, so the exit code (0 or 1, as before) reflects it.
-4. `sunshine-doctor --json` prints the doctor findings and `health.before`, `health.after`, `health.comparison`. `sunshine-doctor fs [--deep] [--fix]` runs only the filesystem category.
+4. `sunshine-doctor --json` keeps the v2 format (`status`, `counts`, `issues`, health merged in) and adds `health.comparison` (the before/after) when `--fix` is given. `sunshine-doctor fs [--deep] [--fix]` runs only the filesystem category.
 
 ## Filesystem category (deep checks with repair)
 Per mounted filesystem (Btrfs, ext2/3/4, XFS, FAT) with LUKS/LVM awareness: Btrfs device counters, scrub (started in the background only with `--deep`, status and
@@ -57,7 +57,7 @@ fragmentation factor; FAT dirty bit; fragmentation by `filefrag` on a bounded sa
 checksum and filesystem errors; TRIM; offline read-only checks (`btrfs check --readonly`, `e2fsck -fn`, `xfs_repair -n`, `fsck.vfat -n`) only for unmounted
 devices - when everything is mounted the check says it is not applicable and how to run it from `sunshine-rescue`.
 
-## Check list (67 checks)
+## Check list (68 checks)
 | id | category | name | applies when | repair |
 |---|---|---|---|---|
 | `pacman-lock` | packages | Package database lock | installed system with pacman | yes |
@@ -89,14 +89,15 @@ devices - when everything is mounted the check says it is not applicable and how
 | `inodes` | storage | Free inodes | runs on an installed system (not the live medium, WSL or a container) | no |
 | `readonly-root` | storage | Root filesystem writable | runs on an installed system (not the live medium, WSL or a container) | no |
 | `restore-points` | storage | Restore points | installed system on Btrfs with snapper | yes |
-| `fs-inventory` | filesystem | Filesystems and layers under them | installed system with a mounted xfs/ext3/ext2/btrfs/vfat/ext4 filesystem | no |
+| `fs-inventory` | filesystem | Filesystems and layers under them | installed system with a mounted vfat/ext3/ext4/btrfs/xfs/ext2 filesystem | no |
 | `fs-btrfs-devstats` | filesystem | Btrfs device error counters | installed system with a mounted btrfs filesystem | yes |
 | `fs-btrfs-allocation` | filesystem | Btrfs space allocation | installed system with a mounted btrfs filesystem | yes |
 | `fs-btrfs-scrub` | filesystem | Btrfs scrub (data and metadata checksums) | installed system with a mounted btrfs filesystem | yes |
 | `fs-btrfs-qgroup` | filesystem | Btrfs quota groups | installed system with a mounted btrfs filesystem | yes |
+| `fs-btrfs-timers` | filesystem | Btrfs maintenance timers | always | yes |
 | `fs-btrfs-snapshots` | filesystem | Btrfs snapshots | installed system with a mounted btrfs filesystem | no |
 | `fs-fragmentation` | filesystem | File fragmentation | always | yes |
-| `fs-ext-state` | filesystem | ext2/3/4 state and error counts | installed system with a mounted ext3/ext2/ext4 filesystem | yes |
+| `fs-ext-state` | filesystem | ext2/3/4 state and error counts | installed system with a mounted ext3/ext4/ext2 filesystem | yes |
 | `fs-ext-fragmentation` | filesystem | ext4 fragmentation score | always (deep only) | yes |
 | `fs-xfs` | filesystem | XFS fragmentation | always | yes |
 | `fs-vfat-dirty` | filesystem | FAT (EFI partition) dirty flag | installed system with a mounted vfat filesystem | yes |
@@ -127,3 +128,6 @@ devices - when everything is mounted the check says it is not applicable and how
 | `sirius-nix` | sun | Nix (Sirius) | installed Sunshine system whose sun is sirius | no |
 | `portage` | sun | Portage (Priorus, Midra) | installed Sunshine system whose sun is priorus or midra | no |
 | `temple` | sun | Temple image | installed Sunshine system whose sun is temple | no |
+
+## Rendering
+The report is drawn through the shared `sunshine_ui` library (look of sunshine-update) when it is installed (`/usr/lib/sunshine`), otherwise by a small built-in renderer with the same content.

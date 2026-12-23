@@ -269,6 +269,24 @@ def btrfs_qgroup(ctx):
     return ok(f"quotas are enabled and consistent on {', '.join(f['target'] for f in on)}")
 
 
+def _timer_on(ctx, unit):
+    return ctx.run(["systemctl", "is-enabled", unit], 4).out.strip() in ("enabled", "static")
+
+
+@check("fs-btrfs-timers", "Btrfs maintenance timers", "filesystem",
+       "that a monthly scrub timer and the quarterly light balance timer are enabled (btrfs-scrub@-.timer / sunshine-btrfs-balance.timer; the btrfsmaintenance names count too)",
+       "scrub finds silent corruption early and balance keeps unallocated space; there is deliberately no defragmentation timer, because defragmenting un-shares snapshot data and makes restore points grow", 8,
+       lambda c: fs_applies("btrfs")(c) or (None if c.exists("/run/systemd/system") else "systemd is not the running init system"),
+       lambda c, r: [Step(["systemctl", "enable", "--now", u], f"enable {u}") for u in r.data.get("units", [])])
+def btrfs_timers(ctx):
+    wanted = (("btrfs-scrub@-.timer", "btrfs-scrub.timer"), ("sunshine-btrfs-balance.timer", "btrfs-balance.timer"))
+    missing = [names[0] for names in wanted if not any(_timer_on(ctx, u) for u in names)]
+    if missing:
+        return issue("low", "Btrfs maintenance timers are not enabled: " + ", ".join(missing), "the timers were never switched on", "systemctl enable --now " + " ".join(missing),
+                     auto=True, units=missing)
+    return ok("a scrub timer and a balance timer are enabled; no defragmentation timer is wanted")
+
+
 def _snap_count(ctx, f):
     def load():
         r = ctx.run(["btrfs", "subvolume", "list", "-s", f["target"]], 10)

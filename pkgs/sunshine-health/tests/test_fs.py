@@ -117,6 +117,16 @@ class Btrfs(unittest.TestCase):
             btrfs_stub(f, **{"qgroup show": ("WARNING: qgroup data inconsistent, rescan recommended\nqgroupid rfer excl", 0)})
             self.assertEqual(f.run("fs-btrfs-qgroup").status, "issue")
 
+    def test_timers(self):
+        with Fake() as f:
+            f.mounts(ROOT_BTRFS)
+            f.put("/run/systemd/system/.k")
+            f.says("systemctl", "disabled", 1)
+            r = f.run("fs-btrfs-timers")
+            self.assertEqual((r.status, r.data["units"]), ("issue", ["btrfs-scrub@-.timer", "sunshine-btrfs-balance.timer"]))
+            f.says("systemctl", "enabled", 0)
+            self.assertEqual(f.run("fs-btrfs-timers").status, "ok")
+
     def test_snapshots(self):
         with Fake() as f:
             f.mounts(ROOT_BTRFS)
