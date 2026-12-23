@@ -13,9 +13,10 @@ NAME = __import__("re").compile(r"^[A-Za-z0-9_-]{1,20}$")
 
 def build(src, out):
     src, out = pathlib.Path(src), pathlib.Path(out)
-    index = {}     # shortcut: the highest version by plain string order is the one listed; upgrade to a version compare when versions reach 10
+    index = {}
+    key = lambda v: [int(x) for x in v.name.replace("_", ".").split(".") if x.isdigit()] or [0]    # 10.0 is above 9.0
     for pdir in sorted(p for p in src.iterdir() if p.is_dir()):
-        for vdir in sorted(v for v in pdir.iterdir() if v.is_dir()):
+        for vdir in sorted((v for v in pdir.iterdir() if v.is_dir()), key=key):
             name, ver = pdir.name, vdir.name
             if not NAME.match(name) or not NAME.match(ver.replace(".", "_")):
                 raise ValueError(f"bad package name or version: {name} {ver}")

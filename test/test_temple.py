@@ -234,6 +234,18 @@ class RedSea(unittest.TestCase):
         self.assertIn("Kernel/BlkDev/DskCDDVD.HC.Z", redsea.read(iso))
 
 
+class PkgRepoVersions(unittest.TestCase):
+    def test_the_index_lists_the_highest_version_by_number_not_by_letters(self):
+        from temple import pkgrepo
+        with tempfile.TemporaryDirectory() as d:
+            src, out = pathlib.Path(d, "src"), pathlib.Path(d, "out")
+            for v in ("9.0", "10.0", "10.1"):
+                tree(src / "tool" / v, {"DESC.txt": "t", "tree/Apps/T/T.HC": v})
+            out.mkdir()
+            pkgrepo.build(src, out)
+            self.assertEqual((out / "index.TXT").read_text().split("\t")[1], "10.1")
+
+
 class Vm(unittest.TestCase):
     def test_qcodes_shifted(self):
         from temple import vm
