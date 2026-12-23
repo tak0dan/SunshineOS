@@ -7,7 +7,7 @@
 #                                    (a graphical diff when a display is available, otherwise a nano merge session; no vim needed).
 # Your old file is always kept as FILE.sunshine-old before anything is replaced. Files like /etc/passwd, shadow, group, sudoers are never touched automatically.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 NEVER='(^|/)etc/(passwd|shadow|group|gshadow|sudoers|fstab|crypttab|machine-id|hostname)(\.|$)'
 REAL_USER=${SUDO_USER:-}
 [ -n "$REAL_USER" ] || [ -z "${PKEXEC_UID:-}" ] || REAL_USER=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
