@@ -80,7 +80,7 @@ Tras la instalación, elige **Restore visuals** en Sunshine Welcome para aplicar
 | | |
 | --- | --- |
 | Modos de arranque | UEFI (GRUB) y BIOS heredado (syslinux) |
-| Sistemas de archivos | Se ofrecen ext4, btrfs (con instantáneas) y xfs; en la prueba el instalador mostró ext4 primero, así que elige **btrfs** para tener puntos de restauración |
+| Sistemas de archivos | Se ofrecen ext4, btrfs (con instantáneas) y xfs; **btrfs** viene preseleccionado (los puntos de restauración lo necesitan); ext4 y xfs siguen disponibles |
 | Cifrado | LUKS, una sola petición de contraseña, que hace GRUB |
 | Instaladores | Calamares (gráfico) y un instalador de texto |
 | Actualización | Cuando se encuentra un Sunshine OS instalado, el instalador gráfico añade una página **Upgrade** (`sunshine-upgrade`) |
@@ -135,7 +135,7 @@ Una ejecución de benchmark por ISO en una VM QEMU (4 vCPU, 4 GB de RAM, KVM, gr
 | Tamaño de la ISO | 3,88 GB | 3,90 GB | 3,23 GB | 3,56 GB | 2,47 GB |
 | Elección de gestor de arranque en el instalador | solo GRUB | systemd-boot, GRUB, ninguno | Limine, GRUB, rEFInd, systemd-boot | solo GRUB | solo GRUB |
 | Sistemas de archivos en el instalador | ext4, btrfs, xfs | ext4, btrfs | btrfs, xfs, ext4, f2fs, zfs | solo btrfs | ext4 por defecto (lista no abierta) |
-| Opción predeterminada en pantalla | ext4 (elige btrfs para instantáneas) | ext4 | btrfs | btrfs | ext4 |
+| Opción predeterminada en pantalla | ext4 en la imagen medida; btrfs preseleccionado desde entonces (configuración, sin volver a medir) | ext4 | btrfs | btrfs | ext4 |
 | Herramientas de rescate, instantáneas y accesibilidad en la imagen live | sí (`sunshine-rescue`, snapper, Timeshift, orca) | sin herramienta de rescate ni de instantáneas | rescate, sin herramienta de instantáneas en live | rescate, instantáneas | solo un ayudante de chroot |
 | Init | solo systemd | systemd | systemd | systemd | OpenRC |
 
@@ -143,7 +143,7 @@ Lo que esto respalda, y lo que no:
 
 - **Ventajas:** la imagen live llegó al escritorio Plasma en unos 24 s frente a 90-96 s de EndeavourOS, CachyOS y Garuda (una ejecución cada una); la imagen live incluye más herramientas de recuperación (rescate, instantáneas, accesibilidad, comprobaciones de estado) que EndeavourOS, CachyOS y Artix, y aproximadamente lo mismo que Garuda en instantáneas.
 - **Empates:** el tiempo de arranque frente a Artix (dentro del error de medición); el tamaño de la ISO frente a EndeavourOS; la RAM en reposo frente a Garuda y Artix.
-- **Pérdidas:** la ISO es mayor que la de CachyOS (+20 %), Garuda (+9 %) y Artix (+57 %); la RAM en reposo es mayor que la de CachyOS (+226 MB) y EndeavourOS (+116 MB); el instalador ofrece un solo gestor de arranque (GRUB) donde EndeavourOS y CachyOS ofrecen varios, no tiene f2fs ni zfs y ofrece menos escritorios que CachyOS (11 frente a 19); lo que el instalador muestra primero es ext4, no btrfs.
+- **Pérdidas:** la ISO es mayor que la de CachyOS (+20 %), Garuda (+9 %) y Artix (+57 %); la RAM en reposo es mayor que la de CachyOS (+226 MB) y EndeavourOS (+116 MB); el instalador ofrece un solo gestor de arranque (GRUB) donde EndeavourOS y CachyOS ofrecen varios, no tiene f2fs ni zfs y ofrece menos escritorios que CachyOS (11 frente a 19); la imagen medida mostraba ext4 primero, las compilaciones nuevas preseleccionan btrfs (sin volver a medir).
 - **No medido:** el tiempo de instalación, las afirmaciones de rendimiento de CachyOS, el comportamiento en hardware real, el arranque con aceleración por GPU. No se afirma que Sunshine OS sea más rápido en uso, más ligero o mejor en conjunto que ninguna de ellas.
 
 **Instalación de texto desatendida.** `sunshine-install` acepta `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` y `SUNSHINE_PASS_FILE` (un archivo cuya primera línea es la contraseña); con `SUNSHINE_ENCRYPT=yes` también `SUNSHINE_LUKS_PASS_FILE`. Las contraseñas no se leen de valores de entorno ni de argumentos. Swap en disco: `SUNSHINE_SWAP=swap` (predeterminado) `|hibernate|none` y `SUNSHINE_SWAP_SIZE=ram` (predeterminado) `|2xram`; si el swap no cabe, el instalador se detiene antes de borrar.
