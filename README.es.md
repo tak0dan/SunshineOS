@@ -71,7 +71,7 @@ Escribe la ISO en una memoria USB y arranca desde ella. Nada de tu equipo cambia
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Arráncala** (UEFI o BIOS heredado). La sesión live inicia en KDE Plasma y la ventana de **Welcome** se abre sola.
-5. **Elige "Install Sunshine OS"** (40 GB es un punto de partida práctico; las Suns y Moons seleccionadas pueden necesitar más), elige **btrfs** para tener puntos de restauración y, si quieres, marca el cifrado de todo el sistema. Mantén la conexión de red: el escritorio Hyprland se instala como un paso aparte.
+5. **Elige "Install Sunshine OS"** (40 GB es un punto de partida práctico; las Suns y Moons seleccionadas pueden necesitar más), elige **btrfs** para tener puntos de restauración y, si quieres, marca el cifrado de todo el sistema. Hyprland se instala como un paso aparte con los paquetes de la imagen, así que funciona también sin red; con red, ese paso añade además las versiones actuales y lo que falte en la imagen.
 
 Tras la instalación, elige **Restore visuals** en Sunshine Welcome para aplicar el tema y los ajustes de escritorio actuales, o ejecuta `sunshine-restore-visuals`. También funciona sin conexión con los elementos visuales ya instalados.
 
@@ -100,7 +100,7 @@ Tras la instalación, elige **Restore visuals** en Sunshine Welcome para aplicar
 
 Los tamaños 13.4.8.1.17 de arriba corresponden a las imágenes ya publicadas; la tabla es el estado medido de la candidata sin publicar.
 
-**Secure Boot aún no es compatible.** Los archivos de arranque no están firmados. Desactiva Secure Boot en los ajustes del firmware antes de instalar, o el sistema instalado no arrancará. `sunshine-secureboot status` solo informa del estado; no cambia nada.
+**Secure Boot aún no es compatible.** Los archivos de arranque no están firmados. Desactiva Secure Boot en los ajustes del firmware antes de instalar, o el sistema instalado no arrancará. El instalador ofrece **solo GRUB** (sin systemd-boot, Limine ni rEFInd). Después de instalar, `sunshine-secureboot setup` puede firmar GRUB y los kernels con tus propias claves (sbctl); es una vista previa probada solo en máquinas virtuales.
 
 **Estado de preparación de las Suns.** La etiqueta es la que aparece en el Starmap. La evidencia es lo que realmente se ejecutó, solo en máquinas virtuales (sin hardware real):
 

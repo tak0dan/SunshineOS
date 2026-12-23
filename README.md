@@ -71,7 +71,7 @@ Write the ISO to a USB stick and boot it. Nothing on your computer changes until
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Boot it** (UEFI or legacy BIOS). The live session starts in KDE Plasma and the **Welcome** window opens by itself.
-5. **Choose "Install Sunshine OS"** (40 GB is a practical starting point; selected Suns and Moons may need more), pick **btrfs** to get restore points, and optionally tick full-system encryption. Keep the network connected: the Hyprland desktop is installed as a separate step.
+5. **Choose "Install Sunshine OS"** (40 GB is a practical starting point; selected Suns and Moons may need more), pick **btrfs** to get restore points, and optionally tick full-system encryption. Hyprland is installed as a separate step from the packages on the image, so it works offline too; with the network connected the step also fetches current versions and anything the image lacks.
 
 After installation, choose **Restore visuals** in Sunshine Welcome to apply the current theme and desktop settings, or run `sunshine-restore-visuals`. It also works offline with the visuals already installed.
 
@@ -100,7 +100,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 The older 13.4.8.1.17 sizes above belong to the already published images; the table is the measured state of the unpublished candidate.
 
-**Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. `sunshine-secureboot status` only reports the state; it changes nothing.
+**Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. The installer offers **GRUB only** (no systemd-boot, Limine or rEFInd). After installing, `sunshine-secureboot setup` can sign GRUB and the kernels with your own keys (sbctl); that is a preview and was tested in VMs only.
 
 **Release readiness of the Suns.** The label is the one on the Starmap. Evidence is what was actually run, in virtual machines only (no real hardware):
 

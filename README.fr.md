@@ -71,7 +71,7 @@ Ce dépôt est le centre de SunshineOS. Le magasin, le moteur UNI, les paquets s
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Démarrez dessus** (UEFI ou BIOS hérité). La session live démarre dans KDE Plasma et la fenêtre **Welcome** s’ouvre toute seule.
-5. **Choisissez « Install Sunshine OS »** (40 Go est un bon point de départ ; les Suns et Moons choisies peuvent demander davantage), choisissez **btrfs** pour avoir des points de restauration et, si vous le souhaitez, cochez le chiffrement de tout le système. Gardez la connexion réseau : le bureau Hyprland s’installe lors d’une étape distincte.
+5. **Choisissez « Install Sunshine OS »** (40 Go est un bon point de départ ; les Suns et Moons choisies peuvent demander davantage), choisissez **btrfs** pour avoir des points de restauration et, si vous le souhaitez, cochez le chiffrement de tout le système. Hyprland s’installe lors d’une étape distincte à partir des paquets de l’image, donc aussi sans réseau ; avec le réseau, cette étape récupère en plus les versions actuelles et ce que l’image ne contient pas.
 
 Après l’installation, choisissez **Restore visuals** dans Sunshine Welcome pour appliquer le thème et les réglages de bureau actuels, ou lancez `sunshine-restore-visuals`. Cela fonctionne aussi hors ligne avec les éléments visuels déjà installés.
 
@@ -100,7 +100,7 @@ Après l’installation, choisissez **Restore visuals** dans Sunshine Welcome po
 
 Les tailles 13.4.8.1.17 ci-dessus concernent les images déjà publiées ; le tableau est l’état mesuré de la candidate non publiée.
 
-**Secure Boot n’est pas encore pris en charge.** Les fichiers de démarrage ne sont pas signés. Désactivez Secure Boot dans les réglages du micrologiciel avant d’installer, sinon le système installé ne démarrera pas. `sunshine-secureboot status` ne fait que signaler l’état ; il ne change rien.
+**Secure Boot n’est pas encore pris en charge.** Les fichiers de démarrage ne sont pas signés. Désactivez Secure Boot dans les réglages du micrologiciel avant d’installer, sinon le système installé ne démarrera pas. L’installateur propose **GRUB uniquement** (ni systemd-boot, ni Limine, ni rEFInd). Après l’installation, `sunshine-secureboot setup` peut signer GRUB et les noyaux avec vos propres clés (sbctl) ; c’est un aperçu testé seulement en machine virtuelle.
 
 **État de préparation des Suns.** L’étiquette est celle de la Starmap. La preuve, c’est ce qui a réellement été exécuté, uniquement dans des machines virtuelles (aucun matériel réel) :
 
