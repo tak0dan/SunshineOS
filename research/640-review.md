@@ -20,7 +20,7 @@ Method: read the shell and Python tools changed since 2026-12-23 with a hunter's
 - **`sunshine-downgrade`**: signature check is `pacman-key --verify` (fails closed); `--noconfirm` makes pacman answer conflicts with the default No. The CRITICAL list lacks e.g. `efibootmgr`, `shim`; it is a safety net, not a gate. Not changed.
 - **`sunshine-update-gui` progress file** is a user-owned temp file written by the root updater; the user is already an administrator, so no privilege gain.
 - **Duplication**: the `sec/ok/bad/loc` fallback stub and `SUDO=` boilerplate are repeated in ~10 tools; a shared helper would be a larger refactor, left alone.
-- Pre-existing failing tests on main (not caused by this work): `test_visuals` manifest, `test_desktop_tools` (2), `test_initcpio_dropins` (1) in the baseline run.
+- Full suite: 1214 passed, 1 failed (`test_visuals` manifest, known on main). A first baseline run also showed `test_desktop_tools` (2) and `test_initcpio_dropins` (1) failing; they passed in the final run (flaky).
 
 ## Publication
 - `sunshine-base` 0.9-94 (was 0.9-93): changed files staged into it — `grub-install`, `sunshine-fix`, `sunshine-interventions`, `sunshine-doctor`, `sunshine-eirwen-install`. Needs publication; the ISO should be rebuilt with it.
