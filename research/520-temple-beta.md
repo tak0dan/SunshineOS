@@ -68,3 +68,13 @@ Changes in `temple/payload/Sun/Tile/Tile.HC`:
 Tests: `test.test_temple` 44 OK (new `TileWm`: z-buffer rebuild after hiding, key callback only queues, log written only by the WM task, functions defined before use). Full suite: no new failures; the flaky ones (`test_ui_anim`, `test_pacnew_merge`, `test_initcpio_dropins`, `test_desktop_tools`) pass when run alone, and the known `test_visuals` manifest failure is deselected.
 
 No version bumps: `temple/` is copied by `build.sh` straight from the tree into the image, not staged through `sunshine-base` or `sunshine-starmap`, and no package file changed.
+
+### Update: what the second VM sessions showed, and the SHIFT bug
+
+Verified on screen after the z-buffer fix (shots `shots4`, `shots7` in `out/temple-evidence/tile-fix`, not committed):
+- **workspace switch**: Ctrl+Alt+I hides all four tiled windows (wallpaper shows), Ctrl+Alt+U brings them back tiled. OK.
+- **killactive**: Ctrl+Alt+Q closes the focused window (4 to 3) and the rest are tiled again. OK.
+- **movetoworkspace / movewindow (SHIFT binds): did not work.** Cause found by reading `TlParseLine`: `bind = $mod SHIFT, I, ...` replaced the *whole* modifier field by the variable (`mods=tl_var`), so the SHIFT word was dropped and every SHIFT bind was stored as a plain Ctrl+Alt bind; the plain bind of the same letter comes first in the file and wins. Fixed in `ae071ce2` (variables expand per word); host test added. **This fix is not yet shown in the VM**: the run that would show it (`Undo`, reconvert, Ctrl+Alt+Shift+I, Ctrl+Alt+Shift+J) was still waiting for the shared VM slot at the 16:15 hand-back. Treat Shift binds as unverified.
+- movefocus (Ctrl+Alt+J/K): not conclusively shown.
+- The `tl_trace` log file could not be read back: `Ed` needs a text extension and asks "Not Text File"; the OKAY button did not accept a plain Return. Next time name the file `C:/Sun/Tl.TXT`.
+- Typing long lines into the VM terminal is unreliable (the AutoComplete pop-up grabs keys); keep VM commands short.
