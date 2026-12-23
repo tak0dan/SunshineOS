@@ -54,9 +54,10 @@ systemctl restart nix-daemon.service
 install_root=$(mktemp -d /run/sunshine-eirwen-target.XXXXXX)
 cleanup() {
   if mountpoint -q "$install_root"; then
-    umount -R "$install_root" || true
+    # still mounted = it is the user's target: never delete through it (rm -rf here would empty the installed system)
+    umount -R "$install_root" || { echo "Eirwen: $install_root could not be unmounted and was left as it is" >&2; return 0; }
   fi
-  rm -rf -- "$install_root"
+  rmdir -- "$install_root" 2>/dev/null || true
 }
 trap cleanup EXIT
 nixos_tools=$(nix-build '<nixpkgs>' -A nixos-install-tools --no-out-link)

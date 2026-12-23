@@ -32,3 +32,35 @@ def test_only_entries_labelled_exactly_sunshineos_are_selected():
 def test_nix_sandbox_stays_off_for_calamares_but_a_live_system_that_can_use_it_may_opt_in():
     channel = (ROOT / "profile/airootfs/usr/local/lib/sunshine/eirwen-nix-channel.sh").read_text()
     assert "sandbox = ${SUNSHINE_EIRWEN_NIX_SANDBOX:-false}" in channel
+
+
+def _cleanup_function():
+    start = INSTALLER.index("cleanup() {")
+    return INSTALLER[start:INSTALLER.index("\n}\n", start) + 3]
+
+
+def test_cleanup_never_deletes_through_a_mount_that_would_not_unmount(tmp_path):
+    """A failed umount must leave the bind mount of the user's target alone: rm -rf through it would delete the installed system."""
+    root = tmp_path / "install_root"
+    (root / "etc").mkdir(parents=True)
+    (root / "etc/keep").write_text("user data")
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    for name, body in (("mountpoint", "exit 0"), ("umount", "exit 32")):
+        (bindir / name).write_text("#!/bin/sh\n" + body + "\n")
+        (bindir / name).chmod(0o755)
+    script = f'install_root={root}\n{_cleanup_function()}\ncleanup\n'
+    subprocess.run(["bash", "-c", script], env={"PATH": f"{bindir}:/usr/bin:/bin"}, check=True, capture_output=True)
+    assert (root / "etc/keep").read_text() == "user data"
+
+
+def test_cleanup_removes_the_empty_directory_after_a_clean_unmount(tmp_path):
+    root = tmp_path / "install_root"
+    root.mkdir()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (bindir / "mountpoint").write_text("#!/bin/sh\nexit 1\n")
+    (bindir / "mountpoint").chmod(0o755)
+    script = f'install_root={root}\n{_cleanup_function()}\ncleanup\n'
+    subprocess.run(["bash", "-c", script], env={"PATH": f"{bindir}:/usr/bin:/bin"}, check=True, capture_output=True)
+    assert not root.exists()
