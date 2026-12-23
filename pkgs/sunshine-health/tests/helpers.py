@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+os.environ["SUNSHINE_LANG"] = "en"      # golden reports are English whatever the host locale is
 from sunshine_health import engine  # noqa: E402
 from sunshine_health.core import Ctx, _execute  # noqa: E402
 

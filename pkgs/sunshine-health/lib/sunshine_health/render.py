@@ -11,6 +11,8 @@ import os
 import re
 import sys
 
+from . import texts
+
 PALETTES = {
     True: {"sun": "\033[38;5;220m", "ok": "\033[32m", "bad": "\033[31m", "warn": "\033[38;5;220m", "dim": "\033[2m", "bold": "\033[1m", "off": "\033[0m"},
     False: {k: "" for k in ("sun", "ok", "bad", "warn", "dim", "bold", "off")},
@@ -58,6 +60,7 @@ class _Tty(io.StringIO):
 
 
 def render(rep, color=False, brief=False, only_issues=False, fixing=None):
+    rep = texts.localize(rep)
     mod = load_ui()
     return render_shared(mod, rep, color, brief, only_issues) if mod else render_plain(rep, color, brief, only_issues)
 
@@ -96,7 +99,7 @@ def render_shared(mod, rep, color, brief, only_issues):
                 ui._print(pad + ch["reason"])
                 continue
             label = {"ok": "Result", "issue": "Found", "not-applicable": "Not applicable because", "could-not-run": "Could not run because"}[st]
-            for l in _wrap("Examines: " + ch["what"], pad) + _wrap("Why it matters: " + ch["why"], pad):
+            for l in _wrap(texts.ui("Examines: ") + ch["what"], pad) + _wrap(texts.ui("Why it matters: ") + ch["why"], pad):
                 ui._print(ui.paint("dim", l))
             lines = _wrap(f"{label}: {ch['reason']}", pad)
             for e in ch["evidence"]:
@@ -151,8 +154,8 @@ def render_plain(rep, color=False, brief=False, only_issues=False):
             if brief:
                 out.append(f"      {ch['reason']}")
                 continue
-            out += _wrap("Examines: " + ch["what"], "      ")
-            out += _wrap("Why it matters: " + ch["why"], "      ")
+            out += _wrap(texts.ui("Examines: ") + ch["what"], "      ")
+            out += _wrap(texts.ui("Why it matters: ") + ch["why"], "      ")
             label = {"ok": "Result", "issue": "Found", "not-applicable": "Not applicable because", "could-not-run": "Could not run because"}[st]
             out += _wrap(f"{label}: {ch['reason']}", "      ")
             for e in ch["evidence"]:

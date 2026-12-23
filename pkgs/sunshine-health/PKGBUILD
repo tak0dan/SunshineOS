@@ -24,6 +24,7 @@ package() {
   install -Dm755 "$s/bin/sunshine-health" "$pkgdir/usr/bin/sunshine-health"
   install -Dm755 "$s/bin/sunshine-health-hook" "$pkgdir/usr/lib/sunshine-health/sunshine-health-hook"
   install -Dm644 -t "$pkgdir/usr/lib/sunshine-health/sunshine_health" "$s"/lib/sunshine_health/*.py
+  install -Dm644 -t "$pkgdir/usr/lib/sunshine-health/sunshine_health/i18n" "$s"/lib/sunshine_health/i18n/*.json
   install -Dm644 "$s/hooks/97-sunshine-health-partial.hook" "$pkgdir/usr/share/libalpm/hooks/97-sunshine-health-partial.hook"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$s/LICENSE"
 }

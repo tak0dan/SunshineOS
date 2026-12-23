@@ -1023,3 +1023,11 @@ Getting packages from their sources	Récupération des paquets depuis leurs sour
 Preparing restore points	Préparation des points de restauration
 Preparing the kernel for GRUB	Préparation du noyau pour GRUB
 Setting up the selected Sun and Moons	Configuration du Sun et des Moons choisis
+Found before any change	Trouvé avant toute modification
+System health checks (sunshine-health)	Contrôles de santé du système (sunshine-health)
+run sunshine-doctor --fix to repair them (risky repairs ask first); sunshine-health explain ID tells what a check does	lancez sunshine-doctor --fix pour les réparer (les réparations risquées demandent d'abord) ; sunshine-health explain ID explique ce que fait un contrôle
+sunshine-health could not produce a report (run: sunshine-health --check); the doctor continues with its own checks	sunshine-health n'a pas pu produire de rapport (lancez : sunshine-health --check) ; le docteur continue avec ses propres contrôles
+sunshine-health found nothing to solve	sunshine-health n'a rien trouvé à résoudre
+sunshine-health: first run	sunshine-health : première exécution
+sunshine-health: second run (after the repairs)	sunshine-health : seconde exécution (après les réparations)
+the second sunshine-health run failed: whether the repairs worked is not verified	la seconde exécution de sunshine-health a échoué : on ne sait pas si les réparations ont fonctionné

@@ -1022,3 +1022,11 @@ Getting packages from their sources	Отримання пакетів із їх�
 Preparing restore points	Підготовка точок відновлення
 Preparing the kernel for GRUB	Підготовка ядра для GRUB
 Setting up the selected Sun and Moons	Налаштування вибраного Sun і Moons
+Found before any change	Знайдено до будь-яких змін
+System health checks (sunshine-health)	Перевірки стану системи (sunshine-health)
+run sunshine-doctor --fix to repair them (risky repairs ask first); sunshine-health explain ID tells what a check does	запустіть sunshine-doctor --fix, щоб їх виправити (ризиковані виправлення спершу питають); sunshine-health explain ID пояснює, що робить перевірка
+sunshine-health could not produce a report (run: sunshine-health --check); the doctor continues with its own checks	sunshine-health не зміг створити звіт (запустіть: sunshine-health --check); лікар продовжує власними перевірками
+sunshine-health found nothing to solve	sunshine-health не знайшов, що виправляти
+sunshine-health: first run	sunshine-health: перший запуск
+sunshine-health: second run (after the repairs)	sunshine-health: другий запуск (після виправлень)
+the second sunshine-health run failed: whether the repairs worked is not verified	другий запуск sunshine-health не вдався: чи спрацювали виправлення, не перевірено

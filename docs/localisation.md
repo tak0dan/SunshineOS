@@ -16,6 +16,7 @@ The Spanish and French texts were written without a native review; the tool word
 | Starmap Sun texts (tagline, description, needs_network, features, Moons, options) | `pkgs/sunshine-starmap/flavors/i18n/<lang>.json`, read by `sunshine-flavor` and the Calamares star map | 11 Suns, 11 Moons, 4 options | complete | complete | complete |
 | App catalogue (name, description) | `catalogue/i18n/<lang>.toml`, carried into the Calamares app data by `tools/catalogue.py app-data` | 61 apps | complete | complete | complete |
 | Installer slideshow | `profile/airootfs/etc/calamares/branding/sunshine/i18n.js` used by `show.qml` | 9 texts | complete | complete | complete |
+| Health report check texts (name, what it examines, why it matters; report labels) | `pkgs/sunshine-health/lib/sunshine_health/i18n/<lang>.json` (key: check id), loaded by `texts.py`, used by the text report; JSON output and the reasons/evidence stay English | 68 checks | complete | complete | complete |
 
 ## Mechanisms
 
@@ -24,6 +25,7 @@ The Spanish and French texts were written without a native review; the tool word
 - **Slideshow:** `I18n.L(english, Qt.locale().name)`; unknown text or language returns the English text.
 
 ## Tests
+- `pkgs/sunshine-health/tests/test_i18n.py`: every check id has name/what/why in uk, es, fr with its paths, commands and options intact; a missing language, file or check falls back to English.
 
 `python3 -m unittest -q test.test_i18n test.test_i18n_coverage test.test_catalogue_i18n test.test_slideshow_i18n` and `pkgs/sunshine-starmap/tests/test_i18n.py`: every text used by the tools exists in uk, es and fr; commands, paths, options and `%s` placeholders survive; Sun, catalogue and slideshow texts are complete and fall back to English for missing keys.
 
