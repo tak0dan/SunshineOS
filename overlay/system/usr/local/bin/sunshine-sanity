@@ -3,7 +3,7 @@
 # this checks what a rolling Arch system can get wrong. Exit status: 0 all good, 1 warnings, 2 problems.
 #   sunshine-sanity            run every check
 #   sunshine-sanity --fix      then offer the repair tool (sunshine-fix) for what was found
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 bad_n=0; warn_n=0
 pass() { ok "$*"; }
 fail() { bad "$*"; bad_n=$((bad_n+1)); }
