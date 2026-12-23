@@ -1,0 +1,33 @@
+{
+  "_comment": "Measured 2026-12-23 on main c37a298f (tools/mkiso-profiles.sh dry run); max_bytes = measured + 5%.",
+  "profiles": {
+    "alpha": {
+      "zstd_level": 1,
+      "measured_bytes": 4355373056,
+      "max_bytes": 4573141708,
+      "build_seconds": 253,
+      "volume_label": "SUNSHINE_202612_A"
+    },
+    "standard": {
+      "zstd_level": 15,
+      "measured_bytes": 3876421632,
+      "max_bytes": 4070242713,
+      "build_seconds": 244,
+      "volume_label": "SUNSHINE_202612"
+    },
+    "performance": {
+      "zstd_level": 11,
+      "measured_bytes": 3889381376,
+      "max_bytes": 4083850444,
+      "build_seconds": 140,
+      "volume_label": "SUNSHINE_202612_P"
+    },
+    "compact": {
+      "zstd_level": 22,
+      "measured_bytes": 3679059968,
+      "max_bytes": 3863012966,
+      "build_seconds": 678,
+      "volume_label": "SUNSHINE_202612_C"
+    }
+  }
+}

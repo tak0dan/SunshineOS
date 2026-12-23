@@ -31,6 +31,31 @@ build ISO ─► tools/release-github.sh ─► GitHub Release (parts + .sha256)
 
 Which release the button serves: the newest **Sol / Release** (by date, then version). Other editions and channels are reachable with `?edition=Sirius&channel=Testing` on the Worker address. Deleting a GitHub release removes it from the site at the next run.
 
+## Four images from one build (runbook)
+
+Building all four images one after the other repeats the 30+ minutes of pacstrap, customisation and kernel work. Build the system **once** and compress it four times instead:
+
+```sh
+export SUNSHINE_SIGNING_HOME=<keyring dir> SUNSHINE_PASSPHRASE_FILE=<path to the passphrase file>   # paths only, never the passphrase itself
+./make-iso.sh --profiles standard,compact,performance,alpha          # = PROFILES=... ./build.sh at the end of the normal pipeline
+```
+
+- `tools/mkiso-profiles.sh` (run in the builder container by `build.sh` when `PROFILES` is set) does the full `mkarchiso` pass for the cheapest profile (Alpha, zstd 1) in the work volume, then makes one derived work directory per other profile: a copy of the work directory without the airootfs tree (bind-mounted from the original), with the ISO/boot-loader stages reset. `mkarchiso` then skips everything shared and only runs `mksquashfs` + `xorriso`.
+- At most `PARALLEL=2` compressions run at once (`nice -n 10`, `mksquashfs -mem 1G -processors SQ_PROCS=6` each); Compact (zstd 22) is started first so it overlaps the others. Do not raise it on a 15 GB host that also runs VMs.
+- Output in `out/profiles/`: `sunshineos-<version>-<profile>-x86_64.iso` (volume labels `SUNSHINE_<YYYYMM>` for Standard and `_C`, `_P`, `_A` for Compact, Performance, Alpha), `profiles.tsv` (profile, zstd level, seconds, bytes, label) and `SHA256SUMS`.
+- Disk: the work volume (`SUNSHINE_WORK_VOLUME`, default `sunshineos-work`; use a separate one beside other builds) holds one pacstrap tree, 15-20 GB, emptied at the end unless `KEEP_WORK=1`; each ISO is 3-5 GB. Keep `/home` above 50 GB free.
+- The source gate (`tools/check-sources.sh`) still applies: publish packages that are newer than the repository first. `SUNSHINE_SKIP_SOURCE_CHECK=1` is for dry runs only.
+- Publish each image (`DRY=1` prints the plan without copying the 4 GB file, the notes and the part list):
+
+```sh
+for p in standard compact performance alpha; do
+  ISO=out/profiles/sunshineos-<version>-$p-x86_64.iso SUNSHINE_COMPRESSION_PROFILE=$p SUNSHINE_ANCHOR=2026-04-13 \
+    SUNSHINE_VERSION=<same full version for all four> tools/release-github.sh
+done
+```
+
+  `tools/release-notes.py` writes the notes per profile: VM-tested only, Secure Boot preview, and the stability of every sun read from `pkgs/sunshine-starmap/flavors/*.json`. Package signing happens in `make-iso.sh` step 4 (the three installer packages); the ISOs themselves are published with a `.sha256` file.
+
 ## What the site repository does
 
 - `tools/gen-release-json.py` reads the releases of `tak0dan/SunshineOS` through the GitHub API, takes the parts (`*.iso.partN`) with their sizes and the checksum from `*.iso.sha256`, and writes `release.json` in the format the page and the Worker expect.

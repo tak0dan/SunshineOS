@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the Sunshine OS ISO inside a container; host is not modified.
 #   ./build.sh          release build (xz compression, slow) -> out/
+#   PROFILES=standard,compact,performance,alpha ./build.sh   all four release images from ONE pacstrap -> out/profiles/ (tools/mkiso-profiles.sh)
 #   FAST=1 ./build.sh   test build (light compression, much faster, larger) -> out/fast/ ; check it with test/smoke.sh
 #
 # Two things keep the result independent of the host it is built on:
@@ -31,8 +32,8 @@ python3 tools/catalogue.py app-data profile/airootfs/usr/share/sunshine/apps.jso
 mkdir -p profile/airootfs/var/lib/sunshine
 printf '%s.%s\n' "$(date +%Y.%m.%d)" "$(git rev-list --count HEAD 2>/dev/null || echo 0)" > profile/airootfs/var/lib/sunshine/tools-version
 
-docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e EXPORT_ROOTFS="${EXPORT_ROOTFS:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
-  -v "$PWD/profile:/profile-src:ro" -v "$PWD/repo:/repo:ro" -v "$PWD/out:/out" -v sunshineos-work:/work \
+docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e EXPORT_ROOTFS="${EXPORT_ROOTFS:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e PROFILES="${PROFILES:-}" -e PARALLEL="${PARALLEL:-2}" -e SQ_PROCS="${SQ_PROCS:-6}" -e KEEP_WORK="${KEEP_WORK:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
+  -v "$PWD/profile:/profile-src:ro" -v "$PWD/repo:/repo:ro" -v "$PWD/out:/out" -v "${SUNSHINE_WORK_VOLUME:-sunshineos-work}":/work \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$PWD/tools:/tools:ro" -v "$PWD/overlay/sirius:/sirius:ro" -v "$PWD/temple:/temple-src:ro" \
   sunshineos-builder bash -c '
     set -u
@@ -91,7 +92,11 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     if [ -z "$FAST" ] && [ -n "${ZSTD_LEVEL:-}" ]; then   # middle road: zstd at this level (15 is close to xz in size and several times faster)
       sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=(\x27-comp\x27 \x27zstd\x27 \x27-Xcompression-level\x27 \x27${ZSTD_LEVEL}\x27 \x27-b\x27 \x271M\x27 \x27-processors\x27 \x276\x27)|" /profile/profiledef.sh
     fi
-    mkarchiso -v -w /work -o $out /profile; rc=$?
+    if [ -n "${PROFILES:-}" ]; then   # one pacstrap, then squashfs + ISO per compression profile (tools/mkiso-profiles.sh)
+      bash /tools/mkiso-profiles.sh; rc=$?
+    else
+      mkarchiso -v -w /work -o $out /profile; rc=$?
+    fi
     if [ -n "${EXPORT_ROOTFS:-}" ] && [ "$rc" = 0 ]; then
       rm -rf /out/rootfs && mkdir -p /out/rootfs
       tar -C /work/x86_64/airootfs --numeric-owner --xattrs --acls -cf - . | tar -C /out/rootfs --numeric-owner --xattrs --acls -xpf -
