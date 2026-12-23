@@ -118,8 +118,6 @@ U0 TlParseLine(U8 *line)
       return;
     m=0;
     U8 *mods=TlTrim(f[0]),*w;
-    if (*mods=='$$')
-      mods=tl_var;
     for (w=mods;*w;) {	//mods are space or + separated words
       U8 word[16];
       I64 k=0;
@@ -128,7 +126,10 @@ U0 TlParseLine(U8 *line)
       word[k]=0;
       while (*w==' ' || *w=='+')
         w++;
-      m|=TlMod(word);
+      if (*word=='$$')	//a variable such as mod: only one is supported; the other words (SHIFT) still count
+        m|=TlMod(tl_var);
+      else
+        m|=TlMod(word);
     }
     I64 sc=TlKey(TlTrim(f[1]));
     if (sc<0)

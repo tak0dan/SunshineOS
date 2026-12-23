@@ -359,6 +359,12 @@ class TileWm(unittest.TestCase):
         self.assertIn("WinZBufUpdate", layout)
         self.assertGreater(layout.index("WinZBufUpdate"), layout.rindex("LBtr(&tl_win"))
 
+    def test_a_variable_does_not_swallow_the_other_modifiers(self):
+        # "bind = $mod SHIFT, I, ..." lost its SHIFT when the whole modifier field was replaced by the variable
+        parse = self.body("TlParseLine")
+        self.assertNotRegex(parse, r"mods\s*=\s*tl_var")
+        self.assertRegex(parse, r"TlMod\(tl_var\)")
+
     def test_stop_rebuilds_the_z_buffer(self):
         self.assertIn("WinZBufUpdate", self.body("TileStop"))
 
