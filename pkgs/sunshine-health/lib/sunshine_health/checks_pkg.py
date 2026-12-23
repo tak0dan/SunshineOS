@@ -62,7 +62,7 @@ def pacman_deps(ctx):
     if r.rc == 124:
         return issue("low", "pacman -Dk did not finish in time", "slow disk or a huge database", "run pacman -Dk by hand")
     lines = [l for l in (r.out + r.err).splitlines() if l.strip()]
-    if r.rc != 0 or lines:
+    if r.rc != 0:                        # on success pacman -Dk prints "No database errors have been found!"
         return issue("medium", f"pacman -Dk reports {len(lines)} problem(s)", "packages installed with --nodeps or a removed dependency",
                      "install the missing dependencies (pacman -S) or remove the package that needs them", *lines[:10])
     return ok("pacman -Dk found no missing dependencies or conflicts")

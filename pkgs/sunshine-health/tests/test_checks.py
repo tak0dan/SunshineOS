@@ -37,6 +37,14 @@ class Packages(unittest.TestCase):
             f.put("/etc/pacman.conf", "[options]\nHoldPkg = pacman glibc mkinitcpio grub btrfs-progs sunshine-base\n")
             self.assertEqual(f.run("pacman-conf").status, "ok")
 
+    def test_deps_success_message_is_not_a_problem(self):
+        with Fake() as f:
+            f.says("pacman", "No database errors have been found!")
+            self.assertEqual(f.run("pacman-deps").status, "ok")
+            f.says("pacman", "error: missing dependency foo of bar", 1)
+            r = f.run("pacman-deps")
+            self.assertEqual((r.status, r.evidence), ("issue", ["error: missing dependency foo of bar"]))
+
     def test_mirrors(self):
         with Fake() as f:
             f.tool("pacman")
