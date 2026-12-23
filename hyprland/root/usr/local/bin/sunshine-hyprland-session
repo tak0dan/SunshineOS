@@ -13,6 +13,12 @@ if [ "${mem_mb:-99999}" -lt "${SUNSHINE_HYPRLAND_MIN_MB:-2300}" ] && [ ! -e "${X
     echo lowmem > "$STATE/hyprland-failed"
     exec $PLASMA
 fi
+# Low-spec mode: under 3.5 GB the dots leave out blur, shadows, animations and the heavy autostart apps (custom/env.lua, custom/general.lua);
+# ~/.config/sunshine/full-effects turns that off. 2 GiB measurements: research/670.
+if [ "${mem_mb:-99999}" -lt "${SUNSHINE_LOWSPEC_MB:-3500}" ] && [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/full-effects" ]; then
+    export SUNSHINE_LOWSPEC=1
+    echo "$(date '+%F %T') ${mem_mb} MB of memory: low-spec mode (no blur/shadows/animations, fewer autostart apps)" >>"$LOG"
+fi
 if systemd-detect-virt -q 2>/dev/null; then
     # Virtual GPU: let Hyprland draw in software if the card has no 3D.
     export WLR_RENDERER_ALLOW_SOFTWARE=1 AQ_NO_ATOMIC=1 LIBGL_ALWAYS_SOFTWARE=1 WLR_NO_HARDWARE_CURSORS=1

@@ -11,7 +11,7 @@ class LowMemory(unittest.TestCase):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
         self.d = pathlib.Path(t.name)
-        self.stub("Hyprland", f"echo hyprland >> {self.d}/ran; exit ${{HYPR_RC:-0}}")
+        self.stub("Hyprland", f"echo hyprland >> {self.d}/ran; echo \"lowspec=${{SUNSHINE_LOWSPEC:-no}}\" >> {self.d}/env; exit ${{HYPR_RC:-0}}")
         self.stub("start-hyprland", "exec Hyprland")   # the host may ship the real watchdog
         self.stub("plasma", f"echo plasma >> {self.d}/ran")
         self.stub("notify-send", f'echo "$*" > {self.d}/notified')
@@ -39,6 +39,28 @@ class LowMemory(unittest.TestCase):
         self.assertEqual(self.ran(), ["plasma"])
         self.assertEqual(self.marker(), "lowmem")
         self.assertIn("only 1904 MB", (self.d / ".local/state/sunshine/session.log").read_text())
+
+    def lowspec(self):
+        return (self.d / "env").read_text().split()[-1]
+
+    def test_three_gib_runs_hyprland_in_lowspec_mode(self):
+        self.run_session(2_950_000)
+        self.assertEqual(self.lowspec(), "lowspec=1")
+
+    def test_four_gib_runs_the_full_desktop(self):
+        self.run_session(3_900_000)
+        self.assertEqual(self.lowspec(), "lowspec=no")
+
+    def test_the_full_effects_file_turns_lowspec_off(self):
+        (self.d / ".config/sunshine").mkdir(parents=True)
+        (self.d / ".config/sunshine/full-effects").touch()
+        self.run_session(2_950_000)
+        self.assertEqual(self.lowspec(), "lowspec=no")
+
+    def test_the_lowspec_dots_files_exist_and_are_gated(self):
+        base = ROOT / "hyprland/root/etc/skel/.config/hypr/custom"
+        for name in ("env.lua", "general.lua"):
+            self.assertIn('os.getenv("SUNSHINE_LOWSPEC") == "1"', (base / name).read_text())
 
     def test_three_gib_keeps_hyprland(self):
         self.run_session(2_950_000)
@@ -103,3 +125,27 @@ class HybridGraphics(unittest.TestCase):
         text = SESSION.read_text()
         self.assertIn("export AQ_DRM_DEVICES=$order", text)
         self.assertIn('[ -z "${AQ_DRM_DEVICES:-}"', text)
+
+
+@unittest.skipUnless(__import__("shutil").which("lua"), "lua missing")
+class LowspecLua(unittest.TestCase):
+    """custom/env.lua wraps hl.exec_cmd: heavy autostart apps are dropped only in low-spec mode."""
+    ENV = ROOT / "hyprland/root/etc/skel/.config/hypr/custom/env.lua"
+
+    def run_lua(self, lowspec):
+        prog = ('hl = { exec_cmd = function(c, o) print("RUN " .. c) end }\n'
+                f'dofile("{self.ENV}")\n'
+                'hl.exec_cmd("/usr/local/bin/sunshine-shell-watch ii")\nhl.exec_cmd("Telegram", { workspace = "7 silent" })\n'
+                'hl.exec_cmd("foot -e btop", { workspace = "3 silent" })\nhl.exec_cmd("firefox", { workspace = "2 silent" })\n'
+                'hl.exec_cmd("sleep 6; /usr/local/bin/sunshine-welcome --autostart", { workspace = 1 })\n')
+        env = {"PATH": "/usr/bin:/bin"}
+        if lowspec:
+            env["SUNSHINE_LOWSPEC"] = "1"
+        return subprocess.run(["lua", "-e", prog], env=env, capture_output=True, text=True, timeout=10).stdout.splitlines()
+
+    def test_lowspec_keeps_the_shell_and_welcome_only(self):
+        self.assertEqual(self.run_lua(True), ["RUN /usr/local/bin/sunshine-shell-watch ii",
+                                              "RUN sleep 6; /usr/local/bin/sunshine-welcome --autostart"])
+
+    def test_normal_mode_starts_everything(self):
+        self.assertEqual(len(self.run_lua(False)), 5)
