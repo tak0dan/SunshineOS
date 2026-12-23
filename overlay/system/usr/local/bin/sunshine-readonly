@@ -2,7 +2,7 @@
 # Protect the system files from accidental change, like SteamOS's read-only root: /usr is remounted read-only.
 # Package installs and updates still work: pacman hooks open /usr for the transaction and close it again.
 #   sunshine-readonly status | on | off     (on/off persist across reboots)
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 FLAG=/etc/sunshine/readonly
 is_ro() { findmnt -no OPTIONS /usr 2>/dev/null | tr , '\n' | grep -qx ro; }
 lock()   { mountpoint -q /usr || mount --bind /usr /usr; mount -o remount,bind,ro /usr; }
