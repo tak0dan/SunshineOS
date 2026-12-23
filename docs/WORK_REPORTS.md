@@ -347,3 +347,9 @@ Sol's default logo is the original SunshineOS art, shipped in the add-on until u
 **Tests:** `test_fastfetch_default`, package and stage tests. No ISO build.
 **Dependencies:** `fastfetch`; the art from `sunshine-base`.
 **Following steps:** check an installed system from the next ISO.
+
+## [LAPTOP-TAK0]-[tak0dan]-[200241398+tak0dan@users.noreply.github.com]-[tak]-[2026-12-23]-[team A hardware]-[secure boot, live drivers, hybrid graphics, low memory]:
+`sunshine-secureboot` setup/enroll/sign/reinstall/undo (sbctl, own keys, GRUB with modules inside, no shim lock, enrolment last) with a pacman re-sign hook, a `grub-install` wrapper and a doctor check; `sunshine-live-wifi` (Broadcom wl list from hwdetect); "open-source graphics only" boot entry (`driver=free`); `sunshine-gpu-order` (integrated card first for Hyprland on hybrid laptops); under 2.3 GB RAM the session starts Plasma with a notice; the matrix runner records boot time and memory.
+**Tests:** test_secureboot, test_live_wifi, test_lowmem_session, test_boot_metrics, test_boot_menus; test/secureboot-vm.sh (OVMF Secure Boot).
+**Dependencies:** `sbctl` (live medium and offline setup), `nvidia-prime`, `switcheroo-control`, `egl-wayland` on the medium.
+**Following steps:** ISO rebuild; sunshine-base 0.9-90 to publish; real hardware not tested.
