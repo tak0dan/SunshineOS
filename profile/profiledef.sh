@@ -50,6 +50,7 @@ file_permissions=(
   ["/usr/local/bin/sunshine-live-nvidia"]="0:0:755"
   ["/usr/local/bin/sunshine-live-wifi"]="0:0:755"
   ["/etc/grub.d/11_sunshine_modes"]="0:0:755"
+  ["/etc/grub.d/42_nixos"]="0:0:755"
   ["/usr/local/bin/sunshine-update-notifier"]="0:0:755"
 )
 
