@@ -127,6 +127,9 @@ class Ui:
     def info(self, text): self.item("info", text)
     def fixed(self, text): self.item("fixed", text)
 
+    def bullet(self, text):
+        self._print("%s%s %s" % (" " * int(self.s.get("layout.item_indent", 2)), self.s.get("glyph.bullet", "-"), self.tr(text)))
+
     def kv(self, key, value, key_width=14):
         self._print("  %s%-*s%s %s" % (self.sgr("dim"), key_width, key, self.reset, value))
 
@@ -246,5 +249,5 @@ def _bind(name):
     return f
 
 
-for _n in ("sec", "step", "lead_ok", "lead_bad", "item", "ok", "warn", "bad", "info", "fixed", "kv", "table", "summary", "confirm", "working", "run", "done"):
+for _n in ("sec", "step", "lead_ok", "lead_bad", "item", "bullet", "ok", "warn", "bad", "info", "fixed", "kv", "table", "summary", "confirm", "working", "run", "done"):
     globals()[_n] = _bind(_n)

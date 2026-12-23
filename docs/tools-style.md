@@ -90,3 +90,24 @@ the marks without changing that tool and `test/test_health_scan.py`.
 `key=value` per line, no quoting; colours are SGR parameter strings (`38;5;220`). Keys: `color.*`, `glyph.*`, `cozy.*`, `plain.*`, `graph.*`
 (frame lists are space-separated words), `timing.*`, `layout.*`. Without the file the libraries print plain ASCII (`* + x !`) instead of failing.
 Adding a key means adding it to the file and to both libraries; the parity test lists the keys each library reads.
+
+## Inventory of the tools and their output style
+
+Measured on this tree: of the ~140 `sunshine-*` executables, 40 shell tools already load `ui.sh` (they were already in the update look through `sec/ok/bad/sun_run`);
+the rest are machine interfaces, installer steps, GUIs or silent hooks. "Effort" is for moving the human output of the tool.
+
+| Tool | Lang | Style before | State now | Effort left |
+|---|---|---|---|---|
+| sunshine-update-run (reference) | bash | ui.sh | reference | none |
+| sunshine-doctor | bash | own marks and colour codes, same shapes | library (`sun_sec`, `sun_item`, colours from the style file); `  ✘`/`  !` lines kept for health-scan | none |
+| sunshine-repo | bash | plain `echo` | library, loaded on the first message only (quiet hook calls and `url` stay free) | none |
+| sunshine-fix | bash | ui.sh + own `warn`/`fx` marks | `sun_item`, `sun_bullet` | none |
+| sunshine-boot-repair, sunshine-cleanup, sunshine-info | bash | ui.sh + own colour codes (info: always raw codes, even into a pipe) | colours from the library only | none |
+| sunshine-services, sunshine-repos | python | plain `print` | `sunshine_ui` (`list` machine output untouched) | none |
+| sunshine-health (pkgs) | python | own COLOURS table | **not touched**: being replaced by the clean-room rewrite, which renders through `sunshine_ui` | rewrite |
+| backup, kernel, drivers, rescue, sanity, migrate, secureboot, support, toolsync, desktops, gaming, performance, pacnew, restore-visuals, fix-pacman, readonly, factory-reset, downgrade, clock, interventions, reboot-recommended, update-space, apps, identity, install, post-install, repair-mode | bash | ui.sh (`sec/ok/bad/sun_run`) | already the update look; now driven by the style file | none |
+| sunshine-diagnose | bash | writes a log file | plain on purpose (a log) | none |
+| sunshine-conflicts, health-scan, state-hook, hold-explicit, keyring-ensure, trust-repair, keyring | bash | machine output or exit codes | plain on purpose | none |
+| sunshine-bootguard (`boot guard: …`), sddm-theme, sessions, access, swap, rescue-boot, temple*, midra*, eirwen*, flavor-install | bash | plain `echo` | not migrated | low to medium each (replace `echo` by `sun_item`; tests assert some strings) |
+| sunshine-visuals, visuals-gui, welcome, pet, pods, update-gui, autorotate, toolbox | python/Qt | GUIs or own presentation | not terminal tools | out of scope |
+| sunshine-hack, dev, polaris, crypto, flavor (edition packages) | python | own printing | not migrated | medium (own repos) |
