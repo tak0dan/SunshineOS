@@ -85,6 +85,27 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | Installers | Calamares (graphical) and a text installer |
 | Upgrade | When an installed Sunshine OS is found, the graphical installer adds an **Upgrade** page (`sunshine-upgrade`) |
 
+### What to expect from this release
+
+**Download size.** The published 13.4.8.1.17 images are 4.71 GB (Standard, Zstd 15), 4.44 GB (Compact, Zstd 22), 4.73 GB (Performance, Zstd 11) and 5.36 GB (Alpha, Zstd 1); an 8 GB USB stick is enough. The next build no longer carries COSMIC, GNOME, the compiler toolchain and yt-dlp on the image (about 1.1 GB less once compressed, an estimate from the unpacked 2026-12-22 image; the real size is published with the next ISO). Choosing COSMIC or GNOME then downloads them during the installation; Plasma stays installed as the fallback if the download cannot happen.
+
+**Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. `sunshine-secureboot status` only reports the state; it changes nothing.
+
+**Release readiness of the Suns.** The label is the one on the Starmap. Evidence is what was actually run, in virtual machines only (no real hardware):
+
+| Sun | Label | What was run |
+| --- | --- | --- |
+| Sol | stable | text installer: 27 installs and 17 expected refusals passed on the 2026-12-16 image; Calamares break rounds still found medium defects each time; one case of the newer matrix, which also boots the installed system, passed (UEFI, btrfs, encryption) |
+| Betelgeuse, Capella, Polaris, Canopus, Eliz | beta | text installer: 15-22 installs each passed on the 2026-12-16 image (installed systems were not booted in that matrix); Betelgeuse with all seven moons also booted once in BIOS mode |
+| Sirius | alpha | 17 text-installer installs passed; one case of the newer matrix passed, with the installed system booted (BIOS, btrfs) |
+| Eirwen | alpha | not in the matrix; installer path written, ISO test pending |
+| Priorus | beta, online-only | installs on the Arch base in a VM; Portage builds are not sandboxed |
+| Midra | beta, not selectable yet | installer written; selectable only after its install test passes |
+
+The newer matrix (text installer, then a boot of the installed system) has 222 planned cases; two had passed when this was written, and no real Calamares click-through matrix exists yet. Treat everything except Sol as testing software.
+
+Sunshine OS is systemd-only; see [why](docs/SYSTEMD-ONLY.md).
+
 **Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments. Disk swap: `SUNSHINE_SWAP=swap` (default) `|hibernate|none` and `SUNSHINE_SWAP_SIZE=ram` (default) `|2xram`; if the swap does not fit, the installer stops before erasing.
 
 The text installer also accepts `SUNSHINE_FLAVOR` and comma-separated `SUNSHINE_MOONS`; its menu offers every installable Sun. The current release is 13.4.8.1.17. Earlier Calamares fixes include removing unselected desktops, retrying after a failed attempt, and restoring a missing final step. Installer pages scroll to keep **Install** reachable on small screens. The Summary page shows the EFI, system and swap partitions, and explains when BIOS mode has no EFI partition.
