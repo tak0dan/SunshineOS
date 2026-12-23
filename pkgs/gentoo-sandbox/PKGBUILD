@@ -32,6 +32,8 @@ check() {
 package() {
   cd "$_upstream-$pkgver"
   make DESTDIR="$pkgdir" install
-  install -d -m 0770 "$pkgdir/var/log/sandbox"
+  # /var/log/sandbox is group portage, 0770; made by tmpfiles (sunshine-portage setup runs it) so pacman does not track a group that
+  # does not exist yet and pacman -Qkk stays clean
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/tmpfiles.d/gentoo-sandbox.conf" <<< 'd /var/log/sandbox 0770 root portage -'
   install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING" 2>/dev/null || true
 }
