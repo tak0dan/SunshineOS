@@ -5,7 +5,7 @@
 # Every step reports what really happened: a step that failed is shown as failed and the exit status is 1.
 # usage: sunshine-fix-pacman [--reset-keys]
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; t() { printf '%s' "${2:-$1}"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 fails=0
 fail() { fails=$((fails + 1)); bad "$*"; }
 
