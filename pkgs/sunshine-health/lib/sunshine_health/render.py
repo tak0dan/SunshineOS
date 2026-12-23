@@ -20,7 +20,11 @@ SEVERITY_COLOUR = {"critical": "bad", "high": "bad", "medium": "warn", "low": "w
 LABEL = {"ok": "OK", "issue": "ISSUE", "not-applicable": "NOT APPLICABLE", "could-not-run": "COULD NOT RUN"}
 
 
-def _wrap(text, indent, width=100):
+WIDTH = [100]
+
+
+def _wrap(text, indent, width=None):
+    width = width or WIDTH[0]
     words, out, line = text.split(), [], ""
     for w in words:
         if len(line) + len(w) + 1 > width - len(indent) and line:
@@ -70,6 +74,7 @@ def render_shared(mod, rep, color, brief, only_issues):
         env["TERM"] = env.get("TERM") if env.get("TERM") not in (None, "dumb") else "xterm-256color"
     ui = mod.Ui(stream=out, env=env)
     pad = "      "
+    WIDTH[0] = max(50, min(100, ui.width() - 1)) if color else 100          # a terminal narrower than 100 columns gets narrower lines
     ui.sec("Sunshine OS health report")
     ui.kv("version", f"sunshine-health {rep['version']}")
     ui.kv("system", f"{rep['system']['sun'] or 'no sun recorded'}; {rep['system']['kind']}; {'deep' if rep['deep'] else 'quick'} run")

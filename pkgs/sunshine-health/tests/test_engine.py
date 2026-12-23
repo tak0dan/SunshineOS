@@ -132,16 +132,15 @@ class Format(unittest.TestCase):
         self.assertEqual(text + "\n", golden.read_text())
 
     def test_golden_through_the_shared_library(self):
-        """Needs sunshine_ui.py (docs/tools-style.md). SUNSHINE_UI_DIR points at it; skipped where the library is not in the tree."""
-        ui_dir = os.environ.get("SUNSHINE_UI_DIR") or str(PKG.parent.parent / "overlay/system/usr/local/lib/sunshine")
-        if not (Path(ui_dir) / "sunshine_ui.py").exists():
-            self.skipTest("sunshine_ui.py is not in this tree yet")
+        """The library comes from this tree (overlay/.../sunshine_ui.py; tools/stage-base.sh stages it to /usr/lib/sunshine)."""
+        ui_dir = str(PKG.parent.parent / "overlay/system/usr/local/lib/sunshine")
+        self.assertTrue((Path(ui_dir) / "sunshine_ui.py").exists())
         os.environ["SUNSHINE_UI_DIR"] = ui_dir
         try:
             text = render.render(sample_report(), color=False)
             colored = render.render(sample_report(), color=True)
         finally:
-            os.environ.pop("SUNSHINE_UI_DIR", None) if not os.environ.get("KEEP_UI_DIR") else None
+            del os.environ["SUNSHINE_UI_DIR"]
         golden = TESTS / "golden" / "report-ui.txt"
         if os.environ.get("UPDATE_GOLDEN"):
             golden.write_text(text + "\n")
@@ -150,7 +149,11 @@ class Format(unittest.TestCase):
         self.assertNotIn("\033[", text)
 
     def test_every_check_lists_name_what_why_and_reasoning(self):
-        text = render.render(sample_report(), color=False)
+        os.environ["SUNSHINE_HEALTH_PLAIN"] = "1"
+        try:
+            text = render.render(sample_report(), color=False)
+        finally:
+            del os.environ["SUNSHINE_HEALTH_PLAIN"]
         for word in ("Examines:", "Why it matters:", "Found:", "Cause:", "Fix:", "Not applicable because:", "Result:", "SUMMARY", "issues found:"):
             self.assertIn(word, text)
         self.assertNotRegex(text, r"\d+/\d+ checks run in")
