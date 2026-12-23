@@ -68,3 +68,38 @@ class LowMemory(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+GPU = ROOT / "hyprland/root/usr/local/bin/sunshine-gpu-order"
+
+
+class HybridGraphics(unittest.TestCase):
+    def machine(self, cards):
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        d = pathlib.Path(t.name)
+        for i, (slot, vendor) in enumerate(cards):
+            dev = d / f"sys/devices/pci0000:00/{slot}"
+            dev.mkdir(parents=True)
+            (dev / "vendor").write_text(vendor + "\n")
+            (d / f"sys/class/drm/card{i}").mkdir(parents=True)
+            (d / f"sys/class/drm/card{i}/device").symlink_to(dev)
+            (d / f"sys/class/drm/card{i}-eDP-1").mkdir()
+        r = subprocess.run(["bash", str(GPU)], env={"PATH": "/usr/bin:/bin", "SUNSHINE_SYS": str(d / "sys"), "SUNSHINE_DRI": "/dev/dri/by-path"},
+                           capture_output=True, text=True, timeout=30)
+        return r.stdout.strip()
+
+    def test_the_integrated_card_comes_first_whatever_the_card_numbers(self):
+        self.assertEqual(self.machine([("0000:01:00.0", "0x10de"), ("0000:00:02.0", "0x8086")]),
+                         "/dev/dri/by-path/pci-0000:00:02.0-card:/dev/dri/by-path/pci-0000:01:00.0-card")
+
+    def test_amd_plus_nvidia(self):
+        self.assertTrue(self.machine([("0000:05:00.0", "0x1002"), ("0000:01:00.0", "0x10de")]).startswith("/dev/dri/by-path/pci-0000:05:00.0-card:"))
+
+    def test_one_kind_of_card_prints_nothing(self):
+        self.assertEqual(self.machine([("0000:01:00.0", "0x10de")]), "")
+        self.assertEqual(self.machine([("0000:00:02.0", "0x8086"), ("0000:03:00.0", "0x1002")]), "")
+
+    def test_the_session_exports_it_unless_the_user_set_one(self):
+        text = SESSION.read_text()
+        self.assertIn("export AQ_DRM_DEVICES=$order", text)
+        self.assertIn('[ -z "${AQ_DRM_DEVICES:-}"', text)

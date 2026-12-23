@@ -17,6 +17,8 @@ if systemd-detect-virt -q 2>/dev/null; then
     # Virtual GPU: let Hyprland draw in software if the card has no 3D.
     export WLR_RENDERER_ALLOW_SOFTWARE=1 AQ_NO_ATOMIC=1 LIBGL_ALWAYS_SOFTWARE=1 WLR_NO_HARDWARE_CURSORS=1
 fi
+# hybrid laptop: the integrated card draws the desktop (see sunshine-gpu-order); a value set by the user wins
+if [ -z "${AQ_DRM_DEVICES:-}" ] && order=$(/usr/local/bin/sunshine-gpu-order 2>/dev/null) && [ -n "$order" ]; then export AQ_DRM_DEVICES=$order; fi
 start=$(date +%s)
 # works with any provider of Hyprland: newer ones ship the start-hyprland watchdog, others only the compositor itself
 if command -v start-hyprland >/dev/null; then hypr=start-hyprland; else hypr=Hyprland; fi

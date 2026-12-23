@@ -28,9 +28,9 @@ terminal-border: "0"
   icon_width = 22
   icon_height = 22
   item_icon_space = 12
-  item_height = 26
+  item_height = 24
   item_padding = 4
-  item_spacing = 4
+  item_spacing = 2
   selected_item_pixmap_style = "select_*.png"
   scrollbar = true
   scrollbar_width = 6

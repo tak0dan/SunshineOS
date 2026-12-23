@@ -19,6 +19,7 @@ dosfstools
 e2fsprogs
 edk2-shell
 efibootmgr
+egl-wayland
 ethtool
 exfatprogs
 f2fs-tools
@@ -45,6 +46,7 @@ linux
 linux-firmware
 linux-firmware-marvell
 nvidia-open
+nvidia-prime
 nvidia-utils
 livecd-sounds
 lsscsi
@@ -89,6 +91,7 @@ smartmontools
 sof-firmware
 squashfs-tools
 sudo
+switcheroo-control
 syslinux
 systemd-resolvconf
 terminus-font

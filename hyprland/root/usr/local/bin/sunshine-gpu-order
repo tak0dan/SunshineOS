@@ -1,0 +1,17 @@
+#!/bin/bash
+# Hybrid graphics (a laptop with an Intel or AMD chip and an NVIDIA chip): Hyprland draws on the first card it is given, and it must be the
+# integrated one, otherwise the NVIDIA chip stays awake (battery) and a black screen on it takes the whole desktop down.
+# Prints the value for AQ_DRM_DEVICES (integrated cards first, then the NVIDIA ones), or nothing when there is only one kind of card.
+# prime-run still starts single programs on the NVIDIA card.   SUNSHINE_SYS and SUNSHINE_DRI override the paths (tests).
+sys=${SUNSHINE_SYS:-/sys}
+dri=${SUNSHINE_DRI:-/dev/dri/by-path}
+first=(); later=()
+for card in "$sys"/class/drm/card[0-9]*; do
+  [ -e "$card/device/vendor" ] || continue
+  case "$card" in *-*) continue ;; esac          # connectors such as card0-eDP-1
+  slot=$(basename "$(readlink -f "$card/device")")
+  path=$dri/pci-$slot-card
+  if [ "$(cat "$card/device/vendor")" = 0x10de ]; then later+=("$path"); else first+=("$path"); fi
+done
+[ ${#first[@]} -gt 0 ] && [ ${#later[@]} -gt 0 ] || exit 0
+(IFS=:; echo "${first[*]}:${later[*]}")

@@ -24,6 +24,7 @@
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
 /usr/local/bin/sunshine-access
+/usr/local/bin/grub-install
 /usr/local/bin/sunshine-autorotate
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard
@@ -265,6 +266,7 @@
 /usr/share/libalpm/hooks/60-sunshine-bootguard.hook
 /usr/share/libalpm/hooks/92-sunshine-reboot-recommended.hook
 /usr/share/libalpm/hooks/93-sunshine-nvidia-initramfs.hook
+/usr/share/libalpm/hooks/94-sunshine-secureboot.hook
 /usr/share/libalpm/hooks/95-sunshine-sessions.hook
 /usr/share/libalpm/hooks/96-sunshine-visuals.hook
 /usr/share/libalpm/hooks/99-sunshine-readonly-close.hook

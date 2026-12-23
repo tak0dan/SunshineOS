@@ -251,8 +251,7 @@ class VMFixes(unittest.TestCase):
         (efi / "efivars").mkdir(parents=True)
         (efi / "efivars/BootOrder-test").write_bytes(b"")
         self.stub("mokutil", "exit 1")
-        script = tool("secureboot").replace("/sys/firmware/efi", str(efi))
-        run = self.sh(script)
+        run = self.sh(tool("secureboot"), SUNSHINE_ROOT=str(self.d))   # the tool reads the firmware under SUNSHINE_ROOT
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("Secure Boot is OFF", run.stdout)
         self.assertNotIn("unknown", run.stdout.lower())
