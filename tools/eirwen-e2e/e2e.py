@@ -67,7 +67,7 @@ def alive():
         return False
 
 
-def qemu(extra, bios=False, cdrom=None):
+def qemu(extra, bios=False, cdrom=None, scratch=None):
     if alive():
         raise SystemExit("e2e: already running (stop first)")
     D.mkdir(parents=True, exist_ok=True)
@@ -80,6 +80,7 @@ def qemu(extra, bios=False, cdrom=None):
     (D / "serial.log").write_bytes(b"")
     subprocess.run(["qemu-system-x86_64", "-name", "eirwen-e2e", "-enable-kvm", "-cpu", "host", "-smp", "2", "-m", "3G", "-machine", "q35",
                     *firmware, "-drive", f"file={D}/target.qcow2,if=none,id=t,discard=unmap", "-device", "virtio-blk-pci,drive=t,serial=EIRWENE2E",
+                    *(["-drive", f"file={scratch},if=none,id=s,discard=unmap", "-device", "virtio-blk-pci,drive=s,serial=EIRWENSCR"] if scratch else []),
                     *media, "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n",
                     "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", "none",
                     "-chardev", f"socket,id=ser,path={D}/serial.sock,server=on,wait=off,logfile={D}/serial.log", "-serial", "chardev:ser",
@@ -115,8 +116,12 @@ def live(iso, kernel, initrd, fresh):
         disk.unlink(missing_ok=True)
         (D / "vars.fd").unlink(missing_ok=True)
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(disk), "40G"], check=True)
+    # The live store is a RAM disk (1.5 GB at 3 GB RAM): a disk-backed upper layer keeps the nix store of the live system from filling it.
+    scratch = D / "scratch.qcow2"
+    scratch.unlink(missing_ok=True)
+    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", str(scratch), "12G"], check=True)
     qemu(["-kernel", kernel, "-initrd", initrd, "-append",
-          "init=" + os.environ["EIRWEN_E2E_INIT"] + " root=fstab loglevel=4 console=ttyS0 console=tty0"], cdrom=iso)
+          "init=" + os.environ["EIRWEN_E2E_INIT"] + " root=fstab loglevel=4 console=ttyS0 console=tty0"], cdrom=iso, scratch=scratch)
     # The live image auto-logs in on the serial console: authorise our key for root, then everything goes through ssh.
     pub = (D / "key.pub").read_text().strip()
     deadline = time.time() + 300

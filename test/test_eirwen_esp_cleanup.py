@@ -27,3 +27,8 @@ def test_only_entries_labelled_exactly_sunshineos_are_selected():
     )
     out = subprocess.run(["sed", "-n", expression], input=listing, capture_output=True, text=True, check=True).stdout.split()
     assert out == ["0001", "000A"]
+
+
+def test_nix_sandbox_stays_off_for_calamares_but_a_live_system_that_can_use_it_may_opt_in():
+    channel = (ROOT / "profile/airootfs/usr/local/lib/sunshine/eirwen-nix-channel.sh").read_text()
+    assert "sandbox = ${SUNSHINE_EIRWEN_NIX_SANDBOX:-false}" in channel

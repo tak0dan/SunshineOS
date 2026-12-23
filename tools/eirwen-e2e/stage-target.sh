@@ -35,7 +35,7 @@ else
   mkfs.ext4 -q -F -L SUNSHINE_ROOT "$root"
   mount "$root" /mnt
 fi
-if [[ -n $esp ]]; then mkfs.vfat -F32 -n SUNSHINE_ESP "$esp" >/dev/null; mkdir -p /mnt/boot/efi; mount "$esp" /mnt/boot/efi; fi
+if [[ -n $esp ]]; then mkfs.vfat -F32 -n SUNSHINEESP "$esp" >/dev/null; mkdir -p /mnt/boot/efi; mount "$esp" /mnt/boot/efi; fi
 # the staged Arch skeleton Calamares copies before the hook replaces it
 mkdir -p /mnt/{etc,usr/bin,var/lib/pacman,var/lib/sunshine,home/$user,boot,root}
 echo "arch skeleton" > /mnt/usr/bin/pacman; echo vmlinuz > /mnt/boot/vmlinuz-linux; echo x > /mnt/var/lib/pacman/local
