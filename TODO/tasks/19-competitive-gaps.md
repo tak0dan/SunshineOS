@@ -1,6 +1,6 @@
 # Competitive gaps before the first published ISO
 
-**Owner goal:** a published ISO that can stand next to EndeavourOS, CachyOS and Garuda Linux. Evidence and sources: `docs/COMPETITION.md`.
+**Owner goal:** a published ISO that can stand next to EndeavourOS, CachyOS, Garuda Linux and Manjaro. Evidence and sources: `docs/COMPETITION.md`.
 Effort: S under a day, M a few days, L a week or more.
 
 ## Do before release (ordered)
@@ -21,7 +21,20 @@ Effort: S under a day, M a few days, L a week or more.
 | 12 | Hyprland needs the network at install | State it on the download page, or ship Hyprland offline | S (doc) | `README.md`, site |
 | 13 | Secure Boot unsupported | Say so on the download page; plan shim or sbctl later | L | `sunshine-secureboot` |
 
-## Cheap ones (S): 1, 5, 6, 7, 8 (doc), 9, 10, 11, 12.
+## Added with the Manjaro comparison (see "What a finished Sunshine OS must have" in `docs/COMPETITION.md`)
+
+| # | Gap | Fix | Effort | Where |
+|---|---|---|---|---|
+| 14 | No tested update stream (Manjaro stable branch) | Add a `testing` path for `[sunshine]` and promote after a fixed number of days; until then keep dated news and the hold-back list | M | `repo/`, `tools/`, `sunshine-news` |
+| 15 | Recovery needs the live USB (CachyOS `cachyos-recovery`) | GRUB entry that boots into `sunshine-rescue` | S | `sunshine-rescue`, GRUB config in `overlay/` |
+| 16 | No key-expiry warning (Manjaro keyring record) | `sunshine-health` checks the `[sunshine]` signing key and keyring expiry date | S | `sunshine-health`, `sunshine-keyring-ensure` |
+| 17 | Locale and keyboard not in install matrix (reported on Manjaro 26.1) | Add language/keyboard/timezone cases to the Sol matrix (gap 2) | S | `test/`, task 06 |
+| 18 | Firewall and AppArmor default state unknown | Boot a built image and record `systemctl is-enabled` for the firewall and apparmor | S | `profile/packages.x86_64`, overlay services |
+| 19 | No community or security process files | GitHub Discussions, issue templates, `SECURITY.md`, `CONTRIBUTING.md` | S | `.github/`, repo root |
+| 20 | Benchmarks are one run | Five runs each, median and range, before any speed claim | M | `research/695-benchmark.md` |
+| 21 | ISO has checksum only | Publish a detached signature next to `.sha256` | S | `tools/release-github.sh` |
+
+## Cheap ones (S): 1, 5, 6, 7, 8 (doc), 9, 10, 11, 12, 15, 16, 17, 18, 19, 21.
 
 ## Keep and promote (verified leads)
 
