@@ -39,7 +39,7 @@ def command(cd, disk, net=None):
     cdrom = ["-drive", f"file={cd},if=ide,index=2,media=cdrom,readonly=on"] if cd else []
     return ["qemu-system-x86_64", "-name", "temple-vm", "-machine", "pc", "-accel", "kvm", "-accel", "tcg",
             "-m", "1g", "-smp", "4", "-nic", net or "none", "-display", "none",
-            "-drive", f"file={disk},if=ide,index=0,media=disk", *cdrom,
+            "-drive", f"file={disk},format={'qcow2' if str(disk).endswith('.qcow2') else 'raw'},if=ide,index=0,media=disk", *cdrom,
             "-boot", "order=cd" if cd else "order=c",
             "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"]
 

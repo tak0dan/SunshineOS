@@ -144,6 +144,39 @@ def test_launcher_copies_the_disk_once_and_reset_restores_it(tmp_path):
     assert mine.read_bytes() == b"installed"
 
 
+FAKE_QEMU = r'''#!/usr/bin/env python3
+import json, os, socket, sys
+a = sys.argv
+path = [x for x in a if x.startswith("unix:")][0][5:].split(",")[0]
+srv = socket.socket(socket.AF_UNIX); srv.bind(path); srv.listen(1)
+c = srv.accept()[0]; f = c.makefile("rw")
+f.write(json.dumps({"QMP": {}}) + "\n"); f.flush()
+for line in f:
+    cmd = json.loads(line)
+    open(os.environ["FAKE_QEMU_LOG"], "a").write(json.dumps(cmd) + "\n")
+    f.write(json.dumps({"return": {}}) + "\n"); f.flush()
+    if cmd["execute"] == "send-key":
+        break
+'''
+
+
+def test_launcher_presses_1_at_the_boot_loader_which_waits_for_a_key(tmp_path):
+    # TempleOS's boot loader sits at "Selection:" for ever: an unattended start has to answer it
+    fake = tools(tmp_path)
+    for n in ("sleep",):
+        (fake / n).symlink_to(shutil.which(n))
+    (fake / "python3").symlink_to(shutil.which("python3"))
+    q = fake / "qemu"; q.write_text(FAKE_QEMU); q.chmod(0o755)
+    base = tmp_path / "base.img"; base.write_bytes(b"x")
+    log = tmp_path / "qmp.log"
+    r = run("sunshine-temple", tmp_path, fake, SUNSHINE_TEMPLE_IMAGE=str(base), SUNSHINE_TEMPLE_HOME=str(tmp_path / "home"),
+            SUNSHINE_TEMPLE_QEMU=str(q), SUNSHINE_TEMPLE_BOOT_DELAY="0", FAKE_QEMU_LOG=str(log), XDG_RUNTIME_DIR=str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    sent = [__import__("json").loads(l) for l in log.read_text().splitlines()]
+    keys = [c for c in sent if c["execute"] == "send-key"]
+    assert keys and keys[0]["arguments"]["keys"] == [{"type": "qcode", "data": "1"}]
+
+
 def test_launcher_without_an_image_says_so(tmp_path):
     r = run("sunshine-temple", tmp_path, tools(tmp_path), SUNSHINE_TEMPLE_IMAGE=str(tmp_path / "none"))
     assert r.returncode == 1 and "no Temple disk image" in r.stderr

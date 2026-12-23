@@ -263,6 +263,11 @@ class Vm(unittest.TestCase):
             self.assertIn(want, cmd)
         self.assertNotIn("virtio", cmd)
 
+    def test_disk_format_is_named_so_qemu_does_not_probe(self):
+        from temple import vm
+        self.assertIn("file=/x/d.img,format=raw,", " ".join(vm.command(None, "/x/d.img")))
+        self.assertIn("file=/x/d.qcow2,format=qcow2,", " ".join(vm.command(None, "/x/d.qcow2")))
+
     def test_command_falls_back_to_tcg(self):
         # the installer may itself run in a VM without /dev/kvm: a fixed "-accel kvm" would stop the image build
         from temple import vm
