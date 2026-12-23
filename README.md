@@ -87,7 +87,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 ### What to expect from this release
 
-**Download size.** The published 13.4.8.1.17 images are 4.71 GB (Standard, Zstd 15), 4.44 GB (Compact, Zstd 22), 4.73 GB (Performance, Zstd 11) and 5.36 GB (Alpha, Zstd 1); an 8 GB USB stick is enough. The next build no longer carries COSMIC, GNOME, the compiler toolchain and yt-dlp on the image (about 1.1 GB less once compressed, an estimate from the unpacked 2026-12-22 image; the real size is published with the next ISO). Choosing COSMIC or GNOME then downloads them during the installation; Plasma stays installed as the fallback if the download cannot happen.
+**Download size.** The published 13.4.8.1.17 images are 4.71 GB (Standard, Zstd 15), 4.44 GB (Compact, Zstd 22), 4.73 GB (Performance, Zstd 11) and 5.36 GB (Alpha, Zstd 1); an 8 GB USB stick is enough. The next build no longer carries COSMIC, GNOME, the compiler toolchain and yt-dlp on the image. Measured on the unpacked 2026-12-22 image, the Zstd 15 filesystem shrinks from 4.56 GB to 3.64 GB, so the Standard ISO should come out near 3.8 GB (the boot files add about 0.15 GB); the real sizes are published with the next ISO. Choosing COSMIC or GNOME then downloads them during the installation; Plasma stays installed as the fallback if the download cannot happen.
 
 **Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. `sunshine-secureboot status` only reports the state; it changes nothing.
 
