@@ -21,6 +21,7 @@ rec()  { EV+=("$1"$'\t'"$SECNAME"$'\t'"$2"); }   # every finding is kept with it
 ok()   { rec ok "$*"; [ "$Q" = 1 ] || printf '  %s✔%s %s\n' "$G" "$N" "$(loc "$*")"; }
 warn() { warns=$((warns+1)); rec low "$*"; printf '  %s!%s %s\n' "$Y" "$N" "$(loc "$*")"; }
 bad()  { fails=$((fails+1)); rec high "$*"; printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }
+crit() { fails=$((fails+1)); rec critical "$*"; printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }   # blocks sunshine-update (--before-update exits 3)
 note() { rec info "$*"; [ "$Q" = 1 ] || printf '  %si%s %s\n' "$D" "$N" "$(loc "$*")"; }
 fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
 sec()  { SECNAME=$*; [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
@@ -103,7 +104,7 @@ for r in $(pacman-conf --repo-list 2>/dev/null); do
   db=/var/lib/pacman/sync/$r.db
   if [ ! -e "$db" ]; then dbs_new="$dbs_new $r"; elif [ ! -s "$db" ]; then dbs_bad="$dbs_bad $r"; elif ! bsdtar -tf "$db" >/dev/null 2>&1; then dbs_bad="$dbs_bad $r"; [ $FIX = 1 ] && curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1 && rm -f "$db"; fi   # only with --fix and only when it can be downloaded again
 done
-for r in core extra; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null || bad "pacman.conf does not list the [$r] repository"; done
+for r in core extra; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null || crit "pacman.conf does not list the [$r] repository"; done
 if [ -n "${dbs_new:-}" ] && [ -z "${dbs_bad:-}" ]; then warn "the package lists are not downloaded yet:$dbs_new (normal after an install without internet): connect, then sunshine-update or sunshine-doctor --fix"; [ $FIX = 1 ] && pac -Sy >/dev/null 2>&1 && fx "package lists downloaded"
 elif [ -n "${dbs_bad:-}${dbs_new:-}" ]; then dbs_bad="$dbs_bad$dbs_new"; warn "package databases missing or damaged:$dbs_bad"; [ $FIX = 1 ] && pac -Sy >/dev/null 2>&1 && fx "package databases downloaded again"; else ok "package databases are intact"; fi
 # a partial upgrade (pacman -Sy, then installing something, without -u) is the classic way to break Arch

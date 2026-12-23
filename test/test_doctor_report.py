@@ -5,7 +5,7 @@ import unittest
 from test_system_tools import Case, ISO, function, text
 
 DOCTOR = text("doctor", ISO)
-LIB = "\n".join(function(DOCTOR, n) for n in ("rec", "ok", "warn", "bad", "note", "sec", "emit_report"))
+LIB = "\n".join(function(DOCTOR, n) for n in ("rec", "ok", "warn", "bad", "crit", "note", "sec", "emit_report"))
 PRE = 'Q=0; JSON=0; BEFORE=0; fails=0; warns=0; fixed=0; Y=; G=; R=; D=; B=; N=; loc() { printf "%s" "$*"; }; EV=(); SECNAME=\n'
 
 
@@ -31,6 +31,14 @@ class Report(Case):
         self.assertEqual(sev["pacman broken"], ("critical", "health"))
         self.assertEqual(sev["timers off"], ("low", "health"))
         self.assertEqual(data["status"], "critical")
+
+    def test_a_critical_finding_of_the_doctor_itself_blocks_the_update(self):
+        r = self.report('sec "Package manager"; crit "pacman.conf does not list the [core] repository"', mode="before")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("critical: pacman.conf does not list the [core]", r.stdout)
+
+    def test_the_missing_core_repository_is_reported_as_critical(self):
+        self.assertIn('crit "pacman.conf does not list the [$r] repository"', DOCTOR)
 
     def test_all_good(self):
         data = json.loads(self.report('ok "fine"').stdout)
