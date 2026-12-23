@@ -67,6 +67,17 @@ class Notices(unittest.TestCase):
         s = self.summary()
         self.assertEqual((s["updates"], s["orphans"], s["pacnew"], s["reboot"]), (3, 2, 1, ["linux", "nvidia"]))
 
+    def test_a_restart_flag_from_before_the_last_boot_is_gone(self):
+        (self.d / "var/lib/sunshine").mkdir(parents=True)
+        mark = self.d / "var/lib/sunshine/reboot-recommended"
+        mark.write_text("linux\n")
+        (self.d / "proc").mkdir()
+        (self.d / "proc/stat").write_text("cpu 1\nbtime %d\n" % (mark.stat().st_mtime + 60))   # booted a minute after the update
+        self.write_feed()
+        self.assertEqual(self.summary()["reboot"], [])
+        (self.d / "proc/stat").write_text("cpu 1\nbtime %d\n" % (mark.stat().st_mtime - 60))   # booted before it
+        self.assertEqual(self.summary()["reboot"], ["linux"])
+
     def test_news_are_told_once(self):
         self.write_feed(item("firefox needs manual intervention", 1, "", "a"))
         self.assertEqual(len(self.summary()["news"]), 1)

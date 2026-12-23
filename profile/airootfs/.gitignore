@@ -92,6 +92,7 @@
 /usr/local/lib/sunshine/initcpio-dropins.sh
 /usr/local/lib/sunshine/nvidia.sh
 /usr/local/lib/sunshine/sunshine_news.py
+/usr/local/lib/sunshine/sunshine_notices.py
 /usr/local/lib/sunshine/ui.sh
 /usr/local/lib/sunshine/update_progress.py
 /usr/share/Kvantum/Sunshine/Sunshine.kvconfig
@@ -275,6 +276,7 @@
 /usr/share/libalpm/hooks/94-sunshine-secureboot.hook
 /usr/share/libalpm/hooks/95-sunshine-sessions.hook
 /usr/share/libalpm/hooks/96-sunshine-visuals.hook
+/usr/share/libalpm/hooks/98-sunshine-sync.hook
 /usr/share/libalpm/hooks/99-sunshine-readonly-close.hook
 /usr/share/sddm/themes/sunshine/Avatar.qml
 /usr/share/sddm/themes/sunshine/Backdrop.qml

@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Writing the changes to disk...
+When = PostTransaction
+Depends = coreutils
+Exec = /usr/bin/sync

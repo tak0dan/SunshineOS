@@ -64,9 +64,21 @@ def pacnew_count():
     return n
 
 
-def reboot_packages():
+def boot_time():
     try:
-        with open(ROOT + "/var/lib/sunshine/reboot-recommended") as f:
+        with open(ROOT + "/proc/stat") as f:
+            return next(int(l.split()[1]) for l in f if l.startswith("btime "))
+    except (OSError, StopIteration, ValueError):
+        return 0
+
+
+def reboot_packages():
+    """What the pacman hook wrote down, unless the computer was restarted since (then the flag is stale)."""
+    mark = ROOT + "/var/lib/sunshine/reboot-recommended"
+    try:
+        if os.stat(mark).st_mtime <= boot_time():
+            return []
+        with open(mark) as f:
             return sorted(set(f.read().split()))
     except OSError:
         return []
