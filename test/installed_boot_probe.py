@@ -82,7 +82,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
             raise RuntimeError(entered.stderr or "could not enter installed password")
         # Click the visible login button. Tab navigation also reaches power
         # controls in the greeter's custom focus chain and is unsafe to probe.
-        submitted = qvm(["click", "1085", "608"], env, timeout=30)
+        submitted = qvm(["key", "ret"], env, timeout=30)   # the arrow button's place depends on the theme and the screen size; Enter always submits
         if submitted.returncode:
             raise RuntimeError(submitted.stderr or "could not submit installed login")
         immediate = qvm(["shot", str(artifact_dir / "installed-submitted.png")], env, timeout=30)
