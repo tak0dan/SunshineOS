@@ -35,3 +35,12 @@ Real hardware; the Calamares install path and `image.py` (about 15 minutes, need
 
     python3 -m unittest test.test_temple      # host: builder, repo builder, HolyC pitfalls (DolDoc $, no ternary/continue)
     python3 temple/e2e.py                      # VM (needs a clean install, INSTALL.md)
+
+## Tiling key binds (checked on screen, `temple/tilekeys.py`)
+
+Workspace switch, move window to workspace, movefocus, movewindow, killactive and `exec` (terminal, or a HolyC statement from
+the config) were each run in QEMU with `tl_trace=1` and the screenshots and `C:/Sun/tl.log` read; windows on other workspaces
+are hidden (z buffer rebuilt) and return; the saved "tiling" choice starts the manager after a reboot. Fixed on the way:
+`$mod SHIFT` lost SHIFT (shift binds never matched); the manager was compiled in the terminal that ran `SunDesktop`, so closing
+that terminal freed its code and crashed it (now compiled in Adam); `exec` ignored its argument.
+Not covered: movefocus direction other than `r`, `u`/`d` and `l` variants, gaps other than 0, more than 9 workspaces.

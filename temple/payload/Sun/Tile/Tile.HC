@@ -259,10 +259,13 @@ U0 TlLayout()
     }
     }
   }
-  if (tl_trace)
+  if (tl_trace) {
+    TlLog("LAYOUT ws=%d:",tl_ws);
     for (i=0;i<tl_n;i++)
-      TlLog("  win %d ws=%d show=%d rect=%d,%d-%d,%d\n",i,tl_wsof[i],Bt(&tl_win[i]->display_flags,DISPLAYf_SHOW),
+      TlLog(" [w%d ws%d show%d %d,%d-%d,%d]",i,tl_wsof[i],Bt(&tl_win[i]->display_flags,DISPLAYf_SHOW),
             tl_win[i]->win_left,tl_win[i]->win_top,tl_win[i]->win_right,tl_win[i]->win_bottom);
+    TlLog("\n");
+  }
   WinZBufUpdate;	//clearing DISPLAYf_SHOW alone changes nothing on screen: the window manager only redraws after its z buffer is rebuilt
   TlFixFocus;
 }
@@ -316,6 +319,22 @@ I64 TlDir(U8 *arg)
   return 1;
 }
 
+U0 TlRun(U8 *cmd)
+{//the body of an exec terminal: show and run the HolyC statement, then behave as a terminal
+  "%s\n",cmd;
+  ExePutS(cmd);
+  Free(cmd);
+  UserCmdLine;
+}
+
+U0 TlExec(U8 *arg)
+{//exec: "term" or nothing opens a terminal; anything else is a HolyC statement run in a new terminal
+  if (*arg && StrICmp(arg,"term"))
+    Spawn(&TlRun,StrNew(arg),"Term");
+  else
+    Spawn(&UserCmdLine,,"Term");
+}
+
 U0 TlDispatch(U8 *disp,U8 *arg)
 {
   CTask *f=TlFocused;
@@ -337,7 +356,7 @@ U0 TlDispatch(U8 *disp,U8 *arg)
   else if (!StrCmp(disp,"movewindow"))
     TlSwap(TlDir(arg));
   else if (!StrCmp(disp,"exec"))
-    Spawn(&UserCmdLine,,"Term");	//shortcut: exec always opens a terminal; upgrade to run the command in arg
+    TlExec(arg);
 }
 
 U0 TlCB(I64 sc)
