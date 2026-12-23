@@ -9,7 +9,8 @@ import sys
 import tempfile
 import unittest
 
-from stubs import stub
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from stubs import stub  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 LIB = REPO / "overlay/system/usr/local/lib/sunshine"
