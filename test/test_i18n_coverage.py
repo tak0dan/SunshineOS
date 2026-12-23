@@ -9,9 +9,11 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 I18N = REPO / "overlay/system/usr/share/sunshine/i18n"
 LANGS = ("uk", "es", "fr")
 DIRS = ("overlay/system/usr/local/bin", "overlay/system/usr/local/lib/sunshine", "profile/airootfs/usr/local/bin", "profile/airootfs/usr/local/lib/sunshine")
-SH = re.compile(r"""\b(?:say|sec|ok|bad|loc|warn)\s+(?:"([^"$`\\]+)"|'([^']+)')""")
+SH = re.compile(r"""\b(?:say|sec|ok|bad|loc|warn|sun_sec|sun_bullet|sun_wait|sun_run|sun_confirm)\s+(?:"([^"$`\\]+)"|'([^']+)')""")
+SH2 = re.compile(r"""\bsun_item\s+\w+\s+(?:"([^"$`\\]+)"|'([^']+)')|\bsun_step\s+\S+\s+\S+\s+(?:"([^"$`\\]+)"|'([^']+)')""")
+PY2 = re.compile(r"""\.(?:sec|ok|warn|bad|info|fixed|bullet|confirm|run|working|lead_ok|lead_bad)\(\s*(?:"([^"\\]+)"|'([^'\\]+)')|\.item\(\s*["']\w+["']\s*,\s*(?:"([^"\\]+)"|'([^'\\]+)')|\.step\(\s*[^,]+,\s*[^,]+,\s*(?:"([^"\\]+)"|'([^'\\]+)')""")
 PY = re.compile(r"""\btr\(\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*\)""")
-SKIP = {"English text"}   # the example in the comment of i18n.py and ui.sh
+SKIP = {"English text", "label", "slow", "no route", "radio switched on", "the router answers", "Refreshing package lists"}   # examples in comments and docstrings
 TOKEN = re.compile(r"%s|\{\w+\}|<[a-z][\w -]*[a-z]>|`[^`]+`|(?<![\w/-])--?[a-z][\w-]*|/(?:etc|var|usr|boot|tmp|dev)[\w/.@-]*|\bsunshine-[a-z-]+|\b[A-Z_]{4,}=\d|\bpacman -[A-Za-z]+")
 
 
@@ -32,9 +34,9 @@ def used():
                 text = pathlib.Path(path).read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            for rx in (SH, PY):
+            for rx in (SH, PY, SH2, PY2):
                 for m in rx.finditer(text):
-                    found.setdefault(m.group(1) or m.group(2), path)
+                    found.setdefault(next(g for g in m.groups() if g), path)
     return {k: v for k, v in found.items() if k not in SKIP}
 
 

@@ -1015,3 +1015,11 @@ systemd-boot is not installed; no systemd-boot entry created	systemd-boot no est
 systemd-boot rescue entry is up to date	la entrada de rescate de systemd-boot está al día
 The installation is not finished.	La instalación no ha terminado.
 The system that did not start is kept as @sunshine-failed (it uses disk space): see sudo sunshine-bootguard status and /var/log/sunshine-bootguard.log for what happened; when you no longer need it, remove it to free the space: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed.	El sistema que no arrancó se conserva como @sunshine-failed (ocupa espacio en disco): mira sudo sunshine-bootguard status y /var/log/sunshine-bootguard.log para saber qué pasó; cuando ya no lo necesites, elimínalo para liberar el espacio: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed.
+fixed:	corregido:
+Applying Sunshine identity	Aplicando la identidad de Sunshine
+Configuring the installed system	Configurando el sistema instalado
+Copying Sunshine OS to disk	Copiando Sunshine OS al disco
+Getting packages from their sources	Obteniendo los paquetes de sus fuentes
+Preparing restore points	Preparando los puntos de restauración
+Preparing the kernel for GRUB	Preparando el kernel para GRUB
+Setting up the selected Sun and Moons	Configurando el Sun y las Moons elegidos
