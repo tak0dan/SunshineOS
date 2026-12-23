@@ -101,6 +101,7 @@ BOOT_DISK=$disk
 BIOS_ALSO=$bios_also
 LUKS=$luks
 ENV
+ln -sf "$T/var/lib/sunshine/midra/progress" /run/sunshine-midra-progress   # watch with: cat /run/sunshine-midra-progress
 echo "Midra [5/6]: configuring and installing (kernel, boot loader, NetworkManager, KDE Plasma, SDDM). This is the long part."
 chroot "$T" /usr/bin/env -i HOME=/root TERM=linux PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash /usr/local/lib/sunshine/midra-chroot.sh all
 echo "Midra [6/6]: cleaning up"
