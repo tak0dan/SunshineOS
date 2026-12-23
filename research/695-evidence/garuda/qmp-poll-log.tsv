@@ -1,0 +1,90 @@
+0.1	640x480	0.38	0.00
+2.0	1280x800	2.38	2.84
+4.0	1024x768	5.84	8.20
+6.0	1024x768	5.84	0.01
+8.0	1024x768	7.23	12.09
+#bal	8.0	{"stat-htlb-pgalloc": 18446744073709551615, "stat-swap-out": 18446744073709551615, "stat-alloc-stalls": 18446744073709551615, "stat-available-memory": 18446744073709551615, "stat-direct-reclaims": 18446744073709551615, "stat-direct-scans": 18446744073709551615, "stat-htlb-pgfail": 18446744073709551615, "stat-free-memory": 18446744073709551615, "stat-minor-faults": 18446744073709551615, "stat-major-faults": 18446744073709551615, "stat-total-memory": 18446744073709551615, "stat-oom-kills": 18446744073709551615, "stat-async-reclaims": 18446744073709551615, "stat-swap-in": 18446744073709551615, "stat-async-scans": 18446744073709551615, "stat-disk-caches": 18446744073709551615}
+10.0	1024x768	8.78	9.55
+12.0	1024x768	8.85	7.86
+14.0	1024x768	8.87	0.02
+16.0	1024x768	8.86	0.02
+18.0	1024x768	8.86	0.03
+#bal	18.0	{"stat-htlb-pgalloc": 18446744073709551615, "stat-swap-out": 18446744073709551615, "stat-alloc-stalls": 18446744073709551615, "stat-available-memory": 18446744073709551615, "stat-direct-reclaims": 18446744073709551615, "stat-direct-scans": 18446744073709551615, "stat-htlb-pgfail": 18446744073709551615, "stat-free-memory": 18446744073709551615, "stat-minor-faults": 18446744073709551615, "stat-major-faults": 18446744073709551615, "stat-total-memory": 18446744073709551615, "stat-oom-kills": 18446744073709551615, "stat-async-reclaims": 18446744073709551615, "stat-swap-in": 18446744073709551615, "stat-async-scans": 18446744073709551615, "stat-disk-caches": 18446744073709551615}
+20.0	1024x768	8.78	0.31
+22.0	1024x768	8.73	9.65
+24.0	1024x768	9.91	11.04
+26.0	1280x800	8.39	15.16
+28.0	1280x800	8.01	8.79
+#bal	28.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 0, "stat-alloc-stalls": 0, "stat-available-memory": 3397648384, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 163041280, "stat-minor-faults": 219358, "stat-major-faults": 75, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 166400000, "stat-swap-in": 0, "stat-async-scans": 168660992, "stat-disk-caches": 3588747264}
+30.0	1280x800	7.65	8.26
+32.0	1280x800	7.54	7.38
+34.0	1280x800	7.41	7.76
+36.0	1280x800	7.60	7.36
+38.0	1280x800	7.61	0.03
+#bal	38.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 0, "stat-alloc-stalls": 0, "stat-available-memory": 3527303168, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 158928896, "stat-minor-faults": 265061, "stat-major-faults": 519, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 389238784, "stat-swap-in": 0, "stat-async-scans": 393211904, "stat-disk-caches": 3738312704}
+40.0	1280x800	7.60	0.01
+42.0	1280x800	7.61	0.02
+44.0	1280x800	7.61	0.01
+46.0	1280x800	7.60	0.02
+48.0	1280x800	7.60	0.01
+#bal	48.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 3530498048, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 149995520, "stat-minor-faults": 267297, "stat-major-faults": 1530, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 1082707968, "stat-swap-in": 0, "stat-async-scans": 1092153344, "stat-disk-caches": 3747573760}
+50.0	1280x800	7.60	0.02
+52.0	1280x800	7.60	0.01
+54.0	1280x800	7.61	0.02
+56.0	1280x800	7.61	0.01
+58.0	1280x800	7.60	0.01
+#bal	58.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 3517108224, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 137125888, "stat-minor-faults": 305299, "stat-major-faults": 1900, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 1416142848, "stat-swap-in": 0, "stat-async-scans": 1427480576, "stat-disk-caches": 3744370688}
+60.0	1280x800	7.04	7.99
+62.0	1280x800	0.00	7.05
+64.0	1280x800	0.00	0.00
+66.0	1280x800	0.00	0.00
+68.0	1280x800	0.00	0.00
+#bal	68.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 3417907200, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 112316416, "stat-minor-faults": 441664, "stat-major-faults": 2106, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 1813311488, "stat-swap-in": 0, "stat-async-scans": 1840271360, "stat-disk-caches": 3684876288}
+70.0	1280x800	0.00	0.00
+72.0	1280x800	0.01	0.02
+74.0	1280x800	0.01	0.00
+76.0	1280x800	33.99	33.98
+78.0	1280x800	33.98	0.13
+#bal	78.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2938441728, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 113774592, "stat-minor-faults": 613684, "stat-major-faults": 2481, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2562744320, "stat-swap-in": 0, "stat-async-scans": 2601467904, "stat-disk-caches": 3246501888}
+80.0	1280x800	33.89	0.23
+82.0	1280x800	33.99	0.24
+84.0	1280x800	64.13	46.80
+86.0	1280x800	64.14	0.13
+88.0	1280x800	64.42	1.03
+#bal	88.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2752561152, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 122347520, "stat-minor-faults": 799506, "stat-major-faults": 2768, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2897829888, "stat-swap-in": 0, "stat-async-scans": 2938851328, "stat-disk-caches": 3065556992}
+90.0	1280x800	65.14	1.13
+92.0	1280x800	65.14	0.00
+94.0	1280x800	65.14	0.00
+96.0	1280x800	65.14	0.00
+98.0	1280x800	65.14	0.00
+#bal	98.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2726768640, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 123523072, "stat-minor-faults": 807515, "stat-major-faults": 2775, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2929115136, "stat-swap-in": 0, "stat-async-scans": 2970206208, "stat-disk-caches": 3038842880}
+100.0	1280x800	65.14	0.00
+102.0	1280x800	65.14	0.00
+104.0	1280x800	65.14	0.00
+106.0	1280x800	65.14	0.00
+108.0	1280x800	65.14	0.00
+#bal	108.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2722914304, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 149954560, "stat-minor-faults": 808725, "stat-major-faults": 2776, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2959966208, "stat-swap-in": 0, "stat-async-scans": 3001057280, "stat-disk-caches": 3008573440}
+110.0	1280x800	65.14	0.00
+112.0	1280x800	65.14	0.00
+114.0	1280x800	65.14	0.00
+116.0	1280x800	65.14	0.00
+118.0	1280x800	65.14	0.00
+#bal	118.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2702766080, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 129806336, "stat-minor-faults": 809935, "stat-major-faults": 2776, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2959966208, "stat-swap-in": 0, "stat-async-scans": 3001057280, "stat-disk-caches": 3008573440}
+120.0	1280x800	65.14	0.00
+122.0	1280x800	65.14	0.00
+124.0	1280x800	65.14	0.00
+126.0	1280x800	65.14	0.00
+128.0	1280x800	65.14	0.00
+#bal	128.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2700775424, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 127176704, "stat-minor-faults": 811400, "stat-major-faults": 2777, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2959966208, "stat-swap-in": 0, "stat-async-scans": 3001057280, "stat-disk-caches": 3009212416}
+130.0	1280x800	65.14	0.00
+132.0	1280x800	65.14	0.00
+134.0	1280x800	65.14	0.00
+136.0	1280x800	65.14	0.00
+138.0	1280x800	65.14	0.00
+#bal	138.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2697256960, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 123662336, "stat-minor-faults": 812828, "stat-major-faults": 2777, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2959966208, "stat-swap-in": 0, "stat-async-scans": 3001057280, "stat-disk-caches": 3009204224}
+140.0	1280x800	65.14	0.00
+142.0	1280x800	65.14	0.00
+144.0	1280x800	65.14	0.00
+146.0	1280x800	65.14	0.00
+148.0	1280x800	65.14	0.00
+#bal	148.0	{"stat-htlb-pgalloc": 0, "stat-swap-out": 208896, "stat-alloc-stalls": 0, "stat-available-memory": 2695794688, "stat-direct-reclaims": 0, "stat-direct-scans": 0, "stat-htlb-pgfail": 0, "stat-free-memory": 122200064, "stat-minor-faults": 814034, "stat-major-faults": 2777, "stat-total-memory": 4090429440, "stat-oom-kills": 0, "stat-async-reclaims": 2959966208, "stat-swap-in": 0, "stat-async-scans": 3001057280, "stat-disk-caches": 3009204224}
