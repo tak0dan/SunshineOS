@@ -3,7 +3,7 @@
  "name": "Priorus",
  "tagline": "Arch underneath, Portage on top",
  "available": true,
- "stability": "beta",
+ "stability": "stable",
  "network_required": true,
  "tools_repo": "sunshine-tools-gentoo",
  "order": 9,

@@ -32,3 +32,29 @@ btrfs and LUKS VM runs (the slot queue was about an hour long and the blocker ab
 
 ### Versions to publish
 Nothing new to publish for Priorus: sunshine-portage 0.3.1, portage-unprefixed 3.0.84-2 and gentoo-sandbox 2.51-1 are unchanged. The preflight fix is in the ISO profile only (no package). `sunshine-starmap` is not bumped because Priorus stays beta.
+
+## Round 4 — the Python/Meson blocker fixed, Priorus stable (2026-12-23)
+
+**Verdict: Priorus is `stable`** on the Arch base (sunshine-portage 0.3.2, starmap 1.1.19-1). Scope of the claim: Calamares install, UEFI, ext4, one VM; btrfs and LUKS were not run.
+
+### Root cause and fix (tak0dan/sunshine-portage v0.3.2, tag pushed)
+The round-3 failure had three layers; each only showed once the previous one was fixed, all reproduced in the Arch container first:
+
+1. `has_version`/`best_version` in ebuilds read `/var/db/pkg` only, so the python eclass thought Arch's Python (in `package.provided`) was missing. **Fix:** the Portage bashrc hook (`data/bashrc.sunshine`) wraps both functions and, once Portage says no, asks `sunshine-portage has-version|best-version`, which answers from `package.provided` using Portage's own atom matcher (versions, slots and sub-slots are checked; slot from the tree's metadata cache, `dev-lang/python` slot = major.minor; USE dependencies are trusted). Nothing is written to `/var/db/pkg`, so pacman stays the only owner and `check`/`-R`/the ownership guard are unaffected. (First attempt renamed the original functions; that broke Portage's IPC because the helper names the command after its caller. The wrappers now keep the original names. A marker stops a later phase from wrapping twice.)
+2. Gentoo's `@system` has `dev-lang/python-exec`, which has no Arch twin and which meson's `/usr/bin/meson -> python-exec2` needs. **Fix:** `-S`/`-Su` install it first, once, with `--oneshot`. Its `native-symlinks` USE is profile-forced and would overwrite pacman's `/usr/bin/python*`, so `map` writes `/etc/portage/profile/package.use.force` and `package.use/sunshine-python-exec` to turn it off (verified: no collision, `pacman -Qo /usr/bin/python3` still python).
+3. Gentoo's profile says `lib64`; Arch has only `/usr/lib`. pkg-config looked in `/usr/lib64/pkgconfig` ("Dependency glib-2.0 not found"), and `multilib-strict` rejected jq's oniguruma. **Fix:** `map` writes `LIBDIR_amd64="lib"` and `FEATURES="-multilib-strict"` into `sunshine-provided.conf` (already sourced by make.conf, so installed systems get it at the next `map`, which the pacman hook runs on upgrade).
+
+### Evidence
+- 80 unit tests (new: provided-package slots/atoms, the hook run by a real bash with a stand-in Portage helper including the caller-name rule and double-sourcing, python-exec ordering, use.force, libdir). `research/480-evidence/container-arch-full-0.3.2.log`: Arch container, real pacman and Portage, **FAILURES=0**, including new checks `-S irssi` (meson, python eclass, python-exec first, with meson removed from pacman), python links not taken, `-R irssi`, and `pacman -Qkk` unchanged (also jq/cowsay/-Syu/-R/sandbox/ownership from before).
+- Real VM (`research/480-evidence/vm-rc-ext4-priorus-0.3.2.log`): release-candidate ISO 2026.12.23, Calamares click-through, Priorus, UEFI, ext4, 3 GB. Install finished and booted as Priorus; `check` ok; sunshine-portage upgraded 0.3.1 -> 0.3.2 with `pacman -U` of the package built from the pushed tag (unsigned test build; the pacman hook ran `map`); `-S --yes irssi` rc 0 and `irssi --version` runs, no "Problem with sandbox"; `pacman -Qo /usr/bin/python3` still python; `check` ok; `pacman -Qkk` has no new line after the install or after everything; `-Syu --yes` rc 0; `-R --yes irssi` rc 0 and the binary gone; `check` ok. (Round 3, same ISO: lynx, `-S tree` refusal and `-R lynx` also passed.) The `pacman -Qkk` comparison excludes the `libvlc` plugin-cache lines, which are Arch-side, change on their own and appeared in round 3 before anything was installed.
+- Preflight (round 3 fix) passed again on this run.
+
+### Honest limits
+- btrfs and LUKS not run (VM slot queue; each run needs ~40 min plus waiting). Not changed by this work: the Portage side does not depend on the filesystem.
+- Gentoo's tree is newer than Arch's toolchain: a given ebuild can still need a newer autoconf/automake/compiler than Arch has; it then fails without changing the system. Builds that need USE-flagged Gentoo-only dependencies work as before.
+- The 32-bit half of the sandbox is not built. Python USE-dependency checks in `has_version` are trusted rather than verified.
+- Starmap label is read from the flavor file; README row and readme-facts test updated.
+
+### Versions to publish
+- `sunshine-portage 0.3.2-1` (source: GitHub tag v0.3.2, sha256 403975ac…da7 in `pkgs/sunshine-portage/PKGBUILD`).
+- `sunshine-starmap 1.1.19-1` (Priorus stable). No sunshine-base bump: no staged profile file changed. The next ISO build should carry both (and already carries the new preflight).
