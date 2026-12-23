@@ -3,7 +3,7 @@
 # live boot -> repo scripts over the ISO's -> install -> UEFI boot + screenshot -> BIOS boot + screenshot. Logs and shots in $MIDRA_E2E/out.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$here/../..; v=$here/iso-e2e.py; ISO=${1:?iso}; mode=${2:-plain}
-out=${MIDRA_E2E:-/var/tmp/midra-e2e}/out; mkdir -p "$out"; trap '"$v" stop >/dev/null 2>&1' EXIT
+out=${MIDRA_E2E:-/var/tmp/midra-e2e}/out; mkdir -p "$out"; trap '"$v" stop --purge >/dev/null 2>&1' EXIT
 "$v" live "$ISO" --fresh --size 30 || exit 1
 for f in profile/airootfs/usr/local/lib/sunshine/midra-chroot.sh profile/airootfs/usr/local/lib/sunshine/midra-lib.sh profile/airootfs/usr/local/lib/sunshine/midra-update.sh; do
   "$v" push "$repo/$f" /usr/local/lib/sunshine/; done
