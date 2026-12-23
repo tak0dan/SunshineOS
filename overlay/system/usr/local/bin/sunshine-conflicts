@@ -11,7 +11,7 @@ pairs=$(sed -nE 's/^:: ([^ ]+) and ([^ ]+) are in conflict.*/\1 \2/p' <<< "$out"
 [ -n "$pairs" ] || exit 0
 known() {   # A B: the table says one is the old package of the other, and the old one is what is installed
   local old new
-  while IFS=$'\t' read -r old new _; do
+  while IFS=$'\t' read -r old new _ || [ -n "$old" ]; do
     case $old in ''|'#'*) continue;; esac
     { [ "$old $new" = "$1 $2" ] || [ "$old $new" = "$2 $1" ]; } && pacman -Q "$old" >/dev/null 2>&1 && return 0
   done < "$TABLE" 2>/dev/null

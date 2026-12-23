@@ -58,6 +58,16 @@ case "$last" in */) printf '<a href="%s">x</a>\\n' $(ls {self.archive}/f/foo 2>/
         self.assertEqual(self.go("linux", "1.0-1", "--yes", "--force").returncode, 0)
         self.assertIn("-U", self.log())
 
+    def test_packages_pacman_and_boot_itself_depend_on_need_force_too(self):
+        # break-7: openssl, libarchive, util-linux, kmod, cryptsetup ... were not on the list, and a wrong version breaks pacman or the initramfs
+        stub(self.d, "pacman", f'echo "pacman $*" >> {self.calls}\ncase "$1" in -Q) echo "$2 2.0-1";; esac')
+        for name in ("openssl", "libarchive", "util-linux", "util-linux-libs", "kmod", "cryptsetup", "btrfs-progs", "e2fsprogs", "gnupg", "sudo"):
+            with self.subTest(name):
+                self.cache(f"{name}-1.0-1-x86_64.pkg.tar.zst")
+                r = self.go(name, "1.0-1", "--yes")
+                self.assertNotEqual(r.returncode, 0)
+                self.assertNotIn("-U", self.log())
+
     def test_yes_with_version_installs_the_cached_file_after_a_restore_point(self):
         self.cache("foo-1.0-1-x86_64.pkg.tar.zst")
         r = self.go("foo", "1.0-1", "--yes")

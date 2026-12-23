@@ -102,6 +102,18 @@ class Interventions(unittest.TestCase):
         self.go("list")
         self.assertEqual(self.runs(), ["applied"])   # 1.5-1 is not <= 1.0-1: the second one stays skipped
 
+    def test_greater_or_equal_and_less_or_equal_conditions_hold(self):
+        # break-7: `pkg=foo>=1.0` was read as operator '>' and version '=1.0', so an installed 1.5-1 never matched
+        for cond, expected in (("pkg=foo>=1.0", ["applied"]), ("pkg=foo>=1.5-1", ["applied"]), ("pkg=foo>=2.0", []),
+                               ("pkg=foo<=1.5-1", ["applied"]), ("pkg=foo<=1.0", [])):
+            with self.subTest(cond):
+                for leftover in ("runs", "fixed"):
+                    Path(self.d, leftover).unlink(missing_ok=True)
+                Path(self.state, "interventions/done").unlink(missing_ok=True)
+                self.add("20261201-foo.sh", GOOD.replace("pkg=foo<2.0-1", cond))
+                self.assertEqual(self.go("run").returncode, 0)
+                self.assertEqual(self.runs(), expected)
+
     def test_unknown_condition_fails_closed(self):
         self.add("20261201-foo.sh", GOOD.replace("arch=x86_64", "moon=full"))
         self.go("run")

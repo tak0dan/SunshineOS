@@ -39,6 +39,13 @@ exit {rc}''')
             r = self.go()
             self.assertEqual((r.returncode, r.stdout.strip()), (10, "--ask 4"), r.stderr)
 
+    def test_last_table_row_without_a_trailing_newline_still_counts(self):
+        # break-7: `read` returns false on a last line with no newline, so the final row of the table was silently dropped
+        self.table.write_text("# old\tnew\tsince\nold-pkg\tnew-pkg\t2026-12-01")
+        self.pacman(CONFLICT.format(a="old-pkg", b="new-pkg"))
+        r = self.go()
+        self.assertEqual((r.returncode, r.stdout.strip()), (10, "--ask 4"), r.stderr)
+
     def test_unknown_pair_stops_and_names_the_pair(self):
         self.pacman(CONFLICT.format(a="x", b="y"))
         r = self.go()
