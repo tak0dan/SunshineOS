@@ -25,7 +25,7 @@ add bspwm      "bspwm sxhkd polybar rofi alacritty feh picom"                   
 add awesome    "awesome vicious alacritty rofi"                                                  "Awesome: highly configurable tiling"              awesome
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 names=(kde gnome xfce cinnamon mate budgie lxqt cosmic i3 sway hyprland niri openbox qtile bspwm awesome)
 R=${SUNSHINE_ROOT:-}   # tests only
 SUN_W=$R/usr/share/sunshine/wayland-sessions; SUN_X=$R/usr/share/sunshine/xsessions     # the login screen only lists these folders (sddm.conf.d/20-sunshine-sessions.conf)
