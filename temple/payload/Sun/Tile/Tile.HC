@@ -19,8 +19,24 @@ I64 tl_wsof[TL_MAX];
 I64 tl_n=0,tl_ws=1,tl_nb=0,tl_gaps_in=0,tl_gaps_out=0,tl_gen=1,tl_laid=0;
 CTlBind tl_bind[TL_BINDS];
 I64 tl_hooked[26];
-I64 tl_dbg=0,tl_dbg2=0,tl_trace=0;	//tl_trace=1; prints every bind and layout to the Adam window
+I64 tl_dbg=0,tl_dbg2=0,tl_dbg3=0,tl_dbg4=0,tl_trace=0;	//tl_trace=1; logs every key, bind and layout to C:/Sun/tl.log (this kernel has no serial port code)
 U8 tl_var[16];
+U8 *tl_logbuf=StrNew("");
+
+U0 TlLog(U8 *fmt,...)
+{
+  U8 *b,*n;
+  if (!tl_trace)
+    return;
+  b=StrPrintJoin(NULL,fmt,argc,argv);
+  n=MAlloc(StrLen(tl_logbuf)+StrLen(b)+1);
+  StrCpy(n,tl_logbuf);
+  StrCpy(n+StrLen(n),b);
+  Free(tl_logbuf);
+  tl_logbuf=n;
+  Free(b);
+  FileWrite("C:/Sun/tl.log",tl_logbuf,StrLen(tl_logbuf));
+}
 
 I64 TlMod(U8 *name)
 {
@@ -181,7 +197,7 @@ U0 TlLayout()
 {//dwindle: the first window takes half, the rest split the other half, turn by turn
   I64 i,l=tl_gaps_out,top=tl_gaps_out+1,r=TEXT_COLS-1-tl_gaps_out,b=TEXT_ROWS-1-tl_gaps_out,cnt=0,k=0,mid;
   if (tl_trace)
-    AdamLog("TILE layout ws=%d windows=%d\n",tl_ws,tl_n);
+    TlLog("TILE layout ws=%d windows=%d\n",tl_ws,tl_n);
   for (i=0;i<tl_n;i++) {
     if (tl_wsof[i]==tl_ws) {
       LBts(&tl_win[i]->display_flags,DISPLAYf_SHOW);
@@ -271,7 +287,7 @@ U0 TlDispatch(U8 *disp,U8 *arg)
   CTask *f=TlFocused;
   I64 i;
   if (tl_trace)
-    AdamLog("TILE bind %s %s: ws=%d windows=%d focused=%d\n",disp,arg,tl_ws,tl_n,f!=NULL);
+    TlLog("TILE bind %s %s: ws=%d windows=%d focused=%d\n",disp,arg,tl_ws,tl_n,f!=NULL);
   if (!StrCmp(disp,"workspace"))
     TlSetWs(Str2I64(arg));
   else if (!StrCmp(disp,"movetoworkspace")) {
@@ -294,9 +310,13 @@ U0 TlCB(I64 sc)
 {//Ctrl-Alt-<letter> callback: run the matching bind
   I64 i,ch=ToUpper(ScanCode2Char(sc&0xFF));
   tl_dbg=sc;tl_dbg2=ch;
+  TlLog("TILE key sc=%X ch=%d binds=%d\n",sc,ch,tl_nb);
+  tl_dbg3=0;tl_dbg4=0;
   for (i=0;i<tl_nb;i++)
     if (tl_bind[i].sc==ch && (tl_bind[i].mods&SCF_SHIFT)==(sc&SCF_SHIFT)) {
+      tl_dbg3=i+1;
       TlDispatch(tl_bind[i].disp,tl_bind[i].arg);
+      tl_dbg4=1;
       return;
     }
 }
@@ -336,7 +356,12 @@ U0 TileStart(U8 *conf="C:/Sun/Tile/hyprland.conf")
   I64 i;
   if (tl_task)
     TileStop;
+  if (tl_trace) {
+    Free(tl_logbuf);
+    tl_logbuf=StrNew("");
+  }
   TlLoadConf(conf);
+  TlLog("TILE start binds=%d\n",tl_nb);
   MemSet(tl_hooked,0,sizeof(tl_hooked));	//globals are not zero when this file is compiled twice
   tl_n=0;tl_ws=1;tl_gen++;
   for (i=0;i<tl_nb;i++)

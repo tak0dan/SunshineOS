@@ -1,3 +1,4 @@
+import os
 import hashlib
 import io
 import pathlib
@@ -291,6 +292,17 @@ class Vm(unittest.TestCase):
     def test_picture_change_sees_a_new_size(self):
         from temple import vm
         self.assertTrue(vm.changed(self.ppm([]), self.ppm([], height=60)))
+
+
+class VmSerial(unittest.TestCase):
+    def test_serial_log_goes_to_a_host_file_only_when_asked(self):
+        from temple import vm
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("TEMPLE_VM_SERIAL", None)
+            self.assertNotIn("-serial", vm.command(None, "d.img"))
+            os.environ["TEMPLE_VM_SERIAL"] = "/tmp/x.log"
+            c = vm.command(None, "d.img")
+            self.assertEqual(c[c.index("-serial") + 1], "file:/tmp/x.log")
 
 
 class Payload(unittest.TestCase):

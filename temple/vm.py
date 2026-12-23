@@ -41,6 +41,7 @@ def command(cd, disk, net=None):
             "-m", "1g", "-smp", "4", "-nic", net or "none", "-display", "none",
             "-drive", f"file={disk},format={'qcow2' if str(disk).endswith('.qcow2') else 'raw'},if=ide,index=0,media=disk", *cdrom,
             "-boot", "order=cd" if cd else "order=c",
+            *(["-serial", f"file:{os.environ['TEMPLE_VM_SERIAL']}"] if os.environ.get("TEMPLE_VM_SERIAL") else []),
             "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"]
 
 
