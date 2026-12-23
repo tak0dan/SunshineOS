@@ -35,6 +35,7 @@ PASS = {
 }
 FAILURE_TEXT = {
     "empty-password": ("Empty password.", "Empty secret file:"),
+    "calamares-only": "graphical Calamares installer",
     "disk-too-small": "is too small:",
     "selected-packages-too-large": "selected Sun and Moon packages need",
 }

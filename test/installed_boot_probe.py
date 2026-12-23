@@ -111,6 +111,11 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
             (artifact_dir / "installed-service-details.log").write_text(details.stdout + details.stderr)
             raise RuntimeError("installed verifier failed")
         boot_metrics.save(qvm, env, artifact_dir / "installed-metrics.json")
+        deep = os.environ.get("SUNSHINE_DEEP_SCRIPT")   # extra read-only checks (doctor, pacman -Qkk, features, update dry run)
+        if deep:
+            out = qvm(["ssh", "sudo -n bash -c " + shlex.quote(pathlib.Path(deep).read_text())], env, timeout=900)
+            (artifact_dir / "deep.log").write_text(out.stdout + out.stderr)
+            qvm(["shot", str(artifact_dir / "installed-final.png")], env, timeout=30)
         return True
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         error = f"{type(exc).__name__}: {exc}\n"

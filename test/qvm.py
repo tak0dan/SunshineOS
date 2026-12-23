@@ -166,13 +166,15 @@ def start(iso, bios):
         (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
     firmware = [] if bios else ["-drive", f"if=pflash,format=raw,readonly=on,file={CODE}", "-drive", f"if=pflash,format=raw,file={D}/vars.fd"]
     media = ["-drive", f"file={os.path.abspath(iso)},media=cdrom,readonly=on", "-boot", "d"] if iso else []
-    subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
-                    'workspace = "9 silent", fullscreen = true })'], capture_output=True)
+    display = os.environ.get("QVM_DISPLAY", "gtk")   # QVM_DISPLAY=none: headless (screendump over QMP still works)
+    if display == "gtk":
+        subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
+                        'workspace = "9 silent", fullscreen = true })'], capture_output=True)
     subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", "4",
                     "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
                     "-drive", f"file={D}/target.qcow2,if=virtio,discard=unmap", *media,
                     "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n,id=net0",
-                    "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", "gtk",
+                    "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", display,
                     "-serial", f"file:{D}/serial.log", "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"],
                    check=True)
 
