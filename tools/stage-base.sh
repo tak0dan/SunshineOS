@@ -32,7 +32,7 @@ strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
 # ---- sunshine-base
 B=$T/base; mkdir -p "$B/usr/bin" "$B/usr/share" "$B/usr/lib/systemd/user" "$B/etc/grub.d"
 for s in doctor identity info update-notifier update-run welcome pet pods term prompt session session-notice set-shell \
-         cleanup boot-repair grub-sync esp-fallback fix-pacman keyring-ensure hold-explicit hyprland-install plasma-setup nixos-grub eirwen-install crypt-setup repo repos apps webapp update-check update-gui news access rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew fastfetch-default reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4 reboot-recommended nvidia-initramfs clock update-space services; do
+         cleanup boot-repair grub-sync esp-fallback fix-pacman keyring-ensure hold-explicit hyprland-install plasma-setup nixos-grub eirwen-install crypt-setup repo repos apps webapp update-check update-gui news access rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew fastfetch-default reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals downgrade interventions conflicts theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4 reboot-recommended nvidia-initramfs clock update-space services; do
   [ -f "$A/usr/local/bin/sunshine-$s" ] && install -m755 "$A/usr/local/bin/sunshine-$s" "$B/usr/bin/sunshine-$s" || echo "note: sunshine-$s not in the checkout"
 done
 mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
@@ -43,6 +43,7 @@ cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
 mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
+install -Dm644 "$A/usr/share/sunshine/pacman-replaces.tsv" "$B/usr/share/sunshine/pacman-replaces.tsv"; install -Dm644 "$A/usr/share/sunshine/interventions.d/README" "$B/usr/share/sunshine/interventions.d/README"
 install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.toml"   # the optional repositories of sunshine-repos   # the Plasma theme and widgets are the sunshine-plasma-theme package
 cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
 # The installed system is assembled from the package tree, not copied from the live root. Keep the system fastfetch default,

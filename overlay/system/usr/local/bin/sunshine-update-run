@@ -365,9 +365,9 @@ if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-
 fi
 self_update
 # Known breakage is repaired before pacman touches anything (signed files from the tools release; none ship by default)
-if [ -x /usr/local/bin/sunshine-interventions ]; then
+if command -v sunshine-interventions >/dev/null; then
   say "Known fixes before the update"
-  /usr/local/bin/sunshine-interventions run || { bad "The update is not started: a known fix failed (see above). Nothing else was changed."; offer_report; finish 1; }
+  sunshine-interventions run || { bad "The update is not started: a known fix failed (see above). Nothing else was changed."; offer_report; finish 1; }
 fi
 
 # --- pre-update checks (functions: each does one thing; the feed and the update list are fetched once) ---
@@ -443,8 +443,8 @@ run_update() {
   mkdir -p /var/log/sunshine; log=$(mktemp)
   # conflicts the signed table knows are answered here (pacman removes the old package itself); an unknown one is never answered for the user
   local -a ask=(); local answer crc
-  if [ -x /usr/local/bin/sunshine-conflicts ]; then
-    answer=$(/usr/local/bin/sunshine-conflicts "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"); crc=$?
+  if command -v sunshine-conflicts >/dev/null; then
+    answer=$(sunshine-conflicts "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"); crc=$?
     case $crc in
       10) read -ra ask <<< "$answer"; ok "$(loc "Known package replacements are answered automatically")" ;;
       11) bad "$(loc "These packages conflict and Sunshine does not know the answer:")"; printf '  %s\n' "$answer" | sed 's/ and / <-> /'
