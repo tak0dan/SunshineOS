@@ -252,6 +252,12 @@ class Wrapper(Fake):
         self.assertIn("--disable-shim-lock", real); self.assertIn("--modules=", real)
         self.assertTrue(any(l.startswith("sbctl sign -s") for l in self.log()))
 
+    def test_the_separate_word_form_of_the_target_gets_the_secure_arguments_too(self):
+        self.put("etc/sunshine/secureboot/enabled"); self.put("var/lib/sbctl/keys/db/db.key", "k")
+        r = self.wrapped("--target", "x86_64-efi", "--efi-directory=/boot/efi")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("--disable-shim-lock", next(l for l in self.log() if l.startswith("real")))
+
     def test_a_failed_install_is_not_signed(self):
         self.put("etc/sunshine/secureboot/enabled")
         self.wrapped("--version")
