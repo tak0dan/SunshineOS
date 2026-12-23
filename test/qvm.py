@@ -216,11 +216,20 @@ def live_ssh(password=None):
     ok = False
     try:
         for _ in range(LIVE_SSH_ATTEMPTS):
-            send(["alt", "spc"])
-            time.sleep(2)
-            type_text("konsole")
-            send(["ret"])
-            time.sleep(5)
+            if password is not None and os.environ.get("QVM_TTY") == "1":
+                # A text console needs no window focus: first-login windows (Sunshine Store) swallow KRunner/Konsole typing.
+                send(["ctrl", "alt", "f3"])
+                time.sleep(6)
+                type_text(os.environ.get("QVM_TTY_USER", "tester") + "\n")
+                time.sleep(3)
+                type_text(password + "\n")
+                time.sleep(8)
+            else:
+                send(["alt", "spc"])
+                time.sleep(2)
+                type_text("konsole")
+                send(["ret"])
+                time.sleep(5)
             # sudo's first-use lecture flushes keystrokes typed before its prompt, so an
             # installed system's password travels inside the command, never typed separately.
             sudo = "sudo -S sh" if password is None else f"printf '%s\\n' {shlex.quote(password)} | sudo -S -p '' sh"
