@@ -37,8 +37,8 @@ class PolarisRoles(unittest.TestCase):
 
     def test_polaris_is_hardened_by_its_package(self):
         pkgbuild = (EDITION / "PKGBUILD").read_text()
-        for dep in ("sunshine-crypto-profile", "apparmor", "audit"):
-            self.assertRegex(pkgbuild, rf"(?m)^depends=\(.*'{dep}'")
+        self.assertRegex(pkgbuild, r"(?m)^depends=\(.*'sunshine-crypto-profile'")
+        self.assertEqual(FLAVOR["packages"], ["apparmor", "audit"])      # upstream packages are not metapackage dependencies
         self.assertIn("install=polaris.install", pkgbuild)
         self.assertIn("harden on", (EDITION / "polaris.install").read_text())
 

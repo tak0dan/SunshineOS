@@ -25,6 +25,10 @@
     "sunshine-edition-polaris",
     "sunshine-art-polaris"
   ],
+  "packages": [
+    "apparmor",
+    "audit"
+  ],
   "apps": [
     "blackarch",
     "polaris-pentest"
