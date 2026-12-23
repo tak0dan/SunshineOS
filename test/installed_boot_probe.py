@@ -25,8 +25,11 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         f"test \"$(cat /var/lib/sunshine/flavor)\" = {sun}",
         f"test \"$(tr '\\n' ' ' </var/lib/sunshine/moons | sed 's/ $//')\" = {expected_moons}",
         "pacman -Dk",
-        "state=$(systemctl is-system-running 2>/dev/null || true)",
-        '[ "$state" = running ] || [ "$state" = degraded ] || { echo "systemd state: $state" >&2; exit 1; }',
+        # A slow first boot (LUKS, many packages) can still be starting units when SSH comes up.
+        "for _ in $(seq 60); do state=$(systemctl is-system-running 2>/dev/null || true); "
+        '[ "$state" = starting ] || [ "$state" = initializing ] || break; sleep 2; done',
+        '[ "$state" = running ] || [ "$state" = degraded ] || '
+        '{ echo "systemd state: $state" >&2; systemctl list-jobs --no-pager >&2 || true; exit 1; }',
         # With --no-legend the unit name remains the first field.
         "failed=$(systemctl --failed --no-legend --plain | awk '{print $1}')",
         f"allowed={allow_expr}",

@@ -159,3 +159,10 @@ def test_failed_verifier_collects_status_and_journal_of_every_failed_unit(tmp_pa
     assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
     details = [c for c in commands if "systemctl --failed" in c and "journalctl" in c]
     assert details and "systemctl status" in details[0]
+
+
+def test_verifier_waits_for_startup_jobs_and_reports_them_when_boot_never_finishes():
+    command = probe.verifier_command({"sun": "sol", "moons": "none"})
+    assert "for _ in $(seq 60)" in command and "starting" in command
+    assert "systemctl list-jobs" in command
+    assert command.index("seq 60") < command.index('"$state" = running')
