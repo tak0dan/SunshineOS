@@ -18,6 +18,8 @@
 /etc/systemd/user/plasma-ksplash.service.d/timeout.conf
 /etc/xdg/autostart/sunshine-user-palette.desktop
 /etc/xdg/mimeapps.list
+/usr/lib/systemd/system/sunshine-btrfs-balance.service
+/usr/lib/systemd/system/sunshine-btrfs-balance.timer
 /usr/lib/systemd/system/sunshine-performance-boot.service
 /usr/lib/systemd/system/sunshine-readonly.service
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
@@ -29,9 +31,11 @@
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard
 /usr/local/bin/sunshine-clock
+/usr/local/bin/sunshine-conflicts
 /usr/local/bin/sunshine-desktops
 /usr/local/bin/sunshine-detect-location
 /usr/local/bin/sunshine-diagnose
+/usr/local/bin/sunshine-downgrade
 /usr/local/bin/sunshine-drivers
 /usr/local/bin/sunshine-factory-reset
 /usr/local/bin/sunshine-fastfetch-default
@@ -41,6 +45,7 @@
 /usr/local/bin/sunshine-gaming
 /usr/local/bin/sunshine-health-scan
 /usr/local/bin/sunshine-hold-explicit
+/usr/local/bin/sunshine-interventions
 /usr/local/bin/sunshine-kernel
 /usr/local/bin/sunshine-keyring-ensure
 /usr/local/bin/sunshine-live-setup
@@ -286,6 +291,7 @@
 /usr/share/sunshine/i18n/es.tsv
 /usr/share/sunshine/i18n/fr.tsv
 /usr/share/sunshine/i18n/uk.tsv
+/usr/share/sunshine/interventions.d/README
 /usr/share/sunshine/login.png
 /usr/share/sunshine/logos/MANIFEST
 /usr/share/sunshine/logos/chatgpt-r1-1.png
@@ -343,6 +349,7 @@
 /usr/share/sunshine/migrations/0023-nvidia-leftovers.sh
 /usr/share/sunshine/migrations/0024-hold-boot-packages.sh
 /usr/share/sunshine/news.json
+/usr/share/sunshine/pacman-replaces.tsv
 /usr/share/sunshine/repos.toml
 /usr/share/sunshine/sessions/sunshine-hyprland.desktop
 /usr/share/sunshine/sessions/sunshine-steam-console.desktop
