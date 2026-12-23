@@ -368,7 +368,7 @@ if command -v sunshine-doctor >/dev/null && [ -z "${SUNSHINE_SKIP_DOCTOR:-}" ] &
   say "Health check before the update"
   doctor_out=$(sunshine-doctor --before-update 2>/dev/null); doctor_rc=$?
   [ -z "$doctor_out" ] || printf '%s\n' "$doctor_out" | sed 's/^/  /'
-  if [ "$doctor_rc" = 3 ]; then bad "The update is not started: a critical problem was found (above). Repair it with: sudo sunshine-doctor --fix (or SUNSHINE_SKIP_DOCTOR=1 to go on at your own risk)."; offer_report; finish 1; fi
+  if [ "$doctor_rc" = 3 ]; then bad "The update is not started: a critical problem was found (above). Look at it with sudo sunshine-doctor, then repair it (or SUNSHINE_SKIP_DOCTOR=1 to go on at your own risk)."; offer_report; finish 1; fi
 fi
 self_update
 # Known breakage is repaired before pacman touches anything (signed files from the tools release; none ship by default)
