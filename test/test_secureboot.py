@@ -184,6 +184,22 @@ class AfterwardsAndUndo(Fake):
         self.assertEqual(self.log(), [])
         self.assertTrue((self.root / "etc/sunshine/secureboot/enabled").exists())
 
+    def test_undo_yes_does_not_override_the_refusal_while_secure_boot_is_on(self):
+        """--yes only skips prompts; plain GRUB under enabled Secure Boot would not start, so it needs the explicit --even-if-enabled."""
+        self.enabled(); self.firmware(secure=1, setup=0)
+        r = self.run_tool("undo", "--yes")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("switch it off", r.stdout)
+        self.assertIn("--even-if-enabled", r.stdout)
+        self.assertEqual(self.log(), [])
+        self.assertTrue((self.root / "etc/sunshine/secureboot/enabled").exists())
+
+    def test_undo_even_if_enabled_is_the_explicit_override(self):
+        self.enabled(); self.firmware(secure=1, setup=0)
+        r = self.run_tool("undo", "--even-if-enabled")
+        self.assertEqual(r.returncode, 0)
+        self.assertFalse((self.root / "etc/sunshine/secureboot/enabled").exists())
+
     def test_undo_makes_grub_plain_and_moves_the_keys_aside(self):
         self.enabled()
         self.run_tool("undo")

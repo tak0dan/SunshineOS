@@ -8,7 +8,8 @@
 #   sunshine-secureboot reinstall            install GRUB again so that it still starts under Secure Boot (use instead of a plain grub-install)
 #   sunshine-secureboot grub-args            the extra grub-install arguments (used by /usr/local/bin/grub-install while signing is on)
 #   sunshine-secureboot disable              stop re-signing (turn Secure Boot off in the firmware first)
-#   sunshine-secureboot undo [--dry-run]     disable, GRUB without signing, keys moved aside; the keys in the firmware stay until you clear them there
+#   sunshine-secureboot undo [--dry-run] [--even-if-enabled]
+#                                            disable, GRUB without signing, keys moved aside; the keys in the firmware stay until you clear them there
 # WHAT IT COVERS: the firmware starts only GRUB and kernels signed with your key. It does NOT cover the initramfs, grub.cfg or kernel modules built
 # by DKMS (the kernel does not use the firmware keys for them), so a person with the disk in hand can still change those: use disk encryption too.
 # A mistake can make a computer unbootable, so every step says what it does; --dry-run prints the commands and changes nothing.
@@ -24,9 +25,9 @@ LOG=$SR/var/log/sunshine-secureboot.log
 GRUBDIR=$SR/usr/lib/grub/x86_64-efi
 # modules that GRUB cannot load later under Secure Boot (loading is locked): every one it may need has to be inside the image
 BASE_MODULES="all_video btrfs cat configfile cryptodisk echo ext2 font gcry_rijndael gcry_sha256 gcry_sha512 gettext gfxterm keystatus loadenv loopback linux ls luks luks2 lvm minicmd normal part_gpt part_msdos probe reboot regexp search search_fs_file search_fs_uuid search_label sleep test true usb_keyboard video xfs fat gzio gfxmenu png jpeg"
-DRY=0; YES=0; HOOK=0
+DRY=0; YES=0; HOOK=0; EVEN=0
 cmd=${1:-status}; shift
-for a in "$@"; do case "$a" in --dry-run) DRY=1;; --yes) YES=1;; --hook) HOOK=1;; *) echo "sunshine-secureboot: unknown option $a" >&2; exit 2;; esac; done
+for a in "$@"; do case "$a" in --dry-run) DRY=1;; --yes) YES=1;; --hook) HOOK=1;; --even-if-enabled) EVEN=1;; *) echo "sunshine-secureboot: unknown option $a" >&2; exit 2;; esac; done
 
 say_log() { [ $DRY = 1 ] && return; mkdir -p "${LOG%/*}"; echo "$(date '+%F %T') $*" >>"$LOG"; }
 run() {   # run a command that changes something: shown, logged, skipped with --dry-run
@@ -166,8 +167,9 @@ disable() {
 }
 undo() {
   need_ready
-  if sb_on && [ $YES = 0 ]; then
-    bad "$(loc "Secure Boot is ON: switch it off in the firmware first (otherwise the GRUB installed now would not start), then run this again.")"
+  # --yes only skips questions: it must not override this, a plain GRUB under enabled Secure Boot does not start. Only --even-if-enabled does.
+  if sb_on && [ $EVEN = 0 ]; then
+    bad "$(loc "Secure Boot is ON: switch it off in the firmware first (otherwise the GRUB installed now would not start), then run this again. Only if you know what you are doing: --even-if-enabled.")"
     return 1
   fi
   [ $DRY = 1 ] || rm -f "$FLAG"
@@ -184,6 +186,6 @@ case "$cmd" in
   grub-args) grub_args ;;   # for the grub-install wrapper
   disable) disable ;;
   undo) undo ;;
-  help|--help|-h) sed -n 2,16p "$0" ;;
-  *) sed -n 2,16p "$0"; exit 2 ;;
+  help|--help|-h) sed -n 2,17p "$0" ;;
+  *) sed -n 2,17p "$0"; exit 2 ;;
 esac
