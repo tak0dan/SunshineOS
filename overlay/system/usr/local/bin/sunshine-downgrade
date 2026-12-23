@@ -6,9 +6,8 @@
 #   options: --yes   do not ask for the final confirmation      --ignore  also add PKG to IgnorePkg in pacman.conf so the next update keeps it
 #            --force allow boot-critical packages (kernel, glibc, systemd, pacman, bootloader ...): a wrong one can stop the system from booting
 # A restore point is made first when restore points are set up. To go forward again: sudo pacman -S PKG (and remove PKG from IgnorePkg).
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 R=${SUNSHINE_ROOT:-}; CACHE=$R/var/cache/pacman/pkg; ARCHIVE=${SUNSHINE_ARCHIVE_URL:-https://archive.archlinux.org/packages}
-SUDO=; [ "$(id -u)" -ne 0 ] && SUDO=sudo
 CRITICAL='^(linux(-[a-z0-9]+)*|glibc|systemd(-libs|-sysvcompat)?|pacman|filesystem|grub|mkinitcpio|bash|coreutils|sunshine-base|libc\.so|gcc-libs)$'
 pkg=; ver=; yes=0; force=0; ignore=0
 for a in "$@"; do case $a in
