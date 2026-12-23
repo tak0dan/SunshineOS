@@ -25,7 +25,6 @@
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
-/usr/local/bin/__pycache__/sunshine-reposcpython-314.pyc
 /usr/local/bin/grub-install
 /usr/local/bin/sunshine-access
 /usr/local/bin/sunshine-autorotate
@@ -84,9 +83,11 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
+/usr/local/lib/sunshine/__pycache__/eirwen_target.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/repo_order.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/sunshine_news.cpython-314.pyc
+/usr/local/lib/sunshine/__pycache__/sunshine_notices.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/sunshine_ui.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/update_progress.cpython-314.pyc
 /usr/local/lib/sunshine/common.sh
