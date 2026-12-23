@@ -14,7 +14,9 @@ UPDATE = REPO / "pkgs/sunshine-update/sunshine-update"
 
 
 def tool(name, base=OVERLAY):
-    return (base / f"sunshine-{name}").read_text()
+    # a copy of a tool cannot find common.sh next to itself: source the repo one, with ui.sh missing (the tool's own fallbacks)
+    common = REPO / "overlay/system/usr/local/lib/sunshine/common.sh"
+    return (base / f"sunshine-{name}").read_text().replace('. "$(dirname "$0")/../lib/sunshine/common.sh"', f'SUN_UI=/nonexistent; . {common}')
 
 
 def function(script, name):

@@ -11,6 +11,9 @@ LIB = "/usr/local/lib/sunshine/ui.sh"
 UI = (ROOT / "overlay/system/usr/local/lib/sunshine/ui.sh").read_text()
 FUNCTIONS = set(re.findall(r"^\s*([a-z]\w*)\s*\(\)", UI, re.M))
 LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
+COMMON = 'lib/sunshine/common.sh"'   # tools that source the shared start (common.sh) instead of carrying their own stand-ins
+COMMON_LOADER = f'SUN_UI=/nonexistent/ui.sh . "{ROOT / "overlay/system/usr/local/lib/sunshine/common.sh"}"'
+
 
 # What is still missing today; remove an entry together with the fix.
 KNOWN = {}
@@ -22,7 +25,13 @@ def tools():
         if path.is_symlink() or not path.is_file():
             continue
         text = path.read_bytes()
-        if text.startswith(b"#!") and b"sh" in text.split(b"\n", 1)[0] and LIB.encode() in text:
+        if text.startswith(b"#!") and b"sh" in text.split(b"\n", 1)[0] and COMMON.encode() in text:
+            lines = text.decode().splitlines()
+            common = [line for line in lines if line.startswith(". ") and COMMON in line]
+            if common:
+                body = "\n".join(line for line in lines if line not in common and not line.lstrip().startswith("#"))
+                yield name, COMMON_LOADER, body
+        elif text.startswith(b"#!") and b"sh" in text.split(b"\n", 1)[0] and LIB.encode() in text:
             lines = text.decode().splitlines()
             loader = [line for line in lines if LOADER.match(line)]
             if loader:

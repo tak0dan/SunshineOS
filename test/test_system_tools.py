@@ -8,7 +8,9 @@ ISO = ROOT / "profile/airootfs/usr/local/bin"   # tools that exist only in the p
 
 
 def text(name, base=BIN):
-    return (base / f"sunshine-{name}").read_text().replace("/usr/local/lib/sunshine/ui.sh", "/nonexistent")
+    # a copy of a tool cannot find common.sh next to itself: source the repo one, with ui.sh missing (the tool's own fallbacks)
+    common = pathlib.Path(__file__).resolve().parents[1] / "overlay/system/usr/local/lib/sunshine/common.sh"
+    return (base / f"sunshine-{name}").read_text().replace('. "$(dirname "$0")/../lib/sunshine/common.sh"', f'SUN_UI=/nonexistent; . {common}').replace("/usr/local/lib/sunshine/ui.sh", "/nonexistent")
 
 
 def function(script, name):
