@@ -41,7 +41,8 @@ if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
-mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/i18n.py" "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$B/usr/lib/sunshine/"
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
+cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
 cp -a "$A/usr/local/lib/sunshine/repo_order.py" "$B/usr/lib/sunshine/"   # the one place that orders the repositories (sunshine-repo order)
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/sunshine_notices.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
 install -Dm644 "$A/usr/share/sunshine/pacman-replaces.tsv" "$B/usr/share/sunshine/pacman-replaces.tsv"; install -Dm644 "$A/usr/share/sunshine/interventions.d/README" "$B/usr/share/sunshine/interventions.d/README"
