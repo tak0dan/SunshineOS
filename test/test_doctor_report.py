@@ -59,5 +59,26 @@ class Report(Case):
         self.assertIn("pacman broken", r.stdout)
 
 
+class SkippedChecksExist(unittest.TestCase):
+    """break-7: the doctor skipped a check named `outdated`; sunshine-health has no such check, so it failed with "unknown check" and every
+    finding (including the critical ones that must stop an update) was dropped from --before-update."""
+
+    def test_every_check_the_doctor_skips_is_a_real_check_of_sunshine_health(self):
+        import pathlib
+        import re
+        root = pathlib.Path(__file__).resolve().parent.parent
+        checks = (root / "pkgs/sunshine-health/lib/sunshine_health/checks.py").read_text()
+        known = set(re.findall(r'^@check\("([a-z_]+)"', checks, re.M))
+        self.assertIn("partial_upgrade", known)
+        skipped = set()
+        for names in re.findall(r'skip(?:\+?=)["\x27]?,?([a-z_,]+)["\x27]?', DOCTOR) + re.findall(r'--skip "([a-z_,]+)"', DOCTOR):
+            skipped |= {n for n in names.split(",") if n}
+        self.assertTrue({"sunshine_doctor", "old_btrfs_snapshots", "outdated_system"} <= skipped, skipped)
+        self.assertEqual(skipped - known, set(), "sunshine-health does not know these checks")
+
+    def test_an_update_is_not_blocked_by_the_state_it_is_about_to_fix(self):
+        self.assertIn('skip+=",outdated_system,partial_upgrade"', DOCTOR)
+
+
 if __name__ == "__main__":
     unittest.main()

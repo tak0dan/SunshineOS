@@ -512,8 +512,11 @@ fi
 # Its own call of this doctor and the old-snapshot question are left out here: both are done above.
 if command -v sunshine-health >/dev/null && [ $LIVE = 0 ] && [ $RESCUE = 0 ] && [ -z "${SUNSHINE_HEALTH_CALLER:-}" ]; then
   sec "System health checks (garuda-health)"
-  hargs=(--skip "sunshine_doctor,old_btrfs_snapshots")
-  [ $BEFORE = 1 ] && hargs+=(--skip "sunshine_doctor,old_btrfs_snapshots,outdated")   # an update is about to fix the outdated system
+  skip="sunshine_doctor,old_btrfs_snapshots"
+  # an update is about to fix an outdated or partly upgraded system: those two must not stop it (an unknown check name makes sunshine-health fail
+  # and drop EVERY finding, so each name here is checked against sunshine-health's own list by test/test_doctor_report.py)
+  [ $BEFORE = 1 ] && skip+=",outdated_system,partial_upgrade"
+  hargs=(--skip "$skip")
   if [ $JSON = 1 ] || [ $BEFORE = 1 ]; then HEALTH_JSON=$(SUNSHINE_HEALTH_CALLER=1 sunshine-health --check --json "${hargs[@]}" 2>/dev/null); hrc=0; export HEALTH_JSON
   else hout=$(SUNSHINE_HEALTH_CALLER=1 sunshine-health --check "${hargs[@]}" 2>&1); hrc=$?; fi
   case $hrc in
