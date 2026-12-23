@@ -7,10 +7,14 @@ ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = (ROOT / "profile/airootfs/usr/local/bin/sunshine-eirwen-install").read_text()
 
 
-def test_stale_arch_loader_is_removed_after_the_target_is_cleared():
-    clear = INSTALLER.index('eirwen_target.py "$target" --clear')
-    cleanup = INSTALLER.index('rm -rf -- "$esp/EFI/SunshineOS"')
-    assert clear < cleanup < INSTALLER.index('nixos="$target/etc/nixos"')
+def test_stale_arch_loader_is_removed_only_after_nixos_install_succeeded():
+    """A failed nixos-install must leave the ESP and the firmware entries as they were (set -e stops before the removal)."""
+    install = INSTALLER.index('"$nixos_tools/bin/nixos-install" --root')
+    verified = INSTALLER.index("NixOS system closure was not installed")
+    call = INSTALLER.index("\nremove_stale_arch_loader\n")
+    assert INSTALLER.index('eirwen_target.py "$target" --clear') < install < verified < call
+    assert call < INSTALLER.index('printf \'eirwen\\n\' > "$target/var/lib/sunshine/flavor"')
+    assert INSTALLER.count('rm -rf -- "$esp/EFI/SunshineOS"') == 1 and INSTALLER.index('rm -rf -- "$esp/EFI/SunshineOS"') < call
     assert 'mountpoint -q "$esp"' in INSTALLER
     assert "efibootmgr -q -b" in INSTALLER
 
