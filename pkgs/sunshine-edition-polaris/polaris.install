@@ -1,0 +1,10 @@
+# Hardening is part of being Polaris: AppArmor and auditd on, a strict-capable post-quantum profile. Best effort, never fails the transaction.
+# (the installer rewrites the kernel line later: sunshine-polaris-harden.service puts the AppArmor option back at the first boot)
+post_install() {
+  systemctl enable sunshine-polaris-harden.service >/dev/null 2>&1 || true
+  /usr/bin/sunshine-polaris harden on --quiet >/dev/null 2>&1 || echo "sunshine-polaris: hardening was not applied; run: sudo sunshine-polaris harden on"
+}
+
+pre_remove() {
+  systemctl disable sunshine-polaris-harden.service >/dev/null 2>&1 || true
+}

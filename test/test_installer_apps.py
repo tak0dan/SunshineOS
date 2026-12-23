@@ -274,6 +274,22 @@ class DesktopPruning(unittest.TestCase):
             self.assertNotIn("gtk3", removed)  # shared with the selected GNOME stack
 
 
+    def test_a_selected_desktop_that_is_not_on_the_image_keeps_plasma_as_the_fallback_session(self):
+        """COSMIC and GNOME are installed from the mirrors, not carried by the ISO: the packages step runs AFTER this job, so Plasma
+        must not be pruned until the chosen desktop exists (no network would otherwise leave an installed system without any desktop)."""
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t) / "target"
+            (root / "etc").mkdir(parents=True)
+            (root / "etc/pacman.conf").write_text("[core]\n")
+            catalogue = pathlib.Path(t) / "catalogue.toml"
+            catalogue.write_text('[[app]]\nid="desktop-plasma"\ngroup="Desktops"\npacman=["plasma-desktop"]\n[[app]]\nid="desktop-xfce"\ngroup="Desktops"\npacman=["xfce4-session"]\n[[app]]\nid="desktop-cosmic"\ngroup="Desktops"\npacman=["cosmic-session"]\n')
+            with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                run.return_value.stdout = "plasma-desktop\nxfce4-session\n"      # cosmic-session is not on the ISO
+                job.prune_unselected_desktops(str(root), ["desktop-cosmic"])
+            cmd = run.call_args.args[0]
+            self.assertEqual(set(cmd[cmd.index("-Rnsu") + 2:]), {"xfce4-session"})
+
     def test_a_refused_removal_never_fails_the_installation(self):
         with tempfile.TemporaryDirectory() as t:
             catalogue = pathlib.Path(t) / "catalogue.toml"

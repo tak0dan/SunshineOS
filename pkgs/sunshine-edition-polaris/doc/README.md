@@ -37,6 +37,23 @@ state is restored (saved in `/var/lib/sunshine-polaris/previous.nft`) so that a 
 you are working at the machine. `--no-rollback` keeps everything blocked instead. At **boot** there is no rollback: the
 table is loaded and tor started (fail closed).
 
+### Hardening and the role bundles
+
+    sudo sunshine-polaris harden on [--crypto strict-client|strict|hybrid|keep]
+    sudo sunshine-polaris harden off
+    sunshine-polaris harden status
+
+The package runs `harden on` when it is installed. It turns on AppArmor (adds `lsm=landlock,lockdown,yama,integrity,apparmor,bpf`
+to the kernel line in `/etc/default/grub` and regenerates the menu) and auditd (rules for accounts, sudo, SSH, this firewall and
+kernel modules in `/etc/audit/rules.d/60-sunshine-polaris.rules`; read them with `sudo ausearch -k polaris`), and selects a
+post-quantum profile of `sunshine-crypto`: `strict-client` by default (outgoing SSH is post-quantum only, browsing is unchanged).
+`--crypto strict` also refuses classical-only websites; it is a choice, not a default. AppArmor needs one reboot. The installer
+rewrites the kernel line after the package is installed, so `sunshine-polaris-harden.service` puts the option back at the first boot.
+Not verified on real hardware: the whole path was tested with fakes only.
+
+The tool sets are **moons** of Polaris, ticked next to its description on the Starmap: **Web**, **Network**, **Forensics** and
+**OSINT**. They install official-repository packages only (the extra BlackArch tools stay behind `blackarch`) and need the network.
+
 ### Lab mode
 
 Pentest tools cannot scan the Internet through Tor (no UDP, no ICMP, no raw SYN scans; `nmap -sT -Pn` works but slowly).

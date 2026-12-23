@@ -157,14 +157,15 @@ def prune_unselected_desktops(root, ids):
     if not bundles:
         return
     selected = set(ids) & keep_ids
-    keep = {p for ident in selected for p in bundles.get(ident, [])}
-    remove = sorted({p for pkgs in bundles.values() for p in pkgs} - keep)
-    if not remove:
-        return
     pacman = ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"), "--config", os.path.join(root, "etc/pacman.conf")]
     # The catalogue names more than the ISO carries, and pacman rejects a whole removal for one package that is not installed.
-    have = subprocess.run([*pacman, "-Qq"], capture_output=True, text=True)
-    remove = [p for p in remove if p in set(have.stdout.split())]
+    have = set(subprocess.run([*pacman, "-Qq"], capture_output=True, text=True).stdout.split())
+    # The packages step runs after this job. A chosen desktop the ISO does not carry (COSMIC, GNOME, niri ...) is not on the target yet and
+    # may never arrive (no network): Plasma then stays as the fallback session instead of leaving a system without any desktop.
+    if any(bundles[i] and not have.intersection(bundles[i]) for i in selected):
+        selected.add("desktop-plasma")
+    keep = {p for ident in selected for p in bundles.get(ident, [])}
+    remove = sorted(({p for pkgs in bundles.values() for p in pkgs} - keep) & have)
     if not remove:
         return
     # --unneeded leaves whatever the rest of the system still depends on

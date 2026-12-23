@@ -155,13 +155,7 @@ cups
 print-manager
 
 # --- Optional desktops/window managers (bundled in the ISO; Calamares keeps only the selected profiles) ---
-gnome-shell
-gnome-session
-gnome-control-center
-nautilus
-gnome-console
-gnome-text-editor
-gnome-system-monitor
+# COSMIC and GNOME are NOT bundled (about 660 MB of the image): choosing them downloads them; Plasma stays as the fallback until they arrive.
 xfce4-session
 xfce4-panel
 xfdesktop
@@ -170,36 +164,6 @@ xfce4-settings
 thunar
 xfce4-terminal
 xfce4-whiskermenu-plugin
-cosmic-app-library
-cosmic-applets
-cosmic-bg
-cosmic-comp
-cosmic-files
-cosmic-greeter
-cosmic-idle
-cosmic-initial-setup
-cosmic-launcher
-cosmic-monitor
-cosmic-notifications
-cosmic-osd
-cosmic-osk
-cosmic-panel
-cosmic-player
-cosmic-randr
-cosmic-screenshot
-cosmic-session
-cosmic-settings
-cosmic-settings-daemon
-cosmic-sound-theme
-cosmic-store
-cosmic-terminal
-cosmic-text-editor
-cosmic-theme-bundles
-cosmic-viewer
-cosmic-wallpapers
-cosmic-workspaces
-popsicle
-xdg-desktop-portal-cosmic
 sway
 swaybg
 swayidle
@@ -272,7 +236,6 @@ mpv
 nvtop
 gvfs
 gvfs-mtp
-ttf-fantasque-nerd
 ttf-jetbrains-mono-nerd
 yazi
 lua
@@ -281,7 +244,6 @@ libspng
 python-requests
 python-pyquery
 qalculate-gtk
-yt-dlp
 mousepad
 ddcutil
 fish
@@ -296,7 +258,6 @@ zoxide
 zsh-autosuggestions
 zsh-syntax-highlighting
 qt6-tools
-cmake
 ripgrep
 breeze
 darkly-bin
@@ -335,11 +296,9 @@ sshfs
 uni-pkg-git
 sunshine-store-git
 sunshine-icon-theme
-clang
 typescript-language-server
 bash-language-server
 python-lsp-server
-rust-analyzer
 lua-language-server
 nano-syntax-highlighting
 rate-mirrors
@@ -405,3 +364,6 @@ espeak-ng
 espeakup
 brltty
 speech-dispatcher
+
+# Not on the live image on purpose (research/580-team-c.md, ISO size): the dev toolchain (clang, cmake, rust-analyzer: Capella and the
+# Hyprland step install them from the mirrors), yt-dlp, Fantasque Nerd Font. Add anything back only after measuring its size.

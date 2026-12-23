@@ -599,5 +599,93 @@ class ShippedFileTests(Base):
         self.assertIn("kept existing", out)
 
 
+class HardenTests(Base):
+    """`harden`: AppArmor and auditd on, a strict-capable post-quantum profile. Everything is redirected into the temp root."""
+
+    LSM = "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
+
+    def setUp(self):
+        super().setUp()
+        self.root = os.path.join(self.tmp, "root")
+        os.makedirs(os.path.join(self.root, "etc/default"))
+        os.makedirs(os.path.join(self.root, "boot/grub"))
+        self.grub = os.path.join(self.root, "etc/default/grub")
+        with open(self.grub, "w") as f:
+            f.write('GRUB_TIMEOUT=5\nGRUB_CMDLINE_LINUX_DEFAULT="loglevel=6 panic=30"\nGRUB_CMDLINE_LINUX=""\n')
+        with open(os.path.join(self.root, "boot/grub/grub.cfg"), "w") as f:
+            f.write("old")
+        for name in ("grub-mkconfig", "sunshine-crypto"):
+            path = os.path.join(self.fake, name)
+            with open(path, "w") as f:
+                f.write('#!/bin/sh\necho "%s $*" >> "$FAKE_LOG"\n' % name)
+            os.chmod(path, 0o755)
+        os.environ.update({"SUNSHINE_POLARIS_ROOT": self.root, "SUNSHINE_POLARIS_CONF_DIR": os.path.join(self.root, "etc/sunshine/polaris"),
+                           "SUNSHINE_POLARIS_GRUB_MKCONFIG": os.path.join(self.fake, "grub-mkconfig"),
+                           "SUNSHINE_POLARIS_CRYPTO": os.path.join(self.fake, "sunshine-crypto")})
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("SUNSHINE_POLARIS_ROOT", "SUNSHINE_POLARIS_GRUB_MKCONFIG", "SUNSHINE_POLARIS_CRYPTO")])
+
+    def test_on_enables_apparmor_audit_and_the_crypto_profile(self):
+        rc, out, err = self.call("harden", "on")
+        self.assertEqual(rc, 0, err)
+        self.assertIn(self.LSM, rd(self.grub))
+        self.assertIn("loglevel=6 panic=30", rd(self.grub))                           # what was there stays
+        calls = self.calls()
+        self.assertIn("systemctl enable auditd.service apparmor.service", calls)
+        self.assertIn("grub-mkconfig -o /boot/grub/grub.cfg", calls)
+        self.assertIn("sunshine-crypto set strict-client", calls)
+        rules = rd(os.path.join(self.root, "etc/audit/rules.d/60-sunshine-polaris.rules"))
+        self.assertIn("-w /etc/shadow -p wa", rules)
+        self.assertEqual(rd(os.path.join(self.root, "etc/sunshine/polaris/harden")).strip(), "on")
+
+    def test_on_twice_changes_nothing_the_second_time(self):
+        self.call("harden", "on")
+        before = rd(self.grub)
+        open(self.log, "w").close()
+        rc, _, err = self.call("harden", "on")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(rd(self.grub), before)
+        self.assertNotIn("grub-mkconfig -o /boot/grub/grub.cfg", self.calls())          # nothing changed: no regeneration
+
+    def test_an_lsm_line_that_already_names_apparmor_is_left_alone(self):
+        with open(self.grub, "w") as f:
+            f.write('GRUB_CMDLINE_LINUX_DEFAULT="quiet lsm=landlock,apparmor"\n')
+        self.call("harden", "on")
+        self.assertEqual(rd(self.grub).count("lsm="), 1)
+        self.assertIn("lsm=landlock,apparmor", rd(self.grub))
+
+    def test_crypto_profile_can_be_strict_or_left_alone(self):
+        self.assertEqual(self.call("harden", "on", "--crypto", "strict")[0], 0)
+        self.assertIn("sunshine-crypto set strict --yes", self.calls())
+        open(self.log, "w").close()
+        self.call("harden", "on", "--crypto", "keep")
+        self.assertFalse([c for c in self.calls() if c.startswith("sunshine-crypto")])
+
+    def test_off_removes_the_marker_and_the_rules_and_disables_the_services(self):
+        self.call("harden", "on")
+        rc, _, err = self.call("harden", "off")
+        self.assertEqual(rc, 0, err)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "etc/audit/rules.d/60-sunshine-polaris.rules")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "etc/sunshine/polaris/harden")))
+        self.assertIn("systemctl disable auditd.service apparmor.service", self.calls())
+
+    def test_a_missing_grub_file_is_not_an_error(self):
+        os.unlink(self.grub)
+        rc, _, err = self.call("harden", "on")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("systemctl enable auditd.service apparmor.service", self.calls())
+
+    def test_status_reports_the_three_parts(self):
+        self.call("harden", "on")
+        rc, out, _ = self.call("harden", "status")
+        self.assertEqual(rc, 0)
+        for word in ("AppArmor", "audit", "post-quantum"):
+            self.assertIn(word, out)
+
+    def test_the_boot_unit_and_package_hook_exist(self):
+        unit = rd(os.path.join(PKG, "systemd", "sunshine-polaris-harden.service"))
+        self.assertIn("ConditionPathExists=/etc/sunshine/polaris/harden", unit)
+        self.assertIn("harden on --crypto keep --quiet", unit)
+
+
 if __name__ == "__main__":
     unittest.main()
