@@ -119,6 +119,7 @@ missing=$(grep -rhoE '^(Exec|ExecStart|ExecStartPre|ExecStartPost|ExecStop)[[:sp
 [ -z "$missing" ] || { echo "sunshine-base: referenced but not packaged (add them to the tool list):" $missing >&2; exit 1; }
 # the wallpapers and logos in this package are not under the GPL: their notice travels with them
 install -Dm644 "$ROOT/branding/IMAGES-LICENSE" "$B/usr/share/licenses/sunshine-base/IMAGES-LICENSE"
+install -Dm644 "$ROOT/docs/third-party/cachy-chroot.BSD-3-Clause.txt" "$B/usr/share/licenses/sunshine-base/cachy-chroot.BSD-3-Clause.txt"   # sunshine-rescue (BSD-3 asks for the notice with the code)
 # 0019 reaches installed systems through the tools only: it clears the way for this very package on systems whose updater cannot adopt
 # files, and a package that owned it would conflict with its own tools copy.
 rm -f "$B/usr/share/sunshine/migrations/0019-release-base-files.sh" "$B/usr/share/sunshine/migrations/0020-tolerate-kept-wrappers.sh"   # 0020 likewise
