@@ -47,7 +47,7 @@ t=re.sub(r"# sunshine-midra begin.*?# sunshine-midra end\n","",t,flags=re.S)
 t+=f"""# sunshine-midra begin
 MAKEOPTS="{mo}"
 EMERGE_DEFAULT_OPTS="--jobs={jobs} --load-average={mo[2:] if mo.startswith("-j") else 2}"
-FEATURES="${{FEATURES}} getbinpkg binpkg-request-signature"
+FEATURES="${{FEATURES}} getbinpkg binpkg-request-signature parallel-fetch"
 ACCEPT_LICENSE="-* @FREE @BINARY-REDISTRIBUTABLE"
 GRUB_PLATFORMS="efi-64 pc"
 # sunshine-midra end
@@ -193,19 +193,42 @@ step_services() {
   systemctl preset-all --preset-mode=enable-only >>"$LOG" 2>&1 || true
 }
 
-# sunshine-portage (the pacman-style interpreter), pinned to a commit
+# The Sunshine tools for Portage (sunshine-tools-gentoo: update, update-check, doctor, snapshot, kernel, health, ...) and the pacman-style
+# interpreter (sunshine-portage). Both are pinned: a tag plus the SHA-256 of its tarball (as in pkgs/sunshine-tools-gentoo/PKGBUILD), a commit.
+ST_URL=${MIDRA_ST_URL:-https://github.com/tak0dan/sunshine-tools-gentoo/archive/refs/tags/v0.1.1.tar.gz}
+ST_SHA=${MIDRA_ST_SHA:-fe0bb51488070cef45ee9d181f0dcd4d9e627d52b24ca36f8ea302eedc89043c}
 SP_COMMIT=${MIDRA_SP_COMMIT:-8f7bc64}
+
+# fetch_pinned URL SHA256 DIR : download, refuse on a wrong hash, unpack into DIR (strip the top directory)
+fetch_pinned() {
+  local f; f=$(mktemp)
+  curl -fsSL --retry 3 --max-time 120 -o "$f" "$1" && [ -z "$2" -o "$(sha256sum < "$f" | cut -d' ' -f1)" = "$2" ] && tar xzf "$f" --strip-components=1 -C "$3"
+  local rc=$?; rm -f "$f"; return $rc
+}
+
 step_sunshine_tools() {
-  local src=${MIDRA_SP_SRC:-} tmp
-  if [ -z "$src" ] && [ -z "${MIDRA_DRY:-}" ]; then
-    tmp=$(mktemp -d); curl -fsSL --max-time 60 "https://github.com/tak0dan/sunshine-portage/archive/$SP_COMMIT.tar.gz" | tar xz -C "$tmp" 2>>"$LOG" && src=$(echo "$tmp"/sunshine-portage-*)
-  fi
-  if [ -n "$src" ] && [ -d "$src/sunshine_portage" ]; then
-    install -d /usr/local/lib/sunshine-portage; cp -a "$src/sunshine_portage" "$src/bin" /usr/local/lib/sunshine-portage/
+  [ -n "${MIDRA_DRY:-}" ] && return 0
+  local d t UD=${MIDRA_UNITDIR:-/etc/systemd/user}
+  d=$(mktemp -d)
+  if fetch_pinned "$ST_URL" "$ST_SHA" "$d"; then
+    make -C "$d" install PREFIX=/usr/lib/sunshine-tools-gentoo >>"$LOG" 2>&1 || die sunshine_tools "make install of the Sunshine tools failed"
+    for t in /usr/lib/sunshine-tools-gentoo/bin/sunshine-*; do ln -sf "$t" "/usr/local/bin/${t##*/}"; done
+    # the Sun update widget reads the state this writes; refreshed daily for every user
+    install -d $UD/timers.target.wants
+    printf '[Unit]\nDescription=Check for Midra updates\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/sunshine-update-check --quiet\n' > $UD/sunshine-update-check.service
+    printf '[Unit]\nDescription=Daily Midra update check\n[Timer]\nOnCalendar=daily\nRandomizedDelaySec=1h\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > $UD/sunshine-update-check.timer
+    ln -sf ../sunshine-update-check.timer $UD/timers.target.wants/sunshine-update-check.timer
+    say sunshine_tools "Sunshine tools installed"
+  else say sunshine_tools "WARNING: Sunshine tools not installed (download or checksum failed); the system works without them"; fi
+  rm -rf "$d"
+  d=${MIDRA_SP_SRC:-}
+  if [ -z "$d" ]; then d=$(mktemp -d); fetch_pinned "https://github.com/tak0dan/sunshine-portage/archive/$SP_COMMIT.tar.gz" "" "$d" 2>>"$LOG" || d=; fi
+  if [ -n "$d" ] && [ -d "$d/sunshine_portage" ]; then
+    install -d /usr/local/lib/sunshine-portage; cp -a "$d/sunshine_portage" "$d/bin" /usr/local/lib/sunshine-portage/
     ln -sf /usr/local/lib/sunshine-portage/bin/sunshine-portage /usr/local/bin/sunshine-portage
     ln -sf sunshine-portage /usr/local/bin/pacman
     say sunshine_tools "pacman-style interpreter installed ($SP_COMMIT)"
-  else say sunshine_tools "interpreter not installed (download failed): use emerge directly"; fi
+  else say sunshine_tools "WARNING: pacman-style interpreter not installed (download failed): use emerge directly"; fi
 }
 
 step_update_tools() {

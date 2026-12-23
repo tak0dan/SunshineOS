@@ -481,3 +481,23 @@ def test_hybrid_layout_installs_both_boot_loaders(tmp_path):
     if calls.exists() and calls.read_text():
         c = calls.read_text()
         assert c.index("x86_64-efi") < c.index("i386-pc /dev/sda")
+
+
+def _tools_tarball(tmp_path):
+    src = tmp_path / "tools-1"; (src / "bin").mkdir(parents=True)
+    (src / "bin/sunshine-update").write_text("#!/bin/sh\n"); (src / "Makefile").write_text("install:\n\ttrue\n")
+    tb = tmp_path / "t.tgz"
+    with tarfile.open(tb, "w:gz") as tf: tf.add(src, arcname="tools-1")
+    return tb, hashlib.sha256(tb.read_bytes()).hexdigest()
+
+
+def test_sunshine_tools_need_the_pinned_checksum(tmp_path):
+    tb, sha = _tools_tarball(tmp_path)
+    for want_ok, pin in ((False, "0" * 64), (True, sha)):
+        (tmp_path / "state/stamps").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "state/stamps/sunshine_tools").unlink(missing_ok=True)
+        env = chroot_env(tmp_path, {"make": "exit 0", "ln": "exit 0", "install": "exit 0"})
+        env.update(MIDRA_ST_URL="file://" + str(tb), MIDRA_ST_SHA=pin, MIDRA_SP_SRC=str(tmp_path / "none"), MIDRA_UNITDIR=str(tmp_path / "units"))
+        r = run_ch(env, "sunshine_tools")
+        assert r.returncode == 0   # beta: a failed download never aborts the install of a bootable system
+        assert ("Sunshine tools installed" in r.stdout) == want_ok and ("WARNING: Sunshine tools not installed" in r.stdout) == (not want_ok)
