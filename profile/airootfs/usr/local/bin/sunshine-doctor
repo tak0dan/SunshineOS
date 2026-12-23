@@ -285,7 +285,25 @@ if command -v smartctl >/dev/null; then
     case "$r" in *PASSED*|*OK*) ok "disk $d health: passed";; *FAIL*) bad "disk $d reports SMART FAILURE: back up your data now";; esac
   done
 fi
+# btrfs upkeep: the monthly scrub (btrfs-progs' own timer, or the btrfsmaintenance one), the quarterly light balance (Sunshine's timer), when the last
+# scrub ran and whether it found errors; --fix switches the timers on
+check_btrfs_maintenance() {
+  local t off=() started errs age
+  systemctl is-enabled --quiet btrfs-scrub@-.timer 2>/dev/null || systemctl is-enabled --quiet btrfs-scrub.timer 2>/dev/null || off+=(btrfs-scrub@-.timer)
+  systemctl is-enabled --quiet sunshine-btrfs-balance.timer 2>/dev/null || off+=(sunshine-btrfs-balance.timer)
+  if [ ${#off[@]} -eq 0 ]; then ok "btrfs scrub and balance timers are on"
+  else warn "btrfs maintenance timers are off: ${off[*]}"
+    [ $FIX = 1 ] && systemctl enable --now "${off[@]}" >/dev/null 2>&1 && fx "btrfs timers enabled: ${off[*]}"; fi
+  local st; st=$(btrfs scrub status / 2>/dev/null)
+  started=$(sed -n 's/^Scrub started: *//p' <<< "$st" | head -1)
+  if [ -z "$started" ]; then warn "the btrfs file system was never scrubbed (checksums are only verified when a file is read)"; return; fi
+  errs=$(sed -n 's/^Error summary: *//p' <<< "$st" | head -1)
+  case "$errs" in ''|*"no errors found"*) ;; *) bad "the last btrfs scrub found errors: $errs (see: sudo btrfs scrub status -d /)"; return;; esac
+  age=$(( ( $(date +%s) - $(date -d "$started" +%s 2>/dev/null || echo 0) ) / 86400 ))
+  if [ "$age" -gt 60 ]; then warn "the last btrfs scrub was $age days ago"; else ok "the last btrfs scrub found no errors ($age days ago)"; fi
+}
 if [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ]; then
+  check_btrfs_maintenance
   e=$(btrfs device stats / 2>/dev/null | awk '{s+=$2} END{print s+0}'); [ "${e:-0}" -gt 0 ] && warn "btrfs counted $e device error(s): run sunshine-doctor on a schedule and consider a scrub (sudo btrfs scrub start /)" || ok "btrfs reports no device errors"
 fi
 [ $RESCUE = 1 ] || { [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ok "clock is synchronised" || warn "clock is not synchronised (certificates and updates can fail)" ; }

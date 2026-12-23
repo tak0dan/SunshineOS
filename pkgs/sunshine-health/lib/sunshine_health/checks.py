@@ -794,26 +794,19 @@ def fix_enable_units(ctx, iss):
     return "enabled " + " ".join(iss.details["units"])
 
 
-def fix_btrfs_install(ctx, iss):
-    ctx.install(["btrfsmaintenance"])
-    return fix_enable_units(ctx, iss)
-
-
-def fix_btrfs_native(ctx, iss):
-    ctx.must(["systemctl", "enable", "--now", "btrfs-scrub@-.timer"])
-    raise FixError("only the monthly scrub of btrfs-progs could be enabled (btrfsmaintenance is not available)")
-
-
 @check("btrfs_timers")
 def check_btrfs_timers(ctx):
     ctx.need_systemd()
     if ctx.root_fs() != "btrfs":
         raise NotApplicable("the root filesystem is not btrfs")
-    missing = [u for u in ("btrfs-scrub.timer", "btrfs-balance.timer", "btrfs-defrag.timer") if not ctx.unit_enabled(u)]
+    # a monthly scrub and a quarterly light balance, from btrfs-progs and Sunshine's own timer; the btrfsmaintenance package's timers count too.
+    # No defrag timer: defragmenting unshares the extents of snapshots and makes restore points grow.
+    wanted = (("btrfs-scrub@-.timer", "btrfs-scrub.timer"), ("sunshine-btrfs-balance.timer", "btrfs-balance.timer"))
+    missing = [names[0] for names in wanted if not any(ctx.unit_enabled(u) for u in names)]
     if not missing:
         return []
     return [issue(Severity.LOW, "Btrfs maintenance timers are not enabled: " + ", ".join(missing),
-                  Fix([fix_btrfs_install, fix_enable_units, fix_btrfs_native], priority=1), key="btrfs-timers", units=missing)]
+                  Fix([fix_enable_units], priority=1), key="btrfs-timers", units=missing)]
 
 
 @check("initramfs_tool")

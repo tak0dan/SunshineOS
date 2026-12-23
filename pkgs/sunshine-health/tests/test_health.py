@@ -274,12 +274,24 @@ class FixTests(Fake):
         self.assertFalse(checks.log_partial(["synchronizing package lists", "starting full system upgrade",
                                              "[ALPM] upgraded a (1 -> 2)"]))
 
-    def test_btrfs_timer_fix_installs_the_package_before_it_enables_the_units(self):
-        """B6 of research/240: the first run tried to enable timers that did not exist and printed a failure."""
+    def test_btrfs_timers_native_units_count_and_there_is_no_defrag_timer(self):
+        class Ctx:
+            def __init__(self, on):
+                self.on = on
 
-        src = Path(checks.__file__).read_text()
-        line = next(l for l in src.splitlines() if "fix_enable_units, fix_btrfs_install" in l or "fix_btrfs_install, fix_enable_units" in l)
-        self.assertLess(line.index("fix_btrfs_install"), line.index("fix_enable_units"))
+            def need_systemd(self):
+                pass
+
+            def root_fs(self):
+                return "btrfs"
+
+            def unit_enabled(self, unit):
+                return unit in self.on
+
+        self.assertEqual(checks.check_btrfs_timers(Ctx({"btrfs-scrub@-.timer", "sunshine-btrfs-balance.timer"})), [])
+        self.assertEqual(checks.check_btrfs_timers(Ctx({"btrfs-scrub.timer", "btrfs-balance.timer"})), [])
+        found = checks.check_btrfs_timers(Ctx(set()))[0]
+        self.assertEqual(found.details["units"], ["btrfs-scrub@-.timer", "sunshine-btrfs-balance.timer"])
 
     def test_the_installers_own_package_steps_are_not_a_partial_upgrade(self):
         done = "[t] [SUNSHINE] installation finished: the package state is complete"
