@@ -135,5 +135,44 @@ class UserSettings(Root):
         self.assertIn("vm.swappiness = 150\n", conf.read_text())
 
 
+class Regdom(Root):
+    """The Wi-Fi regulatory domain from the time zone: without it the world domain hides 5 GHz channels and limits power."""
+    FILE = "etc/modprobe.d/sunshine-regdom.conf"
+
+    def zone(self, name, country="ES"):
+        zi = pathlib.Path(self.tmp.name) / "zoneinfo"
+        (zi / name).parent.mkdir(parents=True, exist_ok=True)
+        (zi / name).write_text("")
+        (zi / "zone.tab").write_text(f"# comment\n{country}\t+4024-00341\t{name}\tMain part\nXX\t+0000+0000\tOther/Zone\n")
+        link = pathlib.Path(self.tmp.name) / "localtime"
+        link.symlink_to(zi / name)
+        self.env.update(SUNSHINE_PERF_ZONEINFO=str(zi), SUNSHINE_PERF_LOCALTIME=str(link))
+
+    def on(self):
+        self.run_script(BIN / "sunshine-performance", "on")
+
+    def test_the_country_of_the_time_zone_is_set(self):
+        self.zone("Europe/Madrid")
+        self.on()
+        self.assertEqual(self.file(self.FILE).read_text(), "# Sunshine OS performance profile\noptions cfg80211 ieee80211_regdom=ES\n")
+
+    def test_no_zone_or_a_zone_without_country_sets_nothing(self):
+        self.zone("UTC", country="")
+        self.on()
+        self.assertFalse(self.file(self.FILE).exists())
+
+    def test_a_domain_the_user_chose_is_kept(self):
+        self.zone("Europe/Madrid")
+        self.file("etc/conf.d/wireless-regdom", 'WIRELESS_REGDOM="DE"\n')
+        self.on()
+        self.assertFalse(self.file(self.FILE).exists())
+
+    def test_off_removes_exactly_that_file(self):
+        self.zone("Europe/Madrid")
+        self.on()
+        self.run_script(BIN / "sunshine-performance", "off")
+        self.assertFalse(self.file(self.FILE).exists())
+
+
 if __name__ == "__main__":
     unittest.main()

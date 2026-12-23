@@ -28,6 +28,7 @@ F_USER_TIMEOUT=$ROOT/etc/systemd/user.conf.d/50-sunshine-timeouts.conf
 F_OOM=$ROOT/etc/default/earlyoom
 F_ZRAM_RULE=$ROOT/etc/udev/rules.d/30-sunshine-zram.rules
 F_BBR=$ROOT/etc/modules-load.d/sunshine-bbr.conf
+F_REGDOM=$ROOT/etc/modprobe.d/sunshine-regdom.conf
 
 # the package ships /etc/default/earlyoom, so "it exists" says nothing: pacman knows whether somebody changed it
 oom_is_yours() { [ -f "$F_OOM" ] && LC_ALL=C pacman -Qii earlyoom 2>/dev/null | grep -qE '/etc/default/earlyoom \[modified\]'; }
@@ -120,6 +121,13 @@ ACTION=="change", KERNEL=="zram0", ATTR{initstate}=="1", SYSCTL{vm.swappiness}="
 EOT
   ok "$(loc "journal capped, quick service stop, builds and package compression use all cores")"
   rm -f "$F_WDT"   # earlier profiles blacklisted the hardware watchdogs; a hung system needs them
+  # The Wi-Fi regulatory domain of the country the time zone belongs to: the default "world" domain hides 5 GHz channels and lowers the power.
+  # Kept out of the way of a domain the user set in /etc/conf.d/wireless-regdom. Applies at the next boot.
+  zi=${SUNSHINE_PERF_ZONEINFO:-/usr/share/zoneinfo}; zone=$(readlink "${SUNSHINE_PERF_LOCALTIME:-/etc/localtime}" 2>/dev/null | sed 's#.*/zoneinfo/##')
+  cc=$([ -n "$zone" ] && awk -F'\t' -v z="$zone" '$3==z && $1 ~ /^[A-Z][A-Z]$/ {print $1; exit}' "$zi/zone.tab" 2>/dev/null)
+  if [ -n "$cc" ] && ! grep -qs '^WIRELESS_REGDOM=' "$ROOT/etc/conf.d/wireless-regdom"; then
+    mkdir -p "$(dirname "$F_REGDOM")"; printf '# Sunshine OS performance profile\noptions cfg80211 ieee80211_regdom=%s\n' "$cc" > "$F_REGDOM"
+  fi
   ok "$(loc "NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers")"
   if may_install && pacman -Si ananicy-cpp >/dev/null 2>&1; then
     # shellcheck disable=SC2046 # intentionally empty when the optional rules package is absent
@@ -129,7 +137,7 @@ EOT
 }
 off() {
   mkdir -p "$(dirname "$F_OPTOUT")" && : > "$F_OPTOUT"
-  rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_USER_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_CLEAN" "$F_WDT" "$F_THP" "$F_KHUGE" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" "$F_ZRAM_RULE" "$F_BBR"
+  rm -f "$F_SYSCTL" "$F_UDEV" "$F_JOURNAL" "$F_TIMEOUT" "$F_USER_TIMEOUT" "$F_MAKEPKG" "$F_CORE" "$F_CLEAN" "$F_WDT" "$F_THP" "$F_KHUGE" "$F_WB" "$F_NTSYNC" "$F_NOFILE" "$F_NTP" "$F_ZRAM_RULE" "$F_BBR" "$F_REGDOM"
   # only a config "on" wrote: put the shipped default back, so zram does not disappear with the profile
   grep -qx '# SUNSHINE' "$F_ZRAM" 2>/dev/null && printf '# SUNSHINE-DEFAULT\n[zram0]\nzram-size = min(ram / 2, 8192)\ncompression-algorithm = zstd\n' > "$F_ZRAM"
   sed -i '/^# SUNSHINE$/,$d' "$F_OOM" 2>/dev/null
