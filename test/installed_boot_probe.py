@@ -98,8 +98,9 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
         (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
         if verified.returncode:
-            details = qvm(["ssh", "systemctl status sunshine-apps.service --no-pager --full 2>&1; "
-                           "journalctl -b -u sunshine-apps.service --no-pager -n 200 2>&1; "
+            details = qvm(["ssh", "for u in $(systemctl --failed --no-legend --plain | awk '{print $1}') sunshine-apps.service; do "
+                           "echo \"=== $u\"; systemctl status \"$u\" --no-pager --full 2>&1; "
+                           "journalctl -b -u \"$u\" --no-pager -n 200 2>&1; done; "
                            "cat /var/log/sunshine/apps.log 2>&1; "
                            "find /var/lib/sunshine/pending /var/lib/sunshine/apps-done -maxdepth 1 -type f -printf '%p\\n' 2>&1"],
                           env, timeout=60)

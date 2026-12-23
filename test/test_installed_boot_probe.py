@@ -121,7 +121,7 @@ def test_failed_installed_verifier_saves_service_diagnostics(tmp_path):
         calls.append(args)
         if args[0] == "ssh" and "pacman -Dk" in args[1]:
             return subprocess.CompletedProcess([], 1, "failed unit: sunshine-apps.service\\n", "")
-        if args[0] == "ssh" and "systemctl status sunshine-apps.service" in args[1]:
+        if args[0] == "ssh" and "journalctl -b" in args[1] and "sunshine-apps.service" in args[1]:
             return ok("apps service journal and /var/log/sunshine/apps.log")
         return ok("boot evidence")
 
@@ -130,7 +130,7 @@ def test_failed_installed_verifier_saves_service_diagnostics(tmp_path):
     details = tmp_path / "installed-service-details.log"
     assert details.exists()
     assert "apps service journal and /var/log/sunshine/apps.log" in details.read_text()
-    assert any("systemctl status sunshine-apps.service" in args[1] for args in calls if args[0] == "ssh")
+    assert any("sunshine-apps.service" in args[1] and "journalctl" in args[1] for args in calls if args[0] == "ssh")
 
 
 def test_cross_firmware_override_starts_the_opposite_mode(tmp_path):
@@ -143,3 +143,19 @@ def test_cross_firmware_override_starts_the_opposite_mode(tmp_path):
     case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
     assert probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None, firmware="uefi")
     assert calls[1] == ["disk"]
+
+
+def test_failed_verifier_collects_status_and_journal_of_every_failed_unit(tmp_path):
+    commands = []
+
+    def fake(args, env, timeout=0):
+        if args[0] == "ssh":
+            commands.append(args[1])
+        if args[0] == "ssh" and "pacman -Dk" in args[1]:
+            return subprocess.CompletedProcess([], 1, "failed unit: shadow.service\\n", "")
+        return ok("details")
+
+    case = {"firmware": "uefi", "encryption": "off", "sun": "polaris", "moons": "none"}
+    assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+    details = [c for c in commands if "systemctl --failed" in c and "journalctl" in c]
+    assert details and "systemctl status" in details[0]
