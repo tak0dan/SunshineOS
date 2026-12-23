@@ -99,7 +99,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | Betelgeuse, Capella, Polaris, Canopus, Eliz | beta | text installer: 15-22 installs each passed on the 2026-12-16 image (installed systems were not booted in that matrix); Betelgeuse with all seven moons also booted once in BIOS mode |
 | Sirius | alpha | 17 text-installer installs passed; one case of the newer matrix passed, with the installed system booted (BIOS, btrfs) |
 | Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
-| Priorus | beta, online-only | installs on the Arch base in a VM; Portage builds are not sandboxed |
+| Priorus | beta, online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image): `-Syu`, a Portage-built non-leaf package, its removal and `sunshine-portage check` all fine, `gentoo-sandbox` verified clean; btrfs and encryption not run. Packages whose build needs Python or Meson (for example irssi) fail safely, so it stays beta |
 | Midra | beta, not selectable yet | installer written; selectable only after its install test passes |
 
 The newer matrix (text installer, then a boot of the installed system) has 222 planned cases; two had passed when this was written, and no real Calamares click-through matrix exists yet. Treat everything except Sol as testing software.
