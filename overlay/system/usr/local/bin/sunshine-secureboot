@@ -16,7 +16,8 @@
 # SUNSHINE_ROOT puts every path under another root (tests).
 SR=${SUNSHINE_ROOT:-}
 [ "$(id -u)" -eq 0 ] || [ -n "${SUNSHINE_ROOT:-}" ] || exec sudo "$0" "$@"
-[ -r "$(dirname "$0")/../lib/sunshine/ui.sh" ] && . "$(dirname "$0")/../lib/sunshine/ui.sh" || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+SUN_UI="$(dirname "$0")/../lib/sunshine/ui.sh"   # the repo copy next to the tool when run from a checkout
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 EFIVARS=$SR/sys/firmware/efi/efivars
 GUID=8be4df61-93ca-11d2-aa0d-00e098032b8c
 ESP=${SUNSHINE_ESP:-/boot/efi}
