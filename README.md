@@ -98,7 +98,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | Sol | stable | text installer: 27 installs and 17 expected refusals passed on the 2026-12-16 image; Calamares break rounds still found medium defects each time; one case of the newer matrix, which also boots the installed system, passed (UEFI, btrfs, encryption) |
 | Betelgeuse, Capella, Polaris, Canopus, Eliz | beta | text installer: 15-22 installs each passed on the 2026-12-16 image (installed systems were not booted in that matrix); Betelgeuse with all seven moons also booted once in BIOS mode |
 | Sirius | alpha | 17 text-installer installs passed; one case of the newer matrix passed, with the installed system booted (BIOS, btrfs) |
-| Eirwen | alpha | not in the matrix; installer path written, ISO test pending |
+| Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
 | Priorus | beta, online-only | installs on the Arch base in a VM; Portage builds are not sandboxed |
 | Midra | beta, not selectable yet | installer written; selectable only after its install test passes |
 
