@@ -123,7 +123,7 @@ class Transform:
             if s.read(bat + "/status").strip() == "Discharging" and int(s.read(bat + "/capacity", "100").strip() or 100) < 40:
                 stop.append("battery below 40% and discharging: plug the computer in")
         if ident == "cachyos":
-            warn.append("CachyOS repositories and kernel stay as they are, above [sunshine]")
+            warn.append("CachyOS repositories and kernel stay as they are, above core")
         dm = self.display_manager()
         if dm and "sddm" not in dm:
             warn.append(f"your display manager ({dm}) stays; Sunshine's login screen needs SDDM")
@@ -263,7 +263,8 @@ class Transform:
         conf = re.sub(r"\n\[sunshine\]\n(?:[^\[\n][^\n]*\n)*", "\n", conf).rstrip("\n")
         if not re.search(r"^\[multilib\]", conf, re.M):
             conf += "\n\n[multilib]\nInclude = /etc/pacman.d/mirrorlist"
-        s.write("/etc/pacman.conf", conf + "\n\n# The Sunshine repository is last: the same package name elsewhere wins\n" + block)
+        # sunshine-repo ensure (phase_base) puts it in its place: core, extra, multilib, chaotic-aur, sunshine, then every other repository
+        s.write("/etc/pacman.conf", conf + "\n\n# The Sunshine repository comes after core, extra, multilib and Chaotic-AUR and before any other repository\n" + block)
         self.tx(["-Syy"])
 
     def trust_key(self):

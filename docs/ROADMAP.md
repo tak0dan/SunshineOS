@@ -61,7 +61,7 @@ All of them go in a catalogue file the installer and `sunshine-store` read; AUR-
 
 ## Editions
 - [x] Suns and moons in the installer (star map): Betelgeuse with seven moons, Capella, Polaris, Canopus; `sunshine-flavor apply --moons` (see `docs/EDITIONS.md`)
-- [x] Upstream-first packaging: upstream names, `[sunshine]` last in `pacman.conf`, `sunshine-repos` for optional repositories, no `sunshine-app-*` wrappers
+- [x] Upstream-first packaging: upstream names, repository order in `pacman.conf` kept by one module (`repo_order.py`: core, extra, multilib, chaotic-aur, sunshine, then the others), `sunshine-repos` for optional repositories, no `sunshine-app-*` wrappers
 - [ ] Install Betelgeuse, Capella, Polaris and Canopus (with moons) in a VM and fix what turns up; test Polaris bridges with real transports
 - [x] Declarative features (Nix and its daemon) are Sirius-only: `build.sh` removes them for Sol; `sunshine-base` and the convert-any-Arch payload no longer depend on Nix
 - [x] Start menu in the Windows 11 layout, update widget (red dot / download arrow), window bar, wobbly windows, matte blur, Okular default for PDF and Markdown, Meta+Shift+S and Meta+Q

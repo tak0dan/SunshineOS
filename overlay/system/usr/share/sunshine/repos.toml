@@ -1,7 +1,8 @@
 # Optional extra package repositories offered by `sunshine-repos`. Everything here was checked against the project's own files or servers
 # (2026-12-09); the signing keys are PINNED by fingerprint: a key that does not match is refused before pacman is touched.
 # place: "top"    above [core] (CachyOS says so: its optimized builds are meant to replace the Arch ones)
-#        "bottom" below every other repository except [sunshine]: a package of the same name in core, extra, multilib or Chaotic-AUR wins
+#        "bottom" after [sunshine], at the end: a package of the same name in core, extra, multilib, Chaotic-AUR or [sunshine] wins
+#        (the order of all repositories is kept by repo_order.py: core, extra, multilib, chaotic-aur, sunshine, then the others)
 # The always-on repositories are not listed as choices: they cannot be switched off.
 
 always_on = ["core", "extra", "multilib", "chaotic-aur", "sunshine"]

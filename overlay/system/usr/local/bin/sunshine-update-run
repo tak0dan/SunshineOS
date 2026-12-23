@@ -358,6 +358,9 @@ for hook in "${SUNSHINE_PRE_UPDATE_DIR:-/usr/lib/sunshine/pre-update.d}"/*; do
   [ -x "$hook" ] || continue
   "$hook" || { bad "The update is not started: the check $(basename "$hook") failed (see above). Run sunshine-fix-pacman for recovery."; finish 1; }
 done
+# before anything is synchronised the repositories must be in their order (core, extra, multilib, chaotic-aur, sunshine, then the others); say so when it was not
+if ! ord=$(/usr/local/bin/sunshine-repo order fix 2>&1); then bad "The order of the repositories in pacman.conf could not be put right: ${ord}"
+elif [ -n "$ord" ]; then say "$ord"; fi
 SUNSHINE_KEYS_CHECKED=1 /usr/local/bin/sunshine-repo ensure --quiet || { bad "The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery."; finish 1; }
 
 if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ] && [ -z "${SUN_SELF_UPDATED:-}" ]; then   # not again after the restart

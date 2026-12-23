@@ -638,9 +638,20 @@ def fix_conf_generic(ctx, _issue):
     return "pacman.conf repaired (the old one is in the backup folder)"
 
 
+def repo_conf_env(ctx):
+    return {"SUNSHINE_PACMAN_CONF": str(ctx.sys.path("/etc/pacman.conf"))}
+
+
 def fix_conf_sunshine_repo(ctx, _issue):
     ctx.must(["sunshine-repo", "ensure"])
-    return "sunshine-repo restored the Sunshine repository order"
+    return "sunshine-repo restored the Sunshine repository"
+
+
+def fix_repo_order(ctx, _issue):
+    r = ctx.sys.run(["sunshine-repo", "order", "fix"], env=repo_conf_env(ctx))
+    if not r.ok:
+        raise FixError("the repository order could not be put right: " + r.text[-200:])
+    return "repositories put in order: core, extra, multilib, chaotic-aur, sunshine, then the others (" + (r.out or "no change") + ")"
 
 
 def fix_conf_pacnew(ctx, _issue):
@@ -668,8 +679,13 @@ def check_pacman_conf(ctx):
         out.append(issue(Severity.CRITICAL, "The pacman configuration is wrong: " + ", ".join(problems), conf_fix, key="conf"))
     if ctx.sunshine:
         wrong = [f"[{r}] missing" for r in ("chaotic-aur", "sunshine") if r not in repos]
-        if not wrong and ctx.sys.which("sunshine-repo") and not ctx.sys.run(["sunshine-repo", "check"]).ok:
-            wrong.append("[sunshine] has the wrong address, signature level or position")
+        if not wrong and ctx.sys.which("sunshine-repo"):
+            order = ctx.sys.run(["sunshine-repo", "order", "check"], env=repo_conf_env(ctx))
+            if not order.ok:
+                out.append(issue(Severity.HIGH, "The repositories are not in order (core, extra, multilib, chaotic-aur, sunshine, then the others): "
+                                 + order.out, Fix([fix_repo_order], priority=13), key="reporder"))
+            elif not ctx.sys.run(["sunshine-repo", "check"], env=repo_conf_env(ctx)).ok:
+                wrong.append("[sunshine] has the wrong address or signature level")
         if wrong:
             out.append(issue(Severity.CRITICAL, "Sunshine repositories: " + ", ".join(wrong),
                              Fix([fix_conf_sunshine_repo], priority=12), key="sunrepo"))

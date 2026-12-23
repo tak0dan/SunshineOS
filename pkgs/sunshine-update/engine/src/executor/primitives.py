@@ -207,6 +207,9 @@ def _managed_path(root: Path, rel: str) -> Path:
 
 
 # ------------------------------------------------------------------ packages
+ORDER_FIX = "if command -v sunshine-repo >/dev/null 2>&1; then sunshine-repo order fix; fi"      # no Sunshine tools: nothing to order
+
+
 def install_packages(op: Operation, context: ExecutionContext) -> Result:
     try:
         packages = _packages(op)
@@ -226,7 +229,12 @@ def install_packages(op: Operation, context: ExecutionContext) -> Result:
         marker = context.root / "migration" / "state" / (
             f"full-upgrade-{re.sub(r'[^A-Za-z0-9_.-]+', '_', str(context.repository_generation))}.json")
         cmd = "pacman -Syu --noconfirm"
+        # preflight: the repositories must be in their order (core, extra, multilib, chaotic-aur, sunshine, others) before they are synchronised;
+        # the fix is reported in the output of the update
+        _, fixed, _ = _exec(context, ORDER_FIX)
         ok, out, err = _exec(context, cmd)
+        if fixed.strip() and not context.dry_run:
+            out = fixed.strip() + "\n" + out
         if not ok:
             return Result(False, output=err or out, detail="full-upgrade failed", reversible=reversible)
         context.upgraded = True

@@ -69,7 +69,7 @@ class Tidy(unittest.TestCase):
 
     def test_repos_asks_sunshine_repo_for_chaotic_so_pacman_conf_matches_repos_conf(self):
         self.assertEqual(self.run_tidy("repos").returncode, 0)
-        self.assertEqual(self.calls_made(), [f"chroot {self.target}", "repo chaotic"])
+        self.assertEqual(self.calls_made(), [f"chroot {self.target}", "repo chaotic", f"chroot {self.target}", "repo order fix"])    # then the order: core, extra, multilib, chaotic-aur, sunshine, others
 
     def test_a_failing_step_never_fails_the_installation(self):
         self.stub("pacman", 'case " $* " in *" -Qq "*) echo syslinux;; *) exit 1;; esac')

@@ -134,6 +134,9 @@ fi
 for r in community testing staging extra-testing core-testing multilib-testing; do grep -q "^\[$r\]" /etc/pacman.conf 2>/dev/null && { bad "pacman.conf has the obsolete or unstable repository [$r]"; [ $FIX = 1 ] && /usr/local/bin/sunshine-fix-pacman >/dev/null 2>&1 && fx "obsolete repositories removed"; }; done
 n=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
 if [ "$n" -gt 0 ]; then warn "$n config update(s) waiting for review (*.pacnew)"; [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-pacnew ] && /usr/local/bin/sunshine-pacnew auto 2>/dev/null | sed 's/^/    /' && fx "safe config updates applied (sunshine-pacnew review shows the rest)"; else ok "no pending .pacnew files"; fi
+if /usr/local/bin/sunshine-repo order check --quiet; then ok "repositories are in order (core, extra, multilib, chaotic-aur, sunshine, then the others)"
+else bad "the repositories in /etc/pacman.conf are not in order: $(/usr/local/bin/sunshine-repo order check 2>&1 | head -1)"
+  [ $FIX = 1 ] && /usr/local/bin/sunshine-repo order fix --quiet && fx "repository order restored (a copy of the old file: /etc/pacman.conf.pre-repo-order)"; fi
 if /usr/local/bin/sunshine-repo check --quiet; then ok "[sunshine] repository is configured"
 else bad "the [sunshine] package repository is missing or wrong in /etc/pacman.conf"
   [ $FIX = 1 ] && /usr/local/bin/sunshine-repo ensure --quiet && fx "[sunshine] repository restored"; fi
