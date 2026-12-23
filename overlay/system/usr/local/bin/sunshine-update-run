@@ -16,6 +16,9 @@ if [ -n "$PROGRESS" ]; then
   trap 'progress RESULT "$?"' EXIT
 fi
 # --- end of guided mode   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
+# the guided run has no keyboard: pacman's own "Proceed with installation? [Y/n]" would wait for ever (break-7: the update window hung there), so it is
+# answered by --noconfirm, which keeps pacman's safe defaults for every other question (a conflict is NOT removed, an ignored package is NOT installed)
+CONFIRM=(); [ -z "$GUIDED" ] || CONFIRM=(--noconfirm)
 
 # Packages the update had to leave out (broken dependencies), with the reason; listed at the very end, kept in a log.
 SKIP_ARGS=(); SKIPPED_PKG=(); SKIPPED_WHY=()
@@ -344,7 +347,7 @@ _sun_report_timings() {
   mkdir -p /var/log/sunshine; { date -Is; cat "$SUN_TIMINGS"; } >> /var/log/sunshine/update-timings.log
   printf '\nTime per stage:\n'; cat "$SUN_TIMINGS"; rm -f "$SUN_TIMINGS"
 }
-trap _sun_report_timings EXIT
+trap '_rc=$?; _sun_report_timings; progress RESULT "$_rc"' EXIT   # replaces the guided trap above: it must still write the RESULT line
 if declare -f say >/dev/null; then eval "$(declare -f say | sed '1s/^say /_say_ui /')"; say() { _sun_stage "$*"; _say_ui "$@"; }; fi
 if ! sun_online; then bad "$(sun_net_explain)"; finish 1; fi
 [ -n "${SUN_NET_METHOD:-}" ] && ok "Internet reachable ($SUN_NET_METHOD)"
@@ -459,7 +462,7 @@ run_update() {
           echo "$(loc "pacman will ask you; if unsure, answer No and report it.")" ;;
     esac
   fi
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}")
+  cmd=(pacman -Su "${CONFIRM[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log"; rc=$?
   cat "$log" >> /var/log/sunshine/update.log
@@ -525,7 +528,7 @@ run_update() {
     *) rm -f "$log"; return 1 ;;
   esac
   rm -f "$log"; local log2; log2=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}" "${extra[@]}")
+  cmd=(pacman -Su "${CONFIRM[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}" "${extra[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
   cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"

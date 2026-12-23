@@ -9,6 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "overlay/system/usr/local/bin/sunshine-update-run"
 TEXT = SCRIPT.read_text()
 BLOCK = TEXT[TEXT.index("GUIDED=${SUNSHINE_GUIDED"):TEXT.index("# --- end of guided mode")]
+CONFIRM_LINE = [l for l in TEXT.splitlines() if l.startswith("CONFIRM=()")][0]
 FINISH = [l for l in TEXT.splitlines() if l.startswith("finish() {")][0]
 
 
@@ -20,7 +21,7 @@ def run(body, progress=True, guided="1"):
         if progress:
             env["SUNSHINE_PROGRESS_FILE"] = pf
         script = ('sec() { printf "SEC %s\\n" "$*"; }; say() { sec "$@"; }; bad() { echo "BAD $*"; }; loc() { printf "%s" "$*"; }\n'
-                  + FINISH + "\n" + BLOCK + body)
+                  + FINISH + "\n" + BLOCK + CONFIRM_LINE + "\n" + body)
         r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=30)
         return r, open(pf).read().splitlines()
 
@@ -60,6 +61,25 @@ class Prompts(unittest.TestCase):
         for needle in ('[ -z "$GUIDED" ] || [ -n "${SUN_INHIBITED:-}" ] || { bad "Nothing was updated: this is the live session."',
                        '[ -z "$GUIDED" ] || { bad "Nothing was updated: read the Arch Linux news above first'):
             self.assertIn(needle, TEXT)
+
+    def test_pacmans_own_confirmation_is_answered_in_guided_mode(self):
+        # break-7: the update window has no keyboard; `pacman -Su` waited at "Proceed with installation? [Y/n]" for ever
+        self.assertIn('CONFIRM=(); [ -z "$GUIDED" ] || CONFIRM=(--noconfirm)', TEXT)
+        lines = [l for l in TEXT.splitlines() if "cmd=(pacman -Su" in l]
+        self.assertEqual(len(lines), 2)
+        for line in lines:
+            self.assertIn('"${CONFIRM[@]}"', line)
+        self.assertLess(TEXT.index("CONFIRM=()"), TEXT.index("cmd=(pacman -Su"))
+
+    def test_confirm_stays_empty_in_a_terminal_run_and_is_noconfirm_in_a_guided_one(self):
+        for guided, expect in (("", "[]"), ("1", "[--noconfirm]")):
+            r, _ = run('printf "[%s]" "${CONFIRM[*]}"\n', guided=guided)
+            self.assertEqual(r.stdout, expect)
+
+    def test_the_later_exit_trap_keeps_writing_the_result_line(self):
+        # break-7: `trap _sun_report_timings EXIT` replaced the guided trap, so no RESULT line was written after that point
+        self.assertNotIn("trap _sun_report_timings EXIT", TEXT)
+        self.assertIn('trap \'_rc=$?; _sun_report_timings; progress RESULT "$_rc"\' EXIT', TEXT)
 
     def test_the_live_session_stop_is_not_reported_as_success(self):
         # break-7: it ended with `finish 0`, so the update window said "The system is up to date." although nothing was updated
