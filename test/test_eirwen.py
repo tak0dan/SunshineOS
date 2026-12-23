@@ -772,3 +772,40 @@ exit 0
     broken = subprocess.run([str(helper)], env=dict(os.environ, PATH=f"{brokenbin}:/usr/bin:/bin", SUNSHINE_EIRWEN_ASSET_ROOT=str(tmp_path / "broken"), SUNSHINE_EIRWEN_ASSET_TMP=str(tmp_path)), capture_output=True, text=True)
     assert broken.returncode != 0
     assert "missing collection wallpaper" in broken.stderr
+
+
+def test_eirwen_declares_every_subvolume_of_calamares_default_btrfs_layout(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    for directory in ("home", "root", "srv", "var/cache", "var/log", "var/tmp", "boot/efi", "var/lib"):
+        (target / directory).mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    # findmnt -T answers with the longest mount containing the path: /var/lib is not a mount, so it resolves to the root.
+    subvolumes = {"home": "@home", "root": "@root", "srv": "@srv", "var/cache": "@cache", "var/log": "@log", "var/tmp": "@tmp"}
+    cases = "".join(
+        f'{target}/{path}) case "$what" in TARGET) echo {target}/{path};; SOURCE) echo /dev/vda3[/{sv}];; FSTYPE) echo btrfs;; '
+        f'OPTIONS) echo rw,noatime,compress=zstd:3,subvol=/{sv};; esac;; '
+        for path, sv in subvolumes.items())
+    make_command(fakebin, "findmnt",
+                 'what=$2; last=$4\n'
+                 f'case "$last" in {cases}'
+                 f'{target}/boot/efi) case "$what" in SOURCE) echo /dev/vda1;; FSTYPE) echo vfat;; TARGET) echo {target}/boot/efi;; OPTIONS) echo rw;; esac;; '
+                 f'*) case "$what" in TARGET) echo {target};; SOURCE) echo /dev/vda3[/@];; FSTYPE) echo btrfs;; OPTIONS) echo rw,subvol=/@;; esac;; esac\n')
+    make_command(fakebin, "blkid", 'case "$*" in *vda1*) echo ESP-UUID;; *) echo BTRFS-UUID;; esac\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    make_command(fakebin, "lsblk", "echo vda\n")
+    subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
+        check=True, env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"))
+    hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    assert 'fileSystems."/" = { device = "/dev/disk/by-uuid/BTRFS-UUID"; fsType = "btrfs";' in hardware
+    for path, sv in subvolumes.items():
+        assert f'fileSystems."/{path}" = {{ device = "/dev/disk/by-uuid/BTRFS-UUID"; fsType = "btrfs"; options = [ "subvol=/{sv}" ]; }};' in hardware
+    assert 'fileSystems."/var/lib"' not in hardware
+    assert hardware.count('fileSystems."/boot/efi"') == 1
+    nix_instantiate = shutil.which("nix-instantiate")
+    if nix_instantiate:
+        subprocess.run([nix_instantiate, "--parse", str(target / "etc/nixos/hardware-configuration.nix")], check=True, capture_output=True, text=True)
