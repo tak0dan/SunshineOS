@@ -21,6 +21,10 @@
   "VGA-palette artwork: light red on TempleOS blue",
   "Hosted in QEMU full-screen: works on UEFI and BIOS machines (TempleOS itself is BIOS-only)"
  ],
+ "desktop_selection": {
+  "primary": "desktop-plasma",
+  "additional": []
+ },
  "sunshine": [],
  "packages": [
   "qemu-system-x86",

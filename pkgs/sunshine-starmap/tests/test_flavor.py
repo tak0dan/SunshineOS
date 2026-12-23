@@ -82,6 +82,14 @@ class Flavors(unittest.TestCase):
         self.assertIn("sunshine-portage", priorus["sunshine"])
         self.assertIn("sunshine-art-priorus", priorus["sunshine"])
 
+    def test_every_arch_sun_preselects_one_primary_desktop(self):
+        # the Calamares apps page refuses to go on without it ("This Sun needs exactly one preselected primary desktop")
+        for name in os.listdir(FLAVORS):
+            if not name.endswith('.json'): continue
+            with open(os.path.join(FLAVORS, name)) as stream: flavor = json.load(stream)
+            if flavor['id'] in ('eirwen', 'midra'): continue
+            self.assertRegex(flavor.get('desktop_selection', {}).get('primary', ''), r'^desktop-[a-z0-9-]+$', flavor['id'])
+
     def test_map_graph_is_valid_and_nix_relationship_is_explicit(self):
         flavors = {}
         for name in os.listdir(FLAVORS):
