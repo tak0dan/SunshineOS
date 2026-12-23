@@ -3,13 +3,24 @@
 #   sunshine-doctor          check and report
 #   sunshine-doctor --fix    also repair what is safe to repair (never removes packages or files of yours; old restore points only after you say yes)
 #   sunshine-doctor --quiet  only print problems
-#   sunshine-doctor --json   check only; print every finding as JSON: {status, counts, issues:[{severity, section, message, source}]}
-#                            severities: critical (blocks an update), high, low, info; the checks of sunshine-health are merged in
+#   sunshine-doctor --json   check only; print every finding as JSON: {status, counts, issues:[{severity, section, message, source}], health:{comparison}}
+#                            severities: critical (blocks an update), high, low, info; the checks of sunshine-health are merged in.
+#                            With --fix the repairs run and "health.comparison" carries the before/after of sunshine-health (found, fixed, still_open, new, seconds)
 #   sunshine-doctor --before-update   what sunshine-update runs first: prints only high and critical findings, exit 3 when one is critical
-FIX=0; Q=0; JSON=0; BEFORE=0
-for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; --json) JSON=1; Q=1;; --before-update) BEFORE=1; Q=1;; -h|--help) sed -n 2,10p "$0"; exit 0;; esac; done
+#   sunshine-doctor --deep   also the deep filesystem checks (scrub in the background, offline-check hints, SMART, fragmentation)
+#   sunshine-doctor --dry-run  with --fix: show the commands of sunshine-health's repairs, change nothing
+#   sunshine-doctor fs [--fix] [--deep]  only the filesystem checks (corruption, fragmentation, drive health) with their repairs
+# With --fix the doctor first runs sunshine-health, lists everything found (to solve), repairs, runs sunshine-health again and prints what was fixed, what is still open and why.
+FIX=0; Q=0; JSON=0; BEFORE=0; DEEP=0; DRY=0
+for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; --json) JSON=1; Q=1;; --before-update) BEFORE=1; Q=1;; --deep) DEEP=1;; --dry-run) DRY=1;; -h|--help) sed -n 2,16p "$0"; exit 0;; esac; done
 if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi   # needs root to read the boot menu and the restore points
-[ $JSON = 1 ] || [ $BEFORE = 1 ] && { FIX=0; exec 3>&1 >/dev/null 2>&1; }   # the report is written to fd 3 at the end, nothing else may reach the caller
+if [ "${1:-}" = fs ]; then shift; exec sunshine-health --category filesystem "$@"; fi
+[ $BEFORE = 1 ] && FIX=0
+[ $JSON = 1 ] || [ $BEFORE = 1 ] && { exec 3>&1 >/dev/null 2>&1; }   # the report is written to fd 3 at the end, nothing else may reach the caller
+HEALTH_DIR=$(mktemp -d); trap 'rm -rf "$HEALTH_DIR"' EXIT
+HFLAGS=(); [ $DEEP = 1 ] && HFLAGS+=(--deep)
+# an update is about to fix a partly upgraded system: that state must not stop it
+[ $BEFORE = 1 ] && HFLAGS+=(--skip partial-upgrade)
 # the look (colours, marks) is the library's; without it (a broken system is when this tool matters) the same shapes print plain
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { Y=; G=; R=; D=; B=; N=; loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
 # an older library (half-updated system) or none: the same shapes in plain text, so this tool never dies on a missing function
@@ -54,7 +65,11 @@ if os.environ.get("BEFORE") == "1":
         if i["severity"] in ("critical", "high"):
             print("%s: %s" % (i["severity"], i["message"]))
     sys.exit(3 if counts["critical"] else 0)
-print(json.dumps({"schema": 1, "status": status, "counts": counts, "issues": issues}, indent=1))
+try:
+    comparison = json.loads(os.environ.get("HEALTH_COMPARE") or "null")
+except ValueError:
+    comparison = None
+print(json.dumps({"schema": 1, "status": status, "counts": counts, "issues": issues, "health": {"comparison": comparison}}, indent=1))
 ' >&3
 }
 # a question that removes something: only with --fix, only in a terminal, and no answer means no
@@ -76,6 +91,52 @@ fi
 pac() { if [ "$NET" = 0 ]; then return 1; fi; timeout 900 pacman "$@"; }
 [ $NET = 1 ] || export SUNSHINE_NO_NET=1
 [ "$Q" = 1 ] || printf '%sSunshine OS doctor%s  %s(%s)%s\n' "$Y$B" "$N" "$D" "$( [ $FIX = 1 ] && echo 'check + repair' || echo 'check only; add --fix to repair')" "$N"
+
+# --- sunshine-health at the beginning and at the end (research: the doctor reads what health found, solves it, and checks again) ---
+HEALTH_ON=0; HEALTH_OK=0
+if command -v sunshine-health >/dev/null && [ $LIVE = 0 ] && [ $RESCUE = 0 ] && [ -z "${SUNSHINE_HEALTH_CALLER:-}" ]; then HEALTH_ON=1; fi
+health_run() {   # health_run OUTFILE : one sunshine-health run as JSON; fails when health itself fails (no readable report)
+  SUNSHINE_HEALTH_CALLER=1 sunshine-health --json "${HFLAGS[@]}" > "$1" 2>"$1.err"; local rc=$?
+  [ $rc -ne 2 ] && [ -s "$1" ] && sunshine-health todo "$1" >/dev/null 2>&1
+}
+health_before() {
+  [ $HEALTH_ON = 1 ] || return 0
+  sec "sunshine-health: first run"
+  if health_run "$HEALTH_DIR/before.json"; then
+    HEALTH_OK=1; HEALTH_JSON=$(sunshine-health doctor-json "$HEALTH_DIR/before.json"); export HEALTH_JSON
+    local todo; todo=$(sunshine-health todo "$HEALTH_DIR/before.json")
+    if [ "$todo" = "  nothing to solve" ]; then ok "sunshine-health found nothing to solve"
+    else note "sunshine-health found these to solve:"; printf '%s\n' "$todo"; fi
+  else
+    warn "sunshine-health could not produce a report (run: sunshine-health --check); the doctor continues with its own checks"
+  fi
+}
+health_after() {   # only after repairs: a second run, then what was fixed, what is still open and why
+  [ $HEALTH_ON = 1 ] && [ $HEALTH_OK = 1 ] && [ $FIX = 1 ] && [ $DRY = 0 ] || return 0
+  sec "sunshine-health: second run (after the repairs)"
+  if health_run "$HEALTH_DIR/after.json"; then
+    HEALTH_JSON=$(sunshine-health doctor-json "$HEALTH_DIR/after.json"); export HEALTH_JSON
+    sunshine-health compare "$HEALTH_DIR/before.json" "$HEALTH_DIR/after.json" --forcetty
+    HEALTH_COMPARE=$(sunshine-health compare "$HEALTH_DIR/before.json" "$HEALTH_DIR/after.json" --json 2>/dev/null); export HEALTH_COMPARE
+  else
+    warn "the second sunshine-health run failed: whether the repairs worked is not verified"
+  fi
+}
+health_lines() {   # what is left (or found, in check mode) becomes doctor findings: bad = critical/high, warn = medium/low, note = info
+  local f=$HEALTH_DIR/before.json; [ -s "$HEALTH_DIR/after.json" ] && f=$HEALTH_DIR/after.json
+  [ $HEALTH_OK = 1 ] || return 0
+  local lvl txt
+  while IFS=$'\t' read -r lvl txt; do
+    case $lvl in bad) bad "$txt";; warn) warn "$txt";; note) note "$txt";; ok) ok "$txt";; esac
+  done < <(sunshine-health doctor-lines "$f")
+}
+# with --fix everything found is shown before anything is changed: the doctor's own findings (a check-only pass of itself) and health's list
+if [ $FIX = 1 ] && [ $JSON = 0 ] && [ -z "${SUNSHINE_DOCTOR_PREPASS:-}" ]; then
+  pre=$(env -u SUNSHINE_DOCTOR_KEEP SUNSHINE_DOCTOR_PREPASS=1 SUNSHINE_HEALTH_CALLER=1 "$0" --quiet $( [ $DEEP = 1 ] && echo --deep ) 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^  (✘|!)')
+  sec "Found before any change"
+  if [ -n "$pre" ]; then printf '%s\n' "$pre"; else note "the doctor's own checks found nothing"; fi
+fi
+[ -n "${SUNSHINE_DOCTOR_PREPASS:-}" ] || health_before
 
 # a restore-point tool saved for another file system (and the other tool's timers and pacman hooks) is put right first, by the tool that owns the setting
 if [ $FIX = 1 ] && [ $LIVE = 0 ] && command -v sunshine-snapshot >/dev/null; then
@@ -450,7 +511,7 @@ else
     if [ $RESCUE = 0 ] && ! snapper -c root list >/dev/null 2>&1; then bad "snapper cannot read its snapshots (.snapshots missing or on another disk)"; [ $FIX = 1 ] && /usr/bin/sunshine-snapshots-setup / >/dev/null 2>&1 && fx "snapshot backend set up again"; fi
     c=$(snapper -c root list --columns number 2>/dev/null | grep -c '^ *[1-9]')
     [ "${c:-0}" -gt 0 ] && ok "$c restore point(s) available" || { [ -n "$(find /var/log/sunshine/install.log /var/lib/sunshine/flavor -maxdepth 0 -mtime -2 2>/dev/null)" ] && ok "no restore points yet: a new installation (the first one is made before the first update)" || warn "no restore points yet (sunshine-snapshot create)"; }
-    # Snapper's limits (Garuda's): few restore points, all cleaned up, so the boot menu stays short
+    # Snapper's limits: few restore points, all cleaned up, so the boot menu stays short
     if command -v sunshine-snapshot >/dev/null && [ $RESCUE = 0 ]; then
       sdiff=$(sunshine-snapshot tune --check 2>/dev/null); src=$?
       if [ $src = 1 ]; then
@@ -458,7 +519,7 @@ else
         if [ $FIX = 1 ]; then sunshine-snapshot tune >/dev/null 2>&1 && fx "Snapper limits set: few restore points, a short boot menu" || bad "the Snapper limits could not be set (sunshine-snapshot tune)"; fi
       elif [ $src = 0 ]; then ok "Snapper limits keep the boot menu short"; fi
     fi
-    # how many there are, which are old, and a way to remove them (the old-snapshot check of garuda-health, with the count)
+    # how many there are, which are old, and a way to remove them (with the count)
     if [ $RESCUE = 0 ] && [ "${c:-0}" -gt 0 ]; then
       keep=$(restore_limit)
       old=; command -v sunshine-snapper-tools >/dev/null && old=$(sunshine-snapper-tools find-old 2>/dev/null); nold=$(printf '%s' "$old" | grep -c .)
@@ -514,29 +575,17 @@ if [ $LIVE = 0 ] && [ $RESCUE = 0 ]; then
   elif [ -e "$mk" ]; then rm -f "$mk"; fi
 fi
 
-# every other check of garuda-health (kept in sunshine-health, 38 of them: packages, nvidia, dkms, boot files, time sync, SMART, RAM, ...).
-# Its own call of this doctor and the old-snapshot question are left out here: both are done above.
-if command -v sunshine-health >/dev/null && [ $LIVE = 0 ] && [ $RESCUE = 0 ] && [ -z "${SUNSHINE_HEALTH_CALLER:-}" ]; then
-  sec "System health checks (garuda-health)"
-  skip="sunshine_doctor,old_btrfs_snapshots"
-  # an update is about to fix an outdated or partly upgraded system: those two must not stop it (an unknown check name makes sunshine-health fail
-  # and drop EVERY finding, so each name here is checked against sunshine-health's own list by test/test_doctor_report.py)
-  [ $BEFORE = 1 ] && skip+=",outdated_system,partial_upgrade"
-  hargs=(--skip "$skip")
-  if [ $JSON = 1 ] || [ $BEFORE = 1 ]; then HEALTH_JSON=$(SUNSHINE_HEALTH_CALLER=1 sunshine-health --check --json "${hargs[@]}" 2>/dev/null); hrc=0; export HEALTH_JSON
-  else hout=$(SUNSHINE_HEALTH_CALLER=1 sunshine-health --check "${hargs[@]}" 2>&1); hrc=$?; fi
-  case $hrc in
-    0) ok "no problems found by the other checks" ;;
-    1) hlevel=; while IFS= read -r l; do
-         case "$l" in "--- CRITICAL ---"|"--- HIGH ---") hlevel=bad;; "--- LOW ---"|"--- INFO ---") hlevel=warn;; " - "*)
-           if [ "$hlevel" = bad ]; then bad "${l# - }"; else warn "${l# - }"; fi;; esac
-       done <<< "$hout"
-       if [ $FIX = 1 ]; then
-         hf=(--fix "${hargs[@]}"); [ -t 0 ] && [ -t 1 ] && hf+=(--ask)
-         SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}" && fx "repairs of sunshine-health applied" || warn "sunshine-health could not repair everything (run: sunshine-health --fix)"
-       else printf '  %s\n' "$(loc "run sunshine-doctor --fix to repair them (risky repairs ask first)")"; fi ;;
-    *) warn "sunshine-health could not finish its checks (run: sunshine-health --check)" ;;
-  esac
+# the repairs of sunshine-health (its report was read at the start); the result is checked by the second run at the end
+if [ $HEALTH_ON = 1 ] && [ $HEALTH_OK = 1 ] && [ -z "${SUNSHINE_DOCTOR_PREPASS:-}" ]; then
+  sec "System health checks (sunshine-health)"
+  if [ $FIX = 1 ]; then
+    hf=(--fix "${HFLAGS[@]}"); [ $DRY = 1 ] && hf+=(--dry-run); [ -t 0 ] && [ -t 1 ] && hf+=(--ask)
+    SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}" > "$HEALTH_DIR/fix.txt" 2>&1; hrc=$?
+    if [ $DRY = 1 ]; then cat "$HEALTH_DIR/fix.txt"; else fx "repairs of sunshine-health applied (exit $hrc; details in /var/log/sunshine-health.log)"; fi
+  fi
+  health_after
+  [ $JSON = 1 ] || [ $BEFORE = 1 ] || health_lines   # the machine-readable report merges health through HEALTH_JSON instead
+  [ $FIX = 1 ] || printf '  %s\n' "$(loc "run sunshine-doctor --fix to repair them (risky repairs ask first); sunshine-health explain ID tells what a check does")"
 fi
 
 if [ $JSON = 1 ] || [ $BEFORE = 1 ]; then emit_report; exit $?; fi

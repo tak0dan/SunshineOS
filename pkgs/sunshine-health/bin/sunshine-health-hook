@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# pacman PostTransaction hook: remember a partial upgrade for sunshine-health.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 tak0dan
+# pacman hook: keep /var/lib/sunshine/partial_upgrade in step with whether updates are pending.
 mark=/var/lib/sunshine/partial_upgrade
 mkdir -p /var/lib/sunshine
-if [ -z "$(pacman -Qu 2>/dev/null | grep -v '\[ignored\]$')" ]; then rm -f "$mark"
-else touch "$mark"; fi
+if pacman -Qu 2>/dev/null | grep -qv '\[ignored\]$'; then touch "$mark"; else rm -f "$mark"; fi
 exit 0

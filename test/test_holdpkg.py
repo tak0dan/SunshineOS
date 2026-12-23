@@ -68,7 +68,7 @@ class Shipped(unittest.TestCase):
     def test_every_configuration_we_ship_or_write_holds_them(self):
         for rel in ("profile/pacman.conf", "profile/airootfs/etc/pacman.conf",
                     "overlay/system/usr/local/bin/sunshine-fix-pacman",
-                    "pkgs/sunshine-health/lib/sunshine_health/checks.py"):
+                    "pkgs/sunshine-health/lib/sunshine_health/checks_pkg.py"):
             with self.subTest(rel=rel):
                 line = re.search(r"HoldPkg\s*= ([a-z0-9. -]+)", (ROOT / rel).read_text()).group(1)
                 self.assertEqual(line.split(), NEED)
