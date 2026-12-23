@@ -32,6 +32,6 @@ Run `tests/run.sh` for the package's unit tests. The SunshineOS repository also 
 
 Eirwen fetches its pinned artwork from sunshineos-wallpapers during the online installer preflight; it does not install an Arch artwork package into the temporary target.
 
-Priorus is a Beta Sun and can only be selected when the installer has internet access. Its Portage setup runs in a separate fail-fast Calamares step after the shared flavor setup so a failed Gentoo tree sync or ownership check cannot be reported as a successful installation.
+Priorus is a Stable Sun and can only be selected when the installer has internet access. Its Portage setup runs in a separate fail-fast Calamares step after the shared flavor setup so a failed Gentoo tree sync or ownership check cannot be reported as a successful installation.
 
 Midra is a roadmap entry for a Gentoo Stage 3 system with a pacman-style command interpreter backed by Portage. It is intentionally marked unavailable in the map and cannot be selected by the installer. Its toxic sulfur-yellow palette, black-centered eclipse, and frenzy-flame artwork are being developed before a later release.
