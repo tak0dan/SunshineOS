@@ -11,7 +11,7 @@
 # Broadcom Wi-Fi, laptop power and thermal helpers, network discovery for printers and shares, virtual machine guest tools.
 [ "$(id -u)" -eq 0 ] || [ -n "${SUNSHINE_ROOT:-}" ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 . "$(dirname "$0")/../lib/sunshine/nvidia.sh" || exit 1
 cmd=${1:-detect}
 if [ "$cmd" = cleanup ]; then
