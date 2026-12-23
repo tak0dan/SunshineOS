@@ -10,7 +10,7 @@
 # The files it may touch are limited to the Sunshine paths listed in ALLOW below; it never touches your own files.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 CHANNELS=${SUNSHINE_CHANNELS:-/usr/share/sunshine/channels.conf}
 channel() { sed -n "s/^$1=//p" "$CHANNELS" 2>/dev/null | tail -n 1; }
 BASE=${SUNSHINE_TOOLS_URL:-$(channel SUNSHINE_TOOLS_URL)}
