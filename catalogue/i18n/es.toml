@@ -22,6 +22,8 @@ desc = "El navegador de Google"
 [tor]
 name = "Tor Browser (configurado)"
 desc = "Tor Browser con su lanzador configurado y una regla de cortafuegos de bajo nivel (ufw) que evita que filtre datos"
+[odsync]
+desc = "Sincroniza carpetas de OneDrive y SharePoint con directorios locales mediante su URL"
 [anydesk]
 desc = "Escritorio remoto"
 [discord]

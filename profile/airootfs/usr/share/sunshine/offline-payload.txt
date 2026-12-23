@@ -161,6 +161,7 @@ npm capella
 nwg-look desktop-hyprland,sol:desktop-hyprland
 nyx polaris:polaris-pentest
 obfs4proxy polaris:polaris-pentest
+odsync betelgeuse:odsync,eliz:odsync
 openbox desktop-lxqt
 openbsd-netcat canopus,polaris:polaris-pentest
 opentofu capella
