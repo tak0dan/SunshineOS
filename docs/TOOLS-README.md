@@ -75,6 +75,7 @@ every installed system tomorrow, without a new ISO and without waiting for a pac
 | `sunshine-doctor` | checks identity, package manager, boot, disk, services, snapshots; `--fix` repairs what is safe |
 | `sunshine-rescue` | from the **live session**: finds the installed system (LUKS, btrfs `@`), mounts it and repairs package database, kernel, initramfs, GRUB, fstab; resets passwords; fsck; chroot |
 | `sunshine-fix-pacman` | repairs pacman: locks, keyring, mirrors, databases, the AUR helper |
+| `sunshine-downgrade` | goes back to an older version of one package: cache first, then the Arch Linux Archive (signature checked), restore point first |
 | `sunshine-boot-repair` | GRUB and initramfs repair on the running system |
 | `sunshine-kernel` | several kernels side by side (linux, lts, zen, hardened, CachyOS ...), default entry, remove |
 | `sunshine-performance` | one switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal; `bench` shows the numbers |
