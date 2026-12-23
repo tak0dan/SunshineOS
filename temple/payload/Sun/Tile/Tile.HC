@@ -19,7 +19,7 @@ I64 tl_wsof[TL_MAX];
 I64 tl_n=0,tl_ws=1,tl_nb=0,tl_gaps_in=0,tl_gaps_out=0,tl_gen=1,tl_laid=0;
 CTlBind tl_bind[TL_BINDS];
 I64 tl_hooked[26];
-I64 tl_dbg=0,tl_dbg2=0;
+I64 tl_dbg=0,tl_dbg2=0,tl_trace=0;	//tl_trace=1; prints every bind and layout to the Adam window
 U8 tl_var[16];
 
 I64 TlMod(U8 *name)
@@ -180,6 +180,8 @@ U0 TlPlace(CTask *t,I64 l,I64 top,I64 r,I64 b)
 U0 TlLayout()
 {//dwindle: the first window takes half, the rest split the other half, turn by turn
   I64 i,l=tl_gaps_out,top=tl_gaps_out+1,r=TEXT_COLS-1-tl_gaps_out,b=TEXT_ROWS-1-tl_gaps_out,cnt=0,k=0,mid;
+  if (tl_trace)
+    AdamLog("TILE layout ws=%d windows=%d\n",tl_ws,tl_n);
   for (i=0;i<tl_n;i++) {
     if (tl_wsof[i]==tl_ws) {
       LBts(&tl_win[i]->display_flags,DISPLAYf_SHOW);
@@ -268,6 +270,8 @@ U0 TlDispatch(U8 *disp,U8 *arg)
 {
   CTask *f=TlFocused;
   I64 i;
+  if (tl_trace)
+    AdamLog("TILE bind %s %s: ws=%d windows=%d focused=%d\n",disp,arg,tl_ws,tl_n,f!=NULL);
   if (!StrCmp(disp,"workspace"))
     TlSetWs(Str2I64(arg));
   else if (!StrCmp(disp,"movetoworkspace")) {

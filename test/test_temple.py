@@ -318,6 +318,14 @@ class Payload(unittest.TestCase):
                 self.assertNotRegex(line, r"\bcontinue\b", f"{f.name}:{n} HolyC has no continue")
                 self.assertNotRegex(line, r"\?[^;]*:", f"{f.name}:{n} HolyC has no ternary operator")
 
+    def test_hosted_boot_does_not_wait_for_the_tour_question(self):
+        # stock Once.HC asks "Take Tour" on every boot: the hosted image starts unattended
+        once = ROOT / "temple" / "payload" / "Home" / "Once.HC"
+        text = once.read_text()
+        self.assertNotIn("YorN", text)
+        self.assertIn("OnceExe", text)         # the registry's run-once commands still run
+        self.assertIn("TipOfDay", text)
+
     def test_net_is_off_until_switched_on(self):
         boot = (ROOT / "temple" / "payload" / "Sun" / "Sun.HC").read_text()
         self.assertNotIn("Net/Load", boot.split("//Boot:")[1])
