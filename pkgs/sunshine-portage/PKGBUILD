@@ -1,6 +1,6 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-portage
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc='Pacman-style commands for Gentoo Portage on an Arch base, with ownership checks'
 arch=('any')
@@ -9,7 +9,7 @@ license=('GPL-3.0-or-later')
 depends=('python' 'portage-unprefixed' 'gentoo-sandbox' 'gemato' 'openpgp-keys-gentoo-release' 'rsync' 'wget' 'gnupg' 'pacman')
 optdepends=('eix: faster package searches' 'gentoolkit: eclean-dist cleanup' 'getuto: verify Gentoo binary package signatures after initial tree setup')
 source=("sunshine-portage-${pkgver}.tar.gz::https://github.com/tak0dan/sunshine-portage/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('233f3d1d37c9549aef4df9a7f416f1d27a3d332ad4b59b7e85721061af710093')
+sha256sums=('ddc349844572ff61b98aa7bd1a8d7bdca2f5bae9198b2b3212e9127592f801f2')
 
 package() {
   cd "$srcdir/sunshine-portage-$pkgver"
