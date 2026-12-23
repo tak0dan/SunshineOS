@@ -7,7 +7,7 @@
 #   sunshine-performance bench      boot time, memory, slowest services, disk scheduler (to compare before and after)
 ROOT=${SUNSHINE_PERF_ROOT:-}   # tests only: the files are written below it
 [ "$(id -u)" -eq 0 ] || [ -n "$ROOT" ] || exec sudo "$0" "$@"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 F_SYSCTL=$ROOT/etc/sysctl.d/99-sunshine-performance.conf
 F_UDEV=$ROOT/etc/udev/rules.d/60-sunshine-ioschedulers.rules
 F_JOURNAL=$ROOT/etc/systemd/journald.conf.d/50-sunshine.conf
