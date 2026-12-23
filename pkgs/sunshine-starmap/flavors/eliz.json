@@ -39,6 +39,9 @@
   "brightnessctl",
   "pavucontrol"
  ],
+ "apps": [
+  "odsync"
+ ],
  "connected_to": [
   "sol"
  ],

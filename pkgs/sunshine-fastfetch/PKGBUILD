@@ -1,7 +1,7 @@
 # Maintainer: SunshineOS maintainers
 pkgname=sunshine-fastfetch
 pkgver=3.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Sun logos for stock fastfetch: added while installed, gone when removed"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"

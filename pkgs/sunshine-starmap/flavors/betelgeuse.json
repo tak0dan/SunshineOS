@@ -38,7 +38,8 @@
  ],
  "apps": [
   "steam",
-  "protonge"
+  "protonge",
+  "odsync"
  ],
  "needs_network": "Steam and the gamescope session come from the image when you install offline (with internet the current versions are downloaded); Proton-GE comes from the AUR at the first online update. Steam needs the 32-bit repository, which is switched on for you.",
  "moons": [

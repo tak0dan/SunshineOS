@@ -107,6 +107,13 @@ desc = "Tor Browser with its launcher set up, and a low-level firewall rule set 
 pacman = ["torbrowser-launcher", "ufw"]
 setup = "tor-firewall"
 [[app]]
+id = "odsync"
+name = "odsync"
+group = "Internet"
+desc = "Sync OneDrive and SharePoint folders into local directories by URL"
+sunshine = ["odsync"]
+selected = false
+[[app]]
 id = "anydesk"
 name = "AnyDesk"
 group = "Internet"
