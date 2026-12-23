@@ -9,7 +9,7 @@
 #   sunshine-backup schedule on|off    daily backup in the background while you are logged in (a user timer)
 # Settings: ~/.config/sunshine/backup.conf (repository path), the password is kept in the Plasma wallet / keyring, not in a file.
 CONF=$HOME/.config/sunshine/backup.conf; mkdir -p "$(dirname "$CONF")"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { ok() { echo "+ $*"; }; bad() { echo "x $*"; }; sec() { echo "* $*"; }; loc() { printf '%s' "$*"; }; }
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 command -v restic >/dev/null || { bad "$(loc "restic is not installed: sudo pacman -S restic")"; exit 1; }
 REPO=$(sed -n 's/^repo=//p' "$CONF" 2>/dev/null)
 pw() {   # the password: from the keyring when there is one, else asked each time
