@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Looks ahead at the coming `pacman -Su` for package conflicts and compares them with the table of known replacements
+# (/usr/share/sunshine/pacman-replaces.tsv: old<TAB>new<TAB>since, delivered with the signed tools release). No `expect`, no scripted typing.
+#   sunshine-conflicts [pacman -Su options]
+# exit 0: no conflict (or the look-ahead failed for another reason: pacman will say why when it runs)
+#      10: every conflict is a known replacement; stdout is "--ask 4", the option that lets pacman remove the old packages itself
+#      11: a conflict that is not in the table; stdout lists the pairs. Nothing is answered for the user.
+TABLE=${SUNSHINE_REPLACES_TABLE:-/usr/share/sunshine/pacman-replaces.tsv}
+out=$(LC_ALL=C pacman -Su --print --noconfirm "$@" 2>&1)
+pairs=$(sed -nE 's/^:: ([^ ]+) and ([^ ]+) are in conflict.*/\1 \2/p' <<< "$out")
+[ -n "$pairs" ] || exit 0
+known() {   # A B: the table says one is the old package of the other, and the old one is what is installed
+  local old new
+  while IFS=$'\t' read -r old new _; do
+    case $old in ''|'#'*) continue;; esac
+    { [ "$old $new" = "$1 $2" ] || [ "$old $new" = "$2 $1" ]; } && pacman -Q "$old" >/dev/null 2>&1 && return 0
+  done < "$TABLE" 2>/dev/null
+  return 1
+}
+unknown=
+while read -r a b; do known "$a" "$b" || unknown+="$a and $b"$'\n'; done <<< "$pairs"
+[ -z "$unknown" ] || { printf '%s' "$unknown"; exit 11; }
+echo "--ask 4"; exit 10

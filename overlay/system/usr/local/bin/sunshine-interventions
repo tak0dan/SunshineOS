@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Pre-update interventions: a known breakage (an Arch news item that asks for a manual step, a package that must be replaced first) is fixed
+# BEFORE `pacman -Syu`, from files that arrive with the signed tools release (sunshine-toolsync). The idea of garuda-update's hotfixes and
+# eos-manual-intervention; format and checks are Sunshine's own.
+#   sunshine-interventions run [--dry-run]   apply every pending intervention that applies to this system (sunshine-update does this)
+#   sunshine-interventions list              each intervention and its state: pending, done, not-needed, skipped, unverified
+# One file per intervention in /usr/share/sunshine/interventions.d/YYYYMMDD-slug.sh (see README there). Header lines `# key: value`
+# (id, title, news, applies); functions check (exit 0 = still needed) and apply (idempotent). A file runs only when the signed manifest of the
+# installed tools release lists it with the same sha256 (or a package owns it). Each runs once as root, after a restore point.
+# A failing intervention stops the update with its name and news link; it is not recorded, so the next run tries again.
+DIR=${SUNSHINE_INTERVENTIONS_DIR:-/usr/share/sunshine/interventions.d}
+STATE=${SUNSHINE_STATE_DIR:-/var/lib/sunshine}; DONE=$STATE/interventions/done; MANIFEST=$STATE/tools-manifest.json
+LOGDIR=${SUNSHINE_LOG_DIR:-/var/log/sunshine}
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
+cmd=${1:-run}; dry=0; [ "${2:-}" = --dry-run ] && dry=1
+case $cmd in run|list) ;; *) sed -n 2,9p "$0"; exit 2;; esac
+[ "$(id -u)" -eq 0 ] || [ $dry = 1 ] || [ $cmd = list ] || exec sudo "$0" "$@"
+
+header() { sed -n "s/^# $2: *//p" "$1" | head -1; }   # FILE KEY
+verified() {   # FILE: listed in the signed manifest with this checksum, or owned by a package
+  local rel=usr/share/sunshine/interventions.d/${1##*/} sum
+  sum=$(sha256sum "$1" | cut -d' ' -f1)
+  [ -f "$MANIFEST" ] && python3 -c 'import json,sys; m=json.load(open(sys.argv[1]))["files"]; sys.exit(0 if m.get(sys.argv[2],{}).get("sha256")==sys.argv[3] else 1)' "$MANIFEST" "$rel" "$sum" 2>/dev/null && return 0
+  pacman -Qoq "$1" >/dev/null 2>&1
+}
+holds() {   # CONDITION: does it hold on this system? unknown conditions never hold
+  local name ver op
+  case $1 in
+    arch=*) [ "$(uname -m)" = "${1#arch=}" ];;
+    pkg=*) [[ ${1#pkg=} =~ ^([^<>=]+)([<>=]?)(.*)$ ]] || return 1
+      name=${BASH_REMATCH[1]}; op=${BASH_REMATCH[2]}; ver=${BASH_REMATCH[3]}
+      have=$(pacman -Q "$name" 2>/dev/null | cut -d' ' -f2) && [ -n "$have" ] || return 1
+      case $op in '') return 0;; '<') [ "$(vercmp "$have" "$ver")" -lt 0 ];; '>') [ "$(vercmp "$have" "$ver")" -gt 0 ];; '=') [ "$(vercmp "$have" "$ver")" -eq 0 ];; esac;;
+    *) return 1;;
+  esac
+}
+applies() { local c; for c in $(header "$1" applies); do holds "$c" || return 1; done; }
+is_done() { grep -qxF "$1" "$DONE" 2>/dev/null; }
+needed() { ( . "$1" 2>/dev/null && declare -F check >/dev/null && check ) >/dev/null 2>&1; }
+
+shopt -s nullglob
+files=("$DIR"/*.sh)
+if [ $cmd = list ]; then
+  for f in "${files[@]}"; do
+    id=$(header "$f" id); id=${id:-${f##*/}}
+    if ! verified "$f"; then st=unverified; elif is_done "$id"; then st=done; elif ! applies "$f"; then st=skipped; elif needed "$f"; then st=pending; else st=not-needed; fi
+    printf '%-14s %s  %s\n' "$st" "$id" "$(header "$f" title)"
+  done
+  exit 0
+fi
+
+snapped=0
+for f in "${files[@]}"; do
+  id=$(header "$f" id); id=${id:-${f##*/}}
+  verified "$f" || { echo "$(loc "skipped: not in the signed manifest, or changed"): ${f##*/}"; continue; }
+  is_done "$id" && continue
+  applies "$f" || continue
+  needed "$f" || continue
+  title=$(header "$f" title); news=$(header "$f" news)
+  if [ $dry = 1 ]; then echo "$(loc "would apply"): $id  $title"; continue; fi
+  sec "$(loc "Fixing before the update"): ${title:-$id}"
+  if [ $snapped = 0 ] && command -v sunshine-snapshot >/dev/null && sunshine-snapshot check >/dev/null 2>&1; then
+    sunshine-snapshot create "before intervention $id" >/dev/null 2>&1 || { bad "$(loc "The restore point could not be made: nothing was changed.")"; exit 1; }
+    snapped=1
+  fi
+  mkdir -p "$LOGDIR" "$(dirname "$DONE")"
+  if bash -c 'set -e; . "$1"; apply' _ "$f" >> "$LOGDIR/interventions.log" 2>&1; then   # its own shell: set -e must work inside this `if`
+    echo "$id" >> "$DONE"; ok "$id"
+  else
+    bad "$(loc "The intervention failed, the update is stopped"): ${f##*/}"
+    [ -z "$news" ] || echo "  $(loc "What it is about"): $news"
+    echo "  $(loc "Details"): $LOGDIR/interventions.log"
+    exit 1
+  fi
+done
+exit 0

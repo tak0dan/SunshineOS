@@ -1,0 +1,18 @@
+Sunshine OS pre-update interventions (read by sunshine-interventions, run by sunshine-update before pacman touches anything).
+
+One file per known breakage: YYYYMMDD-slug.sh, delivered with the signed tools release (sunshine-toolsync). A file that the signed
+manifest does not list, or that differs from its listed sha256, never runs. This directory ships empty on purpose: files are added
+only when Arch (or Sunshine) really needs a step before `pacman -Syu`.
+
+Header, in the first lines:
+  # id: 20261201-foo-replaced         unique, same as the file name without .sh
+  # title: Foo is replaced by bar     shown to the user
+  # news: https://archlinux.org/news/...   shown when the intervention fails
+  # applies: arch=x86_64 pkg=foo<2.0-1     every condition must hold: arch=ARCH, pkg=NAME (installed), pkg=NAME<VER, >VER or =VER (vercmp)
+
+Functions:
+  check() { ...; }     exit 0 while the fix is still needed (must not change anything)
+  apply() { ...; }     the fix; idempotent; runs as root with `set -e`; a failure stops the update and is tried again next time
+
+Each intervention is applied once (state: /var/lib/sunshine/interventions/done), after a restore point when restore points are set up.
+Test it with: sunshine-interventions run --dry-run. Every file needs a test fixture that proves apply() is idempotent.

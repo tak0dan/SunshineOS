@@ -364,6 +364,11 @@ if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
 self_update
+# Known breakage is repaired before pacman touches anything (signed files from the tools release; none ship by default)
+if [ -x /usr/local/bin/sunshine-interventions ]; then
+  say "Known fixes before the update"
+  /usr/local/bin/sunshine-interventions run || { bad "The update is not started: a known fix failed (see above). Nothing else was changed."; offer_report; finish 1; }
+fi
 
 # --- pre-update checks (functions: each does one thing; the feed and the update list are fetched once) ---
 arch_news() {   # prints the latest headlines; stops the update (finish) if a recent item says manual intervention is needed
@@ -436,7 +441,18 @@ run_update() {
   DEP_RETRY=0
   space_ok "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" || return 1   # sized to this transaction, the databases are synced
   mkdir -p /var/log/sunshine; log=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}")
+  # conflicts the signed table knows are answered here (pacman removes the old package itself); an unknown one is never answered for the user
+  local -a ask=(); local answer crc
+  if [ -x /usr/local/bin/sunshine-conflicts ]; then
+    answer=$(/usr/local/bin/sunshine-conflicts "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"); crc=$?
+    case $crc in
+      10) read -ra ask <<< "$answer"; ok "$(loc "Known package replacements are answered automatically")" ;;
+      11) bad "$(loc "These packages conflict and Sunshine does not know the answer:")"; printf '  %s\n' "$answer" | sed 's/ and / <-> /'
+          if ! have_tty; then bad "$(loc "The update is stopped. Report it with: sunshine-support --forum")"; rm -f "$log"; return 1; fi
+          echo "$(loc "pacman will ask you; if unsure, answer No and report it.")" ;;
+    esac
+  fi
+  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log"; rc=$?
   cat "$log" >> /var/log/sunshine/update.log
@@ -502,7 +518,7 @@ run_update() {
     *) rm -f "$log"; return 1 ;;
   esac
   rm -f "$log"; local log2; log2=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${extra[@]}")
+  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}" "${extra[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
   cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"
