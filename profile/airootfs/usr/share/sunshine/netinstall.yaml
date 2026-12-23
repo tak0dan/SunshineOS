@@ -327,6 +327,11 @@
       packages:
         - torbrowser-launcher
         - ufw
+    - name: "odsync"
+      description: "Sync OneDrive and SharePoint folders into local directories by URL"
+      selected: false
+      packages:
+        - odsync
     - name: "AnyDesk"
       description: "Remote desktop (AUR, after the first online start)"
       selected: false
