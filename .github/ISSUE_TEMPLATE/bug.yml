@@ -1,0 +1,21 @@
+name: Bug report
+description: "Something does not work / Щось не працює / Algo no funciona / Quelque chose ne fonctionne pas"
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes: {label: "Sunshine OS version and sun / Версія Sunshine OS і сонце / Versión de Sunshine OS y sol / Version de Sunshine OS et soleil", description: "e.g. 13.4.8.1.17, Sol; or the package and version / напр. 13.4.8.1.17, Sol, або пакет і версія / p. ej. 13.4.8.1.17, Sol, o el paquete y su versión / p. ex. 13.4.8.1.17, Sol, ou le paquet et sa version"}
+    validations: {required: true}
+  - type: dropdown
+    id: boot
+    attributes: {label: "Firmware and file system / Прошивка і файлова система / Firmware y sistema de archivos / Firmware et système de fichiers", options: ["UEFI + Btrfs", "UEFI + ext4", "BIOS + Btrfs", "BIOS + ext4", "Other / not installed (live) / Інше / не встановлено (live) / Otro / no instalado (live) / Autre / non installé (live)"]}
+  - type: textarea
+    id: what
+    attributes: {label: "What happened and what did you expect / Що сталося і що ви очікували / Qué ocurrió y qué esperabas / Ce qui s'est passé et ce que vous attendiez"}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: "Steps to reproduce / Кроки для відтворення / Pasos para reproducir / Étapes pour reproduire"}
+  - type: textarea
+    id: logs
+    attributes: {label: "Output of sunshine-doctor or the log lines (remove personal data) / Вивід sunshine-doctor або рядки журналу (приберіть персональні дані) / Salida de sunshine-doctor o líneas del registro (quita datos personales) / Sortie de sunshine-doctor ou lignes du journal (retirez les données personnelles)", render: shell}

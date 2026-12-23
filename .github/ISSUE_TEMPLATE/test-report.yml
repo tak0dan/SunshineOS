@@ -1,0 +1,28 @@
+name: Test report
+description: "How an install or live boot went on your hardware or VM / Як пройшло встановлення чи live-запуск / Cómo fue la instalación o el arranque live / Comment s'est passée l'installation ou le démarrage live"
+labels: ["test-report"]
+body:
+  - type: input
+    id: iso
+    attributes: {label: "ISO file name or version, and sun / Назва або версія ISO і сонце / Nombre o versión de la ISO y sol / Nom ou version de l'ISO et soleil"}
+    validations: {required: true}
+  - type: input
+    id: machine
+    attributes: {label: "Computer or VM (model, CPU, GPU; or QEMU/VirtualBox/VMware) / Комп'ютер або VM (модель, CPU, GPU) / Equipo o VM (modelo, CPU, GPU) / Ordinateur ou VM (modèle, CPU, GPU)"}
+    validations: {required: true}
+  - type: dropdown
+    id: firmware
+    attributes: {label: "Firmware and file system / Прошивка і файлова система / Firmware y sistema de archivos / Firmware et système de fichiers", options: ["UEFI + Btrfs", "UEFI + ext4", "UEFI + xfs", "BIOS + Btrfs", "BIOS + ext4", "BIOS + xfs", "Live only / Лише live / Solo live / Live seulement"]}
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: "What worked / Що працювало / Qué funcionó / Ce qui a fonctionné"
+      options:
+        - label: "Live boot to the desktop / Live-запуск до робочого столу / Arranque live al escritorio / Démarrage live jusqu'au bureau"
+        - label: "Installation finished / Встановлення завершилося / La instalación terminó / L'installation s'est terminée"
+        - label: "Installed system booted / Встановлена система завантажилася / El sistema instalado arrancó / Le système installé a démarré"
+        - label: "Wi-Fi, sound, graphics driver / Wi-Fi, звук, драйвер графіки / Wi-Fi, sonido, controlador gráfico / Wi-Fi, son, pilote graphique"
+        - label: "Suspend and resume / Сон і пробудження / Suspensión y reanudación / Veille et réveil"
+  - type: textarea
+    id: notes
+    attributes: {label: "What did not work, and output of sunshine-doctor (remove personal data) / Що не спрацювало та вивід sunshine-doctor (приберіть персональні дані) / Qué no funcionó y salida de sunshine-doctor (quita datos personales) / Ce qui n'a pas fonctionné et sortie de sunshine-doctor (retirez les données personnelles)", render: shell}

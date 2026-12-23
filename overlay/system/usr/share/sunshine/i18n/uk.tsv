@@ -1030,3 +1030,6 @@ sunshine-health found nothing to solve	sunshine-health не знайшов, що
 sunshine-health: first run	sunshine-health: перший запуск
 sunshine-health: second run (after the repairs)	sunshine-health: другий запуск (після виправлень)
 the second sunshine-health run failed: whether the repairs worked is not verified	другий запуск sunshine-health не вдався: чи спрацювали виправлення, не перевірено
+What is new in Sunshine OS and the release notes of each image: run sunshine-news	Що нового в Sunshine OS і примітки до кожного образу: виконайте sunshine-news
+Report a problem or ask (online)	Повідомити про проблему або запитати (онлайн)
+a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	ключ підпису Sunshine прострочено або він спливає протягом 30 днів (sunshine-keyring-ensure отримає чинний)

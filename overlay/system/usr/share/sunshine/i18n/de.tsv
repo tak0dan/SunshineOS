@@ -560,3 +560,6 @@ orphaned packages	verwaiste Pakete
 .pacnew files to review	.pacnew-Dateien zu prüfen
 A restart is recommended after updating:	Nach dem Update wird ein Neustart empfohlen:
 Later	Später
+What is new in Sunshine OS and the release notes of each image: run sunshine-news	Neues in Sunshine OS und die Versionshinweise jedes Images: sunshine-news ausführen
+Report a problem or ask (online)	Problem melden oder fragen (online)
+a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	ein Sunshine-Signaturschlüssel ist abgelaufen oder läuft in 30 Tagen ab (sunshine-keyring-ensure holt den aktuellen)

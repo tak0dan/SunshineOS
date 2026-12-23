@@ -1,0 +1,14 @@
+[Unit]
+Description=Turn the Sunshine OS default firewall on (first boot of an installed system)
+ConditionPathExists=!/run/archiso
+ConditionPathExists=!/var/lib/sunshine/firewall-firstboot-done
+ConditionPathExists=/usr/share/sunshine/migrations/0004-firewall-on.sh
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/share/sunshine/migrations/0004-firewall-on.sh
+ExecStartPost=/bin/sh -c 'mkdir -p /var/lib/sunshine && touch /var/lib/sunshine/firewall-firstboot-done'
+
+[Install]
+WantedBy=multi-user.target

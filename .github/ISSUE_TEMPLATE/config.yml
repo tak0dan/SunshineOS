@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Question or idea / Питання чи ідея / Pregunta o idea / Question ou idée"
+    url: https://github.com/tak0dan/SunshineOS/discussions
+    about: "Ask in Discussions, not in an issue / Питайте в Discussions / Pregunta en Discussions / Demandez dans Discussions"
+  - name: "Security vulnerability / Вразливість / Vulnerabilidad / Vulnérabilité"
+    url: https://github.com/tak0dan/SunshineOS/security/advisories/new
+    about: "Report it privately, never in a public issue / Повідомте приватно / Infórmalo en privado / Signalez-la en privé"

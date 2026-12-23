@@ -387,6 +387,7 @@ fi
 arch_news() {   # prints the latest headlines; stops the update (finish) if a recent item says manual intervention is needed
   local feed news a
   say "Latest Arch Linux news (read if something looks important)"
+  say "What is new in Sunshine OS and the release notes of each image: run sunshine-news"
   feed=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null) || return 0
   printf '%s' "$feed" | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' \
     | python3 -c 'import html,sys; sys.stdout.write(html.unescape(sys.stdin.read()))' || true

@@ -448,3 +448,4 @@
 /usr/share/sunshine/wallpaper.png
 /usr/share/sunshine/help/FIRST-AID.md
 /usr/share/sunshine/help/FIRST-AID.uk.md
+/usr/lib/systemd/system/sunshine-firewall-firstboot.service

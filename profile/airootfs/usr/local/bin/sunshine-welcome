@@ -58,6 +58,7 @@ def rollback_notice(path=None):
 
 HELP_DIR = os.environ.get("SUNSHINE_HELP_DIR", "/usr/share/sunshine/help")   # docs/FIRST-AID*.md, readable without a network
 HELP_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md"
+SUPPORT_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/SUPPORT.md"
 # a command line is appended; the first one installed is used (not every desktop has konsole)
 TERMINALS = (["konsole", "--hide-menubar", "-e"], ["kgx", "-e"], ["gnome-terminal", "--"], ["xfce4-terminal", "-x"],
              ["cosmic-term", "-e"], ["foot"], ["kitty"], ["xterm", "-e"])
@@ -159,6 +160,7 @@ class Help(QDialog):
         layout.addWidget(view)
         row = QHBoxLayout()
         for label, fn in ((tr("Make a support report"), report),
+                          (tr("Report a problem or ask (online)"), lambda: run(["xdg-open", SUPPORT_ONLINE])),
                           (tr("Arch wiki (online)"), lambda: run(["xdg-open", "https://wiki.archlinux.org/"]))):
             b = QPushButton(label)
             b.clicked.connect(lambda checked=False, f=fn: f())

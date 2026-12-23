@@ -1031,3 +1031,6 @@ sunshine-health found nothing to solve	sunshine-health no encontró nada que res
 sunshine-health: first run	sunshine-health: primera ejecución
 sunshine-health: second run (after the repairs)	sunshine-health: segunda ejecución (tras las reparaciones)
 the second sunshine-health run failed: whether the repairs worked is not verified	la segunda ejecución de sunshine-health falló: no se ha verificado si las reparaciones funcionaron
+What is new in Sunshine OS and the release notes of each image: run sunshine-news	Novedades de Sunshine OS y notas de versión de cada imagen: ejecuta sunshine-news
+Report a problem or ask (online)	Informar de un problema o preguntar (en línea)
+a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	una clave de firma de Sunshine ha caducado o caduca en 30 días (sunshine-keyring-ensure obtiene la vigente)

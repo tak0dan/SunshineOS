@@ -1,0 +1,14 @@
+name: Feature request
+description: "Suggest an improvement / Запропонувати покращення / Sugerir una mejora / Proposer une amélioration"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: "What should it do, and for which sun or tool / Що це має робити і для якого сонця чи інструмента / Qué debería hacer y para qué sol o herramienta / Ce que cela doit faire, et pour quel soleil ou outil"}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: "Why, and what exists today / Навіщо і що існує зараз / Por qué y qué existe hoy / Pourquoi, et ce qui existe aujourd'hui"}
+  - type: textarea
+    id: test
+    attributes: {label: "How would we know it works (the test) / Як ми дізнаємося, що це працює (тест) / Cómo sabremos que funciona (la prueba) / Comment saurons-nous que cela fonctionne (le test)"}
