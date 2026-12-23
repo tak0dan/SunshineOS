@@ -5,6 +5,7 @@
 #     gpt = Calamares' hybrid layout (ESP + bios_grub + root), msdos = BIOS-only layout;
 #     btrfs = Calamares' default subvolume layout (@ @home @root @srv @cache @log @tmp with noatime,compress=zstd)
 set -euo pipefail
+systemctl stop nscd 2>/dev/null || true   # the NixOS live nscd caches failed lookups and breaks name resolution
 layout=${1:-gpt}; fs=${2:-ext4}
 disk=/dev/disk/by-id/virtio-EIRWENE2E
 [[ -b $disk ]] || { echo "no test disk $disk" >&2; exit 1; }

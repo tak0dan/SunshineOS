@@ -19,7 +19,7 @@ rev=$(tr -d '\n' < "$here/../../nixos/eirwen/nixpkgs-revision")
 "$here/push.sh"
 "$e2e" ssh "export SUNSHINE_EIRWEN_NIX_SANDBOX=true; cd /root && nohup ./stage-target.sh $layout $fs > /root/install.log 2>&1 &"
 start=$(date +%s)
-while "$e2e" ssh 'pgrep -f sunshine-eirwen-install >/dev/null || pgrep -f stage-target.sh >/dev/null' ; do
+while "$e2e" ssh "pgrep -f '[s]unshine-eirwen-install' >/dev/null || pgrep -f '[s]tage-target.sh' >/dev/null"; do
   sleep 30; "$e2e" ssh 'tail -n1 /root/install.log' | cut -c1-160 || true
   (( $(date +%s) - start < 7200 )) || { echo "install exceeded 2 h" >&2; break; }
 done
