@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Collects what a helper needs to understand a problem, into one file you can attach to a support request or a forum post. Nothing is uploaded:
-# you decide who gets it. Personal data is removed before it is written: your user name, the computer name, IP and MAC addresses, Wi-Fi and connection
+# Collects what a helper needs to understand a problem, into one file you can attach to a support request or a forum post. Nothing is uploaded
+# unless you ask for it with --upload and type "y" to a question that shows you what would be sent: you decide who gets it. Personal data is removed before it is written: your user name, the computer name, IP and MAC addresses, Wi-Fi and connection
 # names, your full name, passwords and tokens, disk UUIDs, serial numbers, e-mail addresses. Read the file before you send it (it is plain text).
 #   sunshine-support            write ~/Sunshine-Support/support-DATE.txt (needs your password once for the system logs)
 #   sunshine-support --print    show it on screen instead
+#   sunshine-support --forum    print it as a ``` block for a forum post (and copy it when wl-copy or xclip exist)
+#   sunshine-support --upload   send it to the paste service named by support_paste_url= in tools.conf (https only, none by default),
+#                               after a preview and a typed "y"; the link is printed and copied. --print never uploads.
 umask 077   # the report is yours: nobody else on this computer reads it
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh
+command -v sun_conf >/dev/null || sun_conf() { printf '%s' "$2"; }
+command -v loc >/dev/null || loc() { printf '%s' "$*"; }
 OUT=$HOME/Sunshine-Support; mkdir -p "$OUT"; F=$OUT/support-$(date +%Y-%m-%d_%H%M%S).txt
 SUDO=; [ "$(id -u)" -ne 0 ] && SUDO=sudo
 U=$(id -un); H=$(cat /etc/hostname 2>/dev/null || echo "${HOSTNAME:-}")
@@ -44,6 +50,22 @@ for pattern, replacement in (
 sys.stdout.write(text)
 '
 }
+# only a "y" typed at the terminal counts (SUNSHINE_SUPPORT_TTY replaces /dev/tty in tests); no answer, no terminal or anything else is a no
+consent() { local a; read -r -p "$1 [y/N] " a < "${SUNSHINE_SUPPORT_TTY:-/dev/tty}" 2>/dev/null || return 1; [ "${a,,}" = y ]; }
+clip() { if command -v wl-copy >/dev/null; then wl-copy; elif command -v xclip >/dev/null; then xclip -selection clipboard; else cat >/dev/null; fi; }
+upload() {   # FILE: preview, ask, clean once more, send; prints the link
+  local url tmp link
+  url=$(sun_conf support_paste_url "")
+  [ -n "$url" ] || { echo "$(loc "No paste service is set: add support_paste_url=https://... to /etc/sunshine/tools.conf (or use --forum).")"; return 1; }
+  case $url in https://*) ;; *) echo "$(loc "support_paste_url must start with https://")"; return 1;; esac
+  printf '%s\n' "$(loc "The first 40 lines of what would be sent:")"; head -n 40 "$1"
+  echo "... $(wc -l < "$1") lines, $(wc -c < "$1") bytes"
+  consent "$(loc "Send it to") $url ?" || { echo "$(loc "Nothing was sent.")"; return 1; }
+  tmp=$(mktemp) && clean < "$1" > "$tmp"
+  link=$(curl -fsS --max-time 30 --data-binary "@$tmp" "$url") || { rm -f "$tmp"; echo "$(loc "The upload failed; nothing more was sent.")"; return 1; }
+  rm -f "$tmp"; printf '%s\n' "$link"; printf '%s' "$link" | clip
+}
+forum() { { echo '```'; head -n 400 "$1"; echo '```'; } | tee >(clip); }   # FILE: the first 400 lines are enough for a post
 sunshine_logs() {   # what explains installation and first-boot trouble; some are readable by root only, each is cut to its end
   local f
   for f in /var/log/sunshine/install.log /var/log/sunshine-install.log /root/.cache/calamares/session.log "$HOME/.cache/calamares/session.log" \
@@ -76,4 +98,9 @@ sunshine_logs() {   # what explains installation and first-boot trouble; some ar
   sec "Disk"; df -hT -x tmpfs -x devtmpfs -x efivarfs 2>/dev/null
   sec "Network (no addresses)"; nmcli -t -f TYPE,STATE device 2>/dev/null; resolvectl status 2>/dev/null | grep -E 'DNS Servers|Current DNS' | head -3
 } 2>&1 | clean > "$F"
-if [ "${1:-}" = --print ]; then cat "$F"; else echo "$F"; echo "Read it, then send it to whoever helps you (forum, chat, issue). Nothing was uploaded."; fi
+case "${1:-}" in
+  --print) cat "$F";;
+  --forum) forum "$F";;
+  --upload) echo "$F"; upload "$F";;
+  *) echo "$F"; echo "Read it, then send it to whoever helps you (forum, chat, issue). Nothing was uploaded.";;
+esac
