@@ -13,8 +13,7 @@
 #   sunshine-fix fullfix          mirrors + keyring + databases + reinstall-native
 #   sunshine-fix reset-snapper    DELETES every restore point and sets Snapper up again: needs --yes-delete-snapshots or the typed word reset-snapper
 # Nothing is deleted except caches that are rebuilt automatically; every repair says what it did.
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
-SUDO=; [ "$(id -u)" -ne 0 ] && SUDO=sudo
+. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 warn() { printf '  ! %s\n' "$(loc "$*")"; }
 fixed=0; fx() { fixed=$((fixed+1)); printf '  ↺ %s\n' "$(loc "$*")"; }
 
