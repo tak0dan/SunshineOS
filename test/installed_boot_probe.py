@@ -100,7 +100,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         for _ in range(2):
             qvm(["key", "alt-f4"], env, timeout=30)
             sleep(2)
-                login = qvm(["user-ssh", password], env, timeout=180)
+        login = qvm(["user-ssh", password], env, timeout=180)
         if login.returncode:
             raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
         verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
