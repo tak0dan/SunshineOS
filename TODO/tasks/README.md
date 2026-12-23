@@ -19,7 +19,7 @@ Every open task, with its owner decision, where the work lives in this repositor
 | 13 | [Real runs of the newer packages](13-own-packages.md) | Unit tests pass; no real runs. |
 | 14 | [AUR packages for the SunshineOS tools](14-aur.md) | Only sunshine-store is on the AUR. |
 | 15 | [Loose ends](15-housekeeping.md) | Open. |
-| 17 | [CursedC: HolyC/C/C++ language and Temple bridge](17-cursedc.md) | Design done; HolyC-to-C prototype in [cursedc](https://github.com/tak0dan/cursedc), 17 checks pass; no C++, no TempleOS run yet. |
+| 17 | [CursedC: HolyC/C/C++ language and Temple bridge](17-cursedc.md) | Prototype published: both translators, 28/28 Temple files translate, SHA-256 from C verified on real TempleOS in QEMU; no C++ yet. |
 | 18 | [Asmodeus sun on CursedC](18-asmodeus.md) | Plan only; colours derived, Starmap entry and art not started. |
 
 See also: [Suns roadmap](../suns-roadmap.md), [Starmap suns](../../pkgs/sunshine-starmap/flavors/), [Starmap README](../../pkgs/sunshine-starmap/README.md), [release notes](../../docs/).
