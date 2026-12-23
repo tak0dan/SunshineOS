@@ -104,7 +104,7 @@ the rest are machine interfaces, installer steps, GUIs or silent hooks. "Effort"
 | sunshine-fix | bash | ui.sh + own `warn`/`fx` marks | `sun_item`, `sun_bullet` | none |
 | sunshine-boot-repair, sunshine-cleanup, sunshine-info | bash | ui.sh + own colour codes (info: always raw codes, even into a pipe) | colours from the library only | none |
 | sunshine-services, sunshine-repos | python | plain `print` | `sunshine_ui` (`list` machine output untouched) | none |
-| sunshine-health (pkgs) | python | own COLOURS table | **not touched**: being replaced by the clean-room rewrite, which renders through `sunshine_ui` | rewrite |
+| sunshine-health (pkgs) | python | own COLOURS table | clean-room rewrite; the report is drawn through `sunshine_ui` (built-in plain renderer when the library is absent) | none |
 | backup, kernel, drivers, rescue, sanity, migrate, secureboot, support, toolsync, desktops, gaming, performance, pacnew, restore-visuals, fix-pacman, readonly, factory-reset, downgrade, clock, interventions, reboot-recommended, update-space, apps, identity, install, post-install, repair-mode | bash | ui.sh (`sec/ok/bad/sun_run`) | already the update look; now driven by the style file | none |
 | sunshine-diagnose | bash | writes a log file | plain on purpose (a log) | none |
 | sunshine-conflicts, health-scan, state-hook, hold-explicit, keyring-ensure, trust-repair, keyring | bash | machine output or exit codes | plain on purpose | none |

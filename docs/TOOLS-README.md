@@ -17,8 +17,8 @@ Fix sunshine-update by preloading the illogical-impulse from end4 repository ins
   ✔ automatic snapshot before/after every update (snap-pac)
   ✔ snapshots appear in the GRUB menu
 
-☀ System health checks (garuda-health)
-  ✔ no problems found by the other checks
+☀ System health checks (sunshine-health)
+  ✔ 56 of 70 checks passed, 14 not applicable, 0 could not run (3.1 s)
 
 1 problem(s) found
 ```

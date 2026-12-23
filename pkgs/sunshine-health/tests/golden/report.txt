@@ -1,0 +1,39 @@
+Sunshine OS health report  (sunshine-health 2.0.0; no sun recorded; installed; quick run)
+
+☀ PACKAGES
+  ✘ pacman-lock  Package database lock  ISSUE (high)  0.01 s
+      Examines: whether /var/lib/pacman/db.lck exists while no package manager runs
+      Why it matters: a leftover lock makes every install and update fail with 'unable to lock
+      database'
+      Found: the lock file exists and no pacman process is running
+        · /var/lib/pacman/db.lck present, pgrep -x pacman found nothing
+      Cause: an interrupted update left it behind
+      Fix: remove /var/lib/pacman/db.lck [sunshine-health --fix can apply it]
+
+  ✔ orphans  Unused dependencies  OK  0.01 s
+      Examines: packages installed as dependencies that nothing needs any more (pacman -Qdtq)
+      Why it matters: they use disk space and enlarge the update; harmless otherwise
+      Result: pacman -Qdtq lists no unused dependencies (protected packages are not counted)
+
+☀ REPOSITORIES
+  ✔ mirrors  Mirror list  OK  0.01 s
+      Examines: that /etc/pacman.d/mirrorlist has at least one active Server line
+      Why it matters: no active mirror means pacman cannot download anything
+      Result: 1 active mirror(s); first: https://a
+
+☀ BOOT
+  – esp  EFI system partition  NOT APPLICABLE  0.01 s
+      Examines: that the EFI system partition is mounted (/boot/efi, /efi or /boot), is FAT, and is
+      writable
+      Why it matters: kernel and bootloader updates write there; a read-only or missing ESP makes
+      them fail silently
+      Not applicable because: the system booted in BIOS mode: there is no EFI system partition
+
+
+☀ SUMMARY
+  4 checks: 2 ok, 1 with issues, 1 not applicable, 0 could not run
+  time: 0.01 s (4 checks in parallel); slowest: mirrors 0.01 s
+  issues found:
+    high     pacman-lock: the lock file exists and no pacman process is running
+  not applicable here: esp
+  1 issue(s) to look at (exit code 1)

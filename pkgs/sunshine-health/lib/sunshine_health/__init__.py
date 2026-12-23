@@ -1,3 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Derived from garuda-health, Copyright (C) the Garuda Linux developers. See NOTICE.
-__version__ = "1.0.0"
+# Copyright (C) 2026 tak0dan
+"""sunshine-health: an independent, explained health report for Sunshine OS."""
+__version__ = "2.0.0"
