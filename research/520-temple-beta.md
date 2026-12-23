@@ -78,3 +78,6 @@ Verified on screen after the z-buffer fix (shots `shots4`, `shots7` in `out/temp
 - movefocus (Ctrl+Alt+J/K): not conclusively shown.
 - The `tl_trace` log file could not be read back: `Ed` needs a text extension and asks "Not Text File"; the OKAY button did not accept a plain Return. Next time name the file `C:/Sun/Tl.TXT`.
 - Typing long lines into the VM terminal is unreliable (the AutoComplete pop-up grabs keys); keep VM commands short.
+
+### Final VM session (16:05): SHIFT fix confirmed
+Undo, reconvert with `ae071ce2`, reboot, four tiled windows: Ctrl+Alt+Shift+I took the focused window out (4 to 3 windows), Ctrl+Alt+I showed it alone and full-size on workspace 2, Ctrl+Alt+U brought workspace 1 back with 3 windows; Ctrl+Alt+K/J changed the focused window (cursor); Ctrl+Alt+Shift+J reordered the layout; Ctrl+Alt+Q closed a window (kill was proven separately in the previous session with 4 to 3 and retiling). Evidence: `out/temple-evidence/tile-fix8/` (not committed). Still open: log read-back, asserting focus precisely, the unmanaged AutoComplete pop-up. Temple stays out of published ISOs.

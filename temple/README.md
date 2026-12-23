@@ -21,7 +21,7 @@ Undo: `#include "C:/Temple/Undo.HC";`. A repository is a folder made by `python3
 
 ## Key binds
 
-TempleOS hands a window manager only Ctrl+Alt+letter, so in the config SUPER means Ctrl+Alt and every key is a letter. Ctrl+Alt+T (stock) opens a terminal that the manager tiles. Shown working in QEMU (2026-12-23): workspace switch (windows of the other workspace are hidden), killactive (the rest is tiled again). **Known defect:** the SHIFT binds (`movetoworkspace`, `movewindow`) never matched before the fix in commit ae071ce2 and that fix has not yet been seen on screen; `movefocus` is not conclusively shown; the `tl_trace` log (`C:/Sun/tl.log`) could not be read back yet. See `research/520-temple-beta.md`.
+TempleOS hands a window manager only Ctrl+Alt+letter, so in the config SUPER means Ctrl+Alt and every key is a letter. Ctrl+Alt+T (stock) opens a terminal that the manager tiles. Shown working in QEMU (2026-12-23): workspace switch (windows of the other workspace are hidden), killactive (the rest is tiled again). After commit ae071ce2 (SHIFT in bind variables) a third session showed `movetoworkspace` (window leaves workspace 1, appears alone on 2) and `movewindow` (layout order changes) on screen. **Known defects:** `movefocus` is only visible as a cursor change, not asserted; the `tl_trace` log (`C:/Sun/tl.log`) could not be read back (`Ed` wants a text extension); the AutoComplete pop-up is an unmanaged window that stays on every workspace. See `research/520-temple-beta.md`.
 
 ## Not tested
 
