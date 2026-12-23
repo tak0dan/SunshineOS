@@ -54,7 +54,7 @@ class Rescue(StubCase):
         for name in ("mount", "umount"):
             self.stub(name)
         self.stub("mountpoint", "exit 1")
-        out = self.run_functions(["is_mounted", "unfstab", "do_mount"], 'do_mount "/dev/sdz2\text4\tx"')
+        out = self.run_functions(["is_mounted", "unfstab", "crypt_source", "do_mount"], 'do_mount "/dev/sdz2\text4\tx"')
         self.assertTrue((self.d / "m/mnt/my data").is_dir(), out)
         self.assertIn(f"mount -t ext4 -o defaults LABEL=My Data {self.d}/m/mnt/my data", self.calls())
 
