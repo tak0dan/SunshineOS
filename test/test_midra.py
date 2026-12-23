@@ -528,3 +528,40 @@ def test_sunshine_portage_is_pinned_to_a_tag_and_checksum(tmp_path):
         assert r.returncode == 0   # beta: a failed download never aborts the install
         assert ("pacman-style interpreter installed" in r.stdout) == want_ok
         assert ("WARNING: pacman-style interpreter not installed" in r.stdout) == (not want_ok)
+
+
+# ---- NVIDIA step and install progress ----
+def fake_pci(tmp_path, vendor, cls="0x030000"):
+    d = tmp_path / "pci/0000:01:00.0"; d.mkdir(parents=True)
+    (d / "vendor").write_text(vendor + "\n"); (d / "class").write_text(cls + "\n")
+    return str(tmp_path / "pci")
+
+
+def nv_env(tmp_path, vendor, **stubs):
+    e = chroot_env(tmp_path, {"emerge": f'echo "$@" >> {tmp_path}/calls', "systemd-detect-virt": "echo none", **stubs})
+    e["MIDRA_PCI_ROOT"] = fake_pci(tmp_path, vendor); return e
+
+
+def test_nvidia_step_skips_without_card_and_never_installs(tmp_path):
+    r = run_ch(nv_env(tmp_path, "0x1002"), "nvidia")   # AMD
+    assert r.returncode == 0 and "no NVIDIA" in r.stdout and not (tmp_path / "calls").exists()
+
+
+def test_nvidia_step_skips_in_a_vm_and_offline(tmp_path):
+    e = nv_env(tmp_path, "0x10de", **{"systemd-detect-virt": "echo kvm"})
+    assert "virtual machine" in run_ch(e, "nvidia").stdout
+    (tmp_path / "o").mkdir(); e = nv_env(tmp_path / "o", "0x10de", curl="exit 6")
+    r = run_ch(e, "nvidia"); assert r.returncode == 0 and "offline" in r.stdout
+
+
+def test_nvidia_build_failure_is_not_fatal_and_keeps_nouveau(tmp_path):
+    e = nv_env(tmp_path, "0x10de", curl="exit 0", emerge="exit 1"); e["MIDRA_RETRY_SLEEP"] = "0"
+    r = run_ch(e, "nvidia")
+    assert r.returncode == 0 and "nouveau stays in use" in r.stdout
+    assert "NVIDIA-r2" in (tmp_path / "etc-portage/package.license/nvidia").read_text()
+
+
+def test_long_emerge_writes_heartbeat_and_progress_file(tmp_path):
+    e = chroot_env(tmp_path, {"emerge": "sleep 2"}); e["MIDRA_BEAT"] = "1"
+    r = run_ch(e, "network"); assert "packages installed" in r.stdout or "packages installed" in (tmp_path / "log").read_text()
+    assert "index=1/" in (tmp_path / "state/progress").read_text() or "step=network" in (tmp_path / "state/progress").read_text()

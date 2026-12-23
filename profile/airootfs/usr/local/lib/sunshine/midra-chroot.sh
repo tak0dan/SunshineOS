@@ -7,7 +7,7 @@ ENVF=${MIDRA_ENV:-/root/.midra-install.env}; [ -f "$ENVF" ] && . "$ENVF"
 P=${MIDRA_PORTAGE:-/etc/portage}                 # overridable so unit tests run on a fake root
 STATE=${MIDRA_STATE:-/var/lib/sunshine/midra}
 LOG=${MIDRA_LOG:-/var/log/sunshine-midra.log}
-STEPS=(portage_conf sync profile binhost precheck locale kernel initramfs boot_tools network plasma sddm user services sunshine_tools update_tools verify)
+STEPS=(portage_conf sync profile binhost precheck locale kernel initramfs boot_tools network plasma nvidia sddm user services sunshine_tools update_tools verify)
 # the whole package set in one place: the precheck, the install steps and `plan` all use it
 K_PKGS=(sys-kernel/installkernel sys-kernel/gentoo-kernel-bin sys-kernel/dracut sys-kernel/linux-firmware sys-firmware/intel-microcode)
 F_PKGS=(sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/dosfstools sys-fs/e2fsprogs)   # before the kernel: its postinst runs dracut and the initramfs needs these
@@ -21,11 +21,24 @@ mkdir -p "$STATE/stamps" "$(dirname "$LOG")" 2>/dev/null
 say() { echo "Midra [$1]: $2" | tee -a "$LOG"; }
 die() { say "$1" "FAILED: $2" >&2; exit 1; }
 
+# the long install must not look frozen: a line every minute with the number of installed packages, also written to $STATE/progress for a watcher
+pkgs_installed() { ls -d /var/db/pkg/*/* 2>/dev/null | wc -l; }
+heartbeat() {
+  while kill -0 "$1" 2>/dev/null; do
+    sleep "${MIDRA_BEAT:-60}"; kill -0 "$1" 2>/dev/null || break
+    say progress "$(pkgs_installed) packages installed ($(date +%T))"; write_progress
+  done
+}
+write_progress() { printf 'step=%s index=%s/%s packages=%s time=%s\n' "${CUR:-}" "${IDX:-0}" "${#STEPS[@]}" "$(pkgs_installed)" "$(date +%T)" > "$STATE/progress"; }
+
 # emerge, then rerun the same command up to 3 times: --noreplace skips what is already installed, so only the missing part is fetched again
 emerge_retry() {
   local n=0
   while :; do
-    emerge --noreplace "$@" >>"$LOG" 2>&1 && return 0
+    emerge --noreplace "$@" >>"$LOG" 2>&1 & local ep=$!
+    heartbeat $ep & local hp=$!
+    wait $ep; local rc=$?; pkill -P $hp 2>/dev/null; kill $hp 2>/dev/null
+    [ $rc -eq 0 ] && return 0
     [ $n -lt 3 ] || return 1
     n=$((n+1)); say emerge "retry $n (what is already installed is kept)"
     sleep "${MIDRA_RETRY_SLEEP:-5}"
@@ -161,6 +174,28 @@ step_network() {
 
 step_plasma() { emerge_retry "${EM[@]}" "${P_PKGS[@]}" || die plasma "emerge failed"; }
 
+# NVIDIA: optional and never fatal. The driver is not in the Gentoo binary host (licence), so its kernel module is built here against the installed kernel (minutes, not hours);
+# a failure or no internet leaves the machine on the free nouveau driver, which is only blacklisted after a successful install.
+nvidia_present() {
+  local d v c; for d in "${MIDRA_PCI_ROOT:-/sys/bus/pci/devices}"/*; do
+    v=$(cat "$d/vendor" 2>/dev/null) c=$(cat "$d/class" 2>/dev/null); [ "$v" = 0x10de ] && [[ "$c" == 0x03* ]] && return 0
+  done; return 1
+}
+step_nvidia() {
+  nvidia_present || { say nvidia "no NVIDIA graphics card, skipped"; return 0; }
+  case "$(systemd-detect-virt 2>/dev/null)" in none|"") ;; *) [ -n "${MIDRA_FORCE_NVIDIA:-}" ] || { say nvidia "virtual machine, skipped"; return 0; };; esac
+  [ -n "${MIDRA_DRY:-}" ] && { say nvidia "dry run: x11-drivers/nvidia-drivers would be built"; return 0; }
+  curl -fsI --max-time 15 https://distfiles.gentoo.org/ >/dev/null 2>&1 || { say nvidia "offline: skipped, install x11-drivers/nvidia-drivers later; nouveau stays in use"; return 0; }
+  install -d "$P/package.license"; echo 'x11-drivers/nvidia-drivers NVIDIA-r2' > "$P/package.license/nvidia"
+  if emerge_retry "${EM[@]}" x11-drivers/nvidia-drivers; then
+    printf 'blacklist nouveau\noptions nouveau modeset=0\n' > /etc/modprobe.d/sunshine-nvidia.conf
+    install -d /etc/dracut.conf.d; printf 'force_drivers+=" nvidia nvidia_modeset nvidia_uvm nvidia_drm "\n' > /etc/dracut.conf.d/sunshine-nvidia.conf
+    dracut --force --regenerate-all >>"$LOG" 2>&1 || say nvidia "initramfs rebuild failed; remove /etc/modprobe.d/sunshine-nvidia.conf to go back to nouveau"
+    say nvidia "NVIDIA driver installed, nouveau blacklisted"
+  else say nvidia "the NVIDIA driver did not build; nouveau stays in use (details in $LOG)"; fi
+  return 0
+}
+
 step_sddm() {
   [ -n "${MIDRA_DRY:-}" ] && return 0
   systemctl enable sddm.service >>"$LOG" 2>&1 || die sddm "enabling sddm failed"
@@ -261,11 +296,12 @@ run_step() {
   local s=$1
   [ -z "${MIDRA_DRY:-}" ] && [ -e "$STATE/stamps/$s" ] && { say "$s" "already done, skipping"; return 0; }
   [ -n "${MIDRA_DRY:-}" ] && case $s in locale|user|services|update_tools|sunshine_tools) say "$s" "dry run: skipped"; return 0;; esac
-  say "$s" "start $(date +%T)"
+  CUR=$s; say "$s" "step $IDX of ${#STEPS[@]} start $(date +%T)"; write_progress
   "step_$s" || die "$s" "step returned an error"
   [ -n "${MIDRA_DRY:-}" ] || : > "$STATE/stamps/$s"   # a dry run never marks a step as done
   say "$s" "done $(date +%T)"
 }
 
 want=("$@"); { [ ${#want[@]} -eq 0 ] || [ "${want[0]}" = all ]; } && want=("${STEPS[@]}")
-for s in "${want[@]}"; do declare -F "step_$s" >/dev/null || die "$s" "unknown step"; run_step "$s"; done
+IDX=0
+for s in "${want[@]}"; do IDX=$((IDX+1)); declare -F "step_$s" >/dev/null || die "$s" "unknown step"; run_step "$s"; done
