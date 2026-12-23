@@ -63,7 +63,7 @@ def port_for(directory, override=None):
 
 PORT = port_for(D, os.environ.get("QVM_PORT"))
 LIVE_SSH_ATTEMPTS = 3
-TEXT_KEY_DELAY = 0.1
+TEXT_KEY_DELAY = float(os.environ.get("QVM_KEY_DELAY", "0.2"))   # a loaded host duplicates or drops keys at a faster cadence
 CODE = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
 VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
 SSH = ["ssh", "-i", str(D / "key"), "-p", PORT, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
