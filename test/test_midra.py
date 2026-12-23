@@ -501,3 +501,30 @@ def test_sunshine_tools_need_the_pinned_checksum(tmp_path):
         r = run_ch(env, "sunshine_tools")
         assert r.returncode == 0   # beta: a failed download never aborts the install of a bootable system
         assert ("Sunshine tools installed" in r.stdout) == want_ok and ("WARNING: Sunshine tools not installed" in r.stdout) == (not want_ok)
+
+
+def _portage_tarball(tmp_path):
+    src = tmp_path / "portage-1"; (src / "sunshine_portage").mkdir(parents=True); (src / "bin").mkdir()
+    (src / "bin/sunshine-portage").write_text("#!/bin/sh\n")
+    tb = tmp_path / "p.tgz"
+    with tarfile.open(tb, "w:gz") as tf: tf.add(src, arcname="portage-1")
+    return tb, hashlib.sha256(tb.read_bytes()).hexdigest()
+
+
+def test_sunshine_portage_is_pinned_to_a_tag_and_checksum(tmp_path):
+    text = (ROOT / "profile/airootfs/usr/local/lib/sunshine/midra-chroot.sh").read_text()
+    assert "SP_VERSION=v0.3.1" in text and "archive/refs/tags/$SP_VERSION.tar.gz" in text
+    assert "ddc349844572ff61b98aa7bd1a8d7bdca2f5bae9198b2b3212e9127592f801f2" in text
+    assert "SP_COMMIT" not in text   # no unpinned commit-hash tarball
+    tb, sha = _portage_tarball(tmp_path)
+    for want_ok, pin in ((False, "0" * 64), (True, sha)):
+        (tmp_path / "state/stamps").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "state/stamps/sunshine_tools").unlink(missing_ok=True)
+        env = chroot_env(tmp_path, {"make": "exit 0", "ln": "exit 0", "install": "exit 0", "cp": "exit 0"})
+        env.update(MIDRA_ST_URL="file://" + str(tmp_path / "missing"), MIDRA_ST_SHA="0" * 64, MIDRA_SP_URL="file://" + str(tb),
+                   MIDRA_SP_SHA=pin, MIDRA_UNITDIR=str(tmp_path / "units"))
+        env.pop("MIDRA_SP_SRC", None)
+        r = run_ch(env, "sunshine_tools")
+        assert r.returncode == 0   # beta: a failed download never aborts the install
+        assert ("pacman-style interpreter installed" in r.stdout) == want_ok
+        assert ("WARNING: pacman-style interpreter not installed" in r.stdout) == (not want_ok)

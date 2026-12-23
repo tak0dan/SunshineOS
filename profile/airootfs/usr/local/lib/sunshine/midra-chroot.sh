@@ -194,10 +194,12 @@ step_services() {
 }
 
 # The Sunshine tools for Portage (sunshine-tools-gentoo: update, update-check, doctor, snapshot, kernel, health, ...) and the pacman-style
-# interpreter (sunshine-portage). Both are pinned: a tag plus the SHA-256 of its tarball (as in pkgs/sunshine-tools-gentoo/PKGBUILD), a commit.
+# interpreter (sunshine-portage). Both are pinned: a release tag plus the SHA-256 of its tarball (as in pkgs/sunshine-tools-gentoo/PKGBUILD).
 ST_URL=${MIDRA_ST_URL:-https://github.com/tak0dan/sunshine-tools-gentoo/archive/refs/tags/v0.1.1.tar.gz}
 ST_SHA=${MIDRA_ST_SHA:-fe0bb51488070cef45ee9d181f0dcd4d9e627d52b24ca36f8ea302eedc89043c}
-SP_COMMIT=${MIDRA_SP_COMMIT:-8f7bc64}
+SP_VERSION=v0.3.1
+SP_URL=${MIDRA_SP_URL:-https://github.com/tak0dan/sunshine-portage/archive/refs/tags/$SP_VERSION.tar.gz}
+SP_SHA=${MIDRA_SP_SHA:-ddc349844572ff61b98aa7bd1a8d7bdca2f5bae9198b2b3212e9127592f801f2}
 
 # fetch_pinned URL SHA256 DIR : download, refuse on a wrong hash, unpack into DIR (strip the top directory)
 fetch_pinned() {
@@ -222,13 +224,17 @@ step_sunshine_tools() {
   else say sunshine_tools "WARNING: Sunshine tools not installed (download or checksum failed); the system works without them"; fi
   rm -rf "$d"
   d=${MIDRA_SP_SRC:-}
-  if [ -z "$d" ]; then d=$(mktemp -d); fetch_pinned "https://github.com/tak0dan/sunshine-portage/archive/$SP_COMMIT.tar.gz" "" "$d" 2>>"$LOG" || d=; fi
+  local sp_tmp=
+  # a wrong checksum is treated like a failed download: warning only, the system works without the interpreter
+  if [ -z "$d" ]; then d=$(mktemp -d); sp_tmp=$d; fetch_pinned "$SP_URL" "$SP_SHA" "$d" 2>>"$LOG" || d=; fi
   if [ -n "$d" ] && [ -d "$d/sunshine_portage" ]; then
     install -d /usr/local/lib/sunshine-portage; cp -a "$d/sunshine_portage" "$d/bin" /usr/local/lib/sunshine-portage/
     ln -sf /usr/local/lib/sunshine-portage/bin/sunshine-portage /usr/local/bin/sunshine-portage
     ln -sf sunshine-portage /usr/local/bin/pacman
-    say sunshine_tools "pacman-style interpreter installed ($SP_COMMIT)"
-  else say sunshine_tools "WARNING: pacman-style interpreter not installed (download failed): use emerge directly"; fi
+    say sunshine_tools "pacman-style interpreter installed ($SP_VERSION)"
+  else say sunshine_tools "WARNING: pacman-style interpreter not installed (download or checksum failed): use emerge directly"; fi
+  [ -n "$sp_tmp" ] && rm -rf "$sp_tmp"
+  return 0
 }
 
 step_update_tools() {
