@@ -1,0 +1,146 @@
+{
+ "betelgeuse": {
+  "tagline": "La console de votre salon, façon Sunshine",
+  "description": "Un système de type console pour jouer depuis le canapé : les fichiers système sont en lecture seule, les points de restauration permettent d'annuler une mauvaise mise à jour et une session Steam Console démarre directement sur vos jeux. Choisissez des Moons pour l'adapter au travail, au jeu, aux études ou à un serveur domestique.",
+  "needs_network": "Steam, Proton-GE et la session gamescope sont téléchargés pendant l'installation, ou à la première mise à jour si vous installez hors ligne. Steam a besoin du dépôt 32 bits, qui est activé pour vous.",
+  "features": [
+   "Session Steam Console qui démarre sur votre bibliothèque de jeux",
+   "Fichiers système en lecture seule avec retour à un point de restauration et réinitialisation d'usine",
+   "Gamescope, règles pour manettes et outils de performance pour les jeux",
+   "Sept Moons pour l'adapter : travail, jeux, développement, création, études, multimédia, homelab"
+  ],
+  "moons": {
+   "luna": {"description": "Travail et bureautique : documents, courrier, PDF, numérisation et impression."},
+   "io": {"description": "Jeux : lanceurs, compatibilité avec les jeux Windows, surcouches et capture."},
+   "titan": {"description": "Développement : compilateurs, conteneurs, éditeurs et outils Git."},
+   "europa": {"description": "Création de contenu : vidéo, photo, dessin, 3D et audio."},
+   "ganymede": {"description": "Études et enseignement : notes, cartes mémoire, outils de sciences et de mathématiques."},
+   "triton": {"description": "Centre multimédia : films, musique et streaming sur grand écran."},
+   "antares": {"description": "Homelab et cloud : Cockpit, conteneurs, Kubernetes, outils de stockage, Nextcloud, Jellyfin et WireGuard."}
+  }
+ },
+ "canopus": {
+  "tagline": "Pour celles et ceux qui construisent Sunshine OS",
+  "description": "L'image destinée aux développeurs de Sunshine OS lui-même. Elle contient tout ce qu'il faut pour construire l'ISO, l'image Docker, l'image WSL et le paquet du magasin, pour remplacer un élément du système par un autre et pour démarrer le système de fichiers actuel dans une machine virtuelle sans construire d'ISO.",
+  "features": [
+   "Construire l'ISO, l'image Docker, l'image WSL et le paquet du magasin depuis un seul checkout (sunshine-hack)",
+   "Démarrer le système de fichiers décompressé dans QEMU avec virtiofs : modifier, synchroniser, démarrer en quelques secondes",
+   "Docker, QEMU/KVM avec OVMF, libvirt et Wine pour les bancs de test",
+   "Empaquetage et vérifications : devtools, namcap, ShellCheck, shfmt, pytest, ruff, mypy"
+  ]
+ },
+ "capella": {
+  "tagline": "Un atelier pour celles et ceux qui construisent des choses",
+  "description": "Un environnement de développement solide, prêt dès le premier démarrage. Éditeurs, conteneurs, outils de langages et automatisation sont installés ensemble, et les compilateurs sont configurés avec des caches de compilation pour recompiler rapidement.",
+  "features": [
+   "Éditeurs et outils Git : Neovim, VSCodium, Helix, lazygit, GitHub CLI",
+   "Docker, Podman et Distrobox pour les conteneurs, ainsi que des outils Kubernetes",
+   "Chaînes d'outils Rust, Go, Node.js et Python avec uv et mise",
+   "Caches de compilation (ccache, sccache) et l'éditeur de liens rapide mold",
+   "Automatisation avec Ansible, OpenTofu, just et pre-commit"
+  ]
+ },
+ "eirwen": {
+  "tagline": "Un système NixOS pour la famille Sunshine",
+  "description": "Choisir Eirwen installe NixOS comme système principal. Sa configuration déclarative et lisible est un manifeste, modifiée avec un éditeur graphique de configuration NixOS. L'installateur live de SunshineOS a besoin d'une connexion internet pour télécharger NixOS.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Eirwen.",
+  "features": [
+   "NixOS installé comme système principal, inspiré d'une réécriture de Tak_OS",
+   "Éditeur graphique de la configuration du système NixOS",
+   "Paquets, services et choix de bureau déclaratifs",
+   "Retour en arrière et récupération par générations NixOS",
+   "Cinq fonds d'écran bleu-cyan et un logo Eirwen unique"
+  ],
+  "options": {
+   "allow-unfree": {"name": "Autoriser les logiciels non libres", "description": "Autorise les paquets propriétaires de Nixpkgs lorsque vous les ajoutez explicitement."},
+   "experimental-features": {"name": "Autoriser les fonctionnalités expérimentales", "description": "Active l'interface en ligne de commande expérimentale de Nix. Les flakes restent désactivés."}
+  }
+ },
+ "eliz": {
+  "tagline": "La façon la plus simple et la plus accueillante d'utiliser SunshineOS",
+  "description": "La Sun de SunshineOS la plus simple et la plus accueillante pour un usage quotidien. Eliz réunit des vérifications d'état et des réparations guidées, des points de récupération autour des mises à jour, la prise en charge du retour en arrière, des outils de maintenance utiles et un large choix de logiciels du quotidien dans un bureau chaleureux et soigné.",
+  "features": [
+   "Vérifications d'état et réparations guidées depuis Sunshine Toolbox",
+   "Mises à jour avec points de récupération et prise en charge du retour en arrière",
+   "KDE Plasma avec un thème visuel rose et doré chaleureux",
+   "Une sélection conviviale, prête à l'emploi, pour le travail, les études, la communication et le multimédia",
+   "Raccourcis utiles sur le bureau pour la maintenance, la récupération et l'assistance"
+  ]
+ },
+ "midra": {
+  "tagline": "Gentoo stage3 avec KDE Plasma, traduit pour des mains familières",
+  "description": "Gentoo à partir du stage3 officiel (vérifié par GPG) avec Portage, KDE Plasma depuis l'hôte binaire de Gentoo, SDDM et NetworkManager. En ligne uniquement. BÊTA : le système installé démarre jusqu'à l'écran de connexion de Plasma dans une machine virtuelle ; l'installation depuis cette ISO avec Calamares et GRUB est encore en cours de vérification. Mesuré : environ 3 Go de téléchargements, 30 à 60 minutes et 9 Go sur le disque. Applications supplémentaires : pacman -S après le premier démarrage.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Midra : le stage3 de Gentoo et les paquets sont téléchargés pendant l'installation.",
+  "features": [
+   "Gentoo stage3 (systemd), décompressé seulement après vérification de sa signature GPG",
+   "Portage avec l'hôte binaire signé de Gentoo : Plasma sans compilation",
+   "KDE Plasma, SDDM, NetworkManager, GRUB (UEFI et BIOS, LUKS, btrfs)",
+   "Commandes de style pacman pour Portage (sunshine-portage), point de restauration avant chaque mise à jour",
+   "Palette néon jaune-orange toxique avec des illustrations de flammes frénétiques"
+  ]
+ },
+ "polaris": {
+  "tagline": "Confidentialité renforcée, avec un laboratoire de pentest",
+  "description": "Un bureau XFCE à la confidentialité renforcée avec des outils de sécurité déjà installés. Le pare-feu bloque tout par défaut, le trafic peut passer par Tor avec un coupe-circuit, et un mode laboratoire ouvre le réseau local lorsque vous voulez tester volontairement.",
+  "needs_network": "Les outils sont téléchargés pendant l'installation, ou à la première mise à jour si vous installez hors ligne. Le dépôt BlackArch (davantage d'outils de sécurité) est ajouté à la première mise à jour en ligne et nécessite internet.",
+  "features": [
+   "Bureau XFCE avec fonds d'écran ASCII",
+   "Pare-feu en refus par défaut (nftables)",
+   "Routage par Tor avec choix de ponts et coupe-circuit",
+   "Outils de pentest préinstallés : Nmap, Wireshark, Metasploit, Ghidra et plus encore",
+   "Mode laboratoire pour tester sur votre propre réseau"
+  ],
+  "moons": {
+   "web": {"description": "Tests d'applications web : proxy d'interception, scanners, vérifications TLS et clients HTTP."},
+   "network": {"name": "Réseau", "description": "Analyse et tests réseau : scanners, capture de paquets, statistiques de trafic et clients VPN."},
+   "forensics": {"name": "Analyse forensique", "description": "Analyse forensique de disques et de mémoire : imagerie, récupération de fichiers, analyse de fichiers et tri de logiciels malveillants."},
+   "osint": {"description": "Renseignement en sources ouvertes : métadonnées, recherche sur les domaines et les comptes, avec Tor et des proxys prêts."}
+  }
+ },
+ "priorus": {
+  "tagline": "Arch en dessous, Portage au-dessus",
+  "description": "Tout Sol, avec la base du système (noyau, chargeur de démarrage, micrologiciels, pilotes, session de bureau) gérée par pacman et le reste des logiciels géré par Portage de Gentoo. Un interpréteur de commandes de style pacman traduit les commandes familières en Portage et explique chaque différence. Utilise les instantanés de l'arbre Gentoo signés OpenPGP lorsque rsync est bloqué et nécessite une connexion internet pour l'installation.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Priorus.",
+  "features": [
+   "Base Arch gérée par pacman, tout le reste par Portage, avec une carte générée pour que les deux ne possèdent jamais le même fichier",
+   "Commandes de style pacman (-S, -R, -Q, -Syu) traduites en emerge, avec des notes sur les noms, les drapeaux USE et les slots",
+   "Les instantanés de l'arbre Gentoo sont vérifiés par signature ; les logiciels sont compilés depuis les sources par défaut, et les paquets binaires exigent un signataire vérifié",
+   "Illustrations jaunes et violettes : cinq fonds d'écran et un logo Priorus unique"
+  ]
+ },
+ "sirius": {
+  "tagline": "Déclaré, pas assemblé",
+  "description": "Tout Sol, plus Nix : les paquets et services principaux sont écrits dans un seul fichier et le système est ajusté pour lui correspondre.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Sirius.",
+  "features": [
+   "Gestionnaire de paquets Nix",
+   "Un seul fichier déclare les paquets et les services",
+   "Générations : revenir à une déclaration antérieure"
+  ],
+  "options": {
+   "allow-unfree": {"name": "Autoriser les logiciels non libres", "description": "Autorise les paquets propriétaires de Nixpkgs lorsque vous les ajoutez explicitement."},
+   "experimental-features": {"name": "Autoriser les fonctionnalités expérimentales", "description": "Active l'interface en ligne de commande expérimentale de Nix. Les flakes restent désactivés."}
+  }
+ },
+ "sol": {
+  "tagline": "Le système Sunshine",
+  "description": "La version stable : Arch avec les outils Sunshine, des points de restauration et les bureaux de votre choix.",
+  "features": [
+   "Bureaux Plasma et Hyprland",
+   "Mises à jour avec vérifications et points de restauration",
+   "Sunshine Toolbox et Store"
+  ]
+ },
+ "temple": {
+  "tagline": "TempleOS, étendu et converti, pas imité",
+  "description": "Bêta. TempleOS V5.03 converti sur place par un script vérifié pas à pas qui écrit son propre annulateur : le bureau Temple reste intact, et Sunshine ajoute un gestionnaire de fenêtres en mosaïque optionnel en HolyC avec une configuration de style Hyprland, un gestionnaire de paquets HolyC de type paru avec des dépôts épinglés par hash, et le réseau issu de Shrine, désactivé tant que vous ne l'activez pas. Le système installé héberge l'image de disque convertie dans QEMU en plein écran, de sorte qu'il démarre aussi bien sur les machines UEFI que BIOS. TOOM ne fait pas partie de l'installateur sauf si vous le demandez : il est récupéré depuis le dépôt de son auteur, jamais distribué. Testé dans QEMU ; le matériel réel n'est pas testé.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Temple : l'installateur récupère l'image TempleOS épinglée et construit le disque converti (environ 15 minutes).",
+  "features": [
+   "TempleOS V5.03 converti par un script vérifié pas à pas qui écrit son propre annulateur",
+   "Bureau Temple intact par défaut ; bureau en mosaïque Sunshine à une commande",
+   "Gestionnaire de paquets à hash épinglés et configuration en mosaïque de style Hyprland",
+   "Réseau issu du code donneur de Shrine, désactivé par défaut",
+   "Hébergé dans QEMU en plein écran : démarre aussi bien sur les machines UEFI que BIOS"
+  ]
+ }
+}

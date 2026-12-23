@@ -1,0 +1,144 @@
+# Ukrainian text of the app catalogue: [id] with optional name and desc. A missing id or key uses the English text of apps.toml.
+[firefox]
+desc = "Веб-браузер за замовчуванням"
+[zen]
+desc = "Браузер на основі Firefox, зосереджений на спокої та приватності"
+[okular]
+desc = "Програма для читання PDF і Markdown (за замовчуванням для обох)"
+[libreoffice]
+desc = "Документи, електронні таблиці, презентації"
+[gwenview]
+desc = "Перегляд зображень і відео (за замовчуванням для зображень і відео)"
+[vlc]
+desc = "Відтворює майже будь-які медіафайли"
+[mpv]
+desc = "Легкий і швидкий відеоплеєр"
+[brave]
+desc = "Браузер на основі Chromium із вбудованим блокуванням"
+[chromium]
+desc = "Браузер Chromium з відкритим кодом"
+[chrome]
+desc = "Браузер від Google"
+[tor]
+name = "Tor Browser (налаштований)"
+desc = "Tor Browser з налаштованим запускачем і низькорівневим правилом брандмауера (ufw), що не дає йому витікати"
+[anydesk]
+desc = "Віддалений робочий стіл"
+[discord]
+desc = "Чат і голос"
+[outlook]
+desc = "Пошта Microsoft Outlook (вікно вебзастосунку)"
+[whatsapp]
+desc = "WhatsApp Web як вікно застосунку"
+[spotify]
+desc = "Потокова музика"
+[netflix]
+desc = "Netflix як вікно застосунку"
+[steam]
+desc = "Магазин і лаунчер ігор (потребує репозиторій multilib)"
+[heroic]
+name = "Heroic (лаунчер GOG і Epic)"
+desc = "Один лаунчер для GOG і Epic Games"
+[wine]
+desc = "Запускає програми для Windows"
+[protonge]
+desc = "Спільнотний Proton для ігор Steam"
+[bottles]
+desc = "Програми для Windows у керованих пляшках"
+[piper]
+desc = "Налаштування ігрових мишей"
+[vi]
+desc = "Класичний редактор"
+[vim]
+desc = "Редактор Vim"
+[neovim]
+desc = "Редактор Neovim"
+[vscode]
+desc = "Редактор коду від Microsoft"
+[vscodium]
+desc = "VS Code без телеметрії Microsoft"
+[pycharm]
+desc = "IDE для Python"
+[sublime]
+desc = "Швидкий текстовий редактор"
+[netbeans]
+desc = "IDE для Java"
+[eclipse]
+desc = "IDE для Java"
+[mysql-workbench]
+name = "MySQL Workbench з MariaDB"
+desc = "Інструмент для баз даних; встановлюється MariaDB і створюється користувач бази даних з назвою облікового запису та паролем, який ви обрали"
+[github-desktop]
+desc = "Графічний клієнт GitHub (спільнотна збірка для Linux з AUR)"
+[gitkraken]
+desc = "Клієнт Git"
+[alacritty]
+desc = "Швидкий термінал (тема Sunshine)"
+[ghostty]
+desc = "Термінал (тема Sunshine)"
+[blackarch]
+name = "Репозиторій BlackArch"
+desc = "Додає репозиторій інструментів безпеки BlackArch (завантажує й перевіряє офіційний скрипт налаштування)"
+[autorotate]
+name = "Автоповорот екрана"
+desc = "Повертає екран, сенсор і перо на трансформерах і планшетах (вмикається автоматично на Lenovo Yoga)"
+[printing]
+name = "Підтримка принтерів"
+desc = "Драйвери та інструменти CUPS для більшості принтерів і сканерів"
+[kernel-zen]
+name = "Ядро Linux Zen"
+desc = "Ядро, оптимізоване для настільного використання, встановлюється поруч зі стандартним"
+[kernel-lts]
+name = "Ядро Linux LTS"
+desc = "Ядро з довгостроковою підтримкою як запасне"
+[virtualbox]
+desc = "Віртуальні машини"
+[qemu]
+name = "QEMU і virt-manager"
+desc = "Швидкі віртуальні машини з графічним менеджером"
+[obsidian]
+desc = "Нотатки в Markdown"
+[notion]
+desc = "Notion як вікно застосунку"
+[claude]
+name = "Claude (CLI і стільничний застосунок)"
+desc = "Claude Code у терміналі та стільничний застосунок Claude, обидва з AUR"
+[kando]
+desc = "Запускач із круговим меню (тема Sunshine)"
+[pamac]
+desc = "Графічний менеджер пакетів (тема Sunshine)"
+[polaris-pentest]
+name = "Набір для пентесту Polaris"
+desc = "Попередньо вибраний набір Polaris для тестування на проникнення, приватності та криміналістики; необов'язковий і його можна видалити, якщо від нього не залежить інший вибраний застосунок"
+[desktop-plasma]
+desc = "Живе середовище Sunshine і повна встановлена сесія Plasma"
+[desktop-gnome]
+name = "Робоче середовище GNOME"
+desc = "Зосереджене сучасне середовище; оберіть його на екрані входу"
+[desktop-xfce]
+name = "Робоче середовище Xfce"
+desc = "Мінімальне оформлення Sunshine; легке й традиційне"
+[desktop-cinnamon]
+name = "Робоче середовище Cinnamon"
+desc = "Знайоме, схоже на Windows"
+[desktop-mate]
+name = "Робоче середовище MATE"
+desc = "Класичне середовище GNOME 2"
+[desktop-lxqt]
+name = "Робоче середовище LXQt"
+desc = "Дуже легке середовище на Qt"
+[desktop-i3]
+name = "i3 (тайлове)"
+desc = "Тайловий віконний менеджер на X11"
+[desktop-sway]
+name = "Sway (тайлове)"
+desc = "Тайлове середовище в стилі i3 на Wayland"
+[desktop-niri]
+name = "Niri (тайлове з прокруткою)"
+desc = "Тайлове середовище з прокруткою на Wayland, з dotfiles та оболонкою Hyprland від Sunshine"
+[desktop-cosmic]
+name = "Робоче середовище COSMIC"
+desc = "Робоче середовище на Rust від System76"
+[desktop-hyprland]
+name = "Hyprland (сесія Sunshine)"
+desc = "Налаштоване Sunshine тайлове середовище на Wayland"

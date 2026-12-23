@@ -216,12 +216,18 @@ def selection(path, platform="arch", sun="sol", moon_ids=()):
     pathlib.Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     print(f"{path}: {len(selected)} default {platform} apps for {sun} (+{len(moon_ids)} Moons)")
 
+def translations():
+    """{lang: {app id: {name, desc}}} from catalogue/i18n/<lang>.toml; the English text of apps.toml is the fallback for any missing id or key."""
+    return {f.stem: tomllib.loads(f.read_text(encoding="utf-8")) for f in sorted((root / "catalogue/i18n").glob("*.toml"))}
+
 def app_data(path):
     """Export app metadata consumed by Calamares' native Apps view module."""
     out = []
+    tr = translations()
     for a in apps:
         out.append({
             "id": a["id"], "name": a["name"], "group": a["group"], "description": a["desc"],
+            "i18n": {l: {"name": t[a["id"]].get("name", a["name"]), "description": t[a["id"]].get("desc", a["desc"])} for l, t in tr.items() if a["id"] in t},
             "packages": {platform: app_packages(a, platform) for platform in BACKENDS},
             "depends_on": a.get("depends_on", []),
             "selected": bool(a.get("selected") or a.get("first_update")),

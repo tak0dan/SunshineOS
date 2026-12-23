@@ -17,10 +17,20 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
+#include <QLocale>
 #include <QVariantList>
 #include <QVariantMap>
 #include <functional>
 #include <unistd.h>
+
+// Name and description in the installer language: app["i18n"][language] = {name, description}; a missing language or key keeps the English text.
+static QJsonObject localized(QJsonObject app) {
+  const QJsonObject mine = app.value("i18n").toObject().value(QLocale().name().left(2)).toObject();
+  for (const char *key : {"name", "description"})
+    if (!mine.value(key).toString().isEmpty())
+      app.insert(key, mine.value(key));
+  return app;
+}
 
 AppsPage::AppsPage(QWidget *parent) : QWidget(parent) {
   auto *layout = new QVBoxLayout(this);
@@ -99,7 +109,7 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     return;
   }
   for (const auto &value : appRoot.value("apps").toArray()) {
-    const auto app = value.toObject();
+    const auto app = localized(value.toObject());
     const auto id = app.value("id").toString();
     if (id.isEmpty() || m_appsById.contains(id)) {
       m_error = tr("The app catalogue has duplicate or empty IDs.");
@@ -170,7 +180,7 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     }
     QHash<QString, QJsonObject> desktopApps;
     for (const auto &value : appRoot.value("apps").toArray()) {
-      const auto app = value.toObject();
+      const auto app = localized(value.toObject());
       if (app.value("group").toString() == QStringLiteral("Desktops") &&
           !app.value("packages").toObject().value(m_platform).toArray().isEmpty())
         desktopApps.insert(app.value("id").toString(), app);

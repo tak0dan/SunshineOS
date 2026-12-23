@@ -394,7 +394,7 @@ Applying... (the administrator password is asked once)	Застосування.
 Done. The login screen and boot menu change at the next start.	Готово. Екран входу й меню завантаження зміняться після наступного запуску.
 Not everything was applied: 	Застосовано не все: 
 Left out of this update (everything else was updated):	Пропущено в цьому оновленні (усе інше оновлено):
-They keep their old version and work as before. Update them yourself later: sudo pacman -S <package> (the reason above says what is missing).	Вони лишаються зі старою версією й працюють як раніше. Оновіть їх самі пізніше: sudo pacman -S <пакунок> (причина вище каже, чого бракує).
+They keep their old version and work as before. Update them yourself later: sudo pacman -S <package> (the reason above says what is missing).	Вони лишаються зі старою версією й працюють як раніше. Оновіть їх самі пізніше: sudo pacman -S <package> (причина вище каже, чого бракує).
 These packages cannot be updated right now because of their dependencies:	Ці пакунки зараз не можна оновити через їхні залежності:
 Leave them out and update everything else?	Пропустити їх і оновити все інше?
 Signing keys changed: trusting the current key for good	Ключі підпису змінилися: довіряю поточному ключу назавжди
@@ -559,3 +559,458 @@ orphaned packages	осиротілих пакунків
 .pacnew files to review	файлів .pacnew для перегляду
 A restart is recommended after updating:	Після оновлення рекомендовано перезапуск:
 Later	Пізніше
+Again: 	Ще раз: 
+Backing up	Створення резервної копії
+Backup password: 	Пароль резервної копії: 
+Choose a backup password (you need it to restore; there is no way to recover it): 	Оберіть пароль резервної копії (він потрібен для відновлення; відновити його неможливо): 
+backup finished	резервну копію створено
+backup repository created at	сховище резервних копій створено в
+daily backup is off	щоденне резервне копіювання вимкнено
+daily backup is on	щоденне резервне копіювання ввімкнено
+no backup repository yet: sunshine-backup init /path	сховища резервних копій ще немає: sunshine-backup init /path
+password saved in your keyring	пароль збережено у вашій в'язці ключів
+restic is not installed: sudo pacman -S restic	restic не встановлено: sudo pacman -S restic
+restored into	відновлено в
+the backup is intact	резервна копія цілісна
+the backup location is not available (is the disk connected?)	місце резервних копій недоступне (диск підключено?)
+the password is not in your keyring, so a background backup cannot run (unlock the keyring, or run sunshine-backup init again)	пароля немає у вашій в'язці ключів, тому фонове резервне копіювання не може працювати (розблокуйте в'язку ключів або знову виконайте sunshine-backup init)
+the passwords differ or are empty	паролі відрізняються або порожні
+an earlier update has not booted yet: the copy of the system from before it is kept	попереднє оновлення ще не завантажилося: зберігається копія системи до нього
+could not wire the emergency hook into /etc/mkinitcpio.conf	не вдалося підключити аварійний хук у /etc/mkinitcpio.conf
+inside a chroot: no copy is made	усередині chroot: копію не створено
+note: a boot that stops in the initramfs emergency shell or hangs there restarts by itself (after 120 s, Enter keeps the shell; 300 s without progress) in an initramfs built from now on; a hang in the kernel needs a manual restart	примітка: завантаження, що зупиняється в аварійній оболонці initramfs або зависає там, перезапускається саме (через 120 с; Enter залишає оболонку; 300 с без прогресу) в initramfs, зібраному відтепер; зависання в ядрі потребує ручного перезапуску
+note: the last update did not boot and was rolled back	примітка: останнє оновлення не завантажилося й було відкочене
+off.	вимкнено.
+on. The next package transaction is protected.	увімкнено. Наступна транзакція пакетів захищена.
+restart the computer: it starts the system from before the last update	перезавантажте комп'ютер: він запустить систему, що була до останнього оновлення
+the rollback finished, but its desktop notice could not be saved	відкат завершено, але сповіщення для стільниці не вдалося зберегти
+the update booted	оновлення завантажилося
+the working system is kept: if the update does not boot three times, it comes back by itself	робоча система збережена: якщо оновлення не завантажиться тричі, вона повернеться сама
+warning: this boot has no panic=N on its kernel command line: a kernel panic will wait instead of restarting, so the three tries need a manual restart each	попередження: у цьому завантаженні в командному рядку ядра немає panic=N: паніка ядра чекатиме замість перезапуску, тож кожна з трьох спроб потребує ручного перезапуску
+you are running the kept copy; to stay on it: sudo sunshine-bootguard rollback	ви працюєте в збереженій копії; щоб залишитися в ній: sudo sunshine-bootguard rollback
+Boot (initramfs / dracut)	Завантаження (initramfs / dracut)
+Conflicts and orphans	Конфлікти й осиротілі пакети
+Disk space	Місце на диску
+File system sanity	Справність файлової системи
+Journal: errors this boot	Журнал: помилки в цьому завантаженні
+Package integrity	Цілісність пакетів
+Packages	Пакети
+Performance	Продуктивність
+Services and daemons	Служби та демони
+Snapshots	Точки відновлення
+Temperatures	Температури
+Available versions	Доступні версії
+Install	Встановити
+Installed	Встановлено
+The restore point could not be made: going on without it.	Точку відновлення створити не вдалося: продовжуємо без неї.
+To go forward again	Щоб знову піти вперед
+Which one? (number, empty = cancel)	Яку саме? (число, порожньо = скасувати)
+is now	тепер
+stays at this version: updates skip it. Undo: remove it from IgnorePkg in /etc/pacman.conf	залишається на цій версії: оновлення його пропускають. Скасувати: приберіть його з IgnorePkg у /etc/pacman.conf
+Done. Run sunshine-sanity to check the result. Reboot to finish.	Готово. Виконайте sunshine-sanity, щоб перевірити результат. Перезавантажте, щоб завершити.
+Refreshing the package database and keyring	Оновлення бази пакетів і в'язки ключів
+Reinstalling the base system	Перевстановлення базової системи
+Restoring system settings	Відновлення системних налаштувань
+base system reinstalled	базову систему перевстановлено
+could not make the backup folder	не вдалося створити теку резервних копій
+could not restore settings; old ones are in	не вдалося відновити налаштування; старі лежать у
+initramfs	initramfs
+no Sunshine copy of this was found, yours is kept	копії Sunshine для цього не знайдено, ваш файл залишено
+pending config updates could not be applied; run: sunshine-pacnew review	очікувані оновлення конфігурації не вдалося застосувати; виконайте: sunshine-pacnew review
+reinstall had errors; see above	під час перевстановлення були помилки; див. вище
+settings restored, old ones in	налаштування відновлено, старі лежать у
+step(s) failed; see above	крок(и) не вдалися; див. вище
+32-bit Vulkan loader present (Steam)	32-бітний завантажувач Vulkan присутній (Steam)
+Audio	Звук
+DNS does not work	DNS не працює
+DNS is still broken: try a public resolver: nmcli con mod <name> ipv4.dns 1.1.1.1	DNS досі не працює: спробуйте публічний резолвер: nmcli con mod <name> ipv4.dns 1.1.1.1
+Display	Екран
+NVIDIA proprietary driver in use	Використовується пропрієтарний драйвер NVIDIA
+Network	Мережа
+NetworkManager is not installed	NetworkManager не встановлено
+NetworkManager is not running	NetworkManager не запущено
+NetworkManager is running	NetworkManager працює
+Nothing was changed.	Нічого не змінено.
+Reset the saved screen layout (fixes wrong resolution, a black second screen)? [y/N] 	Скинути збережене розташування екранів (виправляє неправильну роздільність, чорний другий екран)? [y/N] 
+Snapper was set up again	Snapper налаштовано заново
+Storage	Сховище
+This cannot be undone. Type reset-snapper to go on:	Це не можна скасувати. Введіть reset-snapper, щоб продовжити:
+Type yes to go on:	Введіть yes, щоб продовжити:
+Vulkan finds no device (games will not start with Proton)	Vulkan не знаходить пристрою (ігри не запустяться з Proton)
+Vulkan runs on the CPU only	Vulkan працює лише на процесорі
+Wi-Fi is switched off	Wi-Fi вимкнено
+a login page (captive portal) is blocking: open a browser	сторінка входу (captive portal) блокує доступ: відкрийте браузер
+a radio is blocked by software (airplane mode?)	радіомодуль заблоковано програмно (режим польоту?)
+an NVIDIA card is present but the NVIDIA driver is not loaded	карта NVIDIA є, але драйвер NVIDIA не завантажено
+an audio output exists	є пристрій виводу звуку
+audio services restarted	аудіослужби перезапущено
+hardware OpenGL	апаратний OpenGL
+kscreen-doctor is not available in this session	kscreen-doctor недоступний у цьому сеансі
+lib32-vulkan-icd-loader is missing: Steam games will not start	lib32-vulkan-icd-loader відсутній: ігри Steam не запустяться
+names resolve (DNS works)	імена розпізнаються (DNS працює)
+no Wi-Fi adapter was found: some chips need a driver (sunshine-drivers detect)	адаптер Wi-Fi не знайдено: деяким чипам потрібен драйвер (sunshine-drivers detect)
+no active connection	немає активного з'єднання
+no audio output device	немає пристрою виводу звуку
+no default route (not connected)	немає маршруту за замовчуванням (немає з'єднання)
+no internet beyond the router	немає інтернету за межами маршрутизатора
+no monitor detected by Plasma	Plasma не виявила жодного монітора
+no native packages found	рідних пакетів не знайдено
+no radio is blocked	жоден радіомодуль не заблоковано
+nothing needed repairing	нічого ремонтувати не потрібно
+repairs made	виконано ремонт
+restore points are not set up: going on without one	точки відновлення не налаштовано: продовжуємо без неї
+restore points that will be deleted	точки відновлення, які буде видалено
+run: sudo sunshine-drivers install (then restart)	виконайте: sudo sunshine-drivers install (потім перезавантажте)
+run: sunshine-gaming install	виконайте: sunshine-gaming install
+software rendering: the graphics driver is not working	програмний рендеринг: графічний драйвер не працює
+the internet is reachable	інтернет доступний
+the kernel sees no sound card: a sound firmware may be missing (sof-firmware) or the driver is not loaded	ядро не бачить звукової карти: можливо, бракує прошивки звуку (sof-firmware) або драйвер не завантажено
+the open nouveau driver is in use: slower, no Vulkan for games	використовується відкритий драйвер nouveau: повільніше, без Vulkan для ігор
+the output is muted	вивід звуку вимкнено
+the package databases are now newer than the system: run sunshine-update before installing anything else	бази пакетів тепер новіші за систему: виконайте sunshine-update, перш ніж встановлювати щось інше
+the restore point could not be made: not going on	точку відновлення створити не вдалося: не продовжуємо
+the restore points could not all be deleted: Snapper was not reset	не всі точки відновлення вдалося видалити: Snapper не скинуто
+unused Flatpak runtimes: flatpak uninstall --unused	невикористані середовища виконання Flatpak: flatpak uninstall --unused
+vulkaninfo is not installed (pacman -S vulkan-tools)	vulkaninfo не встановлено (pacman -S vulkan-tools)
+you booted from a restore point: reset Snapper from the normal system	ви завантажилися з точки відновлення: скиньте Snapper зі звичайної системи
+core/extra were missing: wrote a standard pacman.conf (old one kept as pacman.conf.broken)	core/extra були відсутні: записано стандартний pacman.conf (старий збережено як pacman.conf.broken)
+no mirror of the list answered: put the Arch geo mirror first	жодне дзеркало зі списку не відповіло: поставте географічне дзеркало Arch першим
+driver setup failed: run sunshine-drivers install	налаштування драйвера не вдалося: виконайте sunshine-drivers install
+Details	Подробиці
+Fixing before the update	Виправлення перед оновленням
+The intervention failed, the update is stopped	Втручання не вдалося, оновлення зупинено
+The restore point could not be made: nothing was changed.	Точку відновлення створити не вдалося: нічого не змінено.
+What it is about	Про що йдеться
+skipped: not in the signed manifest, or changed	пропущено: немає в підписаному маніфесті або змінено
+would apply	було б застосовано
+cannot tell which kernel is running: restart the computer first	не вдається визначити, яке ядро працює: спершу перезавантажте комп'ютер
+failed three times and is left alone; try again with: sunshine-migrate redo	не вдалося тричі й залишено в спокої; спробуйте знову: sunshine-migrate redo
+handled	оброблено
+identical, update file removed	ідентичний, файл оновлення видалено
+keep mine	залишити моє
+kept	залишено
+left for you	залишено вам
+merge in a tool	злити в інструменті
+no pending config updates	немає очікуваних оновлень конфігурації
+replaced	замінено
+review needs a terminal	для перегляду потрібен термінал
+skip	пропустити
+skipping (never merged automatically)	пропускаємо (ніколи не зливається автоматично)
+take new	взяти нове
+waiting: sunshine-pacnew auto, then sunshine-pacnew review	очікує: sunshine-pacnew auto, потім sunshine-pacnew review
+you never changed it: replaced by the new version	ви його ніколи не змінювали: замінено новою версією
+/etc/default/scx was edited by you: not touching it	/etc/default/scx редагували ви: не чіпаємо
+NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers	NTSync для Wine, обмеження запису для USB-флешок і HDD, розумні сервери часу
+Note: these schedulers are not measured by Sunshine OS. They can help frame times in some games and hurt others; compare with: sunshine-performance bench. Off is the default.	Примітка: ці планувальники не вимірювалися Sunshine OS. Вони можуть покращити час кадру в одних іграх і погіршити в інших; порівняйте за допомогою: sunshine-performance bench. За замовчуванням вимкнено.
+no sched_ext scheduler: the kernel's own scheduler runs	немає планувальника sched_ext: працює власний планувальник ядра
+profile removed (running zram swap and installed packages stay until reboot)	профіль видалено (zram-swap, що працює, і встановлені пакети залишаються до перезавантаження)
+running scheduler	поточний планувальник
+scheduler set	планувальник встановлено
+scx-scheds is not installed: pacman -S scx-scheds	scx-scheds не встановлено: pacman -S scx-scheds
+this kernel has no sched_ext (the zen, cachyos and mainline 6.12+ kernels of Arch do)	це ядро не має sched_ext (його мають ядра zen, cachyos і mainline 6.12+ в Arch)
+this kernel has no sched_ext: boot linux-zen or linux-cachyos first	це ядро не має sched_ext: спершу завантажте linux-zen або linux-cachyos
+this kernel has sched_ext	це ядро має sched_ext
+undo with: sunshine-performance scx off	скасувати: sunshine-performance scx off
+unknown scheduler	невідомий планувальник
+/usr is now read-only (packages can still be installed)	/usr тепер лише для читання (пакети все ще можна встановлювати)
+/usr is writable	/usr доступний для запису
+could not remount /usr	не вдалося перемонтувати /usr
+read-only protection: off	захист лише для читання: вимкнено
+read-only protection: on	захист лише для читання: увімкнено
+Restart recommended	Рекомендовано перезавантаження
+These updates take effect after a restart:	Ці оновлення набудуть чинності після перезавантаження:
+Core packages	Основні пакети
+Done. If something is still wrong, log out and in again. To go back: sunshine-reset-plasma --undo	Готово. Якщо щось досі не так, вийдіть із сеансу й увійдіть знову. Щоб повернути: sunshine-reset-plasma --undo
+Putting the Sunshine OS defaults back	Повернення типових налаштувань Sunshine OS
+Saving your current settings	Збереження ваших поточних налаштувань
+no backup found	резервної копії не знайдено
+panels, theme and shortcuts re-applied	панелі, тему та скорочення застосовано знову
+saved in	збережено в
+settings from	налаштування з
+Applying	Застосування
+Pulling the latest themes and configs	Завантаження найновіших тем і конфігурацій
+could not pull from the repository; applying the last saved component profiles	не вдалося отримати з репозиторію; застосовуються останні збережені профілі компонентів
+/etc/fstab has problems (findmnt --verify)	/etc/fstab має проблеми (findmnt --verify)
+/etc/fstab is valid	/etc/fstab коректний
+/etc/shadow has unsafe permissions	/etc/shadow має небезпечні права доступу
+EFI system partition is not mounted	системний розділ EFI не змонтовано
+Everything is in order.	Усе гаразд.
+Packages	Пакети
+Repair with: sunshine-fix	Виправлення: sunshine-fix
+SSH accepts passwords (keys are safer)	SSH приймає паролі (ключі безпечніші)
+SSH allows root login	SSH дозволяє вхід root
+Security	Безпека
+Services	Служби
+Storage	Сховище
+a kernel is installed in /boot	у /boot встановлено ядро
+accounts without a password were not checked (needs root)	облікові записи без пароля не перевірено (потрібен root)
+an account has an empty password	в обліковому записі порожній пароль
+another account has uid 0	інший обліковий запис має uid 0
+clock is not synchronised (breaks package signatures when far off)	годинник не синхронізовано (ламає підписи пакетів, якщо сильно відстає)
+clock is synchronised	годинник синхронізовано
+failed service(s): systemctl --failed	збійні служби: systemctl --failed
+firewall and SSH settings were not checked (needs root)	налаштування брандмауера та SSH не перевірено (потрібен root)
+firewall is off (sudo ufw enable)	брандмауер вимкнено (sudo ufw enable)
+firewall is on	брандмауер увімкнено
+full	заповнено
+kernel pointers hidden	вказівники ядра приховано
+kernel.kptr_restrict is 0	kernel.kptr_restrict дорівнює 0
+mirrorlist has servers	у mirrorlist є сервери
+missing initramfs for	бракує initramfs для
+no /boot/grub/grub.cfg (another boot loader?)	немає /boot/grub/grub.cfg (інший завантажувач?)
+no account without a password hash entry	немає облікового запису без запису хешу пароля
+no firewall installed	брандмауер не встановлено
+no kernel in /boot	у /boot немає ядра
+no mirrors enabled	жодного дзеркала не ввімкнено
+no problems	проблем немає
+package database has broken dependencies (pacman -Dk)	база пакетів має пошкоджені залежності (pacman -Dk)
+package signature checking is switched off	перевірку підписів пакетів вимкнено
+package signatures are checked	підписи пакетів перевіряються
+problem(s)	проблем(а)
+reports a failing disk (SMART)	повідомляє про несправний диск (SMART)
+root is the only uid 0 account	root — єдиний обліковий запис з uid 0
+stale pacman lock (db.lck)	застарілий замок pacman (db.lck)
+used	використано
+warning(s)	попередження
+Boot files signed.	Завантажувальні файли підписано.
+Continue? [y/N] 	Продовжити? [y/N] 
+DKMS modules (VirtualBox, some drivers) cannot be signed this way.	Модулі DKMS (VirtualBox, деякі драйвери) так підписати не можна.
+Dry run: nothing was changed.	Пробний запуск: нічого не змінено.
+GRUB could not be installed: nothing was signed or enrolled; the old GRUB is untouched if grub-install failed early	GRUB не вдалося встановити: нічого не підписано й не додано; старий GRUB не зачеплено, якщо grub-install впав рано
+GRUB has no modules here: is grub installed?	GRUB тут не має модулів: чи встановлено grub?
+It protects GRUB and the kernels only, not the initramfs, grub.cfg or DKMS modules (use disk encryption too). Tested in a virtual machine; real computers differ.	Це захищає лише GRUB і ядра, а не initramfs, grub.cfg чи модулі DKMS (використовуйте також шифрування диска). Перевірено у віртуальній машині; на справжніх комп'ютерах може відрізнятися.
+Keep the live medium at hand: if the computer does not start, switch Secure Boot off in the firmware.	Тримайте під рукою live-носій: якщо комп'ютер не запуститься, вимкніть Secure Boot у прошивці.
+Keys enrolled. Now open the firmware settings, switch Secure Boot ON and start Sunshine OS. If it does not start: switch Secure Boot off again.	Ключі додано. Тепер відкрийте налаштування прошивки, УВІМКНІТЬ Secure Boot і запустіть Sunshine OS. Якщо вона не запуститься: знову вимкніть Secure Boot.
+No keys yet: run sudo sunshine-secureboot setup first.	Ключів ще немає: спершу виконайте sudo sunshine-secureboot setup.
+Nothing changed.	Нічого не змінено.
+Run it from a terminal, or add --yes.	Запустіть із термінала або додайте --yes.
+Secure Boot	Secure Boot
+Secure Boot in the firmware	Secure Boot у прошивці
+Secure Boot is OFF and Sunshine OS already signs its boot files. To switch it on: enrol the keys (sudo sunshine-secureboot enroll, the firmware must be in Setup Mode), then turn Secure Boot ON in the firmware.	Secure Boot ВИМКНЕНО, а Sunshine OS уже підписує свої завантажувальні файли. Щоб увімкнути: додайте ключі (sudo sunshine-secureboot enroll, прошивка має бути в Setup Mode), потім УВІМКНІТЬ Secure Boot у прошивці.
+Secure Boot is OFF: Sunshine OS starts normally. To use it with your own keys: sudo sunshine-secureboot setup	Secure Boot ВИМКНЕНО: Sunshine OS запускається як зазвичай. Щоб використовувати його зі своїми ключами: sudo sunshine-secureboot setup
+Secure Boot is ON and Sunshine OS signs its boot files. After a kernel update the signing runs by itself; check with: sbctl verify	Secure Boot УВІМКНЕНО, і Sunshine OS підписує свої завантажувальні файли. Після оновлення ядра підписування виконується саме; перевірте: sbctl verify
+Secure Boot is ON but Sunshine OS does not sign its boot files yet: if the system does not start, switch Secure Boot off in the firmware, or run: sudo sunshine-secureboot setup	Secure Boot УВІМКНЕНО, але Sunshine OS ще не підписує свої завантажувальні файли: якщо система не запускається, вимкніть Secure Boot у прошивці або виконайте: sudo sunshine-secureboot setup
+Secure Boot is ON: switch it off in the firmware first (otherwise the GRUB installed now would not start), then run this again. Only if you know what you are doing: --even-if-enabled.	Secure Boot УВІМКНЕНО: спершу вимкніть його в прошивці (інакше встановлений зараз GRUB не запуститься), потім запустіть це знову. Лише якщо ви знаєте, що робите: --even-if-enabled.
+Secure Boot signing is already set up. To sign again: sudo sunshine-secureboot sign	Підписування Secure Boot уже налаштовано. Щоб підписати знову: sudo sunshine-secureboot sign
+Secure Boot signing is removed and GRUB is a plain one again. The keys the firmware holds can only be cleared in its settings.	Підписування Secure Boot прибрано, і GRUB знову звичайний. Ключі, що є в прошивці, можна стерти лише в її налаштуваннях.
+Setup Mode (the firmware accepts new keys)	Setup Mode (прошивка приймає нові ключі)
+Signing after updates is off. The keys and the signed files stay. Switch Secure Boot off in the firmware if you do not want it (a program cannot do that).	Підписування після оновлень вимкнено. Ключі та підписані файли залишаються. Вимкніть Secure Boot у прошивці, якщо він вам не потрібен (програма цього зробити не може).
+Signing is ready; enrol the keys later with: sudo sunshine-secureboot enroll	Підписування готове; додайте ключі пізніше: sudo sunshine-secureboot enroll
+Sunshine OS signing	Підписування Sunshine OS
+The EFI system partition is not mounted at	Системний розділ EFI не змонтовано в
+The Secure Boot state could not be read: check the firmware settings.	Не вдалося прочитати стан Secure Boot: перевірте налаштування прошивки.
+The firmware is not in Setup Mode, so it cannot take new keys. Open the firmware settings (sudo systemctl reboot --firmware-setup), find Secure Boot, choose 'Clear keys' / 'Reset to Setup Mode', leave Secure Boot OFF, start Sunshine OS and run: sudo sunshine-secureboot enroll	Прошивка не в Setup Mode, тому не може прийняти нові ключі. Відкрийте налаштування прошивки (sudo systemctl reboot --firmware-setup), знайдіть Secure Boot, оберіть 'Clear keys' / 'Reset to Setup Mode', залиште Secure Boot ВИМКНЕНИМ, запустіть Sunshine OS і виконайте: sudo sunshine-secureboot enroll
+This computer started in BIOS (legacy) mode: Secure Boot does not apply.	Цей комп'ютер запустився в режимі BIOS (legacy): Secure Boot не застосовується.
+This computer started in BIOS (legacy) mode: Secure Boot needs UEFI.	Цей комп'ютер запустився в режимі BIOS (legacy): Secure Boot потребує UEFI.
+This will:	Це виконає:
+could not create the keys	не вдалося створити ключі
+could not sign	не вдалося підписати
+create your own Secure Boot keys (kept in /var/lib/sbctl)	створити власні ключі Secure Boot (зберігаються в /var/lib/sbctl)
+created	створено
+enrol the keys, together with Microsoft's, when the firmware is in Setup Mode	додати ключі разом із ключами Microsoft, коли прошивка в Setup Mode
+keys	ключі
+not everything could be signed: the keys were NOT enrolled, so the computer still starts as before	не все вдалося підписати: ключі НЕ додано, тож комп'ютер запускається як і раніше
+off	вимкнено
+reinstall GRUB with every module it needs inside, so it starts under Secure Boot	перевстановити GRUB з усіма потрібними модулями всередині, щоб він запускався з Secure Boot
+sbctl is missing: install it with: sudo pacman -S sbctl	sbctl відсутній: встановіть його: sudo pacman -S sbctl
+sign GRUB and all kernels, and sign them again after each update	підписати GRUB і всі ядра та підписувати їх знову після кожного оновлення
+signed files	підписані файли
+Boot parameters	Параметри завантаження
+Doctor (check only)	Doctor (лише перевірка)
+Drivers	Драйвери
+Errors in this boot	Помилки в цьому завантаженні
+Failed services	Збійні служби
+Kernels	Ядра
+Last package operations	Останні операції з пакетами
+Last update log	Останній журнал оновлення
+Network (no addresses)	Мережа (без адрес)
+No paste service is set: add support_paste_url=https://... to /etc/sunshine/tools.conf (or use --forum).	Службу вставки не задано: додайте support_paste_url=https://... до /etc/sunshine/tools.conf (або скористайтеся --forum).
+Nothing was sent.	Нічого не надіслано.
+Pending config updates	Очікувані оновлення конфігурації
+Previous boot errors	Помилки попереднього завантаження
+Send it to	Надіслати на
+The first 40 lines of what would be sent:	Перші 40 рядків того, що буде надіслано:
+The upload failed; nothing more was sent.	Не вдалося завантажити; більше нічого не надіслано.
+support_paste_url must start with https://	support_paste_url має починатися з https://
+could not be written	не вдалося записати
+file(s) refused or not written, version stays	файл(и) відхилено або не записано, версія лишається
+installed tools are newer than the published release; keeping them	встановлені інструменти новіші за опублікований випуск; залишаємо їх
+no tools release address: install the sunshine-keyring package	немає адреси випуску інструментів: встановіть пакет sunshine-keyring
+refused (symbolic link in the path)	відхилено (символічне посилання на шляху)
+refused (unusual file mode)	відхилено (незвичайний режим файлу)
+the update was incomplete	оновлення було неповним
+A download failed. Refreshing mirrors and retrying once with the download timeout disabled.	Завантаження не вдалося. Оновлення дзеркал і повторна спроба з вимкненим тайм-аутом завантаження.
+A driver step failed (see above); the system update itself is complete.	Крок драйвера не вдався (див. вище); саме оновлення системи завершено.
+A package signature or cached package failed verification. Refreshing Sunshine and Arch keys, clearing only damaged downloads, and retrying once.	Підпис пакета або пакет у кеші не пройшли перевірку. Оновлення ключів Sunshine та Arch, очищення лише пошкоджених завантажень і одна повторна спроба.
+AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again.	Оновлення AUR скасовано або воно не вдалося; перегляньте зміни в PKGBUILD і знову виконайте sunshine-update.
+Adopting the exact unowned sunshine-base files reported by pacman, then retrying the update.	Прийняття точних файлів sunshine-base без власника, про які повідомив pacman, і повторна спроба оновлення.
+Another Sunshine update is already running.	Інше оновлення Sunshine уже виконується.
+Applying Sunshine system migrations	Застосування міграцій системи Sunshine
+Checks before updating	Перевірки перед оновленням
+Checks of the update sources	Перевірки джерел оновлення
+Drivers for this computer	Драйвери для цього комп'ютера
+Finishing the interrupted update	Завершення перерваного оновлення
+Health check before the update	Перевірка стану перед оновленням
+Known fixes before the update	Відомі виправлення перед оновленням
+Known package replacements are answered automatically	На відомі заміни пакетів відповідається автоматично
+Nothing was updated: check the network and the mirrors, then run the update again.	Нічого не оновлено: перевірте мережу й дзеркала, потім знову запустіть оновлення.
+Old restore points cleaned up (the newest ones are kept)	Старі точки відновлення очищено (найновіші збережено)
+One or more Sunshine migrations need attention (see /var/log/sunshine/migrations.log); the update continues.	Одна або кілька міграцій Sunshine потребують уваги (див. /var/log/sunshine/migrations.log); оновлення триває.
+Only known Sunshine installer leftovers or Python bytecode conflict. Adopting those exact paths and retrying once.	Конфліктують лише відомі залишки встановлювача Sunshine або байт-код Python. Прийняття саме цих шляхів і одна повторна спроба.
+Packages from their own sources	Пакети з власних джерел
+Pacman reported file conflicts but no paths could be identified.	Pacman повідомив про конфлікти файлів, але шляхів визначити не вдалося.
+Pacman reported sunshine-base conflicts, but none were unowned files.	Pacman повідомив про конфлікти sunshine-base, але файлів без власника не було.
+Preinstalled packages: moving them to their own sources	Попередньо встановлені пакети: переносимо їх до власних джерел
+Reviewing AUR (community) package changes	Перегляд змін у пакетах AUR (спільнотних)
+Signing keys	Ключі підпису
+Some preinstalled packages could not be moved yet; they are tried again next time.	Деякі попередньо встановлені пакети поки не вдалося перенести; наступного разу спробуємо знову.
+Sunshine base conflicts are owned by another package or are unsafe to adopt:	Конфлікти sunshine-base належать іншому пакету або їх небезпечно приймати:
+The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery.	Репозиторій Sunshine або ключ підпису не вдалося відновити. Виконайте sunshine-fix-pacman для відновлення.
+The earlier update is not finished. Follow the message above, or undo it: sudo sunshine-state rollback	Попереднє оновлення не завершено. Дотримуйтесь повідомлення вище або скасуйте його: sudo sunshine-state rollback
+The package databases could not be synced. Refreshing mirrors and trying once more.	Бази пакетів не вдалося синхронізувати. Оновлення дзеркал і ще одна спроба.
+The signing keys could not be refreshed (see above).	Ключі підпису не вдалося оновити (див. вище).
+The update is not started: a critical problem was found (above). Look at it with sudo sunshine-doctor, then repair it (or SUNSHINE_SKIP_DOCTOR=1 to go on at your own risk).	Оновлення не розпочато: знайдено критичну проблему (вище). Подивіться її через sudo sunshine-doctor, потім виправте (або SUNSHINE_SKIP_DOCTOR=1, щоб продовжити на власний ризик).
+The update is not started: a known fix failed (see above). Nothing else was changed.	Оновлення не розпочато: відоме виправлення не вдалося (див. вище). Більше нічого не змінено.
+The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better).	Оновлення не розпочато: усуньте перешкоду вище (або запустіть із SUNSHINE_SKIP_PREFLIGHT=1, якщо знаєте краще).
+The update is stopped. Report it with: sunshine-support --forum	Оновлення зупинено. Повідомте про це: sunshine-support --forum
+These packages conflict and Sunshine does not know the answer:	Ці пакети конфліктують, і Sunshine не знає відповіді:
+This update is not protected by the boot guard (reason above); it goes on without it.	Це оновлення не захищене захистом завантаження (причина вище); воно продовжується без нього.
+Unrecognized files conflict with this update; no files were overwritten automatically:	Невідомі файли конфліктують з цим оновленням; жодні файли не перезаписано автоматично:
+You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update.	Ви завантажилися в точку відновлення (snapshot): оновлення тут буде втрачено або зламає її. Спершу відновіть її з меню завантаження або через sunshine-snapshot, потім оновлюйте.
+pacman will ask you; if unsure, answer No and report it.	pacman запитає вас; якщо не впевнені, відповідайте No і повідомте про це.
+sunshine-base is incomplete after the update:	sunshine-base після оновлення неповний:
+sunshine-base is not registered with pacman after the update.	sunshine-base після оновлення не зареєстровано в pacman.
+sunshine-update-run is not owned by sunshine-base after the update.	sunshine-update-run після оновлення не належить sunshine-base.
+up to date	актуально
+A login page (captive portal) is blocking the internet: open a browser and sign in to the network first.	Сторінка входу (captive portal) блокує інтернет: спершу відкрийте браузер і увійдіть до мережі.
+A network is there but web requests do not get through (firewall, proxy or VPN?).	Мережа є, але вебзапити не проходять (брандмауер, проксі чи VPN?).
+Connected, but names do not resolve (DNS). Try: sunshine-fix network	Підключено, але імена не розпізнаються (DNS). Спробуйте: sunshine-fix network
+Health checked	Стан перевірено
+Migration done	Міграцію виконано
+Package manager repaired	Менеджер пакетів відновлено
+Repair assessed	Ремонт оцінено
+Report ready	Звіт готовий
+Rescue assessed	Рятувальну операцію оцінено
+Sanity passed	Перевірку пройдено
+This computer is not connected to a network (no route). Connect to Wi-Fi or a cable and try again.	Цей комп'ютер не підключено до мережі (немає маршруту). Підключіться до Wi-Fi або кабелю й спробуйте знову.
+Upgrade done	Оновлення виконано
+paccache missing (install pacman-contrib)	paccache відсутній (встановіть pacman-contrib)
+/boot/grub/grub.cfg is missing or has no boot entries	/boot/grub/grub.cfg відсутній або не має записів завантаження
+/etc/fstab has problems (run: findmnt --verify)	/etc/fstab має проблеми (виконайте: findmnt --verify)
+/etc/resolv.conf is a dead link (no DNS)	/etc/resolv.conf — мертве посилання (немає DNS)
+/etc/resolv.conf is empty (no DNS)	/etc/resolv.conf порожній (немає DNS)
+/etc/sunshine/declarative.toml is missing	/etc/sunshine/declarative.toml відсутній
+AMD microcode installed	мікрокод AMD встановлено
+DKMS modules are built	модулі DKMS зібрано
+DNS configuration present	конфігурація DNS присутня
+EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system	Резервного завантажувального файла EFI (EFI/BOOT/BOOTX64.EFI) немає: деякі прошивки не знайдуть систему
+EFI fallback boot file present	резервний завантажувальний файл EFI присутній
+EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)	Розділ EFI не змонтовано в /boot/efi (оновлення ядра/GRUB можуть не дійти до нього)
+Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma	Hyprland аварійно завершився, бо відеокарта не має 3D (віртуальна машина?): увімкніть 3D-прискорення в налаштуваннях ВМ або скористайтеся Plasma
+Hyprland is installed but missing from the login screen	Hyprland встановлено, але його немає на екрані входу
+Intel microcode installed	мікрокод Intel встановлено
+NetworkManager is not running	NetworkManager не запущено
+Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)	Secure Boot: ядро або GRUB не підписано, комп'ютер може не запуститися (sunshine-secureboot sign)
+Secure Boot: kernels and GRUB are signed	Secure Boot: ядра й GRUB підписано
+Snapper limits keep the boot menu short	Обмеження Snapper зберігають меню завантаження коротким
+Sunshine's mkinitcpio drop-ins (NVIDIA early modules / boot guard hook) exist but /etc/mkinitcpio.conf does not read them: kernel updates build the initramfs without them	Drop-in'и mkinitcpio від Sunshine (ранні модулі NVIDIA / хук захисту завантаження) існують, але /etc/mkinitcpio.conf їх не читає: оновлення ядра збиратимуть initramfs без них
+Sunshine's mkinitcpio drop-ins are read by /etc/mkinitcpio.conf	Drop-in'и mkinitcpio від Sunshine читаються з /etc/mkinitcpio.conf
+System health checks (garuda-health)	Перевірки стану системи (garuda-health)
+Timeshift is not configured	Timeshift не налаштовано
+WSL: Windows provides the kernel and boot	WSL: ядро й завантаження надає Windows
+a DKMS module (NVIDIA, VirtualBox ...) is not built for a kernel	модуль DKMS (NVIDIA, VirtualBox ...) не зібрано для ядра
+a package operation is running right now	просто зараз виконується операція з пакетами
+a package transaction is running right now: the boot files are checked after it	просто зараз виконується транзакція пакетів: файли завантаження буде перевірено після неї
+amd-ucode is not installed (CPU security fixes)	amd-ucode не встановлено (виправлення безпеки процесора)
+an update was applied since the last restart: restart to use it	з останнього перезавантаження застосовано оновлення: перезавантажте, щоб його використовувати
+btrfs reports no device errors	btrfs не повідомляє про помилки пристроїв
+btrfs scrub and balance timers are on	таймери btrfs scrub і balance увімкнено
+clock is not synchronised (certificates and updates can fail)	годинник не синхронізовано (сертифікати й оновлення можуть не працювати)
+clock is synchronised	годинник синхронізовано
+could not reinstall (see /tmp/sunshine-core.log)	не вдалося перевстановити (див. /tmp/sunshine-core.log)
+daily restore point timer is not enabled	таймер щоденної точки відновлення не ввімкнено
+initramfs can unlock the encrypted disk	initramfs може розблокувати зашифрований диск
+installer leftover [sunshine-hypr] in pacman.conf	залишок установника [sunshine-hypr] у pacman.conf
+intel-ucode is not installed (CPU security fixes)	intel-ucode не встановлено (виправлення безпеки процесора)
+kernel image fully allocated (GRUB can read it)	образ ядра повністю розміщено (GRUB може його прочитати)
+kernel image has holes: GRUB would fail with 'premature end of file'	образ ядра має діри: GRUB завершиться з 'premature end of file'
+kernel was updated: restart to use it	ядро оновлено: перезавантажте, щоб його використовувати
+left as they are	залишено як є
+live session: boot files are checked on the installed system	live-сеанс: файли завантаження перевіряються на встановленій системі
+live session: restore points are checked on the installed system	live-сеанс: точки відновлення перевіряються на встановленій системі
+microcode is built into the initramfs	мікрокод вбудовано в initramfs
+microcode is in the boot menu	мікрокод є в меню завантаження
+mkinitcpio failed (kept nothing half-written); see /tmp/sunshine-mkinitcpio.log	mkinitcpio не вдався (нічого напівзаписаного не залишено); див. /tmp/sunshine-mkinitcpio.log
+mkinitcpio hooks all exist	усі хуки mkinitcpio існують
+nix daemon socket active	сокет демона nix активний
+nix is not installed	nix не встановлено
+nix-daemon.socket is not active	nix-daemon.socket не активний
+no internet: the repairs that download packages are skipped. Connect, then run this again.	немає інтернету: ремонт із завантаженням пакетів пропущено. Підключіться й запустіть це знову.
+no kernel is installed (pacman -S linux)	не встановлено жодного ядра (pacman -S linux)
+no old restore points	старих точок відновлення немає
+no partial upgrade detected	часткового оновлення не виявлено
+no problems found by the other checks	інші перевірки проблем не знайшли
+no restore points yet (sunshine-snapshot create)	точок відновлення ще немає (sunshine-snapshot create)
+no restore points yet: a new installation (the first one is made before the first update)	точок відновлення ще немає: нова інсталяція (першу буде створено перед першим оновленням)
+no snapshot entries in the GRUB menu yet	у меню GRUB ще немає записів знімків
+no swap is active (zram swap normally is: sunshine-performance on)	swap не активний (zram swap зазвичай активний: sunshine-performance on)
+no system language is set (/etc/locale.conf is missing: localectl set-locale LANG=en_US.UTF-8)	не задано мови системи (/etc/locale.conf відсутній: localectl set-locale LANG=en_US.UTF-8)
+no time zone is set (clock shows UTC)	не задано часового поясу (годинник показує UTC)
+not repaired automatically (a full upgrade is big): run sunshine-update now	автоматично не виправлено (повне оновлення велике): виконайте sunshine-update зараз
+package databases are intact	бази пакетів цілі
+packages were installed after a database refresh without a full upgrade (partial upgrade): sunshine-update fixes it	пакети встановлено після оновлення бази без повного оновлення (часткове оновлення): sunshine-update це виправляє
+recent cached packages are intact	нещодавні пакети в кеші цілі
+repositories are in order (core, extra, multilib, chaotic-aur, sunshine, then the others)	репозиторії в порядку (core, extra, multilib, chaotic-aur, sunshine, потім інші)
+restore point made before repairing (undo from the boot menu or sunshine-snapshot)	точку відновлення створено перед ремонтом (скасування з меню завантаження або sunshine-snapshot)
+root is writable	root доступний для запису
+run sunshine-doctor --fix to remove the oldest (it asks first)	виконайте sunshine-doctor --fix, щоб видалити найстаріші (спершу запитає)
+run sunshine-doctor --fix to remove them (it asks first)	виконайте sunshine-doctor --fix, щоб їх видалити (спершу запитає)
+run sunshine-doctor --fix to repair them (risky repairs ask first)	виконайте sunshine-doctor --fix, щоб їх відремонтувати (ризиковані ремонти питають спершу)
+snap-pac missing: updates are not snapshotted	snap-pac відсутній: оновлення не фіксуються знімками
+snapper cannot read its snapshots (.snapshots missing or on another disk)	snapper не може прочитати свої знімки (.snapshots відсутня або на іншому диску)
+snapper configured for /	snapper налаштовано для /
+snapper is not configured	snapper не налаштовано
+stale lock file /var/lib/pacman/db.lck	застарілий файл блокування /var/lib/pacman/db.lck
+sudo configuration has a syntax error (sudo would refuse to work)	конфігурація sudo має синтаксичну помилку (sudo відмовиться працювати)
+sudo configuration is valid	конфігурація sudo коректна
+sunshine-health could not finish its checks (run: sunshine-health --check)	sunshine-health не зміг завершити перевірки (виконайте: sunshine-health --check)
+sunshine-health could not repair everything (run: sunshine-health --fix)	sunshine-health не зміг усе виправити (виконайте: sunshine-health --fix)
+sunshine-snapper-tools is missing: old restore points cannot be found (sudo pacman -S sunshine-snapper-tools)	sunshine-snapper-tools відсутній: старі точки відновлення не знайти (sudo pacman -S sunshine-snapper-tools)
+swap is active	swap активний
+system language is set	мову системи задано
+system matches /etc/sunshine/declarative.toml	система відповідає /etc/sunshine/declarative.toml
+systemd-networkd-wait-online is enabled next to NetworkManager: the boot waits up to 2 minutes for it	systemd-networkd-wait-online увімкнено поруч з NetworkManager: завантаження чекає на нього до 2 хвилин
+the Btrfs Assistant launcher is shown although this system is not on btrfs	запускач Btrfs Assistant показується, хоча ця система не на btrfs
+the Snapper limits could not be set (sunshine-snapshot tune)	обмеження Snapper не вдалося встановити (sunshine-snapshot tune)
+the [sunshine] package repository is missing or wrong in /etc/pacman.conf	репозиторій пакетів [sunshine] відсутній або неправильний у /etc/pacman.conf
+the boot menu points to an existing root partition	меню завантаження вказує на наявний кореневий розділ
+the btrfs file system was never scrubbed (checksums are only verified when a file is read)	файлову систему btrfs ніколи не сканували (scrub) (контрольні суми перевіряються лише під час читання файла)
+the btrfs subvolumes are mounted	підтоми btrfs змонтовано
+the earlier incomplete Hyprland install is complete now	раніше неповне встановлення Hyprland тепер повне
+the old restore points could not be removed (sunshine-snapper-tools delete-old)	старі точки відновлення не вдалося видалити (sunshine-snapper-tools delete-old)
+the restore points could not be removed (snapper -c root delete)	точки відновлення не вдалося видалити (snapper -c root delete)
+the root file system is mounted read-only (a disk error forced it): run sunshine-rescue fsck from the live session	кореневу файлову систему змонтовано лише для читання (примусово через помилку диска): виконайте sunshine-rescue fsck з live-сеансу
+the root is encrypted but /etc/mkinitcpio.conf has no encrypt hook (a drop-in in mkinitcpio.conf.d does not count: the presets ignore it): the next boot would stop at the passphrase	корінь зашифровано, але в /etc/mkinitcpio.conf немає хука encrypt (drop-in у mkinitcpio.conf.d не рахується: пресети його ігнорують): наступне завантаження зупиниться на парольній фразі
+the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)	система відрізняється від /etc/sunshine/declarative.toml (sunshine-declare plan показує як)
+time zone is set	часовий пояс задано
+Identity could not be restored	Ідентичність не вдалося відновити
+The Sunshine signing keys could not be confirmed; keeping the existing repository configuration.	Ключі підпису Sunshine не вдалося підтвердити; зберігається наявна конфігурація репозиторію.
+[chaotic-aur] repository added	репозиторій [chaotic-aur] додано
+[multilib] repository enabled	репозиторій [multilib] увімкнено
+[sunshine] repository and signing key OK	репозиторій [sunshine] і ключ підпису в порядку
+adding Chaotic-AUR: keyring and mirror list	додаємо Chaotic-AUR: в'язка ключів і список дзеркал
+could not get the Chaotic-AUR keyring (offline?); will try again at the next update	не вдалося отримати в'язку ключів Chaotic-AUR (немає мережі?); спробуємо знову під час наступного оновлення
+ESP has insufficient free space; systemd-boot rescue entry was skipped	На ESP недостатньо вільного місця; запис порятунку systemd-boot пропущено
+GRUB is not installed; no GRUB entry created	GRUB не встановлено; запис GRUB не створено
+GRUB rescue entry is up to date	запис порятунку GRUB актуальний
+WARNING: the new GRUB menu did not pass its checks; grub.cfg was left as it was	ПОПЕРЕДЖЕННЯ: нове меню GRUB не пройшло перевірок; grub.cfg залишено як було
+could not stage rescue kernel files on the ESP; the previous files were kept and no entry was changed	не вдалося підготувати файли рятувального ядра на ESP; попередні файли збережено, запис не змінено
+installed GRUB rescue entry	встановлено запис порятунку GRUB
+installed systemd-boot rescue entry	встановлено запис порятунку systemd-boot
+refreshed GRUB menu	меню GRUB оновлено
+removed the rescue image and its boot entries	рятувальний образ і його записи завантаження видалено
+systemd-boot ESP not found; no systemd-boot entry created	ESP systemd-boot не знайдено; запис systemd-boot не створено
+systemd-boot is not installed; no systemd-boot entry created	systemd-boot не встановлено; запис systemd-boot не створено
+systemd-boot rescue entry is up to date	запис порятунку systemd-boot актуальний
+The installation is not finished.	Встановлення не завершено.
+The system that did not start is kept as @sunshine-failed (it uses disk space): see sudo sunshine-bootguard status and /var/log/sunshine-bootguard.log for what happened; when you no longer need it, remove it to free the space: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed.	Систему, що не запустилася, збережено як @sunshine-failed (вона займає місце на диску): що сталося, дивіться в sudo sunshine-bootguard status і /var/log/sunshine-bootguard.log; коли вона вам більше не потрібна, видаліть її, щоб звільнити місце: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed.

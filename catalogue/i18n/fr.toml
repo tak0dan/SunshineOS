@@ -1,0 +1,145 @@
+# French text of the app catalogue: [id] with optional name and desc. A missing id or key uses the English text of apps.toml.
+[firefox]
+desc = "Le navigateur web par défaut"
+[zen]
+desc = "Un navigateur basé sur Firefox, axé sur le calme et la confidentialité"
+[okular]
+desc = "Lecteur de PDF et de Markdown (par défaut pour les deux)"
+[libreoffice]
+desc = "Documents, tableurs, présentations"
+[gwenview]
+desc = "Visionneuse d'images et de vidéos (par défaut pour les images et les vidéos)"
+[vlc]
+desc = "Lit presque tous les formats multimédias"
+[mpv]
+desc = "Lecteur vidéo léger et rapide"
+[brave]
+desc = "Navigateur basé sur Chromium avec blocage intégré"
+[chromium]
+desc = "Navigateur open source Chromium"
+[chrome]
+desc = "Le navigateur de Google"
+[tor]
+name = "Tor Browser (configuré)"
+desc = "Tor Browser avec son lanceur configuré et une règle de pare-feu de bas niveau (ufw) qui l'empêche de fuiter"
+[anydesk]
+desc = "Bureau à distance"
+[discord]
+desc = "Discussion et voix"
+[outlook]
+desc = "Messagerie Microsoft Outlook (fenêtre d'application web)"
+[whatsapp]
+desc = "WhatsApp Web comme fenêtre d'application"
+[spotify]
+desc = "Musique en streaming"
+[netflix]
+desc = "Netflix comme fenêtre d'application"
+[steam]
+desc = "Boutique et lanceur de jeux (nécessite le dépôt multilib)"
+[heroic]
+name = "Heroic (lanceur GOG et Epic)"
+desc = "Un seul lanceur pour GOG et Epic Games"
+[wine]
+desc = "Exécute des programmes Windows"
+[protonge]
+desc = "Proton communautaire pour les jeux Steam"
+[bottles]
+desc = "Programmes Windows dans des bouteilles gérées"
+[piper]
+desc = "Réglages des souris de jeu"
+[vi]
+desc = "L'éditeur classique"
+[vim]
+desc = "Éditeur Vim"
+[neovim]
+desc = "Éditeur Neovim"
+[vscode]
+desc = "L'éditeur de code de Microsoft"
+[vscodium]
+desc = "VS Code sans la télémétrie de Microsoft"
+[pycharm]
+desc = "IDE Python"
+[sublime]
+desc = "Éditeur de texte rapide"
+[netbeans]
+desc = "IDE Java"
+[eclipse]
+desc = "IDE Java"
+[mysql-workbench]
+name = "MySQL Workbench avec MariaDB"
+desc = "Outil de base de données ; MariaDB est installé et un utilisateur de base de données portant le nom du compte est créé avec le mot de passe que vous avez choisi"
+[github-desktop]
+desc = "Client graphique de GitHub (version communautaire pour Linux depuis l'AUR)"
+[gitkraken]
+desc = "Client Git"
+[alacritty]
+desc = "Terminal rapide (thème Sunshine)"
+[ghostty]
+desc = "Terminal (thème Sunshine)"
+[blackarch]
+name = "Dépôt BlackArch"
+desc = "Ajoute le dépôt d'outils de sécurité BlackArch (télécharge et vérifie le script d'installation officiel)"
+[autorotate]
+name = "Rotation automatique de l'écran"
+desc = "Fait pivoter l'écran, le tactile et le stylet sur les convertibles et tablettes (coché automatiquement sur un Lenovo Yoga)"
+[printing]
+name = "Prise en charge des imprimantes"
+desc = "Pilotes et outils CUPS pour la plupart des imprimantes et scanners"
+[kernel-zen]
+name = "Noyau Linux Zen"
+desc = "Noyau optimisé pour le bureau, installé à côté du noyau standard"
+[kernel-lts]
+name = "Noyau Linux LTS"
+desc = "Noyau à support à long terme en secours"
+[virtualbox]
+desc = "Machines virtuelles"
+[qemu]
+name = "QEMU et virt-manager"
+desc = "Machines virtuelles rapides avec un gestionnaire graphique"
+[obsidian]
+desc = "Notes en Markdown"
+[notion]
+desc = "Notion comme fenêtre d'application"
+[claude]
+name = "Claude (CLI et bureau)"
+desc = "Claude Code dans le terminal et l'application de bureau Claude, tous deux depuis l'AUR"
+[kando]
+desc = "Lanceur à menu circulaire (thème Sunshine)"
+[pamac]
+desc = "Gestionnaire de paquets graphique (thème Sunshine)"
+[polaris-pentest]
+name = "Boîte à outils de pentest de Polaris"
+desc = "La sélection préétablie de Polaris pour les tests d'intrusion, la confidentialité et l'analyse forensique ; facultative et amovible, sauf si une autre application sélectionnée en dépend"
+[desktop-plasma]
+name = "KDE Plasma"
+desc = "Le bureau live de Sunshine et une session Plasma complète installée"
+[desktop-gnome]
+name = "Bureau GNOME"
+desc = "Un bureau moderne et concentré ; choisissez-le sur l'écran de connexion"
+[desktop-xfce]
+name = "Bureau Xfce"
+desc = "Style Sunshine minimal ; léger et traditionnel"
+[desktop-cinnamon]
+name = "Bureau Cinnamon"
+desc = "Familier, proche de Windows"
+[desktop-mate]
+name = "Bureau MATE"
+desc = "Le bureau classique GNOME 2"
+[desktop-lxqt]
+name = "Bureau LXQt"
+desc = "Bureau Qt très léger"
+[desktop-i3]
+name = "i3 (mosaïque)"
+desc = "Gestionnaire de fenêtres en mosaïque sur X11"
+[desktop-sway]
+name = "Sway (mosaïque)"
+desc = "Mosaïque de style i3 sur Wayland"
+[desktop-niri]
+name = "Niri (mosaïque défilante)"
+desc = "Mosaïque défilante sur Wayland, avec les dotfiles et le shell Hyprland de Sunshine"
+[desktop-cosmic]
+name = "Bureau COSMIC"
+desc = "Le bureau en Rust de System76"
+[desktop-hyprland]
+name = "Hyprland (session Sunshine)"
+desc = "Le bureau en mosaïque sur Wayland configuré par Sunshine"
