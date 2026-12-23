@@ -47,3 +47,24 @@ Bump `sunshine-base` (0.9-89 → 0.9-90: new live scripts and packages) and `sun
 
 ## sunshine-tools-temple pin
 Not done: commit f932b60 exists in no repository I can reach and was never pushed, so there is nothing to pin. Steps stay in `TODO/tasks/16-temple.md`.
+
+## Tiling fix (2026-12-23, branch temple/tile-fix, worktree senior/wt-temple2)
+
+**Root cause found (from the TempleOS sources, `Adam/Gr/GrInitB.HC`, `Kernel/KTask.HC`, `Adam/AutoComplete/ACTask.HC`):** clearing `DISPLAYf_SHOW` in `display_flags` does nothing on screen by itself. The window manager draws from the z buffer, and the z buffer is rebuilt only by `WinZBufUpdate` (or when `SEMA_UPDATE_WIN_Z_BUF` is set). `TaskDerivedValsUpdate`, which `WinHorz`/`WinVert` call, only sets that semaphore for a task that is *shown*, so hiding a window never triggered a rebuild. `TlLayout` cleared the flag and moved on. (TempleOS's own code, e.g. AutoComplete, always calls `WinZBufUpdate` after `LBtr(...DISPLAYf_SHOW)`.) The callback and dispatcher were therefore right all along, which is what beta5..beta10 saw.
+
+Changes in `temple/payload/Sun/Tile/Tile.HC`:
+- `TlLayout` ends with `WinZBufUpdate;` and then `TlFixFocus` (focus goes to a window of the current workspace after a switch, a move or a kill). `TileStop` rebuilds the z buffer too.
+- `TlSync` bumps `tl_gen` when a window closed, so the rest is tiled again after `killactive`.
+- The Ctrl-Alt key callback now only queues the bind (ring of 16); `TlDrain` in the WM task runs it. Killing and raising windows, or file access, from the keyboard handler is not safe.
+- `tl_trace` now fills a memory buffer; only the WM task writes `C:/Sun/tl.log` (`TlLogFlush`). Each layout logs every managed window: workspace, show flag, rectangle.
+- Not an `Ed` problem: `Ed("C:/Sun/tl.log")` asks "Not Text File" because of the extension; press OKAY.
+
+**Verified in the VM** (disk from the converted image, Undo then reconvert with the new payload, then reboot; screenshots in `out/temple-evidence/tile-fix/`, not committed; 3 GB limit not applicable to this QEMU, it runs the repo's 1 GB TempleOS VM; no network, disk is a scratch copy, deleted afterwards):
+- three terminals tile (large pane on the left or top, two on the other half);
+- Ctrl+Alt+I (workspace 2): the three windows disappear, the wallpaper (task list) shows; a new terminal opened there takes the full screen;
+- Ctrl+Alt+U (workspace 1): the three windows are back and tiled.
+- Not proven on screen with a log: movetoworkspace, movewindow, movefocus and killactive. The dispatcher side was proven in beta10; with the z-buffer rebuild they should now show, but my last log-reading runs were blocked by typing errors (the AutoComplete pop-up swallows long typed lines in the VM) and by a long wait for the shared VM slot, so I have no clean screenshot of them. Treat these four as untested until `vm.py` run with `tl_trace=1` is read back (`Ed("C:/Sun/tl.log")`, press OKAY). Also open: the AutoComplete pop-up is a window of its own and is not managed (that is the "third window" of the earlier report), and the first terminal's rectangle after `TileStart` was not checked.
+
+Tests: `test.test_temple` 44 OK (new `TileWm`: z-buffer rebuild after hiding, key callback only queues, log written only by the WM task, functions defined before use). Full suite: no new failures; the flaky ones (`test_ui_anim`, `test_pacnew_merge`, `test_initcpio_dropins`, `test_desktop_tools`) pass when run alone, and the known `test_visuals` manifest failure is deselected.
+
+No version bumps: `temple/` is copied by `build.sh` straight from the tree into the image, not staged through `sunshine-base` or `sunshine-starmap`, and no package file changed.
