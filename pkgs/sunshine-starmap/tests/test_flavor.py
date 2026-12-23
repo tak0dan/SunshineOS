@@ -53,9 +53,6 @@ class Flavors(unittest.TestCase):
         self.assertEqual(self.run_("apply", "sol", "--root", self.root, "--offline").returncode, 0)
         prior_flavor = self.read("var/lib/sunshine/flavor")
         self.assertNotEqual(self.run_("apply", "vega", "--root", self.root, "--offline").returncode, 0)
-        future = self.run_("apply", "midra", "--root", self.root, "--offline")
-        self.assertNotEqual(future.returncode, 0)
-        self.assertIn("not released yet", future.stderr)
         self.assertEqual(self.read("var/lib/sunshine/flavor"), prior_flavor)
         self.assertNotEqual(self.run_("apply", "../etc", "--root", self.root).returncode, 0)
 
@@ -74,7 +71,8 @@ class Flavors(unittest.TestCase):
         self.assertEqual(flavors["canopus"]["color"], "#a566ff")
         self.assertEqual({o["id"] for o in flavors["sirius"]["options"]}, {"allow-unfree", "experimental-features"})
         self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
-        self.assertFalse(flavors["midra"]["available"])
+        self.assertTrue(flavors["midra"]["available"])
+        self.assertEqual(flavors["midra"]["stability"], "beta")
         self.assertTrue(flavors["midra"]["network_required"])
         priorus = flavors["priorus"]
         self.assertTrue(priorus["available"] and priorus["network_required"])
@@ -290,7 +288,7 @@ class Flavors(unittest.TestCase):
                     for key in ("packages", "sunshine", "apps"): self.assertTrue(strings(m.get(key, [])), (name, m["id"], key))
         self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "priorus", "midra"} <= ids)
         midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
-        self.assertFalse(midra["available"])
+        self.assertTrue(midra["available"] and midra["stability"] == "beta")
         self.assertEqual(midra["connected_to"], ["priorus"])
         priorus = next(d for _, d in self.all_flavors() if d["id"] == "priorus")
         self.assertEqual(priorus["stability"], "beta")

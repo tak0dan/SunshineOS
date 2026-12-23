@@ -361,11 +361,15 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     m_content->addWidget(box);
   }
   if (m_platform == QStringLiteral("gentoo")) {
-    m_error = tr("Gentoo app installation is not available until Midra's "
-                 "system installer is implemented. No Gentoo packages will "
-                 "be added by this page.");
-    for (auto *check : m_checks)
+    // Midra (beta) installs Gentoo with the Plasma desktop; extra apps are
+    // added after the first boot with pacman -S (sunshine-portage).
+    m_error = tr("Midra (beta) installs the Plasma desktop only. Add more "
+                 "apps after the first boot with: pacman -S <name>");
+    m_selected.clear();
+    for (auto *check : m_checks) {
+      check->setChecked(false);
       check->setEnabled(false);
+    }
   }
   updateLocksAndStatus();
   m_persistOk = persist();

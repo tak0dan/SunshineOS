@@ -96,15 +96,15 @@ class SunPackageSelection(unittest.TestCase):
     def test_unknown_platform_and_unavailable_sun_fail_closed(self):
         with self.assertRaisesRegex(ValueError, "unknown package platform"):
             catalogue.compatible_apps("unknown")
-        with self.assertRaisesRegex(ValueError, "not available"):
-            catalogue.sun_defaults("midra", (), "gentoo")
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            catalogue.sun_defaults("vega", (), "gentoo")
 
     def test_every_available_sun_and_moon_combo_resolves_only_to_compatible_apps(self):
         rng = random.Random(20261215)
         for sun, flavor in catalogue._flavors().items():
             if not flavor.get("available", True):
                 continue
-            platform = "nixos" if sun == "eirwen" else "arch"
+            platform = {"eirwen": "nixos", "midra": "gentoo"}.get(sun, "arch")
             moon_ids = [m["id"] for m in flavor.get("moons", [])]
             samples = [()] + [(m,) for m in moon_ids]
             samples += [tuple(m for m in moon_ids if rng.choice((True, False))) for _ in range(100)]
@@ -171,8 +171,9 @@ class CalamaresAppsView(unittest.TestCase):
         self.assertEqual(self.preflight("nixos", "eirwen"), ("eirwen", "nixos"))
         self.assertEqual(self.preflight("nixos", "eirwen", ["firefox"]), ("eirwen", "nixos"))
         self.choice.write_text("midra\n\n\n")
-        with self.assertRaisesRegex(ValueError, "Midra's Gentoo system installer is unavailable"):
+        with self.assertRaisesRegex(ValueError, "installs apps after the first boot"):
             self.preflight("gentoo", "midra", ["firefox"])
+        self.assertEqual(self.preflight("gentoo", "midra", []), ("midra", "gentoo"))
 
     def test_platform_sun_moon_and_unknown_app_mismatches_fail(self):
         with self.assertRaisesRegex(ValueError, "selected Sun"):
