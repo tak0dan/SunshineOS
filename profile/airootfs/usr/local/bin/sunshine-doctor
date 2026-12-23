@@ -10,21 +10,24 @@ FIX=0; Q=0; JSON=0; BEFORE=0
 for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; --json) JSON=1; Q=1;; --before-update) BEFORE=1; Q=1;; -h|--help) sed -n 2,10p "$0"; exit 0;; esac; done
 if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi   # needs root to read the boot menu and the restore points
 [ $JSON = 1 ] || [ $BEFORE = 1 ] && { FIX=0; exec 3>&1 >/dev/null 2>&1; }   # the report is written to fd 3 at the end, nothing else may reach the caller
-Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+# the look (colours, marks) is the library's; without it (a broken system is when this tool matters) the same shapes print plain
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { Y=; G=; R=; D=; B=; N=; loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+# an older library (half-updated system) or none: the same shapes in plain text, so this tool never dies on a missing function
+declare -F sun_sec >/dev/null || sun_sec() { printf '\n* %s\n' "$*"; }
+declare -F sun_item >/dev/null || sun_item() { local m; case $1 in ok) m=+;; bad) m=x;; warn) m='!';; fixed) m='~ fixed:';; *) m=i;; esac; shift; printf '  %s %s\n' "$m" "$*"; }
 fails=0; warns=0; fixed=0
 LIVE=0; [ -d /run/archiso ] && LIVE=1
 RESCUE=0; [ -n "${SUNSHINE_IN_RESCUE:-}" ] && { RESCUE=1; LIVE=0; }   # running inside sunshine-rescue's chroot: the installed system's files, but no running systemd or network state      # the live ISO: root is a RAM overlay, there is no /boot, no GRUB, no snapshots to check
 WSL=0; [ -f "${SUNSHINE_WSL_RELEASE:-/etc/sunshine/wsl-release}" ] && WSL=1   # Windows provides the kernel, boot and network
 EV=(); SECNAME=
 rec()  { EV+=("$1"$'\t'"$SECNAME"$'\t'"$2"); }   # every finding is kept with its severity for --json and --before-update
-ok()   { rec ok "$*"; [ "$Q" = 1 ] || printf '  %s✔%s %s\n' "$G" "$N" "$(loc "$*")"; }
-warn() { warns=$((warns+1)); rec low "$*"; printf '  %s!%s %s\n' "$Y" "$N" "$(loc "$*")"; }
-bad()  { fails=$((fails+1)); rec high "$*"; printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }
-crit() { fails=$((fails+1)); rec critical "$*"; printf '  %s✘%s %s\n' "$R" "$N" "$(loc "$*")"; }   # blocks sunshine-update (--before-update exits 3)
-note() { rec info "$*"; [ "$Q" = 1 ] || printf '  %si%s %s\n' "$D" "$N" "$(loc "$*")"; }
-fx()   { fixed=$((fixed+1)); printf '  %s↺ fixed:%s %s\n' "$G" "$N" "$*"; }
-sec()  { SECNAME=$*; [ "$Q" = 1 ] || printf '\n%s☀ %s%s\n' "$Y$B" "$(loc "$*")" "$N"; }
+ok()   { rec ok "$*"; [ "$Q" = 1 ] || sun_item ok "$*"; }
+warn() { warns=$((warns+1)); rec low "$*"; sun_item warn "$*"; }
+bad()  { fails=$((fails+1)); rec high "$*"; sun_item bad "$*"; }
+crit() { fails=$((fails+1)); rec critical "$*"; sun_item bad "$*"; }   # blocks sunshine-update (--before-update exits 3)
+note() { rec info "$*"; [ "$Q" = 1 ] || sun_item info "$*"; }
+fx()   { fixed=$((fixed+1)); sun_item fixed "$*"; }
+sec()  { SECNAME=$*; [ "$Q" = 1 ] || sun_sec "$*"; }
 # JSON of the findings (EV) merged with HEALTH_JSON (sunshine-health --json, severities CRITICAL/HIGH/LOW/INFO) to fd 3; --before-update prints the high and critical ones as text
 emit_report() {
   printf '%s\n' "${EV[@]}" | BEFORE=$BEFORE python3 -I -c '
@@ -68,7 +71,7 @@ conf_num() { local v; v=$(sed -n "s/^$1=//p" /etc/sunshine/tools.conf 2>/dev/nul
 NET=0
 if [ $FIX = 1 ] && [ $LIVE = 0 ]; then
   for u in https://geo.mirror.pkgbuild.com/ https://archlinux.org/; do curl -fsI --max-time 6 "$u" >/dev/null 2>&1 && { NET=1; break; }; done
-  [ $NET = 1 ] || printf '  %s!%s %s\n' "$Y" "$N" "$(loc "no internet: the repairs that download packages are skipped. Connect, then run this again.")"
+  [ $NET = 1 ] || sun_item warn "no internet: the repairs that download packages are skipped. Connect, then run this again."
 fi
 pac() { if [ "$NET" = 0 ]; then return 1; fi; timeout 900 pacman "$@"; }
 [ $NET = 1 ] || export SUNSHINE_NO_NET=1

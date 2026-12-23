@@ -21,6 +21,13 @@ import tempfile
 import tomllib
 import urllib.request
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../lib/sunshine"))
+try:
+    import sunshine_ui as ui          # the shared look; plain lines when the library is missing
+except ImportError:
+    class ui:
+        ok = staticmethod(print)
+
 ROOT = os.environ.get("SUNSHINE_REPOS_ROOT", "")
 CONF = os.environ.get("SUNSHINE_PACMAN_CONF", ROOT + "/etc/pacman.conf")
 DATA = os.environ.get("SUNSHINE_REPOS_DATA", ROOT + "/usr/share/sunshine/repos.toml")
@@ -334,7 +341,7 @@ def enable(rid, level=None):
         open(CONF, "w").write(backup)
         raise Fail(f"the database sync failed, pacman.conf was put back: {e}")
     save_optional(sorted(set(optional_enabled()) | {rid}))
-    say(f"{r['name']} enabled ({', '.join(n for n, _ in sects)}).")
+    ui.ok(f"{r['name']} enabled ({', '.join(n for n, _ in sects)}).")
 
 
 def disable(rid):
@@ -347,7 +354,7 @@ def disable(rid):
         say(f"{rid} is not enabled.")
     else:
         remove_block(rid)
-        say(f"{r['name']} removed from pacman.conf.")
+        ui.ok(f"{r['name']} removed from pacman.conf.")
         subprocess.run(["pacman", "-Sy"], capture_output=True)
     save_optional([i for i in optional_enabled() if i != rid])
 

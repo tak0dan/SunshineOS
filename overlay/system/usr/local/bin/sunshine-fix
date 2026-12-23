@@ -14,8 +14,8 @@
 #   sunshine-fix reset-snapper    DELETES every restore point and sets Snapper up again: needs --yes-delete-snapshots or the typed word reset-snapper
 # Nothing is deleted except caches that are rebuilt automatically; every repair says what it did.
 . "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
-warn() { printf '  ! %s\n' "$(loc "$*")"; }
-fixed=0; fx() { fixed=$((fixed+1)); printf '  ↺ %s\n' "$(loc "$*")"; }
+warn() { sun_item warn "$*"; }
+fixed=0; fx() { fixed=$((fixed+1)); sun_item fixed "$*"; }
 
 fix_network() {
   sec "Network"
@@ -107,7 +107,7 @@ fix_storage() {
 YES=0; for a in "$@"; do [ "$a" = --yes ] && YES=1; done
 ask_word() { local a; { read -r -p "$(loc "$1") " a < "${SUNSHINE_FIX_TTY:-/dev/tty}"; } 2>/dev/null || return 1; [ "$a" = "$2" ]; }   # no terminal: a plain "no", without the shell's "/dev/tty: No such device" line
 go_ahead() { [ $YES = 1 ] && return 0; ask_word "$(loc "Type yes to go on:")" yes || { echo "$(loc "Nothing was changed.")"; return 1; }; }
-plan() { sec "$1"; shift; printf '  - %s\n' "$@"; }
+plan() { sec "$1"; shift; local l; for l in "$@"; do sun_bullet "$l"; done; }
 restore_point() { sunshine-snapshot check >/dev/null 2>&1 || { warn "restore points are not set up: going on without one"; return 0; }
   sunshine-snapshot create "$1" >/dev/null 2>&1 && ok "restore point made" || { bad "the restore point could not be made: not going on"; return 1; }; }
 preset_keyring() {
