@@ -396,3 +396,8 @@ sunshine-snapper-tools
 iio-sensor-proxy
 xorg-xrandr
 xorg-xinput
+orca
+espeak-ng
+espeakup
+brltty
+speech-dispatcher

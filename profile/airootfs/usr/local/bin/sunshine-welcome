@@ -8,18 +8,32 @@ import sys
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QIcon, QPixmap
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout,
-                             QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu,
+                             QPushButton, QTextBrowser, QVBoxLayout, QWidget)
 
-sys.path.insert(0, "/usr/local/lib/sunshine/")
+LIB = os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/")
+sys.path.insert(0, LIB)
 try:
-    from i18n import _language as language, tr
+    from i18n import _language as language, languages, set_language, tr, unreviewed
 except ImportError:
     def tr(s):
         return s
 
     def language():
         return "en"
+
+    def languages():
+        return [("en", "English")]
+
+    def set_language(code):
+        pass
+
+    def unreviewed(code):
+        return False
+try:
+    import sunshine_news as news
+except ImportError:
+    news = None
 
 LIVE = os.path.exists("/run/archiso")
 CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "sunshine")
@@ -117,6 +131,16 @@ def report():
     terminal("sunshine-support; echo; read -rp 'Press Enter to close.'", "Support report")
 
 
+def news_count():
+    """How many Sunshine OS news items the user has not seen yet (the shipped or remembered news: Welcome never waits for the network)."""
+    if news is None:
+        return 0
+    try:
+        return len(news.unseen(news.sunshine_news(language(), online=False)))
+    except Exception:
+        return 0
+
+
 def drivers():
     terminal("sunshine-drivers detect; echo; read -rp 'Install what is recommended now? [y/N] ' a; "
              "if [ \"${a,,}\" = y ]; then sunshine-drivers install && echo && echo 'Restart the computer if a graphics driver was installed.'; fi; "
@@ -144,6 +168,54 @@ class Help(QDialog):
         close.clicked.connect(self.close)
         row.addWidget(close)
         layout.addLayout(row)
+
+
+class News(QDialog):
+    """What's new: Sunshine OS news and the Arch Linux news (the latter needs a network)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("What's new"))
+        self.resize(760, 560)
+        layout = QVBoxLayout(self)
+        view = QTextBrowser()
+        view.setOpenExternalLinks(True)
+        items = news.sunshine_news(language()) if news else []
+        arch = news.arch_news() if news else []
+        view.setMarkdown(news.markdown(items, arch, (tr("Sunshine OS"), tr("Arch Linux"), tr("Needs your action before updating"))) if news else "")
+        if news:
+            news.mark_seen(items)
+        layout.addWidget(view)
+        close = QPushButton(tr("Close"))
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
+
+
+class Accessibility(QDialog):
+    """Screen reader, high contrast and large text: sunshine-access does the work for the desktop in use."""
+    SWITCHES = (("screenreader", "Screen reader (Orca)"), ("contrast", "High contrast"), ("largetext", "Large text"))
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Accessibility"))
+        layout = QVBoxLayout(self)
+        state = {}
+        try:
+            out = subprocess.run(["sunshine-access", "status"], capture_output=True, text=True, timeout=10).stdout
+            state = dict(line.split("=", 1) for line in out.split() if "=" in line)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        self.boxes = {}
+        for key, label in self.SWITCHES:
+            box = QCheckBox(tr(label))
+            box.setChecked(state.get(key) == "on")
+            box.toggled.connect(lambda on, k=key: run(["sunshine-access", k, "on" if on else "off"]))
+            layout.addWidget(box)
+            self.boxes[key] = box
+        layout.addWidget(QLabel(tr("The screen reader starts with every login while it is on. In the boot menu choose the entry with screen reader.")))
+        close = QPushButton(tr("Close"))
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
 
 
 class Welcome(QWidget):
@@ -212,6 +284,8 @@ class Welcome(QWidget):
             (tr("🌐  Enable Flathub\nThousands more apps"), self.flathub),
             (tr("⚙  Settings\nLook, keyboard, language, network"), settings),
             (tr("🧰  Toolbox\nHealth check, clean up, repair"), lambda: run(["sunshine-toolbox"])),
+            (tr("📰  What's new") + (f" ({n})" if (n := news_count()) else "") + "\n" + tr("Sunshine OS and Arch Linux news"), self.whats_new),
+            (tr("♿  Accessibility\nScreen reader, contrast, large text"), self.accessibility),
             (tr("📱  Phone\nPair a phone: files, notifications"), lambda: run(["kdeconnect-app"])),
             (tr("🎧  AirPods\nBattery and noise control"), lambda: run(["sunshine-pods"])),
             (tr("🐣  Pet\nYour virtual pet"), lambda: run(["sunshine-pet"])),
@@ -225,15 +299,40 @@ class Welcome(QWidget):
         outer.addStretch(1)
 
         bottom = QHBoxLayout()
+        bottom.addWidget(self.language_button())
         self.cb = QCheckBox(tr("Show this window at startup"))
         self.cb.setChecked(not os.path.exists(NOSHOW))
         self.cb.toggled.connect(self.toggle)
         bottom.addWidget(self.cb)
+        bottom.addWidget(self.language_note)
         bottom.addStretch(1)
         close = QPushButton(tr("Close"))
         close.clicked.connect(self.close)
         bottom.addWidget(close)
         outer.addLayout(bottom)
+
+    def language_button(self):
+        b = QPushButton("🌐 " + dict(languages()).get(language(), language()))
+        menu = QMenu(b)
+        for code, name in languages():
+            menu.addAction(name + (" *" if unreviewed(code) else ""), lambda c=code: self.choose_language(c))
+        b.setMenu(menu)
+        self.language_note = QLabel(tr("Machine translation, not yet reviewed.") if unreviewed(language()) else "")
+        self.language_note.setObjectName("sub")
+        self.language_menu_button = b
+        return b
+
+    def choose_language(self, code):
+        set_language(code)
+        os.execv(sys.executable, [sys.executable] + sys.argv)   # start again in the new language
+
+    def whats_new(self):
+        self.news = News(self)
+        self.news.show()
+
+    def accessibility(self):
+        self.access = Accessibility(self)
+        self.access.show()
 
     def button(self, text, fn):
         b = QPushButton(text)
@@ -257,7 +356,7 @@ class Welcome(QWidget):
             ["konsole", "-e", "sudo", "/usr/local/bin/sunshine-install"])
 
     def update(self):
-        run(["sunshine-update"])
+        run(["sunshine-update-gui"] if shutil.which("sunshine-update-gui") else ["sunshine-update"])
 
     def snapshots(self):
         fs = subprocess.run(["findmnt", "-no", "FSTYPE", "/"], capture_output=True, text=True).stdout.strip()
@@ -309,6 +408,8 @@ def main():
     app.setFont(QFont("Noto Sans", 10))
     w = Welcome()
     w.show()
+    if "--news" in sys.argv:
+        w.whats_new()
     return app.exec()
 
 

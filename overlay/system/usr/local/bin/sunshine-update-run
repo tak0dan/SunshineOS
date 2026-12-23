@@ -4,7 +4,18 @@ set -uo pipefail
 SELF=$0; SELF_HASH=$(sha256sum < "$0" 2>/dev/null); SUN_ARGS=("$@")   # the running copy, to notice when it was replaced below
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
-finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
+finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || [ -n "${SUNSHINE_GUIDED:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
+# --- guided mode: the update window and the notification run this with SUNSHINE_GUIDED=1 (no question is ever asked: a blocker stops the run
+# and is told) and SUNSHINE_PROGRESS_FILE, a file of the user that gets one line per STEP (a heading), ISSUE (a failure) and RESULT (exit code).
+GUIDED=${SUNSHINE_GUIDED:-}; PROGRESS=${SUNSHINE_PROGRESS_FILE:-}
+progress() { [ -n "$PROGRESS" ] && [ -f "$PROGRESS" ] && [ ! -L "$PROGRESS" ] && printf '%s\t%s\n' "$1" "$2" >> "$PROGRESS"; return 0; }
+if [ -n "$PROGRESS" ]; then
+  eval "_ui_$(declare -f say)"; eval "_ui_$(declare -f bad)"
+  say() { progress STEP "$(loc "$*")"; _ui_say "$@"; }
+  bad() { progress ISSUE "$(loc "$*")"; _ui_bad "$@"; }
+  trap 'progress RESULT "$?"' EXIT
+fi
+# --- end of guided mode   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
 
 # Packages the update had to leave out (broken dependencies), with the reason; listed at the very end, kept in a log.
 SKIP_ARGS=(); SKIPPED_PKG=(); SKIPPED_WHY=()
@@ -265,6 +276,7 @@ if [ -d /run/archiso ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ]; then
   printf '\n%sThis is the live session.%s Updates here live in memory and are gone after a restart; to update for good, install Sunshine OS first.\n' "$Y$B" "$N"
   [ -n "$kpkg" ] && printf '  The running kernel (%s) is kept: upgrading it here would remove the drivers of the kernel that is running.\n' "$kpkg"
   # the script runs again under systemd-inhibit (below): ask and sync the tools only the first time
+  [ -z "$GUIDED" ] || [ -n "${SUN_INHIBITED:-}" ] || { bad "Nothing was updated: this is the live session."; finish 0; }
   [ -n "${SUN_INHIBITED:-}" ] || { read -rp "Update the live session anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0; }
 fi
 
@@ -371,6 +383,7 @@ for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
     if age<=21 and re.search(r"intervention|manual|requires? (manual|action)|before (you )?upgrad",t.group(1)+(b.group(1) if b else ""),re.I): print(t.group(1))' 2>/dev/null)
   if [ -n "$news" ]; then
     printf '\n%sArch Linux announced a change that may need your action before updating:%s\n  %s\n  https://archlinux.org/news/\n' "$Y$B" "$N" "$news"
+    [ -z "$GUIDED" ] || { bad "Nothing was updated: read the Arch Linux news above first, then run sunshine-update in a terminal."; finish 3; }
     read -rp "Have you read it and want to continue anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
   fi
 }

@@ -1,0 +1,9 @@
+{
+ "items": [
+  {"date": "2026-12-23", "title": "Update window, update notification and What's new",
+   "body": "Updates can now run from a window with a progress bar and no questions: the system tells you when updates are waiting and what Arch Linux announced. Welcome has a language button (Spanish, German and French are machine translations, marked unreviewed) and a screen reader switch.",
+   "url": "https://github.com/tak0dan/SunshineOS",
+   "title_uk": "Вікно оновлення, сповіщення про оновлення та «Що нового»",
+   "body_uk": "Оновлення можна запускати з вікна з індикатором прогресу й без запитань: система повідомляє, що чекають оновлення й що оголосив Arch Linux. У Привітанні є кнопка мови (іспанська, німецька й французька — машинні переклади, позначені неперевіреними) і перемикач екранного читача."}
+ ]
+}

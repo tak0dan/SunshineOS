@@ -1,0 +1,11 @@
+[Unit]
+Description=Look for Sunshine OS updates once a day and after login
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=15min
+OnUnitActiveSec=1d
+AccuracySec=5min
+
+[Install]
+WantedBy=graphical-session.target

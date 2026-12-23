@@ -20,12 +20,13 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
    *) h=$(date +%H 2>/dev/null); if [ -n "$h" ] && { [ "$h" -ge 22 ] || [ "$h" -lt 8 ]; }; then SUN_NIGHT=1; fi ;;
  esac
  if [ "$SUN_LANG" = auto ]; then
-   case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in uk*) SUN_LANG=uk ;; *) SUN_LANG=en ;; esac
+   SUN_LANG=en; _l=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}; _l=${_l:0:2}   # a language is a word list <lang>.tsv
+   [ -n "$_l" ] && [ "$_l" != en ] && [ -r "${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/$_l.tsv" ] && SUN_LANG=$_l
    grep -qi '^city=.*toulouse' /etc/sunshine/install-location 2>/dev/null && SUN_LANG=uk
  fi
  declare -A T
- if [ "$SUN_LANG" = uk ] && [ -r ${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/uk.tsv ]; then
-   while IFS=$'\t' read -r _k _v; do [ -n "$_k" ] && T[$_k]=$_v; done < ${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/uk.tsv
+ if [ "$SUN_LANG" != en ] && [ -r "${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/$SUN_LANG.tsv" ]; then
+   while IFS=$'\t' read -r _k _v; do [ -n "$_k" ] && [ "${_k:0:1}" != '#' ] && T[$_k]=$_v; done < "${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/$SUN_LANG.tsv"
  fi
  # loc "English text": exact match, or a "prefix*" entry (the rest of the text, usually a value, is kept)
  loc() { local s=$* k; [ "$SUN_LANG" = en ] && { printf '%s' "$s"; return; }

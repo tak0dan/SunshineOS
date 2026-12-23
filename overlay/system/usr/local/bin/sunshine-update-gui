@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Sunshine OS update window: runs the guided update (no questions) with a progress bar, then says what happened. The notification is sunshine-update-notify."""
+import os
+import subprocess
+import sys
+import tempfile
+
+from PyQt6.QtCore import QProcess, QTimer
+from PyQt6.QtGui import QFont
+from PyQt6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QTextBrowser,
+                             QVBoxLayout, QWidget)
+
+sys.path.insert(0, os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/"))
+import sunshine_news
+import update_progress as up
+from i18n import _language, tr
+
+STYLE = """
+QWidget { background: #1e1b2e; color: #f3eefc; font-size: 14px; }
+QLabel#title { font-size: 22px; font-weight: bold; color: #ffc43d; }
+QLabel#ok { color: #8fe3a0; font-weight: bold; } QLabel#bad { color: #ffb86b; font-weight: bold; }
+QPushButton { background: #2d2942; border: 1px solid #443f63; border-radius: 8px; padding: 8px 14px; }
+QPushButton:hover { border-color: #ffc43d; }
+QPushButton#primary { background: #ffc43d; color: #1e1b2e; font-weight: bold; border: none; }
+QProgressBar { border: 1px solid #443f63; border-radius: 6px; text-align: center; background: #2d2942; }
+QProgressBar::chunk { background: #ffc43d; border-radius: 5px; }
+QPlainTextEdit { font-family: monospace; font-size: 12px; background: #151322; }
+"""
+TERMINALS = (["konsole", "-e"], ["kgx", "-e"], ["gnome-terminal", "--"], ["xfce4-terminal", "-x"], ["foot"], ["kitty"], ["xterm", "-e"])
+
+
+def detached(cmd):
+    try:
+        subprocess.Popen(cmd, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        pass
+
+
+def notify(title, body, icon="system-software-update"):
+    detached(["notify-send", "-i", icon, "-a", "Sunshine OS", title, body])
+
+
+def news_labels():
+    return (tr("Sunshine OS"), tr("Arch Linux"), tr("Needs your action before updating"))
+
+
+class Window(QWidget):
+    def __init__(self, autostart=True):
+        super().__init__()
+        self.setWindowTitle(tr("Sunshine OS update"))
+        self.setMinimumWidth(640)
+        self.run = up.Run()
+        self.pos = 0
+        self.progress_file = tempfile.NamedTemporaryFile(prefix="sunshine-update-", delete=False).name
+        lay = QVBoxLayout(self)
+        title = QLabel(tr("Sunshine OS update"))
+        title.setObjectName("title")
+        lay.addWidget(title)
+        self.step = QLabel(tr("Starting…"))
+        self.step.setWordWrap(True)
+        lay.addWidget(self.step)
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 0)
+        lay.addWidget(self.bar)
+        self.verdict = QLabel("")
+        self.verdict.setWordWrap(True)
+        lay.addWidget(self.verdict)
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(5000)
+        self.log.hide()
+        lay.addWidget(self.log)
+        row = QHBoxLayout()
+        self.details = self.button(tr("Show details"), self.toggle_log)
+        self.news = self.button(tr("What's new"), self.show_news)
+        self.report = self.button(tr("Make a support report"), lambda: detached(["sunshine-support"]))
+        self.terminal = self.button(tr("Update in a terminal"), self.in_terminal)
+        self.restart = self.button(tr("Restart now"), lambda: detached(["systemctl", "reboot"]))
+        self.restart.setObjectName("primary")
+        for b in (self.report, self.terminal, self.restart):
+            b.hide()
+        close = self.button(tr("Close"), self.close)
+        for b in (self.details, self.news, self.report, self.terminal):
+            row.addWidget(b)
+        row.addStretch(1)
+        row.addWidget(self.restart)
+        row.addWidget(close)
+        lay.addLayout(row)
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self.on_output)
+        self.proc.finished.connect(self.on_finished)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.poll)
+        self.timer.start(300)
+        if autostart:
+            self.start()
+
+    def button(self, text, fn):
+        b = QPushButton(text)
+        b.clicked.connect(lambda checked=False: fn())
+        return b
+
+    def start(self):
+        cmd = up.command(self.progress_file)
+        self.proc.start(cmd[0], cmd[1:])
+        self.proc.closeWriteChannel()
+
+    def toggle_log(self):
+        self.log.setVisible(not self.log.isVisible())
+        self.details.setText(tr("Hide details") if self.log.isVisible() else tr("Show details"))
+
+    def on_output(self):
+        text = bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
+        self.log.appendPlainText(up.clean(text).rstrip("\n"))
+        self.run.feed_log(text)
+        self.show_progress()
+
+    def poll(self):
+        try:
+            with open(self.progress_file, encoding="utf-8") as f:
+                f.seek(self.pos)
+                text = f.read()
+                self.pos = f.tell()
+        except OSError:
+            return
+        if text:
+            self.run.feed_progress(text)
+            self.show_progress()
+
+    def show_progress(self):
+        if self.run.step:
+            self.step.setText(self.run.step)
+        if self.run.fraction is None:
+            self.bar.setRange(0, 0)
+        else:
+            self.bar.setRange(0, 100)
+            self.bar.setValue(int(self.run.fraction * 100))
+
+    def on_finished(self, code, _status=None):
+        self.poll()
+        self.timer.stop()
+        outcome = self.run.outcome(code)
+        self.bar.setRange(0, 100)
+        if outcome == up.DONE:
+            self.bar.setValue(100)
+            need = up.reboot_needed()
+            text = tr("The system is up to date.") + (" " + tr("The kernel was updated: restart when convenient.") if need else "")
+            self.restart.setVisible(need)
+            self.verdict.setObjectName("ok")
+            notify(tr("Sunshine OS update"), text)
+        else:
+            why = "\n".join("• " + i for i in self.run.issues[-3:]) or tr("The update did not finish.")
+            head = (tr("The update stopped before changing anything: it needs your decision.")
+                    if outcome == up.NEEDS_YOU else tr("The update did not finish."))
+            text = head + "\n" + why
+            self.verdict.setObjectName("bad")
+            self.report.show()
+            self.terminal.setVisible(up.terminal_hint())
+            if not self.log.isVisible():
+                self.toggle_log()
+            notify(tr("Sunshine OS update"), text, "dialog-warning")
+        self.verdict.setText(text)
+        self.verdict.style().unpolish(self.verdict)
+        self.verdict.style().polish(self.verdict)
+        self.step.setText(tr("Finished") if outcome == up.DONE else tr("Stopped"))
+
+    def in_terminal(self):
+        for term in TERMINALS:
+            try:
+                subprocess.Popen(term + ["sunshine-update"], start_new_session=True)
+                return
+            except FileNotFoundError:
+                continue
+
+    def show_news(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("What's new"))
+        dlg.resize(720, 520)
+        lay = QVBoxLayout(dlg)
+        view = QTextBrowser()
+        view.setOpenExternalLinks(True)
+        items = sunshine_news.sunshine_news(_language())
+        view.setMarkdown(sunshine_news.markdown(items, sunshine_news.arch_news(), news_labels()))
+        sunshine_news.mark_seen(items)
+        lay.addWidget(view)
+        dlg.show()
+        self.dialog = dlg
+
+    def closeEvent(self, event):
+        if self.proc.state() != QProcess.ProcessState.NotRunning:
+            return event.ignore()          # an update is never cut off by closing the window
+        try:
+            os.unlink(self.progress_file)
+        except OSError:
+            pass
+        event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setDesktopFileName("sunshine-update")
+    app.setStyleSheet(STYLE)
+    app.setFont(QFont("Noto Sans", 10))
+    w = Window()
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

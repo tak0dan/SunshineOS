@@ -1,0 +1,25 @@
+#!/bin/bash
+# Tells the user, with a desktop notification, that updates or news are waiting (run by sunshine-update-notify.timer, once a day and after login).
+# Clicking "Update" opens the update window; "What's new" opens Welcome's news. Nothing is installed without the click.
+#   sunshine-update-notify [--dry-run]    --dry-run prints the message instead of showing it
+[ -d /run/archiso ] && exit 0
+state=$(sunshine-update-check --quiet >/dev/null 2>&1; cat "${XDG_CACHE_HOME:-$HOME/.cache}/sunshine/update-state.json" 2>/dev/null)
+read -r packages sunshine distro < <(printf '%s' "$state" | python3 -c 'import json,sys
+try: d=json.load(sys.stdin)
+except ValueError: d={}
+print(d.get("packages",0), d.get("sunshine",0), str(d.get("distro",False)).lower())')
+packages=${packages:-0}
+[ "$packages" -gt 0 ] || [ "$distro" = true ] || exit 0
+. "${SUNSHINE_LIB:-/usr/local/lib/sunshine}/ui.sh" 2>/dev/null || loc() { printf '%s' "$*"; }
+title=$(loc "Updates are waiting")
+if [ "$distro" = true ]; then body=$(loc "A new Sunshine OS release is available.")
+else body="$packages $(loc "package updates are ready.")"; fi
+[ "$sunshine" -gt 0 ] 2>/dev/null && body="$body $(loc "They include Sunshine OS themes and tools.")"
+if [ "${1:-}" = --dry-run ]; then printf '%s\n%s\n' "$title" "$body"; exit 0; fi
+command -v notify-send >/dev/null || exit 0
+# the action names come back on stdout when the notification is clicked (libnotify 0.8+); older notify-send just shows it
+choice=$(timeout 300 notify-send -a "Sunshine OS" -i system-software-update -A update="$(loc "Update")" -A news="$(loc "What's new")" "$title" "$body" 2>/dev/null)
+case "$choice" in
+  update) exec sunshine-update-gui ;;
+  news) exec sunshine-welcome --news ;;
+esac

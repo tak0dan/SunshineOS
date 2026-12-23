@@ -23,7 +23,17 @@ command -v checkupdates >/dev/null || exit 0
 n=$(checkupdates 2>/dev/null | grep -c .)
 # the pet reads this: many waiting updates make it hungrier
 mkdir -p "$HOME/.cache/sunshine" && echo "${n:-0}" > "$HOME/.cache/sunshine/updates-count"
-[ "${n:-0}" -gt 0 ] || exit 0
-act=$(notify-send -a "Sunshine OS" -i system-software-update -A update="Update now" -A later="Later" \
-      "Updates are available" "$n package(s) can be updated.")
-[ "$act" = update ] && exec /usr/local/bin/sunshine-update
+# a new release of Sunshine OS counts even when no package is waiting (update-state.json is written by sunshine-update-check)
+distro=$(sed -n 's/.*"distro": *\(true\|false\).*/\1/p' "${XDG_CACHE_HOME:-$HOME/.cache}/sunshine/update-state.json" 2>/dev/null)
+[ "${n:-0}" -gt 0 ] || [ "$distro" = true ] || exit 0
+LIB=${SUNSHINE_LIB:-/usr/local/lib/sunshine/}
+. "${LIB%/}/ui.sh" 2>/dev/null || loc() { printf '%s' "$*"; }
+if [ "$distro" = true ]; then body=$(loc "A new Sunshine OS release is available."); else body="$n $(loc "package updates are ready.")"; fi
+[ "${1:-}" = --dry-run ] && { printf '%s\n%s\n' "$(loc "Updates are waiting")" "$body"; exit 0; }
+# the choice comes back on stdout when a button is clicked; the update runs in its own window with a progress bar and asks nothing
+act=$(notify-send -a "Sunshine OS" -i system-software-update -A update="$(loc "Update")" -A news="$(loc "What's new")" -A later="$(loc "Later")" \
+      "$(loc "Updates are waiting")" "$body")
+case "$act" in
+  update) if command -v sunshine-update-gui >/dev/null; then exec sunshine-update-gui; else exec /usr/local/bin/sunshine-update; fi ;;
+  news) exec sunshine-welcome --news ;;
+esac

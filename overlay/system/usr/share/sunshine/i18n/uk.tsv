@@ -523,3 +523,34 @@ Press Enter to open nano.	Натисніть Enter, щоб відкрити nano
 markers are still in the file: nothing was changed	позначки ще у файлі: нічого не змінено
 merge did not finish; run sunshine-pacnew review again	злиття не завершено; запустіть sunshine-pacnew review ще раз
 Fastfetch logos	Логотипи fastfetch
+What's new	Що нового
+📰  What's new	📰  Що нового
+Sunshine OS and Arch Linux news	Новини Sunshine OS та Arch Linux
+Accessibility	Доступність
+♿  Accessibility\nScreen reader, contrast, large text	♿  Доступність\nЕкранний читач, контраст, великий текст
+Screen reader (Orca)	Екранний читач (Orca)
+High contrast	Висока контрастність
+Large text	Великий текст
+The screen reader starts with every login while it is on. In the boot menu choose the entry with screen reader.	Екранний читач запускається при кожному вході, поки його ввімкнено. У меню завантаження виберіть пункт з екранним читачем.
+Sunshine OS	Sunshine OS
+Arch Linux	Arch Linux
+Needs your action before updating	Потребує ваших дій перед оновленням
+Machine translation, not yet reviewed.	Машинний переклад, ще не перевірений.
+Starting…	Запуск…
+Show details	Показати подробиці
+Hide details	Сховати подробиці
+Update in a terminal	Оновити в терміналі
+Restart now	Перезапустити зараз
+The system is up to date.	Систему оновлено.
+The kernel was updated: restart when convenient.	Ядро оновлено: перезапустіть, коли зручно.
+The update did not finish.	Оновлення не завершилося.
+The update stopped before changing anything: it needs your decision.	Оновлення зупинилося, нічого не змінивши: потрібне ваше рішення.
+Finished	Завершено
+Stopped	Зупинено
+Updates are waiting	Є оновлення
+A new Sunshine OS release is available.	Доступний новий випуск Sunshine OS.
+package updates are ready.	оновлень пакунків готові.
+They include Sunshine OS themes and tools.	Серед них теми та інструменти Sunshine OS.
+Update	Оновити
+Nothing was updated: this is the live session.	Нічого не оновлено: це живий сеанс.
+Nothing was updated: read the Arch Linux news above first, then run sunshine-update in a terminal.	Нічого не оновлено: спершу прочитайте новини Arch Linux вище, потім запустіть sunshine-update у терміналі.

@@ -1,0 +1,50 @@
+#!/bin/bash
+# Accessibility switches for the desktop you are in: screen reader (Orca), high contrast, large text.
+#   sunshine-access status
+#   sunshine-access screenreader|contrast|largetext on|off
+# GTK desktops (GNOME, XFCE, Cinnamon, Budgie, COSMIC apps) follow gsettings, KDE gets its own colour scheme and font scale.
+# SUNSHINE_ACCESS_DRY=1 prints the commands instead of running them (tests).
+set -u
+STATE=${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/access
+AUTOSTART=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunshine-orca.desktop
+run() { if [ -n "${SUNSHINE_ACCESS_DRY:-}" ]; then echo "$*"; else "$@" >/dev/null 2>&1 || true; fi; }
+have() { [ -n "${SUNSHINE_ACCESS_DRY:-}" ] || command -v "$1" >/dev/null 2>&1; }
+kde() { case ":${XDG_CURRENT_DESKTOP:-}:" in *:KDE:*) return 0;; esac; return 1; }
+set_flag() { mkdir -p "${STATE%/*}"; touch "$STATE"; sed -i "/^$1=/d" "$STATE"; echo "$1=$2" >> "$STATE"; }
+flag() { sed -n "s/^$1=//p" "$STATE" 2>/dev/null | tail -1; }
+
+screenreader() {
+  if [ "$1" = on ]; then
+    mkdir -p "${AUTOSTART%/*}"
+    printf '[Desktop Entry]\nType=Application\nName=Orca screen reader\nExec=orca\nNoDisplay=true\n' > "$AUTOSTART"
+    have orca && { if [ -n "${SUNSHINE_ACCESS_DRY:-}" ]; then echo "orca --replace"; else setsid -f orca --replace >/dev/null 2>&1; fi; }
+    have gsettings && run gsettings set org.gnome.desktop.a11y.applications screen-reader-enabled true
+  else
+    rm -f "$AUTOSTART"
+    run pkill -x orca
+    have gsettings && run gsettings set org.gnome.desktop.a11y.applications screen-reader-enabled false
+  fi
+}
+contrast() {
+  local on=true; [ "$1" = on ] || on=false
+  have gsettings && { run gsettings set org.gnome.desktop.a11y.interface high-contrast "$on"
+    [ "$on" = true ] && run gsettings set org.gnome.desktop.interface gtk-theme HighContrast || run gsettings reset org.gnome.desktop.interface gtk-theme; }
+  if kde && have plasma-apply-colorscheme; then
+    [ "$on" = true ] && run plasma-apply-colorscheme BreezeHighContrast || run plasma-apply-colorscheme BreezeDark
+  fi
+}
+largetext() {
+  local f=1.0; [ "$1" = on ] && f=1.3
+  have gsettings && run gsettings set org.gnome.desktop.interface text-scaling-factor "$f"
+  if kde && have kwriteconfig6; then
+    [ "$1" = on ] && run kwriteconfig6 --file kdeglobals --group General --key forceFontDPI 120 || run kwriteconfig6 --file kdeglobals --group General --key forceFontDPI 0
+  fi
+}
+
+case "${1:-status}" in
+  status) for k in screenreader contrast largetext; do echo "$k=$(flag $k || true)"; done | sed 's/=$/=off/' ;;
+  screenreader|contrast|largetext)
+    [ "${2:-}" = on ] || [ "${2:-}" = off ] || { echo "usage: sunshine-access $1 on|off" >&2; exit 2; }
+    "$1" "$2"; set_flag "$1" "$2" ;;
+  *) echo "usage: sunshine-access status | screenreader|contrast|largetext on|off" >&2; exit 2 ;;
+esac
