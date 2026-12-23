@@ -73,6 +73,9 @@ class Flavors(unittest.TestCase):
         self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
         self.assertTrue(flavors["midra"]["available"])
         self.assertEqual(flavors["midra"]["stability"], "beta")
+        temple = flavors["temple"]
+        self.assertTrue(temple["available"] and temple["network_required"] and temple["stability"] == "beta")
+        self.assertIn("qemu-system-x86", temple["packages"])
         self.assertTrue(flavors["midra"]["network_required"])
         priorus = flavors["priorus"]
         self.assertTrue(priorus["available"] and priorus["network_required"])
