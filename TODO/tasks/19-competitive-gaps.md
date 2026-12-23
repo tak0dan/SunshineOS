@@ -47,3 +47,8 @@ Starmap suns, restore points before updates, `sunshine-health`, `sunshine-migrat
 - No benchmark numbers without the number of runs and the method.
 
 [← task hub](README.md)
+
+## Status 2026-12-23 (finish branch, 2effb120)
+
+Closed in the repository: 9 (SUPPORT, SECURITY, issue forms, docs index; Discussions and Pages are repository settings for the owner), 10 (`docs/RELEASE-POLICY.md`; no release history yet), 16 (doctor key-expiry check), 18 (firewall and AppArmor enabled by the installer, tests; not booted yet), 19 (`.github`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`), 15 (recovery entries exist: repair mode and Live Rescue). 1 is a config default (btrfs). 8 is documented as GRUB-only.
+Left: 2, 3, 17 (need VMs or real hardware), 4, 6, 7, 11 (installer options, not started here), 12, 13, 14 (staging repo needs the repository host), 20 (needs 5 benchmark runs), 21 (needs the site workflow to accept a `.sig` asset).

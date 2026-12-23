@@ -106,27 +106,27 @@ Checklist derived from the strongest point of each rival (EndeavourOS: plain Arc
 |---|---|---|---|---|
 | Installer | Calamares offline install (EndeavourOS, Manjaro) | done | offline payload, `release-budget.json` | none |
 | Installer | Click-through proof on btrfs, ext4, LUKS, BIOS, UEFI | partial | 3 of 300 cases on candidate ISO | run the small Sol matrix, publish counts (gap 2) |
-| Installer | Sensible default filesystem (CachyOS, Garuda: btrfs) | partial | ext4 shown first | preselect btrfs in `partition.conf` (gap 1) |
+| Installer | Sensible default filesystem (CachyOS, Garuda: btrfs) | done (config) | `partition.conf` `defaultFileSystemType: btrfs`; `test_installer_defaults.py`; not click-tested on a new ISO | re-measure on the next ISO |
 | Installer | Locale, keyboard, timezone carried into the installed system (Manjaro 26.1 had reports, M1) | ? | not checked in the repo | add the case to the install matrix |
-| Installer | Bootloader choice (EndeavourOS, CachyOS) | partial | GRUB only | document as decision (gap 8) |
-| Hardware | Automatic GPU driver detection (EndeavourOS `eos-hwtool`, Manjaro MHWD, CachyOS chwd) | partial | `sunshine-drivers`, `sunshine-hwdetect`; VM-only | one run on each of the owner's laptops (gap 3) |
+| Installer | Bootloader choice (EndeavourOS, CachyOS) | partial | GRUB only, stated in README Known limits | decision: GRUB-only for now (gap 8); a second loader is L |
+| Hardware | Automatic GPU driver detection (EndeavourOS `eos-hwtool`, Manjaro MHWD, CachyOS chwd) | partial | `sunshine-drivers` plan tested for NVIDIA Turing/older/hybrid/zen-DKMS, AMD, Intel, VM (`test_drivers_plan.py`, 2effb120); installer runs it (`shellprocess-drivers.conf`) and first-update repeats it; no real-hardware run | one run on each of the owner's laptops (gap 3) |
 | Hardware | Kernel choice with an LTS fallback (Manjaro, CachyOS) | done | `sunshine-kernel` installs linux, lts, zen, hardened, rt, cachyos | list it in Welcome |
 | Hardware | Secure Boot | missing | `sunshine-secureboot` says unsupported | say so on the download page (gap 13); sbctl later |
 | Update safety | Snapshot before updates and bootable rollback (Garuda) | partial | restore point, snapper, grub-btrfs; `sunshine-bootguard` VM-tested only | test rollback on real btrfs install; default btrfs |
-| Update safety | Tested update stream (Manjaro stable branch) | missing | one `[sunshine]` repo; no staging | publish a `testing` repo path and promote after N days; cheapest: hold-back list plus dated news in `sunshine-news` |
+| Update safety | Tested update stream (Manjaro stable branch) | missing | one `[sunshine]` repo, no staging; policy written honestly in `docs/RELEASE-POLICY.md` (2effb120) | publish a `testing` path and promote after N days (needs the repo host, not this repository) |
 | Update safety | Known-breakage notices before updates (Manjaro stable posts, Arch news) | done | `sunshine-news`, pacman guard, pacnew handling | none |
-| Update safety | Keyring and signing hygiene (Manjaro's key expiry record, M5) | partial | `sunshine-keyring-ensure`, `sunshine-trust-repair`, signed `[sunshine]` | add a key-expiry date check to `sunshine-health` |
-| Recovery | Recovery environment bootable without the live USB (CachyOS `cachyos-recovery`) | partial | `sunshine-rescue` runs from the live ISO or installed system | add a GRUB entry that boots the rescue tool; S |
-| Docs | Public wiki (CachyOS, Garuda, Manjaro, EndeavourOS Discovery) | missing | README and `docs/` only | publish `docs/` as site pages (gap 9) |
+| Update safety | Keyring and signing hygiene (Manjaro's key expiry record, M5) | done | `sunshine-keyring-ensure`, `sunshine-trust-repair`, signed `[sunshine]`; `sunshine-doctor` warns 30 days before a Sunshine signing key expires (`test_doctor_key_expiry.py`, 2effb120) | none |
+| Recovery | Recovery environment bootable without the live USB (CachyOS `cachyos-recovery`) | done | GRUB entries on installed systems: "Sunshine OS: repair mode (text console)" (`etc/grub.d/11_sunshine_modes`, boots the installed kernel into the repair menu that runs `sunshine-rescue`/doctor/boot-repair) and safe graphics; plus "SunshineOS Live Rescue (last resort)" from `sunshine-rescue-boot` when the rescue image is on disk (`test_boot_menus.py`, `test_rescue_boot.py`); VM-tested only | none |
+| Docs | Public wiki (CachyOS, Garuda, Manjaro, EndeavourOS Discovery) | partial | `docs/README.md` index in 4 languages, generated `docs/index.html` for GitHub Pages (`tools/build-docs-index.py`, 2effb120); not a wiki, and Pages must be switched on in repository settings | enable Pages from `main` `/docs` (owner) |
 | Docs | Release notes per image | done | `tools/release-notes.py`, `docs/RELEASE-NOTES-*.md` | none |
-| Community | Forum or chat, issue process | missing | GitHub only; no `.github`, no SECURITY or CONTRIBUTING file | enable GitHub Discussions, add issue templates, SECURITY.md (S) |
-| Community | Welcome app with a report-a-problem link | partial | `sunshine-welcome` exists | add the link (gap 9) |
+| Community | Forum or chat, issue process | partial | `.github` issue forms (bug, feature, test report), `SECURITY.md` (private reporting), `SUPPORT.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md` (2effb120); no forum | enable Discussions and private vulnerability reporting in repository settings (owner) |
+| Community | Welcome app with a report-a-problem link | done | Help & tips dialog has "Report a problem or ask (online)" to `SUPPORT.md` (2effb120) | none |
 | Defaults | Tuned performance (CachyOS, Garuda) | partial | zram configured; kernel plain; v3 repos and scx opt-in | installer checkbox for `linux-cachyos` and v3 repos (gaps 6, 7) |
 | Defaults | Gaming out of the box (CachyOS, Garuda) | partial | `sunshine-gaming` script; Steam in image | installer option (gap 11) |
-| Defaults | Firewall and MAC on by default | ? | ufw/nftables and apparmor appear in package lists; enabled state not checked | boot a built image, read `systemctl is-enabled`, record |
+| Defaults | Firewall and MAC on by default | done (by inspection and unit tests) | `ufw` and `apparmor` are in the image; installer enables `apparmor.service`, adds `lsm=...apparmor` to the kernel line and enables `sunshine-firewall-firstboot.service` (default deny incoming; KDE Connect and mDNS open; `test_security_defaults.py`, 2effb120); not booted on a built ISO yet. Stock Arch AppArmor ships few profiles | boot a built ISO and record `systemctl is-enabled ufw apparmor` and `aa-status` |
 | Performance | Own measured numbers with runs and method | partial | one QEMU run each | repeat 5 runs, report median and range |
-| Release | Regular cadence (all four) | missing | none | dated monthly or two-monthly ISO (gap 10) |
-| Release | Checksummed downloads, signed packages | done | `.sha256` per ISO, signed installer packages | publish a detached ISO signature (S) |
+| Release | Regular cadence (all four) | partial | policy committed: dated ISO every 1-2 months, changelog per release, channel table (`docs/RELEASE-POLICY.md`, 2effb120); no release history yet | publish on schedule |
+| Release | Checksummed downloads, signed packages | partial | `.sha256` per ISO, signed installer packages; detached ISO signature not done (the site workflow reads the release assets: coordinate before adding a `.sig` asset) | sign `.sha256` in `tools/release-github.sh` with the site side ready (S) |
 | Release | Stable-only claims | partial | only Sol and Priorus stable | label rest "preview" (gap 5) |
 
 Release gate suggestion: no published ISO until every "installer" and "update safety" row is done or partial with the limit stated on the download page.
