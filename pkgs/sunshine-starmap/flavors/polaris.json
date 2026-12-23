@@ -33,7 +33,7 @@
     "blackarch",
     "polaris-pentest"
   ],
-  "needs_network": "The tools are downloaded during installation, or at the first update when you install offline. The BlackArch repository (more security tools) is added at the first online update and needs the internet.",
+  "needs_network": "The tools come from the image when you install offline (with internet the current versions are downloaded). The BlackArch repository (more security tools) is added at the first online update and needs the internet.",
   "moons": [
     {
       "id": "web",

@@ -274,9 +274,7 @@ class DesktopPruning(unittest.TestCase):
             self.assertNotIn("gtk3", removed)  # shared with the selected GNOME stack
 
 
-    def test_a_selected_desktop_that_is_not_on_the_image_keeps_plasma_as_the_fallback_session(self):
-        """COSMIC and GNOME are installed from the mirrors, not carried by the ISO: the packages step runs AFTER this job, so Plasma
-        must not be pruned until the chosen desktop exists (no network would otherwise leave an installed system without any desktop)."""
+    def _prune(self, selected, installed, online):
         with tempfile.TemporaryDirectory() as t:
             root = pathlib.Path(t) / "target"
             (root / "etc").mkdir(parents=True)
@@ -285,10 +283,61 @@ class DesktopPruning(unittest.TestCase):
             catalogue.write_text('[[app]]\nid="desktop-plasma"\ngroup="Desktops"\npacman=["plasma-desktop"]\n[[app]]\nid="desktop-xfce"\ngroup="Desktops"\npacman=["xfce4-session"]\n[[app]]\nid="desktop-cosmic"\ngroup="Desktops"\npacman=["cosmic-session"]\n')
             with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
                 run.return_value.returncode = 0
-                run.return_value.stdout = "plasma-desktop\nxfce4-session\n"      # cosmic-session is not on the ISO
-                job.prune_unselected_desktops(str(root), ["desktop-cosmic"])
+                run.return_value.stdout = "\n".join(installed) + "\n"
+                job.prune_unselected_desktops(str(root), selected, online)
             cmd = run.call_args.args[0]
-            self.assertEqual(set(cmd[cmd.index("-Rnsu") + 2:]), {"xfce4-session"})
+            return set(cmd[cmd.index("-Rnsu") + 2:])
+
+    def test_offline_a_chosen_desktop_that_is_on_the_image_is_kept_and_plasma_goes(self):
+        """The image carries every desktop of the catalogue: offline COSMIC stays installed, Plasma is NOT the offline outcome."""
+        removed = self._prune(["desktop-cosmic"], ["plasma-desktop", "xfce4-session", "cosmic-session"], online=False)
+        self.assertEqual(removed, {"plasma-desktop", "xfce4-session"})
+
+    def test_offline_a_desktop_the_image_does_not_carry_keeps_plasma_as_the_fallback_session(self):
+        removed = self._prune(["desktop-cosmic"], ["plasma-desktop", "xfce4-session"], online=False)
+        self.assertEqual(removed, {"xfce4-session"})
+
+    def test_online_a_desktop_that_arrives_from_the_mirrors_does_not_keep_plasma(self):
+        removed = self._prune(["desktop-cosmic"], ["plasma-desktop", "xfce4-session"], online=True)
+        self.assertEqual(removed, {"plasma-desktop", "xfce4-session"})
+
+    def test_a_sun_payload_leaves_the_targets_of_the_other_suns(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            (d / "payload.txt").write_text("nmap polaris:polaris-pentest\nqemu-desktop polaris:x,canopus:qemu\nhyprland desktop-hyprland,sol:desktop-hyprland\ngdb canopus\n")
+            (d / "flavors").mkdir()
+            for sid, apps in (("polaris", ["polaris-pentest"]), ("canopus", ["qemu"]), ("sol", [])):
+                (d / "flavors" / f"{sid}.json").write_text(json.dumps({"id": sid, "packages": [], "apps": apps}))
+            catalogue = d / "catalogue.toml"
+            catalogue.write_text('[[app]]\nid="polaris-pentest"\ngroup="Security"\npacman=["nmap"]\n[[app]]\nid="qemu"\ngroup="System"\npacman=["qemu-desktop"]\n')
+            (d / "choice").write_text("canopus\n")
+            (d / "target/etc").mkdir(parents=True)
+            (d / "target/etc/pacman.conf").write_text("")
+            with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                run.return_value.stdout = "nmap\nqemu-desktop\nhyprland\ngdb\n"
+                job.prune_unselected_sun_payload(str(d / "target"), [], str(d / "payload.txt"), str(d / "flavors"), str(d / "choice"))
+            cmd = run.call_args.args[0]
+            # canopus keeps its own (qemu-desktop, gdb); nmap only polaris wanted; hyprland belongs to a desktop (pruned by its own step)
+            self.assertEqual(set(cmd[cmd.index("-Rnsu") + 2:]), {"nmap"})
+
+    def test_a_ticked_app_keeps_its_packages_even_when_only_another_sun_listed_them(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            (d / "payload.txt").write_text("nmap polaris:polaris-pentest\n")
+            (d / "flavors").mkdir()
+            for sid in ("polaris", "sol"):
+                (d / "flavors" / f"{sid}.json").write_text(json.dumps({"id": sid, "packages": []}))
+            catalogue = d / "catalogue.toml"
+            catalogue.write_text('[[app]]\nid="polaris-pentest"\ngroup="Security"\npacman=["nmap"]\n')
+            (d / "choice").write_text("sol\n")
+            (d / "target/etc").mkdir(parents=True)
+            (d / "target/etc/pacman.conf").write_text("")
+            with mock.patch.object(job, "CATALOGUE", str(catalogue)), mock.patch.object(job.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                run.return_value.stdout = "nmap\n"
+                job.prune_unselected_sun_payload(str(d / "target"), ["polaris-pentest"], str(d / "payload.txt"), str(d / "flavors"), str(d / "choice"))
+            self.assertTrue(all("-Rnsu" not in c.args[0] for c in run.call_args_list))
 
     def test_a_refused_removal_never_fails_the_installation(self):
         with tempfile.TemporaryDirectory() as t:

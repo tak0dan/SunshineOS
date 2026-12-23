@@ -58,6 +58,15 @@ class Offline(unittest.TestCase):
         self.assertEqual((self.target / "var/lib/sunshine/hyprland-failed").read_text().split(), ["hyprland", "foot"])
         self.assertIn("Session=/usr/share/sunshine/wayland-sessions/plasma.desktop", (self.target / "var/lib/sddm/state.conf").read_text())
 
+    def test_no_way_out_but_the_image_carries_hyprland_keeps_hyprland(self):
+        """Offline + the packages on the image (owner rule 2026-12-23): nothing is missing, so Plasma is NOT the outcome."""
+        self.stub("chroot", f'echo "chroot $*" >> {self.log}; shift; case "$1" in pacman) exit 0;; esac; exec "$@"')   # pacman -T: nothing unsatisfied, -Q: installed
+        r, _ = self.run_tool()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("installed from the image", r.stdout)
+        self.assertNotIn("keeps Plasma as its default", r.stdout)
+        self.assertFalse((self.target / "var/lib/sunshine/hyprland-failed").exists())
+
     def test_pacman_is_never_run_without_a_time_limit(self):
         text = TOOL.read_text()
         self.assertNotIn('CH $PM "$@"', text)
