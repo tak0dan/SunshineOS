@@ -183,6 +183,11 @@ if [ -d /sys/firmware/efi ]; then
   if [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] || [ -f /boot/EFI/BOOT/BOOTX64.EFI ]; then ok "EFI fallback boot file present"
   else bad "EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system"; [ $FIX = 1 ] && grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >/dev/null 2>&1 && fx "EFI fallback boot file restored"; fi
 fi
+if [ -d /sys/firmware/efi ] && [ -e /etc/sunshine/secureboot/enabled ] && command -v sbctl >/dev/null; then   # Secure Boot signing was set up: every kernel and GRUB must still be signed
+  if sbctl verify 2>/dev/null | grep -E '✗|not signed' | grep -qE 'vmlinuz|SunshineOS|BOOT/BOOTX64'; then
+    bad "Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)"; [ $FIX = 1 ] && sunshine-secureboot sign >/dev/null 2>&1 && fx "boot files signed for Secure Boot"
+  else ok "Secure Boot: kernels and GRUB are signed"; fi
+fi
 bf=$(df --output=avail -BM /boot | tail -1 | tr -dc 0-9); [ "${bf:-999}" -lt 100 ] && warn "/boot has only ${bf} MB free (kernel updates may fail: remove old kernels with sunshine-kernel remove)" || ok "/boot has ${bf} MB free"
 if [ -d /sys/firmware/efi ] && mountpoint -q /boot/efi; then ef=$(df --output=avail -BM /boot/efi | tail -1 | tr -dc 0-9); [ "${ef:-99}" -lt 5 ] && warn "EFI partition has only ${ef} MB free"; fi
 case "$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')" in

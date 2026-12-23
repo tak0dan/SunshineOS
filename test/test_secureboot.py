@@ -220,3 +220,52 @@ class Shipped(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Wrapper(Fake):
+    """/usr/local/bin/grub-install is GRUB's own, plus Secure Boot arguments and signing while signing is on."""
+    WRAP = ROOT / "overlay/system/usr/local/bin/grub-install"
+
+    def wrapped(self, *argv):
+        src = self.WRAP.read_text().replace("real=/usr/bin/grub-install", f"real={self.bin}/real-grub-install").replace("/etc/sunshine", f"{self.root}/etc/sunshine")
+        (self.bin / "grub-install").write_text(src)
+        (self.bin / "grub-install").chmod(0o755)
+        self.stub("real-grub-install", f'echo "real $*" >>{self.calls}')
+        self.stub("sunshine-secureboot", f'exec bash {TOOL} "$@"')
+        e = {"PATH": f"{self.bin}:/usr/bin:/bin", "SUNSHINE_ROOT": str(self.root), "NO_COLOR": "1", "SUNSHINE_I18N": "/nonexistent"}
+        return subprocess.run(["bash", str(self.bin / "grub-install"), *argv], env=e, capture_output=True, text=True, timeout=30)
+
+    def test_untouched_while_signing_is_off(self):
+        self.wrapped("--target=x86_64-efi", "--efi-directory=/boot/efi")
+        self.assertEqual(self.log(), ["real --target=x86_64-efi --efi-directory=/boot/efi"])
+
+    def test_bios_installs_are_untouched_even_when_signing_is_on(self):
+        self.put("etc/sunshine/secureboot/enabled")
+        self.wrapped("--target=i386-pc", "/dev/vda")
+        self.assertEqual(self.log(), ["real --target=i386-pc /dev/vda"])
+
+    def test_uefi_install_gets_the_secure_arguments_and_is_signed(self):
+        self.put("etc/sunshine/secureboot/enabled"); self.put("var/lib/sbctl/keys/db/db.key", "k")
+        r = self.wrapped("--target=x86_64-efi", "--efi-directory=/boot/efi", "--removable")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        real = next(l for l in self.log() if l.startswith("real"))
+        self.assertIn("--disable-shim-lock", real); self.assertIn("--modules=", real)
+        self.assertTrue(any(l.startswith("sbctl sign -s") for l in self.log()))
+
+    def test_a_failed_install_is_not_signed(self):
+        self.put("etc/sunshine/secureboot/enabled")
+        self.wrapped("--version")
+        self.calls.write_text("")
+        self.stub("real-grub-install", f'echo "real $*" >>{self.calls}; exit 4')
+        e = {"PATH": f"{self.bin}:/usr/bin:/bin", "SUNSHINE_ROOT": str(self.root), "SUNSHINE_I18N": "/nonexistent"}
+        r = subprocess.run(["bash", str(self.bin / "grub-install"), "--target=x86_64-efi"], env=e, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 4)
+        self.assertEqual([l for l in self.log() if l.startswith("sbctl")], [])
+
+
+class Doctor(unittest.TestCase):
+    def test_doctor_checks_the_signatures_only_when_signing_was_set_up_and_fixes_with_sign(self):
+        text = (ROOT / "profile/airootfs/usr/local/bin/sunshine-doctor").read_text()
+        self.assertIn("/etc/sunshine/secureboot/enabled", text)
+        self.assertIn("sbctl verify", text)
+        self.assertIn("sunshine-secureboot sign", text)

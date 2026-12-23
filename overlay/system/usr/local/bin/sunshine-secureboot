@@ -6,6 +6,7 @@
 #   sunshine-secureboot enroll               enrol the keys (firmware in Setup Mode), after an interrupted setup
 #   sunshine-secureboot sign                 sign GRUB and every kernel again (the pacman hook does this after updates)
 #   sunshine-secureboot reinstall            install GRUB again so that it still starts under Secure Boot (use instead of a plain grub-install)
+#   sunshine-secureboot grub-args            the extra grub-install arguments (used by /usr/local/bin/grub-install while signing is on)
 #   sunshine-secureboot disable              stop re-signing (turn Secure Boot off in the firmware first)
 #   sunshine-secureboot undo [--dry-run]     disable, GRUB without signing, keys moved aside; the keys in the firmware stay until you clear them there
 # WHAT IT COVERS: the firmware starts only GRUB and kernels signed with your key. It does NOT cover the initramfs, grub.cfg or kernel modules built
@@ -58,14 +59,19 @@ fallback_is_ours() {   # may the fallback loader EFI/BOOT/BOOTX64.EFI be written
   command -v sunshine-esp-fallback >/dev/null && sunshine-esp-fallback "$SR$ESP" 2>/dev/null
 }
 
+grub_args() {   # the extra grub-install arguments that make GRUB start under Secure Boot, one per line
+  local mods; mods=$(grub_modules)
+  [ -n "$mods" ] || { bad "$(loc "GRUB has no modules here: is grub installed?")" >&2; return 1; }
+  printf '%s\n' "--modules=$mods" --disable-shim-lock
+  [ -r "$SR/usr/share/grub/sbat.csv" ] && printf '%s\n' --sbat "$SR/usr/share/grub/sbat.csv"
+  return 0
+}
 grub_install() {   # grub_install secure|plain
-  local mods args
+  local args extra
   args=(--target=x86_64-efi --efi-directory="$SR$ESP" --bootloader-id=SunshineOS --recheck)
   if [ "$1" = secure ]; then
-    mods=$(grub_modules)
-    [ -n "$mods" ] || { bad "$(loc "GRUB has no modules here: is grub installed?")"; return 1; }
-    args+=(--modules="$mods" --disable-shim-lock)
-    [ -r "$SR/usr/share/grub/sbat.csv" ] && args+=(--sbat "$SR/usr/share/grub/sbat.csv")
+    mapfile -t extra < <(grub_args) && [ ${#extra[@]} -gt 0 ] || return 1
+    args+=("${extra[@]}")
   fi
   run grub-install "${args[@]}" || return 1
   if fallback_is_ours; then run grub-install "${args[@]/--bootloader-id=SunshineOS/--removable}" || return 1; fi
@@ -175,8 +181,9 @@ case "$cmd" in
   enroll) need_ready; enroll ;;
   sign) sign ;;
   reinstall) reinstall ;;
+  grub-args) grub_args ;;   # for the grub-install wrapper
   disable) disable ;;
   undo) undo ;;
-  help|--help|-h) sed -n 2,15p "$0" ;;
-  *) sed -n 2,15p "$0"; exit 2 ;;
+  help|--help|-h) sed -n 2,16p "$0" ;;
+  *) sed -n 2,16p "$0"; exit 2 ;;
 esac

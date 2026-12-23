@@ -1,0 +1,11 @@
+#!/bin/bash
+# GRUB's own grub-install, with one addition: while Secure Boot signing is on (sunshine-secureboot setup), a UEFI install gets the modules inside the
+# image and no shim lock, and the result is signed. Without that, any tool or person that reinstalls GRUB would leave a loader the firmware refuses.
+real=/usr/bin/grub-install
+if [ -e /etc/sunshine/secureboot/enabled ] && [[ " $* " == *" --target=x86_64-efi "* ]] && [[ " $* " != *" --modules"* ]] && command -v sunshine-secureboot >/dev/null; then
+  mapfile -t extra < <(sunshine-secureboot grub-args) && [ ${#extra[@]} -gt 0 ] || { echo "grub-install: Secure Boot arguments could not be made; GRUB was not installed" >&2; exit 1; }
+  "$real" "$@" "${extra[@]}" || exit $?
+  sunshine-secureboot sign --hook
+  exit 0
+fi
+exec "$real" "$@"
