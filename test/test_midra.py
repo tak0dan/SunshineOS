@@ -49,7 +49,9 @@ def mirror(tmp, env, key, name, tamper=False, asc=True, digest=True, build="2026
     tb.write_bytes(b"stage3-bytes" * 100)
     sign(env, key, tb)
     dg = d / (tb.name + ".DIGESTS")
-    dg.write_text("# SHA512 HASH\n" + hashlib.sha512(tb.read_bytes()).hexdigest() + "  " + tb.name + "\n")
+    # the real file lists a BLAKE2B section FIRST, with hashes of the same length as SHA512 (found by the ISO end-to-end run)
+    dg.write_text("# BLAKE2B HASH\n" + hashlib.blake2b(tb.read_bytes()).hexdigest() + "  " + tb.name + "\n"
+                  "# SHA512 HASH\n" + hashlib.sha512(tb.read_bytes()).hexdigest() + "  " + tb.name + "\n")
     sign(env, key, dg, clear=True); os.replace(str(dg) + ".signed", dg)
     if not digest: dg.unlink()
     idx = m / "releases/amd64/autobuilds/idx"
