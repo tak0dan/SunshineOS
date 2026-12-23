@@ -350,6 +350,11 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
       continue;
     if (m_platform == QStringLiteral("gentoo"))
       continue;
+    bool offered = true;
+    for (const auto &need : app.value("needs").toArray())
+      offered = offered && m_capabilities.contains(need.toString());
+    if (!offered)
+      continue;
     groups[app.value("group").toString()].append(app);
   }
   QStringList groupNames = groups.keys();
