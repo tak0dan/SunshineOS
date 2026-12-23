@@ -39,6 +39,19 @@ class Flavors(unittest.TestCase):
         self.run_("apply", "sirius", "--root", self.root, "--offline")
         self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\nsunshine-art-sirius\n")
 
+    def test_offline_what_the_image_already_carries_is_installed_and_only_the_rest_waits(self):
+        """Offline install: the unpacked image has some of the sun's packages (pacman -T lists what is still missing); only those are left for later."""
+        with open(f"{self.w}/bin/pacman", "w") as f:
+            f.write("#!/bin/sh\nfor a; do [ \"$a\" = nix ] && n=nix; [ \"$a\" = -T ] && t=1; done\n[ -n \"$t\" ] && { echo $n; exit 127; }\nexit 1\n")
+        r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\n")
+        with open(f"{self.w}/bin/pacman", "w") as f:
+            f.write("#!/bin/sh\nexit 0\n")      # -T: everything is there
+        shutil.rmtree(f"{self.root}/var")
+        r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("installed from the image", r.stdout)
+        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/wanted-packages"))
+
     def test_package_configuration_waits_for_the_package(self):
         self.run_("apply", "sirius", "--root", self.root, "--offline")
         self.assertFalse(os.path.exists(f"{self.root}/etc/nix/nix.conf"))

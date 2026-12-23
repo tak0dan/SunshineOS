@@ -151,6 +151,16 @@ def install(root, packages):
     return missing
 
 
+def not_installed(root, packages):
+    """What of `packages` the system at `root` still lacks (provides count). The image carries the offline payload: without internet, or when only
+    part of the network answers, these are installed already and only the rest waits for the first update."""
+    if not packages:
+        return []
+    cmd = ["pacman", "-T", *packages] if root == "/" else ["pacman", "--root", root, "--dbpath", os.path.join(root, "var/lib/pacman"), "-T", *packages]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    return [p for p in done.stdout.split() if p in packages] if done.returncode in (0, 127) else packages
+
+
 def catalogue_apps(root):
     """Catalogue entries by id, to look up the packages of an app. Empty when there is no catalogue (the apps are then only queued)."""
     for path in (os.environ.get("SUNSHINE_CATALOGUE"), os.path.join(root, "usr/share/sunshine/catalogue.toml"), "/usr/share/sunshine/catalogue.toml"):
@@ -401,6 +411,9 @@ def apply(ident, root, online, moon_ids=(), option_ids=(), app_ids=None):
     if packages and online:
         print(f"installing for {flavor['name']}: {' '.join(packages)}")
         left = install(root, packages)
+    left = not_installed(root, left)     # online first for freshness; whatever the image already carries is installed (no internet, or a partly reachable network)
+    if packages and not left and not online:
+        print(f"{flavor['name']}: no internet, everything is installed from the image; the current versions follow at the first update")
     installed = bool(packages) and not set(left) & set(own)    # the flavor's own configuration needs the flavor's own packages
     if left:
         wanted = os.path.join(root, "var/lib/sunshine/wanted-packages")

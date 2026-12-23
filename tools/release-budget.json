@@ -1,33 +1,37 @@
 {
-  "_comment": "Measured 2026-12-23 on main c37a298f (tools/mkiso-profiles.sh dry run); max_bytes = measured + 5%.",
+  "_comment": "measured_bytes: 2026-12-23 on main c37a298f, BEFORE the offline payload (tools/offline-required.py). max_bytes = (measured + estimated offline payload) + 5%; the payload estimate is 13.54 GB installed x 0.38 (the squashfs ratio of the 2.95 GB COSMIC/GNOME/toolchain cut, which saved 1.12 GB at zstd 15) x measured profile / zstd-15 profile. Re-measure with a real build and replace measured_bytes.",
   "profiles": {
     "alpha": {
       "zstd_level": 1,
       "measured_bytes": 4355373056,
-      "max_bytes": 4573141708,
+      "max_bytes": 10643551160,
       "build_seconds": 253,
-      "volume_label": "SUNSHINE_202612_A"
+      "volume_label": "SUNSHINE_202612_A",
+      "offline_payload_estimate_bytes": 5781342335
     },
     "standard": {
       "zstd_level": 15,
       "measured_bytes": 3876421632,
-      "max_bytes": 4070242713,
+      "max_bytes": 9473101713,
       "build_seconds": 244,
-      "volume_label": "SUNSHINE_202612"
+      "volume_label": "SUNSHINE_202612",
+      "offline_payload_estimate_bytes": 5145580000
     },
     "performance": {
       "zstd_level": 11,
       "measured_bytes": 3889381376,
-      "max_bytes": 4083850444,
+      "max_bytes": 9504772410,
       "build_seconds": 140,
-      "volume_label": "SUNSHINE_202612_P"
+      "volume_label": "SUNSHINE_202612_P",
+      "offline_payload_estimate_bytes": 5162782824
     },
     "compact": {
       "zstd_level": 22,
       "measured_bytes": 3679059968,
-      "max_bytes": 3863012966,
+      "max_bytes": 8990794241,
       "build_seconds": 678,
-      "volume_label": "SUNSHINE_202612_C"
+      "volume_label": "SUNSHINE_202612_C",
+      "offline_payload_estimate_bytes": 4883601214
     }
   }
 }
