@@ -1,0 +1,66 @@
+== 1. fresh install, first boot, UEFI
+-- typed login on tty2, then add ssh to configuration.nix and rebuild (also the changed-configuration test)
+PASS  ssh works after the typed rebuild
+fish: Missing end to balance this for loop
+for i in $(seq 1 90); do grep -q "^done" /tmp/rebuild1.log && break; sleep 5; done; tail -5 /tmp/rebuild1.log
+^~^
+PASS  first rebuild succeeded (switch finished)
+PASS  UEFI firmware (efivars present)
+-- facts
+ANSI_COLOR="0;38;2;126;186;228"
+BUG_REPORT_URL="https://github.com/NixOS/nixpkgs/issues"
+BUILD_ID="27.05pre-git"
+eirwen
+/dev/vda3[/@] btrfs rw,relatime,discard=async,space_cache=v2,subvolid=256,subvol=/@
+active
+running
+assets
+configuration.nix
+configure-install.py
+hardware-configuration.nix
+nixpkgs-revision
+README.md
+sunshine-fastfetch
+sunshine-user.nix
+/nix/store/3fpypqjc14mk3ijpibayff6kcyw4vaqn-gnugrep-3.12/bin/grep: /boot/grub/grub.cfg: Permission denied
+/boot/efi/EFI:
+BOOT
+
+/boot/efi/EFI/BOOT:
+BOOTX64.EFI
+/nix/store/w7n2d8pgx5bl338z9zrhgfqzp2616c2c-nixos-system-eirwen-27.05pre-git
+PASS  no flake files on the installed system
+PASS  plain channel, no flakes in nix.conf
+PASS  stale Arch loader gone from the ESP
+active
+PASS  display manager is active
+Generation  Build-date           NixOS version  Kernel   Configuration Revision  Specialisation  Current
+2           2026-12-23 03:02:13  27.05pre-git   6.18.67  Unknown                 []              True
+1           2026-12-23 02:33:30  27.05pre-git   6.18.67  Unknown                 []              False
+== 2. second changed configuration, then rollback
+nixos-rebuild-switch-to-configuration.service: Deactivated successfully.
+nixos-rebuild-switch-to-configuration.service: Consumed 384ms CPU time over 1.652s wall clock time, 30.8M memory peak, 11.1M read from disk, 2.3M written to disk.
+Done. The new configuration is /nix/store/iydd2hrmxpxpai182125w8wd1bwwfvhm-nixos-system-eirwen-27.05pre-git
+PASS  generation 3 is active (marker present)
+nixos-rebuild-switch-to-configuration.service: Deactivated successfully.
+nixos-rebuild-switch-to-configuration.service: Consumed 334ms CPU time over 1.425s wall clock time, 18.6M memory peak, 32K read from disk, 1.7M written to disk.
+Done. The new configuration is /nix/var/nix/profiles/system
+PASS  rollback removed the marker
+PASS  rollback changed the active system
+active
+PASS  ssh survived the rollback (generation 2 keeps it)
+-- reboot: the default entry must be the rolled-back generation
+PASS  rebooted
+PASS  marker still absent after reboot
+/nix/store/3fpypqjc14mk3ijpibayff6kcyw4vaqn-gnugrep-3.12/bin/grep: /boot/grub/grub.cfg: Permission denied
+PASS  GRUB lists the older generations
+== 3. SAME disk, BIOS firmware
+PASS  BIOS boot: ssh
+PASS  BIOS firmware (no efivars)
+active
+PASS  BIOS boot reached the display manager
+== 4. SAME disk, UEFI again
+PASS  UEFI again: ssh
+PASS  UEFI firmware again
+Connection to 127.0.0.1 closed by remote host.
+RESULT: PASS

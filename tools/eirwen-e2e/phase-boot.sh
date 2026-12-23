@@ -23,7 +23,8 @@ echo "-- typed login on tty2, then add ssh to configuration.nix and rebuild (als
 "$e2e" type "$user"; "$e2e" key ret; sleep 2
 "$e2e" type "$pass"; "$e2e" key ret; sleep 4
 pub=$(cut -d' ' -f1,2 "$state/key.pub")
-"$e2e" type "echo '$pass' | sudo -S -p '' sed -i 's|^  system.stateVersion|  services.openssh.enable = true;\n  users.users.$user.openssh.authorizedKeys.keys = [ \"$pub\" ];\n  system.stateVersion|' /etc/nixos/configuration.nix"
+# the shipped configuration says `services.openssh.enable = false;`: flip it (a real edit of the manifesto) and authorise the test key
+"$e2e" type "echo '$pass' | sudo -S -p '' sed -i -e 's|services.openssh.enable = false|services.openssh.enable = true|' -e 's|^  system.stateVersion|  users.users.$user.openssh.authorizedKeys.keys = [ \"$pub\" ];\n  system.stateVersion|' /etc/nixos/configuration.nix"
 "$e2e" key ret; sleep 3
 "$e2e" type "echo '$pass' | sudo -S -p '' nixos-rebuild switch > /tmp/rebuild1.log 2>&1; echo done >> /tmp/rebuild1.log"
 "$e2e" key ret
