@@ -339,6 +339,9 @@ if ! fits "$SWAP_GIB"; then
 fi
 fi
 
+if [ "$FLAVOR" = temple ]; then
+  die "Temple builds its TempleOS disk through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made."
+fi
 if [ "$FLAVOR" = eirwen ]; then
   die "Eirwen installs NixOS through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made."
 fi

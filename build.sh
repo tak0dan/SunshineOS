@@ -33,7 +33,7 @@ printf '%s.%s\n' "$(date +%Y.%m.%d)" "$(git rev-list --count HEAD 2>/dev/null ||
 
 docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e EXPORT_ROOTFS="${EXPORT_ROOTFS:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
   -v "$PWD/profile:/profile-src:ro" -v "$PWD/repo:/repo:ro" -v "$PWD/out:/out" -v sunshineos-work:/work \
-  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$PWD/tools:/tools:ro" -v "$PWD/overlay/sirius:/sirius:ro" \
+  -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$PWD/tools:/tools:ro" -v "$PWD/overlay/sirius:/sirius:ro" -v "$PWD/temple:/temple-src:ro" \
   sunshineos-builder bash -c '
     set -u
     umask 022
@@ -71,6 +71,9 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
     # mkarchiso is populating its temporary root. The installed package restores
     # it for real systems, where the helper and disk are available.
     rm -f /profile/airootfs/usr/share/libalpm/hooks/99-sunshine-dual-grub.hook
+    # Temple: the live installer builds its disk image from these sources (sunshine-temple-install)
+    mkdir -p /profile/airootfs/usr/share/sunshine/temple/temple && cp -a /temple-src/. /profile/airootfs/usr/share/sunshine/temple/temple/ \
+      && find /profile/airootfs/usr/share/sunshine/temple -name __pycache__ -prune -exec rm -rf {} +
     bash /tools/prefetch.sh || { echo "ERROR: profile package prefetch failed; refusing to build an incomplete ISO"; exit 1; }
     # Nix is included in the live environment because the Eirwen Calamares path
     # uses it to install NixOS over the temporary Arch target.

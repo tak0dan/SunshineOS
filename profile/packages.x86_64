@@ -78,6 +78,10 @@ pcsclite
 ppp
 pv
 qemu-guest-agent
+# Temple (TempleOS hosted in QEMU): the live installer builds the disk, the installed system runs it
+qemu-system-x86
+qemu-img
+qemu-ui-gtk
 refind
 reflector
 rsync

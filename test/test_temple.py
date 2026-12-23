@@ -22,6 +22,12 @@ class Sources(unittest.TestCase):
             pin = e.get("sha256") or e.get("commit") or ""
             self.assertRegex(pin, r"^(?:[0-9a-f]{64}|[0-9a-f]{40})$", name)
 
+    def test_cache_can_move_to_another_disk(self):
+        import subprocess
+        out = subprocess.run([sys.executable, "-B", "-c", "from temple import fetch; print(fetch.CACHE)"], cwd=ROOT,
+                             env={"TEMPLE_CACHE": "/x/y", "PATH": "/usr/bin"}, capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip(), "/x/y")
+
     def test_verify_rejects_changed_file(self):
         from temple import fetch
         with tempfile.TemporaryDirectory() as d:
@@ -245,9 +251,29 @@ class Vm(unittest.TestCase):
             self.assertIn(want, cmd)
         self.assertNotIn("virtio", cmd)
 
+    def test_command_falls_back_to_tcg(self):
+        # the installer may itself run in a VM without /dev/kvm: a fixed "-accel kvm" would stop the image build
+        from temple import vm
+        cmd = vm.command("/x/a.iso", "/x/d.qcow2")
+        self.assertEqual([cmd[i + 1] for i, a in enumerate(cmd) if a == "-accel"], ["kvm", "tcg"])
 
-if __name__ == "__main__":
-    unittest.main()
+    @staticmethod
+    def ppm(rows, width=4, height=40, fill=0):
+        pix = bytearray([fill]) * (width * height * 3)
+        for (x, y) in rows:
+            pix[(y * width + x) * 3] = 255
+        return b"P6\n%d %d\n255\n" % (width, height) + bytes(pix)
+
+    def test_picture_change_ignores_the_status_bar_and_a_blinking_cursor(self):
+        from temple import vm
+        a = self.ppm([])
+        self.assertFalse(vm.changed(a, self.ppm([(1, 2)])))              # clock in the top bar
+        self.assertFalse(vm.changed(a, self.ppm([(1, 30)]), 0.02))       # one pixel of 160: the cursor
+        self.assertTrue(vm.changed(a, self.ppm([(x, 30) for x in range(4)] + [(x, 31) for x in range(4)]), 0.02))
+
+    def test_picture_change_sees_a_new_size(self):
+        from temple import vm
+        self.assertTrue(vm.changed(self.ppm([]), self.ppm([], height=60)))
 
 
 class Payload(unittest.TestCase):
