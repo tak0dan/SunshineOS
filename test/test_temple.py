@@ -347,6 +347,16 @@ class TileWm(unittest.TestCase):
     """Rules the VM runs taught the tiling manager (hiding a window needs a z-buffer rebuild; no disk or kill in the key handler)."""
     TEXT = (ROOT / "temple" / "payload" / "Sun" / "Tile" / "Tile.HC").read_text()
 
+    def test_variable_is_one_word_among_mods(self):
+        # "$mod SHIFT" once lost SHIFT: every shift bind (movetoworkspace, movewindow) never matched
+        self.assertIn("TlMod(tl_var)", self.body("TlParseLine"))
+        self.assertNotIn("mods=tl_var", self.body("TlParseLine"))
+
+    def test_exec_runs_the_config_command_and_lives_in_adam(self):
+        self.assertIn("ExePutS(cmd)", self.body("TlRun"))
+        sun = (ROOT / "temple" / "payload" / "Sun" / "Sun.HC").read_text()
+        self.assertNotIn('ExePrint("#include \\"C:/Sun/Tile', sun)   # code compiled in a terminal is freed when it closes
+
     @classmethod
     def body(cls, name):
         m = re.search(r"^\w+\s+\**" + name + r"\(.*?^}", cls.TEXT, re.S | re.M)
