@@ -18,7 +18,7 @@ class Presets(unittest.TestCase):
             stub(self.d, name, f'echo "{name} $*" >> {self.calls}')
         stub(self.d, "id", "echo 0")
         stub(self.d, "pacman", f'''echo "pacman $*" >> {self.calls}
-case "$*" in "-Qqen") printf 'bash\\nnano\\n';; "-Qi bash nano") printf 'Installed Size  : 1.00 MiB\\n';; esac''')
+case "$*" in "-Qqn") printf 'bash\\nnano\\n';; "-Qi bash nano") printf 'Installed Size  : 1.00 MiB\\n';; esac''')
         stub(self.d, "snapper", f'echo "snapper $*" >> {self.calls}\ncase "$*" in *list*) printf "number\\n0\\n1\\n2\\n";; esac')
         Path(self.d, "var/cache/pacman/pkg").mkdir(parents=True)
         self.tty = Path(self.d, "tty")
@@ -85,6 +85,21 @@ case "$1 $2" in "-Qq pipewire"|"-Qq wireplumber") exit 0;; "-Qq "*) exit 1;; esa
         self.assertIn("snapper -c root delete", log)
         self.assertIn("snapper -c root delete-config", log)
         self.assertLess(log.index("delete-config"), log.index("sunshine-snapshot setup"))
+
+    def test_reset_snapper_stops_when_the_restore_points_could_not_be_deleted(self):
+        stub(self.d, "snapper", f'echo "snapper $*" >> {self.calls}\ncase "$*" in *list*) printf "number\\n0\\n1\\n2\\n";; *"delete --sync"*) exit 1;; esac')
+        r = self.go("reset-snapper", answer="reset-snapper\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("delete-config", self.log())
+
+    def test_reinstall_native_takes_every_native_package_not_only_the_explicit_ones(self):
+        self.go("reinstall-native", "--yes")
+        self.assertIn("pacman -Qqn", self.log())
+        self.assertNotIn("-Qqen", self.log())
+
+    def test_keyring_says_the_databases_are_newer_than_the_system_now(self):
+        r = self.go("keyring", "--yes")
+        self.assertIn("sunshine-update", r.stdout)
 
     def test_reset_snapper_refuses_while_booted_from_a_restore_point(self):
         Path(self.d, "cmdline").write_text("root=x rootflags=subvol=@/.snapshots/5/snapshot ro")

@@ -27,10 +27,10 @@ holds() {   # CONDITION: does it hold on this system? unknown conditions never h
   local name ver op
   case $1 in
     arch=*) [ "$(uname -m)" = "${1#arch=}" ];;
-    pkg=*) [[ ${1#pkg=} =~ ^([^<>=]+)([<>=]?)(.*)$ ]] || return 1
+    pkg=*) [[ ${1#pkg=} =~ ^([^<>=]+)(<=|>=|<|>|=)?(.*)$ ]] || return 1
       name=${BASH_REMATCH[1]}; op=${BASH_REMATCH[2]}; ver=${BASH_REMATCH[3]}
       have=$(pacman -Q "$name" 2>/dev/null | cut -d' ' -f2) && [ -n "$have" ] || return 1
-      case $op in '') return 0;; '<') [ "$(vercmp "$have" "$ver")" -lt 0 ];; '>') [ "$(vercmp "$have" "$ver")" -gt 0 ];; '=') [ "$(vercmp "$have" "$ver")" -eq 0 ];; esac;;
+      case $op in '') return 0;; '<') [ "$(vercmp "$have" "$ver")" -lt 0 ];; '<=') [ "$(vercmp "$have" "$ver")" -le 0 ];; '>=') [ "$(vercmp "$have" "$ver")" -ge 0 ];; '>') [ "$(vercmp "$have" "$ver")" -gt 0 ];; '=') [ "$(vercmp "$have" "$ver")" -eq 0 ];; esac;;
     *) return 1;;
   esac
 }

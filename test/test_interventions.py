@@ -94,6 +94,14 @@ class Interventions(unittest.TestCase):
         self.go("run")
         self.assertEqual(self.runs(), [])
 
+    def test_greater_or_equal_and_less_or_equal_conditions_work(self):
+        self.add("20261201-ge.sh", GOOD.replace("pkg=foo<2.0-1", "pkg=foo>=1.5-1"))
+        self.assertEqual(self.go("run").returncode, 0)
+        self.assertEqual(self.runs(), ["applied"])
+        self.add("20261202-le.sh", GOOD.replace("pkg=foo<2.0-1", "pkg=foo<=1.0-1").replace("20261201-foo", "20261202-le"))
+        self.go("list")
+        self.assertEqual(self.runs(), ["applied"])   # 1.5-1 is not <= 1.0-1: the second one stays skipped
+
     def test_unknown_condition_fails_closed(self):
         self.add("20261201-foo.sh", GOOD.replace("arch=x86_64", "moon=full"))
         self.go("run")
