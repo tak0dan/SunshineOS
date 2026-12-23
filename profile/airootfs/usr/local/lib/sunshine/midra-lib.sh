@@ -69,7 +69,7 @@ midra_pick_stage3() {
 midra_digest_ok() {
   local want
   midra_signed_text "$1" "$2" "$2.signed" || return 1
-  want=$(awk -v n="${3##*/}" 'length($1)==128 && $2==n {print $1; exit}' "$2.signed")
+  want=$(awk -v n="${3##*/}" '/^# /{sec=$2} sec=="SHA512" && length($1)==128 && $2==n {print $1; exit}' "$2.signed")   # the file also lists BLAKE2B hashes of the same length: only the SHA512 section counts
   [ -n "$want" ] && [ "$(sha512sum < "$3" | cut -d' ' -f1)" = "$want" ]
 }
 
