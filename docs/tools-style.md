@@ -111,3 +111,10 @@ the rest are machine interfaces, installer steps, GUIs or silent hooks. "Effort"
 | sunshine-bootguard (`boot guard: …`), sddm-theme, sessions, access, swap, rescue-boot, temple*, midra*, eirwen*, flavor-install | bash | plain `echo` | not migrated | low to medium each (replace `echo` by `sun_item`; tests assert some strings) |
 | sunshine-visuals, visuals-gui, welcome, pet, pods, update-gui, autorotate, toolbox | python/Qt | GUIs or own presentation | not terminal tools | out of scope |
 | sunshine-hack, dev, polaris, crypto, flavor (edition packages) | python | own printing | not migrated | medium (own repos) |
+
+### Doctor, before and after
+
+The real `sunshine-doctor` (check only, a fake root in a user namespace, 100 columns, the tail of the run). The doctor already used the same marks; what changed is that the colours and marks now come from the style file and no escape code goes into a pipe.
+
+![before](img/tools-style/doctor-before.png)
+![after](img/tools-style/doctor-after.png)
