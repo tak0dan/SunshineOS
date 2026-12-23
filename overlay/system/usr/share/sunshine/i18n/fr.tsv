@@ -555,3 +555,8 @@ They include Sunshine OS themes and tools.	Elles incluent des thèmes et des out
 Update	Mettre à jour
 Nothing was updated: this is the live session.	Rien n'a été mis à jour : c'est la session live.
 Nothing was updated: read the Arch Linux news above first, then run sunshine-update in a terminal.	Rien n'a été mis à jour : lis d'abord les actualités d'Arch Linux ci-dessus, puis lance sunshine-update dans un terminal.
+more news for your packages	autres actualités sur tes paquets
+orphaned packages	paquets orphelins
+.pacnew files to review	fichiers .pacnew à examiner
+A restart is recommended after updating:	Un redémarrage est recommandé après la mise à jour :
+Later	Plus tard

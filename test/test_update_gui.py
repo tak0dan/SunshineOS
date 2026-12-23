@@ -94,13 +94,14 @@ class Notify(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             bindir = pathlib.Path(d) / "bin"
             bindir.mkdir()
-            for name, code in (("checkupdates", "printf 'a 1 2\\nb 1 2\\n'"), ("sunshine-update-check", "exit 0"), ("notify-send", "exit 0")):
+            for name, code in (("checkupdates", "printf 'a 1 2\\nb 1 2\\n'"), ("sunshine-update-check", "exit 0"), ("notify-send", "exit 0"),
+                              ("pacman", "exit 1")):
                 (bindir / name).write_text("#!/bin/sh\n" + code + "\n")
                 (bindir / name).chmod(0o755)
             cache = pathlib.Path(d) / "cache/sunshine"
             cache.mkdir(parents=True)
             (cache / "update-state.json").write_text(state)
-            env = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": d, "SUNSHINE_LIB": "/nonexistent/", "XDG_CACHE_HOME": d + "/cache",
+            env = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": d, "SUNSHINE_LIB": str(REPO / "overlay/system/usr/local/lib/sunshine"), "SUNSHINE_I18N": str(REPO / "overlay/system/usr/share/sunshine/i18n"), "XDG_CACHE_HOME": d + "/cache",
                    "SUNSHINE_ROOT": d, "LC_ALL": "C", "LANG": "C"}
             return subprocess.run(["bash", str(self.NOTIFIER), "--dry-run"], capture_output=True, text=True, env=env, timeout=30)
 

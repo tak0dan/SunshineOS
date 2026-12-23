@@ -6,6 +6,7 @@ import html
 import json
 import os
 import re
+import time
 import urllib.request
 
 NEWS_URL = os.environ.get("SUNSHINE_NEWS_URL", "https://tak0dan.github.io/sunshineos-site/news.json")
@@ -54,14 +55,35 @@ def sunshine_news(lang="en", online=True):
     return sorted(items, key=lambda i: i["date"], reverse=True)
 
 
-def arch_news(limit=5, online=True):
-    """The latest Arch Linux news as {date, title, url, action}; action is True for a change that needs the user before updating."""
-    if not online:
-        return []
+def _arch_feed(online, ttl):
+    """The Arch news feed: the remembered copy while it is younger than ttl seconds, else the site; the older copy when the site fails."""
+    cache = os.path.join(CACHE_DIR, "arch-news.xml")
     try:
-        feed = _get(ARCH_URL, 8)
+        fresh = ttl and time.time() - os.path.getmtime(cache) < ttl
     except OSError:
-        return []
+        fresh = False
+    if not fresh and online:
+        try:
+            text = _get(ARCH_URL, 8)
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            with open(cache, "w", encoding="utf-8") as f:
+                f.write(text)
+            return text
+        except OSError:
+            pass
+    if ttl:
+        try:
+            with open(cache, encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            pass
+    return ""
+
+
+def arch_news(limit=5, online=True, ttl=0):
+    """The latest Arch Linux news as {date, title, url, action, text}; action is True for a change that needs the user before updating.
+    ttl > 0 keeps the feed for that many seconds and answers from the remembered copy when the site cannot be reached (the notifier)."""
+    feed = _arch_feed(online, ttl) if (online or ttl) else ""
     out = []
     for it in re.findall(r"<item>(.*?)</item>", feed, re.S)[:limit]:
         def field(name):
@@ -72,8 +94,10 @@ def arch_news(limit=5, online=True):
         except (TypeError, ValueError):
             continue
         recent = (datetime.datetime.now(datetime.timezone.utc) - when).days <= 21
-        out.append({"date": when.date().isoformat(), "title": field("title"), "url": field("link"),
-                    "action": recent and bool(ACTION.search(field("title") + field("description")))})
+        text = re.sub(r"<[^>]+>", " ", field("title") + " " + html.unescape(field("description")))
+        out.append({"date": when.date().isoformat(), "title": field("title"), "url": field("link"), "text": text,
+                    "action": recent and bool(ACTION.search(field("title") + field("description"))),
+                    "age": (datetime.datetime.now(datetime.timezone.utc) - when).days})
     return out
 
 

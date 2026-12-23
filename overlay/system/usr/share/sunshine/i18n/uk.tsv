@@ -554,3 +554,8 @@ They include Sunshine OS themes and tools.	Серед них теми та ін�
 Update	Оновити
 Nothing was updated: this is the live session.	Нічого не оновлено: це живий сеанс.
 Nothing was updated: read the Arch Linux news above first, then run sunshine-update in a terminal.	Нічого не оновлено: спершу прочитайте новини Arch Linux вище, потім запустіть sunshine-update у терміналі.
+more news for your packages	ще новин про ваші пакунки
+orphaned packages	осиротілих пакунків
+.pacnew files to review	файлів .pacnew для перегляду
+A restart is recommended after updating:	Після оновлення рекомендовано перезапуск:
+Later	Пізніше
