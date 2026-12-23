@@ -19,4 +19,8 @@ else
   sun_success_anim() { :; }
   Y=; G=; R=; B=; N=
 fi
+# a library older than this tool (a half-updated system) lacks the newer blocks: plain stand-ins, so a repair tool never dies on a missing function
+declare -F sun_sec >/dev/null || sun_sec() { printf '\n* %s\n' "$*"; }
+declare -F sun_item >/dev/null || sun_item() { local m; case $1 in ok) m=+;; bad) m=x;; warn) m='!';; fixed) m='~ fixed:';; *) m=i;; esac; shift; printf '  %s %s\n' "$m" "$*"; }
+declare -F sun_bullet >/dev/null || sun_bullet() { printf '  - %s\n' "$*"; }
 SUDO=; [ "$(id -u)" -ne 0 ] && SUDO=sudo

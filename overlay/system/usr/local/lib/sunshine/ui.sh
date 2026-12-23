@@ -8,6 +8,7 @@
  # sun_exec_priv cmd...           re-exec a tool with terminal sudo when started from a terminal, polkit only from a launcher
  # sun_item KIND text...          an indented status line under a section; KIND is ok|bad|warn|info|fixed (the shape sunshine-health-scan reads: "  ✘ text", "  ! text")
  # sun_step N TOTAL title         a section heading with its place in a run:  ☀ title  (2/5)
+ # sun_bullet text...             "  • text" (a list under a heading)
  # sun_kv KEY VALUE               "  key  value" with the keys aligned by the caller's width (SUN_KV_W, default 14)
  # sun_table                      reads TSV on stdin (first line = headers), prints an aligned table clipped to the terminal width
  # sun_summary OK WARN FAIL [FIXED]  the closing line of a check: counts with the heading colour, red on failure
@@ -32,7 +33,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
    [ -n "$_l" ] && [ "$_l" != en ] && [ -r "${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/$_l.tsv" ] && SUN_LANG=$_l
    grep -qi '^city=.*toulouse' /etc/sunshine/install-location 2>/dev/null && SUN_LANG=uk
  fi
- declare -A T
+ declare -gA T
  if [ "$SUN_LANG" != en ] && [ -r "${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/$SUN_LANG.tsv" ]; then
    while IFS=$'\t' read -r _k _v; do [ -n "$_k" ] && [ "${_k:0:1}" != '#' ] && T[$_k]=$_v; done < "${SUNSHINE_I18N:-/usr/share/sunshine/i18n}/$SUN_LANG.tsv"
  fi
@@ -43,7 +44,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
    printf '%s' "$s"; }
  t() { local k=$1; [ -n "${T[$k]+x}" ] && printf '%s' "${T[$k]}" || printf '%s' "${2:-$1}"; }
  # the style file sits next to this library; without it the tools print plain text (no colour, ASCII marks) instead of failing
- declare -A S
+ declare -gA S
  _sun_style=${SUN_UI_STYLE:-${BASH_SOURCE[0]%/*}/ui-style.conf}
  if [ -r "$_sun_style" ]; then
    while IFS== read -r _k _v; do [ -n "$_k" ] && [ "${_k:0:1}" != '#' ] && S[$_k]=$_v; done < "$_sun_style"
@@ -62,7 +63,8 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
  _cozy() { [ "$SUN_COZY" = on ] && printf '%s' "$1" || printf '%s' "$2"; }
  _sun_night_notice() { [ "${_SUN_NOTICED:-0}" = 0 ] || return 0; [ "$SUN_COZY" = on ] && [ "$SUN_NIGHT" = 1 ] || return 0
    _SUN_NOTICED=1; printf '%s%s %s%s\n' "$IRIS" '🌙' "$(t cozy_done_night 'You really should rest now. Take a good care of your health 🌙💤')" "$N"; }
- sec() { _sun_night_notice; printf '\n%s%s %s%s\n' "$Y$B" "$(_cozy "${S[glyph.section]}" "${S[plain.section]}")" "$(loc "$*")" "$N"; }
+ sun_sec() { _sun_night_notice; printf '\n%s%s %s%s\n' "$Y$B" "$(_cozy "${S[glyph.section]}" "${S[plain.section]}")" "$(loc "$*")" "$N"; }
+ sec() { sun_sec "$@"; }
  say() { sec "$@"; }
  ok()  { printf '%s%s %s%s\n' "$OKC" "$(_cozy "${S[glyph.ok]} ${S[cozy.ok]}" "${S[plain.ok]}")" "$(loc "$*")" "$N"; }
  bad() { printf '%s%s %s%s\n' "$R" "$BADI" "$(loc "$*")" "$N"; }
@@ -78,6 +80,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
      fixed) c=$G mark="${S[glyph.fixed]} $(loc 'fixed:')";; *) c=$D mark=${S[glyph.info]};; esac
    msg=$(loc "$*"); printf '%s%s%s%s %s\n' "$pad" "$c" "$mark" "$N" "$msg"; }
  sun_step() { local n=$1 total=$2; shift 2; _sun_night_notice; printf '\n%s%s %s%s  %s(%s/%s)%s\n' "$Y$B" "$(_cozy "${S[glyph.section]}" "${S[plain.section]}")" "$(loc "$*")" "$N" "$D" "$n" "$total" "$N"; }
+ sun_bullet() { printf '%*s%s %s\n' "${S[layout.item_indent]:-2}" '' "${S[glyph.bullet]}" "$(loc "$*")"; }
  sun_kv() { printf '  %s%-*s%s %s\n' "$D" "${SUN_KV_W:-14}" "$1" "$N" "$2"; }
  # sun_table: TSV on stdin, first line the headers; columns padded to their widest cell, the line clipped to the terminal (never wrapped)
  sun_table() { _sun_size; local gap; gap=$(printf '%*s' "${S[layout.table_gap]:-2}" '')
