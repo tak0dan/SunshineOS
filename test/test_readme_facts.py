@@ -41,6 +41,12 @@ class ReadmeFacts(unittest.TestCase):
         text = (ROOT / "README.md").read_text()
         self.assertIn("Secure Boot is not supported yet", text)
 
+    def test_the_starmap_readme_gives_every_sun_the_label_of_its_flavor_file(self):
+        text = (ROOT / "pkgs/sunshine-starmap/README.md").read_text()
+        for flavor in STARMAP.values():
+            for label in re.findall(rf"\b{flavor['id'].capitalize()} is an? (Stable|Beta|Alpha|Preview) Sun", text):
+                self.assertEqual(label.lower(), flavor["stability"], flavor["id"])
+
     def test_the_systemd_page_exists_and_is_linked(self):
         self.assertTrue((ROOT / "docs/SYSTEMD-ONLY.md").is_file())
         for readme in ("README.md", "README.uk.md"):

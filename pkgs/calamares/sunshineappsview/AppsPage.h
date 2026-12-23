@@ -22,6 +22,8 @@ public:
             const QString &mode = QStringLiteral("apps"),
             const QString &desktopPrimaryFile = {},
             const QString &desktopAdditionalFile = {});
+  // What the installer has right now ("online", "cpu-v3"): an app whose "needs" list names anything else is not offered.
+  void setCapabilities(const QSet<QString> &capabilities) { m_capabilities = capabilities; }
   bool valid() const;
   QString status() const;
   bool persist();
@@ -40,6 +42,7 @@ private:
   QJsonObject m_appsById;
   QHash<QString, QAbstractButton *> m_checks;
   QSet<QString> m_selected;
+  QSet<QString> m_capabilities;
   QString m_sun;
   QStringList m_moons;
   QString m_platform;

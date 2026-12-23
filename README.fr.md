@@ -71,7 +71,7 @@ Ce dépôt est le centre de SunshineOS. Le magasin, le moteur UNI, les paquets s
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Démarrez dessus** (UEFI ou BIOS hérité). La session live démarre dans KDE Plasma et la fenêtre **Welcome** s’ouvre toute seule.
-5. **Choisissez « Install Sunshine OS »** (40 Go est un bon point de départ ; les Suns et Moons choisies peuvent demander davantage), choisissez **btrfs** pour avoir des points de restauration et, si vous le souhaitez, cochez le chiffrement de tout le système. Gardez la connexion réseau : le bureau Hyprland s’installe lors d’une étape distincte.
+5. **Choisissez « Install Sunshine OS »** (40 Go est un bon point de départ ; les Suns et Moons choisies peuvent demander davantage), choisissez **btrfs** pour avoir des points de restauration et, si vous le souhaitez, cochez le chiffrement de tout le système. Hyprland s’installe lors d’une étape distincte à partir des paquets de l’image, donc aussi sans réseau ; avec le réseau, cette étape récupère en plus les versions actuelles et ce que l’image ne contient pas.
 
 Après l’installation, choisissez **Restore visuals** dans Sunshine Welcome pour appliquer le thème et les réglages de bureau actuels, ou lancez `sunshine-restore-visuals`. Cela fonctionne aussi hors ligne avec les éléments visuels déjà installés.
 
@@ -80,7 +80,7 @@ Après l’installation, choisissez **Restore visuals** dans Sunshine Welcome po
 | | |
 | --- | --- |
 | Modes de démarrage | UEFI (GRUB) et BIOS hérité (syslinux) |
-| Systèmes de fichiers | ext4, btrfs (avec instantanés) et xfs sont proposés ; lors du test, l’installateur affichait ext4 en premier, choisissez donc **btrfs** pour avoir des points de restauration |
+| Systèmes de fichiers | ext4, btrfs (avec instantanés) et xfs sont proposés ; **btrfs** est présélectionné (les points de restauration en ont besoin) ; ext4 et xfs restent disponibles |
 | Chiffrement | LUKS, une seule demande de phrase secrète, posée par GRUB |
 | Installateurs | Calamares (graphique) et un installateur en mode texte |
 | Mise à niveau | Lorsqu’un Sunshine OS installé est détecté, l’installateur graphique ajoute une page **Upgrade** (`sunshine-upgrade`) |
@@ -100,7 +100,7 @@ Après l’installation, choisissez **Restore visuals** dans Sunshine Welcome po
 
 Les tailles 13.4.8.1.17 ci-dessus concernent les images déjà publiées ; le tableau est l’état mesuré de la candidate non publiée.
 
-**Secure Boot n’est pas encore pris en charge.** Les fichiers de démarrage ne sont pas signés. Désactivez Secure Boot dans les réglages du micrologiciel avant d’installer, sinon le système installé ne démarrera pas. `sunshine-secureboot status` ne fait que signaler l’état ; il ne change rien.
+**Secure Boot n’est pas encore pris en charge.** Les fichiers de démarrage ne sont pas signés. Désactivez Secure Boot dans les réglages du micrologiciel avant d’installer, sinon le système installé ne démarrera pas. L’installateur propose **GRUB uniquement** (ni systemd-boot, ni Limine, ni rEFInd). Après l’installation, `sunshine-secureboot setup` peut signer GRUB et les noyaux avec vos propres clés (sbctl) ; c’est un aperçu testé seulement en machine virtuelle.
 
 **État de préparation des Suns.** L’étiquette est celle de la Starmap. La preuve, c’est ce qui a réellement été exécuté, uniquement dans des machines virtuelles (aucun matériel réel) :
 
@@ -135,7 +135,7 @@ Une exécution de benchmark par ISO dans une VM QEMU (4 vCPU, 4 Go de RAM, KVM, 
 | Taille de l’ISO | 3,88 Go | 3,90 Go | 3,23 Go | 3,56 Go | 2,47 Go |
 | Choix du chargeur de démarrage dans l’installateur | GRUB seulement | systemd-boot, GRUB, aucun | Limine, GRUB, rEFInd, systemd-boot | GRUB seulement | GRUB seulement |
 | Systèmes de fichiers dans l’installateur | ext4, btrfs, xfs | ext4, btrfs | btrfs, xfs, ext4, f2fs, zfs | btrfs seulement | ext4 par défaut (liste non ouverte) |
-| Choix par défaut affiché à l’écran | ext4 (choisissez btrfs pour les instantanés) | ext4 | btrfs | btrfs | ext4 |
+| Choix par défaut affiché à l’écran | ext4 sur l’image mesurée ; btrfs présélectionné depuis (configuration, non remesuré) | ext4 | btrfs | btrfs | ext4 |
 | Outils de secours, d’instantanés et d’accessibilité dans l’image live | oui (`sunshine-rescue`, snapper, Timeshift, orca) | aucun outil de secours ni d’instantanés | secours, pas d’outil d’instantanés en live | secours, instantanés | seulement un assistant chroot |
 | Init | systemd seulement | systemd | systemd | systemd | OpenRC |
 
@@ -143,7 +143,7 @@ Ce que cela appuie, et ce que cela n’appuie pas :
 
 - **Points forts :** l’image live a atteint le bureau Plasma en environ 24 s contre 90 à 96 s pour EndeavourOS, CachyOS et Garuda (une exécution chacune) ; l’image live fournit plus d’outils de récupération (secours, instantanés, accessibilité, contrôles d’état) qu’EndeavourOS, CachyOS et Artix, et à peu près autant que Garuda pour les instantanés.
 - **Égalités :** le temps de démarrage face à Artix (dans la marge d’erreur de mesure) ; la taille de l’ISO face à EndeavourOS ; la RAM au repos face à Garuda et Artix.
-- **Points faibles :** l’ISO est plus grosse que celles de CachyOS (+20 %), Garuda (+9 %) et Artix (+57 %) ; la RAM au repos est plus élevée que celle de CachyOS (+226 Mo) et d’EndeavourOS (+116 Mo) ; l’installateur propose un seul chargeur de démarrage (GRUB) là où EndeavourOS et CachyOS en proposent plusieurs, ni f2fs ni zfs, et moins de bureaux que CachyOS (11 contre 19) ; c’est ext4, et non btrfs, que l’installateur montre en premier.
+- **Points faibles :** l’ISO est plus grosse que celles de CachyOS (+20 %), Garuda (+9 %) et Artix (+57 %) ; la RAM au repos est plus élevée que celle de CachyOS (+226 Mo) et d’EndeavourOS (+116 Mo) ; l’installateur propose un seul chargeur de démarrage (GRUB) là où EndeavourOS et CachyOS en proposent plusieurs, ni f2fs ni zfs, et moins de bureaux que CachyOS (11 contre 19) ; l’image mesurée affichait ext4 en premier, les versions récentes présélectionnent btrfs (non remesuré).
 - **Non mesuré :** le temps d’installation, les affirmations de performance de CachyOS, le comportement sur du matériel réel, le démarrage avec accélération GPU. Aucune affirmation n’est faite que Sunshine OS soit plus rapide à l’usage, plus léger ou meilleur dans l’ensemble que l’une d’entre elles.
 
 **Installation en mode texte sans surveillance.** `sunshine-install` accepte `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` et `SUNSHINE_PASS_FILE` (un fichier dont la première ligne est le mot de passe) ; avec `SUNSHINE_ENCRYPT=yes`, aussi `SUNSHINE_LUKS_PASS_FILE`. Les mots de passe ne sont pas lus depuis des variables d’environnement ni des arguments. Swap sur disque : `SUNSHINE_SWAP=swap` (par défaut) `|hibernate|none` et `SUNSHINE_SWAP_SIZE=ram` (par défaut) `|2xram` ; si le swap ne tient pas, l’installateur s’arrête avant d’effacer.

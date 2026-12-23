@@ -71,7 +71,7 @@ Write the ISO to a USB stick and boot it. Nothing on your computer changes until
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Boot it** (UEFI or legacy BIOS). The live session starts in KDE Plasma and the **Welcome** window opens by itself.
-5. **Choose "Install Sunshine OS"** (40 GB is a practical starting point; selected Suns and Moons may need more), pick **btrfs** to get restore points, and optionally tick full-system encryption. Keep the network connected: the Hyprland desktop is installed as a separate step.
+5. **Choose "Install Sunshine OS"** (40 GB is a practical starting point; selected Suns and Moons may need more), pick **btrfs** to get restore points, and optionally tick full-system encryption. Hyprland is installed as a separate step from the packages on the image, so it works offline too; with the network connected the step also fetches current versions and anything the image lacks.
 
 After installation, choose **Restore visuals** in Sunshine Welcome to apply the current theme and desktop settings, or run `sunshine-restore-visuals`. It also works offline with the visuals already installed.
 
@@ -80,7 +80,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | | |
 | --- | --- |
 | Boot modes | UEFI (GRUB) and legacy BIOS (syslinux) |
-| Filesystems | ext4, btrfs (with snapshots) and xfs are offered; the installer showed ext4 first in the test, so pick **btrfs** for restore points |
+| Filesystems | ext4, btrfs (with snapshots) and xfs are offered; **btrfs** is preselected (restore points need it); ext4 and xfs stay selectable |
 | Encryption | LUKS, one passphrase prompt, asked by GRUB |
 | Installers | Calamares (graphical) and a text installer |
 | Upgrade | When an installed Sunshine OS is found, the graphical installer adds an **Upgrade** page (`sunshine-upgrade`) |
@@ -100,7 +100,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 The older 13.4.8.1.17 sizes above belong to the already published images; the table is the measured state of the unpublished candidate.
 
-**Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. `sunshine-secureboot status` only reports the state; it changes nothing.
+**Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. The installer offers **GRUB only** (no systemd-boot, Limine or rEFInd). After installing, `sunshine-secureboot setup` can sign GRUB and the kernels with your own keys (sbctl); that is a preview and was tested in VMs only.
 
 **Release readiness of the Suns.** The label is the one on the Starmap. Evidence is what was actually run, in virtual machines only (no real hardware):
 
@@ -135,7 +135,7 @@ One benchmark run per ISO in a QEMU VM (4 vCPU, 4 GB RAM, KVM, plain 2D graphics
 | ISO size | 3.88 GB | 3.90 GB | 3.23 GB | 3.56 GB | 2.47 GB |
 | Boot loader choice in the installer | GRUB only | systemd-boot, GRUB, none | Limine, GRUB, rEFInd, systemd-boot | GRUB only | GRUB only |
 | Filesystems in the installer | ext4, btrfs, xfs | ext4, btrfs | btrfs, xfs, ext4, f2fs, zfs | btrfs only | ext4 default (list not opened) |
-| Default shown on screen | ext4 (pick btrfs for snapshots) | ext4 | btrfs | btrfs | ext4 |
+| Default shown on screen | ext4 in the measured image; btrfs preselected since (config, not yet re-measured) | ext4 | btrfs | btrfs | ext4 |
 | Rescue, snapshot and accessibility tools in the live image | yes (`sunshine-rescue`, snapper, Timeshift, orca) | no rescue or snapshot tool | rescue, no live snapshot tool | rescue, snapshots | chroot helper only |
 | Init | systemd only | systemd | systemd | systemd | OpenRC |
 
@@ -143,7 +143,7 @@ What this supports, and what it does not:
 
 - **Wins:** the live image reached the Plasma desktop in about 24 s against 90-96 s for EndeavourOS, CachyOS and Garuda (one run each); the live image ships more recovery tooling (rescue, snapshots, accessibility, health checks) than EndeavourOS, CachyOS and Artix, and about the same as Garuda for snapshots.
 - **Ties:** boot time against Artix (within measurement error); ISO size against EndeavourOS; idle RAM against Garuda and Artix.
-- **Losses:** the ISO is larger than CachyOS (+20 %), Garuda (+9 %) and Artix (+57 %); idle RAM is higher than CachyOS (+226 MB) and EndeavourOS (+116 MB); the installer offers one boot loader (GRUB) where EndeavourOS and CachyOS offer several, no f2fs or zfs, and fewer desktop choices than CachyOS (11 against 19); ext4, not btrfs, is what the installer shows first.
+- **Losses:** the ISO is larger than CachyOS (+20 %), Garuda (+9 %) and Artix (+57 %); idle RAM is higher than CachyOS (+226 MB) and EndeavourOS (+116 MB); the installer offers one boot loader (GRUB) where EndeavourOS and CachyOS offer several, no f2fs or zfs, and fewer desktop choices than CachyOS (11 against 19); the measured image showed ext4 first, newer builds preselect btrfs (not yet re-measured).
 - **Not measured:** install time, CachyOS's own performance claims, behaviour on real hardware, GPU-accelerated boot. No claim is made that Sunshine OS is faster in use, lighter or better overall than any of them.
 
 **Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments. Disk swap: `SUNSHINE_SWAP=swap` (default) `|hibernate|none` and `SUNSHINE_SWAP_SIZE=ram` (default) `|2xram`; if the swap does not fit, the installer stops before erasing.

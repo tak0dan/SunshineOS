@@ -7,6 +7,7 @@
 #include "utils/Logger.h"
 
 #include <QFile>
+#include <QProcess>
 
 CALAMARES_PLUGIN_FACTORY_DEFINITION(SunshineAppsViewStepFactory,
                                     registerPlugin<SunshineAppsViewStep>();)
@@ -36,6 +37,16 @@ bool SunshineAppsViewStep::isAtEnd() const { return true; }
 Calamares::JobList SunshineAppsViewStep::jobs() const { return {}; }
 
 void SunshineAppsViewStep::onActivate() {
+  QSet<QString> capabilities;
+  // sunshinenetprobe may not have run yet: this is the network state the welcome page found
+  if (Calamares::JobQueue::instance()->globalStorage()->value(QStringLiteral("hasInternet")).toBool())
+    capabilities.insert(QStringLiteral("online"));
+  QProcess cpu;
+  cpu.start(QStringLiteral("/usr/local/bin/sunshine-repos"), {QStringLiteral("cpu-level")});
+  if (cpu.waitForFinished(5000) && cpu.exitStatus() == QProcess::NormalExit && cpu.exitCode() == 0 &&
+      !cpu.readAllStandardOutput().trimmed().isEmpty())
+    capabilities.insert(QStringLiteral("cpu-v3"));
+  m_page->setCapabilities(capabilities);
   m_page->load(m_choiceFile, m_appsFile, m_flavorsDir, m_selectionFile, m_mode,
                m_desktopPrimaryFile, m_desktopAdditionalFile);
   emit nextStatusChanged(isNextEnabled());

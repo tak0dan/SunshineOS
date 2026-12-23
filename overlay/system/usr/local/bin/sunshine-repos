@@ -2,6 +2,7 @@
 """Choose extra package repositories (CachyOS, Athena OS, Garuda Linux, SteamOS).
 
   sunshine-repos                  list every repository and whether it is on
+  sunshine-repos cpu-level        print v3 or v4 when the CPU can use the CachyOS optimised repositories (exit 1 and no output otherwise)
   sunshine-repos menu             pick the optional ones in a short menu
   sunshine-repos enable NAME      add one: its key is checked against a pinned fingerprint, pacman.conf is only changed after that,
                                   and it is put back if the database sync fails   (cachyos: --level v3|v4|znver4 overrides the CPU check)
@@ -402,6 +403,11 @@ def main(argv):
     try:
         if cmd in ("list", "status"):
             say("\n".join(table(load())))
+        elif cmd == "cpu-level":
+            level = cpu_level()
+            if level not in ("v3", "v4"):
+                return 1
+            say(level)
         elif cmd == "menu":
             menu()
         elif cmd == "enable" and len(argv) >= 2:
