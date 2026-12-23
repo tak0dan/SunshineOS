@@ -125,5 +125,56 @@
   ],
   "connected_to": [
     "sol"
-  ]
+  ],
+ "addons": [
+  {
+   "id": "tor-bridging",
+   "name": "Tor routing and bridges",
+   "description": "Default-deny nftables firewall, Tor-routed traffic, obfs4/snowflake/webtunnel bridges and a kill switch (off until `sunshine-polaris on`).",
+   "sunshine": [
+    "sunshine-edition-polaris"
+   ],
+   "services": {
+    "enable": [
+     "sunshine-polaris.service"
+    ],
+    "disable": [
+     "sunshine-polaris.service"
+    ]
+   },
+   "commands": {
+    "before_leave": [
+     [
+      "sunshine-polaris",
+      "off"
+     ]
+    ],
+    "disable": [
+     [
+      "sunshine-polaris",
+      "off"
+     ]
+    ]
+   },
+   "warn_leave": "Private mode (firewall and kill switch) is switched off first so normal networking and SSH work again."
+  },
+  {
+   "id": "pentesting",
+   "name": "Pentest lab and hardening",
+   "description": "BlackArch and pentest tools, lab mode for the local network, AppArmor and audit hardening.",
+   "rest": true,
+   "sunshine": [
+    "sunshine-edition-polaris"
+   ],
+   "network": true,
+   "services": {
+    "enable": [
+     "sunshine-polaris-harden.service"
+    ],
+    "disable": [
+     "sunshine-polaris-harden.service"
+    ]
+   }
+  }
+ ]
 }

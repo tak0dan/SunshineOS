@@ -117,6 +117,19 @@ class WrapperTests(unittest.TestCase):
         self.assertIn('1) "Linux"', output)
         self.assertNotIn("SunshineOS logos", output)
 
+    def test_local_directory_logos_win_and_are_listed(self):
+        local = self.root / "local"
+        local.mkdir()
+        (self.aliases / "sol.png").write_bytes(b"png")
+        (local / "sol.png").write_bytes(b"mine")
+        (local / "aurora.txt").write_text("X\n")
+        env = {**os.environ, "FASTFETCH_LOGO_ALIAS_DIR": str(self.aliases), "SUNSHINE_FASTFETCH_REAL": str(self.real),
+               "SUNSHINE_FASTFETCH_LOCAL_DIR": str(local)}
+        out = lambda *a: subprocess.run([str(WRAPPER), *a], env=env, check=True, capture_output=True, text=True).stdout
+        self.assertEqual(json.loads(out("--logo", "Sol"))[:2], ["--logo", str(local / "sol.png")])
+        self.assertEqual(json.loads(out("--logo=Aurora"))[0], f"--logo={local / 'aurora.txt'}")
+        self.assertIn("Aurora", out("--list-logos", "autocompletion").split())
+
 
 if __name__ == "__main__":
     unittest.main()

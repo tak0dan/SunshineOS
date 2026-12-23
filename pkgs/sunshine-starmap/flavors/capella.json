@@ -88,5 +88,14 @@
  ],
  "connected_to": [
   "sol"
+ ],
+ "addons": [
+  {
+   "id": "developer-tools",
+   "name": "Developer tools",
+   "description": "Editors, containers, language toolchains, Kubernetes and infrastructure tools.",
+   "rest": true,
+   "network": true
+  }
  ]
 }

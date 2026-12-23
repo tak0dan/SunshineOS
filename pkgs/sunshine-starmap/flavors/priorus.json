@@ -30,5 +30,29 @@
  "connected_to": [
   "sol",
   "midra"
+ ],
+ "addons": [
+  {
+   "id": "portage-layer",
+   "name": "Portage layer",
+   "description": "User software built by Gentoo Portage on top of the Arch base, with a generated map so pacman and Portage never share a file.",
+   "rest": true,
+   "network": true,
+   "commands": {
+    "enable": [
+     [
+      "sunshine-portage",
+      "setup",
+      "--sync",
+      "--webrsync"
+     ]
+    ],
+    "disable": []
+   },
+   "conflicts": {
+    "immutability": "Portage writes into /usr outside pacman's hooks, which a read-only /usr refuses"
+   },
+   "warn_leave": "Software that Portage installed stays on disk; it is not removed."
+  }
  ]
 }

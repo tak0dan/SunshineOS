@@ -42,5 +42,6 @@
    "name": "Allow experimental features",
    "description": "Opt in to the experimental Nix command-line interface. Flakes remain disabled."
   }
- ]
+ ],
+ "base": "nixos"
 }

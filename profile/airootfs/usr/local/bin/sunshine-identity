@@ -21,9 +21,13 @@ sun_id() { # the sun of this system: Sol unless the installer recorded another o
   local id; id=$(head -n1 "$R/var/lib/sunshine/flavor" 2>/dev/null | tr -d '[:space:]')
   [[ $id =~ ^[a-z][a-z0-9-]{0,29}$ ]] || id=sol
   echo "$id"; }
-render_os_release() { # the packaged os-release with this system's sun and architecture
-  local id name arch; id=$(sun_id); name=${id^}; arch=${SUNSHINE_IDENTITY_ARCH:-$(uname -m)}
-  grep -vE '^(PRETTY_NAME|VARIANT|VARIANT_ID)=' "$SRC/os-release"
+look_get() { # a field of /etc/sunshine/look (written by sunshine-migration): only the presentation is taken from it, never the identity
+  [ -r "$R/etc/sunshine/look" ] && python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$R/etc/sunshine/look" "$1" 2>/dev/null; }
+render_os_release() { # the packaged os-release with this system's sun and architecture; a chosen look changes only the shown name and the boot colour
+  local id name arch ansi lname; id=$(sun_id); name=${id^}; arch=${SUNSHINE_IDENTITY_ARCH:-$(uname -m)}
+  lname=$(look_get name); [[ $lname =~ ^[A-Za-z][A-Za-z0-9\ ._-]{0,23}$ ]] && name=$lname
+  ansi=$(look_get ansi); [[ $ansi =~ ^38\;2\;[0-9]{1,3}\;[0-9]{1,3}\;[0-9]{1,3}$ ]] || ansi=
+  grep -vE '^(PRETTY_NAME|VARIANT|VARIANT_ID)=' "$SRC/os-release" | { if [ -n "$ansi" ]; then sed "s/^ANSI_COLOR=.*/ANSI_COLOR=\"$ansi\"/"; else cat; fi; }
   printf 'PRETTY_NAME="Sunshine OS %s (%s)"\nVARIANT="%s"\nVARIANT_ID=%s\n' "$arch" "$name" "$name" "$id"; }
 chk() { # chk <wanted file> <installed path>
   if [ -e "$2" ] && cmp -s "$1" "$2"; then return 0; fi

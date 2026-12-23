@@ -24,5 +24,6 @@
   ],
   "needs_network": "An internet connection is required to select and install Midra: the Gentoo stage3 and the packages are downloaded during installation.",
   "stability": "beta",
-  "tools_repo": "sunshine-tools-gentoo"
+  "tools_repo": "sunshine-tools-gentoo",
+ "base": "gentoo"
 }

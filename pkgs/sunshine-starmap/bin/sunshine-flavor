@@ -7,6 +7,8 @@ sunshine-flavor moons [ID] [--root DIR]                          the moons of su
 sunshine-flavor apply ID [--root DIR] [--online | --offline] [--moons a,b,c] [--apps id,id]
                                                                  make DIR (default /) that flavor, with the chosen moons
 sunshine-flavor finish [--root DIR]                              complete a flavor whose packages were installed later
+sunshine-flavor overlay ID [--root DIR] [--only a,b]             copy the files of the flavor's root/ folder (only the listed paths) onto DIR; no packages,
+                                                                 no records (used by sunshine-migration to apply one add-on at a time)
 
 A flavor is one JSON file in /usr/share/sunshine/flavors/ and, optionally, a folder ID/root/ of files copied onto the system.
 Its "packages" and "sunshine" lists, and those of the chosen moons, are installed with ONE pacman call.
@@ -498,6 +500,18 @@ def main(argv):
                 print(f.read().strip())
         except FileNotFoundError:
             print("sol")
+        return 0
+    if argv[:1] == ["overlay"] and len(argv) >= 2:
+        if os.geteuid() != 0 and "SUNSHINE_FLAVORS" not in os.environ:
+            raise SystemExit("sunshine-flavor: run as root")
+        if argv[1] not in flavors():
+            raise SystemExit(f"sunshine-flavor: unknown flavor {argv[1]!r}")
+        only = ()
+        if "--only" in argv:
+            only = tuple(x for x in argv[argv.index("--only") + 1].split(",") if x and ".." not in x.split("/") and not x.startswith("/"))
+            if not only:
+                raise SystemExit("sunshine-flavor: --only lists no usable path")
+        copy_tree(f"{DIR}/{argv[1]}/root", root, only=only)
         return 0
     if argv[:1] == ["finish"]:
         finish(root)

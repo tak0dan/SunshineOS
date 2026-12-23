@@ -31,5 +31,6 @@
  "connected_to": [
   "canopus"
  ],
- "needs_network": "An internet connection is required to select and install Temple: the installer fetches the pinned TempleOS image and builds the converted disk (about 15 minutes)."
+ "needs_network": "An internet connection is required to select and install Temple: the installer fetches the pinned TempleOS image and builds the converted disk (about 15 minutes).",
+ "base": "templeos"
 }

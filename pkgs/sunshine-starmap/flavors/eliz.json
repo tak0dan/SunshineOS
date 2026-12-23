@@ -41,5 +41,14 @@
  ],
  "connected_to": [
   "sol"
+ ],
+ "addons": [
+  {
+   "id": "recovery",
+   "name": "Guided recovery",
+   "description": "Restore points, guided health checks and repair, Flatpak and everyday apps.",
+   "rest": true,
+   "network": true
+  }
  ]
 }
