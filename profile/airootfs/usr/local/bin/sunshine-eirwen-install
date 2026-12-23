@@ -29,6 +29,16 @@ case "$password_hash" in ''|'!'|'!!'|'*') echo "Eirwen: no usable user password 
 # Calamares stages every installation from the Arch live root. Eirwen must not
 # inherit that package database, base system, or user skeleton into NixOS.
 python3 /usr/local/lib/sunshine/eirwen_target.py "$target" --clear
+# The Arch stage also put its own GRUB on the ESP (EFI/SunshineOS plus a firmware boot entry of that name). NixOS GRUB owns
+# the disk from here on and is found through the removable path, so a stale Arch loader must not be tried first.
+esp="$target/boot/efi"
+if mountpoint -q "$esp"; then
+  rm -rf -- "$esp/EFI/SunshineOS"
+  if command -v efibootmgr >/dev/null && [ -d /sys/firmware/efi/efivars ]; then
+    efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)[* ] \{0,1\}SunshineOS\([[:space:]].*\)\{0,1\}$/\1/p' |
+      while read -r entry; do efibootmgr -q -b "$entry" -B || true; done
+  fi
+fi
 nixos="$target/etc/nixos"
 install -d -m755 "$nixos" "$target/etc/sunshine"
 cp -a /usr/share/sunshine/nixos/eirwen/. "$nixos/"
