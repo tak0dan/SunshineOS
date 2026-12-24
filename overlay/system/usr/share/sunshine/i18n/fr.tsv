@@ -1082,3 +1082,26 @@ To ask for help, share the report: sunshine-care report --share	Pour demander de
 Repairing:	Réparation :
 Checked again:	Revérifié :
 not available, continuing without	indisponible, on continue sans
+Updating from the offline bundle	Mise à jour depuis le paquet hors ligne
+The offline update did not finish.	La mise à jour hors ligne ne s'est pas terminée.
+The earlier interrupted update could not be finished: the full update below tries again	La mise à jour interrompue précédente n'a pas pu être terminée : la mise à jour complète ci-dessous réessaie
+The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.	L'état des paquets était incomplet (bases plus récentes que la dernière mise à jour complète) : la mise à jour complète ci-dessous le complète.
+The package databases could not be synced (every mirror and the built-in list were tried).	Les bases de paquets n'ont pas pu être synchronisées (tous les miroirs et la liste intégrée ont été essayés).
+Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR	Rien n'a été mis à jour : vérifiez le réseau, puis relancez la mise à jour. Hors ligne ? Utilisez un paquet de mise à jour : sunshine-update-run --offline DIR
+The keyring could not be refreshed; packages with new signing keys may fail to verify.	Le trousseau de clés n'a pas pu être actualisé ; les paquets avec de nouvelles clés de signature peuvent échouer à la vérification.
+The boot files are not complete. Do NOT restart before fixing this (commands above).	Les fichiers de démarrage sont incomplets. NE redémarrez PAS avant de corriger cela (commandes ci-dessus).
+Restart recommended:	Redémarrage recommandé :
+Held back by you (sunshine-update-run --unhold PKG to release):	Retenu par vous (sunshine-update-run --unhold PKG pour libérer) :
+Packages left half-installed:	Paquets restés à moitié installés :
+Mirror problem: ranking the mirrors again	Problème de miroir : classement des miroirs à nouveau
+Using the last mirror list that worked	Utilisation de la dernière liste de miroirs qui fonctionnait
+Trying the next mirror	Essai du miroir suivant
+Using the built-in mirror list	Utilisation de la liste de miroirs intégrée
+The keyring could not be refreshed: re-populating the keys	Le trousseau n'a pas pu être actualisé : rechargement des clés
+Refusing -Sy without -u: a database refresh followed by a single install is a partial upgrade.	Refus de -Sy sans -u : rafraîchir les bases puis installer un seul paquet est une mise à jour partielle.
+Could not repair it automatically. Do not restart yet. Try, in this order:	Réparation automatique impossible. Ne redémarrez pas encore. Essayez, dans cet ordre :
+The download failed	Le téléchargement a échoué
+Bundle ready:	Paquet prêt :
+Not a bundle: SHA256SUMS is missing	Ce n'est pas un paquet : SHA256SUMS est absent
+The bundle is damaged or was changed: nothing was installed	Le paquet est endommagé ou a été modifié : rien n'a été installé
+Unattended update deferred:	Mise à jour automatique reportée :

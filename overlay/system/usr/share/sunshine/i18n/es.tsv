@@ -1082,3 +1082,26 @@ To ask for help, share the report: sunshine-care report --share	Para pedir ayuda
 Repairing:	Reparando:
 Checked again:	Comprobado de nuevo:
 not available, continuing without	no disponible, se continúa sin ello
+Updating from the offline bundle	Actualizando desde el paquete sin conexión
+The offline update did not finish.	La actualización sin conexión no terminó.
+The earlier interrupted update could not be finished: the full update below tries again	No se pudo terminar la actualización interrumpida anterior: la actualización completa de abajo lo intenta de nuevo
+The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.	El estado de los paquetes estaba incompleto (bases de datos más nuevas que la última actualización completa): la actualización completa de abajo lo completa.
+The package databases could not be synced (every mirror and the built-in list were tried).	No se pudieron sincronizar las bases de datos de paquetes (se probaron todos los espejos y la lista integrada).
+Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR	No se actualizó nada: revisa la red y ejecuta la actualización de nuevo. ¿Sin conexión? Usa un paquete de actualización: sunshine-update-run --offline DIR
+The keyring could not be refreshed; packages with new signing keys may fail to verify.	No se pudo actualizar el llavero; los paquetes con claves de firma nuevas pueden fallar al verificarse.
+The boot files are not complete. Do NOT restart before fixing this (commands above).	Los archivos de arranque no están completos. NO reinicies antes de arreglarlo (comandos arriba).
+Restart recommended:	Se recomienda reiniciar:
+Held back by you (sunshine-update-run --unhold PKG to release):	Retenido por ti (sunshine-update-run --unhold PKG para liberar):
+Packages left half-installed:	Paquetes que quedaron a medio instalar:
+Mirror problem: ranking the mirrors again	Problema con el espejo: se ordenan los espejos de nuevo
+Using the last mirror list that worked	Se usa la última lista de espejos que funcionó
+Trying the next mirror	Se prueba el siguiente espejo
+Using the built-in mirror list	Se usa la lista de espejos integrada
+The keyring could not be refreshed: re-populating the keys	No se pudo actualizar el llavero: se vuelven a cargar las claves
+Refusing -Sy without -u: a database refresh followed by a single install is a partial upgrade.	Se rechaza -Sy sin -u: actualizar las bases de datos y luego instalar un solo paquete es una actualización parcial.
+Could not repair it automatically. Do not restart yet. Try, in this order:	No se pudo reparar automáticamente. No reinicies todavía. Prueba, en este orden:
+The download failed	La descarga falló
+Bundle ready:	Paquete listo:
+Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
+The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
+Unattended update deferred:	Actualización desatendida aplazada:
