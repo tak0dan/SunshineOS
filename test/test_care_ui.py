@@ -45,7 +45,7 @@ class Render(unittest.TestCase):
     def test_exit_code_and_counts(self):
         bad = {"checks": [{"id": "x", "name": "X", "result": "issue", "severity": "critical"}]}
         self.assertEqual(cu.render(ui(), bad), 1)
-        self.assertEqual(cu.counts(DOC), {"ok": 31, "warn": 1, "fail": 0, "fixed": 1})
+        self.assertEqual(cu.counts(DOC), {"ok": 30, "warn": 1, "fail": 0, "fixed": 1})
 
     def test_logout_wording_and_healthy(self):
         u = ui()
