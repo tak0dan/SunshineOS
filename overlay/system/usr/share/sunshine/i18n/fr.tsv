@@ -1125,6 +1125,7 @@ sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-f
 sunshine-health is missing: restoring it	sunshine-health est absent : je le rétablis
 the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	la réinitialisation n’a pas terminé ; le point de restauration créé au départ rétablit l’ancien état (sunshine-snapshot list)
 working	en cours
+# --- update engine follow-up (sunshine-update-run --repair, offline, lock): one block, keep both sides on a merge conflict
 sunshine-repo is not installed: the repository list is used as it is.	sunshine-repo n'est pas installé : la liste des dépôts est utilisée telle quelle.
 No internet connection: trying the local package source.	Pas de connexion internet : essai de la source locale de paquets.
 A package manager still holds the lock; try again when it is done.	Un gestionnaire de paquets détient encore le verrou ; réessayez quand il aura fini.

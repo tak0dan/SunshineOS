@@ -29,8 +29,10 @@ ul_bad() { if declare -f bad >/dev/null 2>&1; then bad "$*"; else echo "x $*" >&
 ul_ok()  { if declare -f ok  >/dev/null 2>&1; then ok  "$*"; else echo "+ $*"; fi; }
 
 # ul_conf KEY DEFAULT: one value from update.conf (key=value lines; # comments)
-ul_conf() {
-  local v=; [ -r "$UL_CONF" ] && v=$(sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\([^#]*[^#[:space:]]\).*/\1/p" "$UL_CONF" | tail -1)
+ul_conf() {   # /etc/sunshine/care.conf [update] first, update.conf as the fallback (FRAMEWORK-SPEC sec 14)
+  local v= care=${UL_CARE_CONF:-/etc/sunshine/care.conf}
+  [ -r "$care" ] && v=$(awk -v k="$1" '/^[[:space:]]*\[/{s=($0 ~ /^[[:space:]]*\[update\]/); next} s && $0 !~ /^[[:space:]]*#/ {split($0,a,"="); gsub(/[[:space:]]/,"",a[1]); if (a[1]==k) {v=substr($0,index($0,"=")+1); sub(/[[:space:]]*#.*/,"",v); gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); r=v}} END{print r}' "$care")
+  [ -n "$v" ] || { [ -r "$UL_CONF" ] && v=$(sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\([^#]*[^#[:space:]]\).*/\1/p" "$UL_CONF" | tail -1); }
   printf '%s' "${v:-$2}"
 }
 
