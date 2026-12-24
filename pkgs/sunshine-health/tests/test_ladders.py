@@ -194,7 +194,8 @@ class QaGaps(unittest.TestCase):
             finally:
                 del os.environ["SUNSHINE_HEALTH_OFFLINE"]
             self.assertIn("-Sc --noconfirm", (f.bin / "p.calls").read_text())
-            self.assertEqual(out[0]["strategy"], "pacman-sc")
+            self.assertIn(("pacman-sc", "did-not-clear"), [(t["strategy"], t["result"]) for t in out[0]["tried"]])   # the stub freed nothing: not "fixed"
+            self.assertEqual(out[0]["result"], "failed")
 
     def test_initramfs_ladder_names_cache_before_mirror_and_failure_prints_the_manual_steps_and_journals(self):
         with Fake() as f:
@@ -219,6 +220,34 @@ class QaGaps(unittest.TestCase):
             self.assertEqual(types[0], "fix.start")
             self.assertIn("strategy", types)
             self.assertEqual(types[-1], "manual")
+
+
+class Online(unittest.TestCase):
+    def test_a_local_file_repository_is_not_offline(self):
+        from sunshine_health.core import Ctx
+        with Fake() as f:
+            f.put("/etc/pacman.conf", "[options]\n[qa]\nServer = file:///repo\n")
+            (f.root / "repo").mkdir()
+            self.assertTrue(fixes.online(Ctx(f.root)))                 # not stubbed: the real decision runs, and file:///repo exists
+
+
+class NeverFixedWithoutProof(unittest.TestCase):
+    def test_every_rung_runs_but_the_check_stays_red_is_failed_and_prints_the_manual_steps(self):
+        with Fake() as f:
+            f.put("/var/lib/pacman/db.lck")
+            f.tool("pgrep", "exit 1")
+            f.tool("rm", "exit 0")                  # "succeeds" and removes nothing
+            f.tool("mount", "exit 0")
+            f.tool("pacman")
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["pacman-lock"]))
+            lines = []
+            out = engine.apply_fixes(c, rep, {"yes": True}, lines.append)
+            self.assertEqual(out[0]["result"], "failed")
+            self.assertNotEqual(out[0]["strategy"], "primary")
+            text = "\n".join(lines)
+            self.assertIn("do it by hand", text)
+            self.assertIn("sudo rm -f /var/lib/pacman/db.lck", text)
 
 
 class CareEntry(unittest.TestCase):

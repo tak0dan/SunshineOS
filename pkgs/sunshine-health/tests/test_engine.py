@@ -276,7 +276,9 @@ class Repairs(unittest.TestCase):
             self.assertEqual(out[-1]["result"], "skipped")
             self.assertFalse((f.bin / "tune.calls").exists())
             out = engine.apply_fixes(c, rep, {"yes": True}, lambda *_: None)
-            self.assertEqual(out[-1]["result"], "fixed")
+            # the stub changed nothing, so the check still reports the issue: honest "failed", never "fixed" on the strength of an exit code
+            self.assertEqual(out[-1]["result"], "failed")
+            self.assertIn("still finds the problem", out[-1]["why"])
             self.assertEqual((f.bin / "tune.calls").read_text().strip(), "-c 1 -C 1 /dev/sda2")
             self.assertEqual(json.loads((f.root / "var/lib/sunshine/health/fsck-scheduled.json").read_text())["/dev/sda2"]["maxmount"], "-1")
 

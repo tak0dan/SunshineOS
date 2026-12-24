@@ -65,14 +65,44 @@ def S(id, why, steps, **kw):
 
 
 def online(ctx):
-    """True when a package download can work. Fake roots (tests) say yes unless SUNSHINE_HEALTH_OFFLINE=1."""
+    """True when pacman can get packages: a local file:// repository that exists, or a configured or well-known host that answers. Only an unreachable network is offline.
+    Stubbed contexts (tests) say yes unless SUNSHINE_HEALTH_OFFLINE=1."""
     import os
     if os.environ.get("SUNSHINE_HEALTH_OFFLINE") == "1":
         return False
     if ctx.stubbed:
         return True
 
+    def servers():
+        """the Server lines pacman will use: pacman.conf and the files it includes"""
+        out, todo, seen = [], ["/etc/pacman.conf"], set()
+        while todo and len(seen) < 12:
+            f = todo.pop(0)
+            if f in seen:
+                continue
+            seen.add(f)
+            for line in ctx.read(f).splitlines():
+                m = re.match(r"\s*(Server|Include)\s*=\s*(\S+)", line)
+                if m and m.group(1) == "Server":
+                    out.append(m.group(2))
+                elif m:
+                    todo.append(m.group(2))
+        return out
+
+    def reachable(url):
+        from urllib.parse import urlparse
+        u = urlparse(url)
+        if u.scheme == "file":     # a local repository (an offline mirror, the ISO payload) needs no network at all
+            return ctx.p(u.path.split("$")[0]).exists()
+        try:
+            socket.create_connection((u.hostname, u.port or (443 if u.scheme == "https" else 80)), 3).close()
+            return True
+        except (OSError, TypeError):
+            return False
+
     def probe():
+        if any(reachable(u) for u in servers()[:6]):
+            return True
         for host in ("geo.mirror.pkgbuild.com", "archlinux.org"):
             try:
                 socket.create_connection((host, 443), 4).close()
