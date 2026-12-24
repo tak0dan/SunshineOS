@@ -1105,3 +1105,6 @@ Bundle ready:	Paquete listo:
 Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
 Unattended update deferred:	Actualización desatendida aplazada:
+nothing to repair	nada que reparar
+no integrity manifest installed (reinstall sunshine-base)	no hay manifiesto de integridad instalado (reinstale sunshine-base)
+no packaged fallback payload	el paquete no incluye el conjunto de reserva

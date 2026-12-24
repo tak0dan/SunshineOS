@@ -10,7 +10,7 @@
 # Test seam: SUN_ROOT. Journal: /var/lib/sunshine/care/journal/hooks.jsonl (the same event shape as the engine's stream).
 R=${SUN_ROOT:-}
 CONF=$R/etc/sunshine/care.conf; JDIR=$R/var/lib/sunshine/care/journal; JOURNAL=$JDIR/hooks.jsonl; FAIL=$R/run/sunshine/hook-failures; STATE=$R/var/lib/sunshine/care
-IDS="pre-snapshot partial-upgrade-guard kernel-keep post-state post-initramfs-verify post-restart-check post-health-partial post-selfheal post-boot-entry readonly bootguard secureboot sessions visuals nvidia-initramfs reboot-recommended care-light care-deep care-selfheal care-boot care-boot-ok care-notify"
+IDS="pre-snapshot partial-upgrade-guard kernel-keep post-state post-initramfs-verify post-restart-check post-health-partial post-selfheal post-boot-entry readonly bootguard secureboot sessions visuals nvidia-initramfs reboot-recommended update-unattended care-light care-deep care-selfheal care-boot care-boot-ok care-notify"
 esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\t' '  '; }
 event() { { mkdir -p "$JDIR" && printf '{"schema":1,"ts":"%s","run":"hooks","type":"%s","msg":"%s"}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" "$(esc "$2")" >> "$JOURNAL"; } 2>/dev/null; return 0; }
 sw() { v=$(sed -n '/^\[automation\]/,/^\[/{s/^[[:space:]]*'"$1"'[[:space:]]*=[[:space:]]*//p}' "$CONF" 2>/dev/null | tail -1 | tr -d ' "'); echo "${v:-on}"; }
@@ -56,7 +56,12 @@ case ${1:-} in
     if grep -q '^\[automation\]' "$CONF"; then
       awk -v id="$2" -v v="$v" '/^\[/{if(ina&&!done){print id" = "v; done=1} ina=($0=="[automation]")} ina&&$1==id{if(!done){print id" = "v; done=1} next} {print} END{if(ina&&!done)print id" = "v}' "$CONF" > "$CONF.new"
     else cp "$CONF" "$CONF.new"; printf '[automation]\n%s = %s\n' "$2" "$v" >> "$CONF.new"; fi
-    mv "$CONF.new" "$CONF"; event hook-switch "$2 $v"; echo "$2 = $v"; exit 0;;
+    mv "$CONF.new" "$CONF"; event hook-switch "$2 $v"; echo "$2 = $v"
+    if [ "$2" = update-unattended ]; then   # the unit of sunshine-update: policy key unattended in care.conf [update], and the timer
+      awk -v v="$v" 'BEGIN{d=0} /^\[/{if(inu&&!d){print "unattended = " v; d=1} inu=($0=="[update]")} inu&&$1=="unattended"{if(!d){print "unattended = " v; d=1} next} {print} END{if(inu&&!d)print "unattended = " v; if(!seen&&!d){}}' "$CONF" > "$CONF.new"
+      grep -q '^\[update\]' "$CONF.new" || printf '[update]\nunattended = %s\n' "$v" >> "$CONF.new"; mv "$CONF.new" "$CONF"
+      [ -n "$R" ] || { if [ "$v" = on ]; then systemctl enable --now sunshine-update-unattended.timer; else systemctl disable --now sunshine-update-unattended.timer; fi; } >/dev/null 2>&1
+    fi; exit 0;;
   --event) event "${2:-note}" "${3:-}"; exit 0;;
   --events) tail -n "${2:-20}" "$JOURNAL" 2>/dev/null; exit 0;;
   --notify) notify "${2:-Sunshine OS}" "${3:-}"; exit 0;;

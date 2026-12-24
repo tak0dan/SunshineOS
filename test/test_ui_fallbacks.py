@@ -11,7 +11,7 @@ LIB = "/usr/local/lib/sunshine/ui.sh"
 UI = (ROOT / "overlay/system/usr/local/lib/sunshine/ui.sh").read_text()
 FUNCTIONS = set(re.findall(r"^\s*([a-z]\w*)\s*\(\)", UI, re.M))
 LOADER = re.compile(rf"^(\[ -r {LIB} \] && )?\. {LIB}")
-COMMON = 'lib/sunshine/common.sh"'   # tools that source the shared start (common.sh) instead of carrying their own stand-ins
+COMMON = 'sc_need common.sh'   # (the bootstrap stub: a bootstrap.sh line, then this one)  # tools that source the shared start (common.sh) instead of carrying their own stand-ins
 COMMON_LOADER = f'SUN_UI=/nonexistent/ui.sh . "{ROOT / "overlay/system/usr/local/lib/sunshine/common.sh"}"'
 
 
@@ -27,7 +27,7 @@ def tools():
         text = path.read_bytes()
         if text.startswith(b"#!") and b"sh" in text.split(b"\n", 1)[0] and COMMON.encode() in text:
             lines = text.decode().splitlines()
-            common = [line for line in lines if line.startswith(". ") and COMMON in line]
+            common = [line for line in lines if line.startswith(". ") and 'lib/sunshine/bootstrap.sh"' in line or line.startswith(COMMON)]
             if common:
                 body = "\n".join(line for line in lines if line not in common and not line.lstrip().startswith("#"))
                 yield name, COMMON_LOADER, body

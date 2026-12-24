@@ -158,7 +158,7 @@ def library_tools():
             text = p.read_text()
         except UnicodeDecodeError:
             continue
-        if text.startswith("#!") and re.search(r"lib/sunshine/(ui|common)\.sh|^\s*(import|from) sunshine_ui\b", text, re.M):
+        if text.startswith("#!") and re.search(r"lib/sunshine/(ui|common)\.sh|sc_need common\.sh|^\s*(import|from) sunshine_ui\b", text, re.M):
             yield name, text
 
 

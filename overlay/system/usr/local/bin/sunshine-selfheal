@@ -17,7 +17,9 @@ CACHE=${SUN_CACHE:-$R/var/cache/pacman/pkg}
 json=0; quiet=0; install=0; only=; onlypkg=; full=0; dry=0
 cmd=${1:-status}; [ $# -gt 0 ] && shift
 args=(); while [ $# -gt 0 ]; do case $1 in --json) json=1;; --quiet|-q) quiet=1;; --install) install=1;; --full) full=1;; --dry-run) dry=1;; --only) shift; onlypkg=$1;; --path) shift; only=${1#/};; *) args+=("$1");; esac; shift; done
-say() { [ "$quiet" = 1 ] || [ "$json" = 1 ] || echo "$*"; }
+# the few fixed messages are translated from the i18n tables when they exist (no library needed)
+trl() { local l=${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}} t; l=${l%%[_.@]*}; t=$(awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$R/usr/share/sunshine/i18n/$l.tsv" 2>/dev/null); printf '%s' "${t:-$1}"; }
+say() { [ "$quiet" = 1 ] || [ "$json" = 1 ] || echo "$(trl "$*")"; }
 esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "${s//$'\t'/ }"; }
 event() { { mkdir -p "$(dirname "$EVENTS")" && printf '{"schema":1,"ts":"%s","run":"selfheal","type":"%s","msg":"%s"}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" "$(esc "$2")" >> "$EVENTS"; } 2>/dev/null || true; }
 jlist() { local o= i; for i in "$@"; do o+="${o:+,}\"$(esc "$i")\""; done; printf '[%s]' "$o"; }
@@ -83,7 +85,7 @@ restore_one() { # pkg sha mode path ; prints the source used
 }
 
 do_verify() {
-  [ "$(manifests | wc -l)" -gt 0 ] || { if [ "$json" = 1 ]; then echo '{"ok":false,"error":"no manifest","checked":0}'; else echo "sunshine-selfheal: no integrity manifest installed (reinstall sunshine-base)" >&2; fi; return 3; }
+  [ "$(manifests | wc -l)" -gt 0 ] || { if [ "$json" = 1 ]; then echo '{"ok":false,"error":"no manifest","checked":0}'; else quiet=0 say "no integrity manifest installed (reinstall sunshine-base)" >&2; fi; return 3; }
   scan; local bad=$(( ${#MISS[@]} + ${#MOD[@]} ))
   mkdir -p "$STATE" 2>/dev/null; printf '%s %s %s\n' "$(date +%s)" "$bad" "$NOK" > "$STATE/last-verify" 2>/dev/null
   if [ "$json" = 1 ]; then printf '{"ok":%s,"checked":%d,"intact":%d,"missing":%s,"modified":%s}\n' "$([ $bad = 0 ] && echo true || echo false)" $((NOK+bad)) "$NOK" "$(jlist "${MISS[@]}")" "$(jlist "${MOD[@]}")"
@@ -115,7 +117,7 @@ do_status() {
   else echo "manifests: $n; last verify (epoch, problems, intact): ${lv:-never}"; echo "sources: pacman cache $cached package file(s); fallback payload $fb; offline payload $pl"; fi
 }
 do_refresh() { # second copy that survives damage to /usr/share; only when the packaged payload hashes right
-  [ -f "$R/$PAY" ] || { echo "no packaged fallback payload" >&2; return 1; }
+  [ -f "$R/$PAY" ] || { quiet=0 say "no packaged fallback payload" >&2; return 1; }
   mkdir -p "$(dirname "$R/$PAY2")" && install -m644 "$R/$PAY" "$R/$PAY2.new" && mv -f "$R/$PAY2.new" "$R/$PAY2" && event selfheal-fallback "second payload copy refreshed"
 }
 do_manual() {

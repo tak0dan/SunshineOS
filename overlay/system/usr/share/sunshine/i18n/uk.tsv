@@ -1104,3 +1104,6 @@ Bundle ready:	Пакет готовий:
 Not a bundle: SHA256SUMS is missing	Це не пакет: немає SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	Пакет пошкоджено або змінено: нічого не встановлено
 Unattended update deferred:	Автоматичне оновлення відкладено:
+nothing to repair	нічого ремонтувати
+no integrity manifest installed (reinstall sunshine-base)	маніфест цілісності не встановлено (перевстановіть sunshine-base)
+no packaged fallback payload	у пакеті немає резервного набору файлів

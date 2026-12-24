@@ -327,10 +327,39 @@ def test_post_state_and_restart_check(fake):
     assert not (care / "boot-ok").exists()
 
 
+def test_bootguard_status_json_is_the_read_only_boot_counter(tmp_path):
+    (tmp_path / "boot/efi/sunshine").mkdir(parents=True)
+    r = sh(BIN / "sunshine-bootguard", "status", "--json", env={"SUNSHINE_ROOT": str(tmp_path)})
+    j = json.loads(r.stdout)
+    assert set(j) == {"state", "tries", "last_good", "rollback_available"} and j["state"] == "off" and j["tries"] == 0 and j["rollback_available"] is False
+    (tmp_path / "fake-slot").mkdir()
+    assert json.loads(sh(BIN / "sunshine-bootguard", "status", "--json", env={"SUNSHINE_ROOT": str(tmp_path)}).stdout)["rollback_available"] is True
+
+
+def test_unattended_update_switch_writes_the_care_conf_update_section(fake):
+    root, env, _ = fake
+    conf = root / "etc/sunshine/care.conf"
+    conf.write_text("[automation]\nx = on\n[notify]\nlevel = all\n")
+    assert hook(env, "--enable", "update-unattended").returncode == 0
+    t = conf.read_text()
+    assert "[update]\nunattended = on" in t and "level = all" in t
+    hook(env, "--disable", "update-unattended")
+    t = conf.read_text()
+    assert t.count("unattended") == 2 and "unattended = off" in t and "unattended = on" not in t
+    assert hook(env, "--status", "update-unattended").returncode == 1
+
+
 def test_events_are_json_lines(fake):
     root, env, _ = fake
     hook(env, "--event", "x", 'say "hi"')
     assert json.loads(hook(env, "--events", "1").stdout)["msg"] == 'say "hi"'
+
+
+def test_selfheal_messages_are_translated(fake):
+    root, env, _ = fake
+    (root / "usr/share/sunshine/i18n").mkdir(parents=True)
+    (root / "usr/share/sunshine/i18n/uk.tsv").write_text("nothing to repair\tнічого ремонтувати\n")
+    assert "нічого ремонтувати" in heal({**env, "LANG": "uk_UA.UTF-8"}, "repair").stdout
 
 
 def test_every_hook_and_unit_id_is_in_the_catalogue():

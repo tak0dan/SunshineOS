@@ -256,7 +256,7 @@ class Hook(unittest.TestCase):
         self.assertIn("Target = usr/lib/modules/*/vmlinuz", text)
         self.assertIn("Target = grub", text)
         self.assertIn("When = PostTransaction", text)
-        self.assertIn("Exec = /usr/local/bin/sunshine-secureboot sign --hook", text)
+        self.assertIn("-- /usr/local/bin/sunshine-secureboot sign --hook", text)   # wrapped by hook-run: it can never fail the transaction
 
 
 class Shipped(unittest.TestCase):
