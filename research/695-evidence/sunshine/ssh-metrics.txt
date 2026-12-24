@@ -1,0 +1,12 @@
+Startup finished in 2.291s (kernel) + 22.259s (userspace) = 24.551s 
+graphical.target reached after 5.068s in userspace.
+               total        used        free      shared  buff/cache   available
+Mem:            3899        1280        1029          83        1895        2619
+Swap:           1949           0        1949
+  RSS COMMAND
+543164 plasmashell
+483872 kwin_wayland
+150204 Xorg
+99268 python3
+99204 kded6
+166.79 626.28

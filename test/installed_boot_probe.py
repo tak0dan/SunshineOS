@@ -5,10 +5,13 @@ tested and reviewed before the matrix adopts it.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import shlex
 import subprocess
 import time
+
+import boot_metrics
 
 
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
@@ -23,8 +26,11 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         f"test \"$(cat /var/lib/sunshine/flavor)\" = {sun}",
         f"test \"$(tr '\\n' ' ' </var/lib/sunshine/moons | sed 's/ $//')\" = {expected_moons}",
         "pacman -Dk",
-        "state=$(systemctl is-system-running 2>/dev/null || true)",
-        '[ "$state" = running ] || [ "$state" = degraded ] || { echo "systemd state: $state" >&2; exit 1; }',
+        # A slow first boot (LUKS, many packages) can still be starting units when SSH comes up.
+        "for _ in $(seq 60); do state=$(systemctl is-system-running 2>/dev/null || true); "
+        '[ "$state" = starting ] || [ "$state" = initializing ] || break; sleep 2; done',
+        '[ "$state" = running ] || [ "$state" = degraded ] || '
+        '{ echo "systemd state: $state" >&2; systemctl list-jobs --no-pager >&2 || true; exit 1; }',
         # With --no-legend the unit name remains the first field.
         "failed=$(systemctl --failed --no-legend --plain | awk '{print $1}')",
         f"allowed={allow_expr}",
@@ -76,13 +82,13 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
             raise RuntimeError(entered.stderr or "could not enter installed password")
         # Click the visible login button. Tab navigation also reaches power
         # controls in the greeter's custom focus chain and is unsafe to probe.
-        submitted = qvm(["click", "1085", "608"], env, timeout=30)
+        submitted = qvm(["key", "ret"], env, timeout=30)   # the arrow button's place depends on the theme and the screen size; Enter always submits
         if submitted.returncode:
             raise RuntimeError(submitted.stderr or "could not submit installed login")
         immediate = qvm(["shot", str(artifact_dir / "installed-submitted.png")], env, timeout=30)
         if immediate.returncode:
             (artifact_dir / "installed-submitted-capture.log").write_text(immediate.stderr or immediate.stdout)
-        sleep(30)
+        sleep(int(os.environ.get("SUNSHINE_AFTER_LOGIN_WAIT", "30")))   # a heavier desktop (Plasma with a big payload) needs longer before a typed terminal command is received
         checkpoint = artifact_dir / "installed-after-login.png"
         try:
             captured = qvm(["shot", str(checkpoint)], env, timeout=30)
@@ -90,19 +96,34 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
                 (artifact_dir / "installed-after-login-capture.log").write_text(captured.stderr or captured.stdout)
         except (OSError, subprocess.TimeoutExpired) as capture_error:
             (artifact_dir / "installed-after-login-capture.log").write_text(f"{type(capture_error).__name__}: {capture_error}\n")
+        # First-login windows (Sunshine Store's "What are you into?", Welcome) take the focus, and the KRunner/Konsole typing then goes into them.
+        for _ in range(2):
+            qvm(["key", "alt-f4"], env, timeout=30)
+            sleep(2)
         login = qvm(["user-ssh", password], env, timeout=180)
         if login.returncode:
             raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
         verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
         (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
         if verified.returncode:
-            details = qvm(["ssh", "systemctl status sunshine-apps.service --no-pager --full 2>&1; "
-                           "journalctl -b -u sunshine-apps.service --no-pager -n 200 2>&1; "
+            details = qvm(["ssh", "for u in $(systemctl --failed --no-legend --plain | awk '{print $1}') sunshine-apps.service; do "
+                           "echo \"=== $u\"; systemctl status \"$u\" --no-pager --full 2>&1; "
+                           "journalctl -b -u \"$u\" --no-pager -n 200 2>&1; done; "
                            "cat /var/log/sunshine/apps.log 2>&1; "
                            "find /var/lib/sunshine/pending /var/lib/sunshine/apps-done -maxdepth 1 -type f -printf '%p\\n' 2>&1"],
                           env, timeout=60)
             (artifact_dir / "installed-service-details.log").write_text(details.stdout + details.stderr)
             raise RuntimeError("installed verifier failed")
+        boot_metrics.save(qvm, env, artifact_dir / "installed-metrics.json")
+        deep = os.environ.get("SUNSHINE_DEEP_SCRIPT")   # extra read-only checks (doctor, pacman -Qkk, features, update dry run)
+        if deep:
+            try:
+                out = qvm(["ssh", "sudo -n bash -c " + shlex.quote(pathlib.Path(deep).read_text())], env, timeout=900)
+                (artifact_dir / "deep.log").write_text(out.stdout + out.stderr)
+            except subprocess.TimeoutExpired as exc:   # the extra checks are advisory: keep what they printed, do not fail the install
+                part = exc.stdout or b""
+                (artifact_dir / "deep.log").write_text((part.decode(errors="replace") if isinstance(part, bytes) else part) + "\n[deep checks timed out]\n")
+            qvm(["shot", str(artifact_dir / "installed-final.png")], env, timeout=30)
         return True
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
         error = f"{type(exc).__name__}: {exc}\n"

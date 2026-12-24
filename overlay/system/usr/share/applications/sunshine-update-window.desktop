@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Update System (window)
+Comment=Update Sunshine OS with a progress bar and no questions
+Exec=/usr/local/bin/sunshine-update-gui
+Icon=system-software-update
+Categories=System;

@@ -73,6 +73,51 @@ print(g['terminal']('true'))
             self.assertEqual((REPO / "profile/airootfs/usr/share/sunshine/help" / name).read_text(), (REPO / "docs" / name).read_text())
 
 
+class Features(unittest.TestCase):
+    """Language button, What's new and accessibility (libraries from the overlay, no network)."""
+    LIBENV = dict(SUNSHINE_LIB=str(REPO / "overlay/system/usr/local/lib/sunshine"), SUNSHINE_I18N=str(REPO / "overlay/system/usr/share/sunshine/i18n"),
+                  SUNSHINE_NEWS_URL="file:///nonexistent", SUNSHINE_ARCH_NEWS_URL="file:///nonexistent",
+                  SUNSHINE_NEWS_FILE=str(REPO / "overlay/system/usr/share/sunshine/news.json"), LC_ALL="C.UTF-8")
+
+    def test_language_menu_lists_every_language_and_marks_machine_translations(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = python("""from PyQt6.QtWidgets import QApplication
+app = QApplication([])
+w = g['Welcome']()
+print([a.text() for a in w.language_menu_button.menu().actions()])
+""", HOME=d, XDG_CONFIG_HOME=d, XDG_CACHE_HOME=d, **self.LIBENV)
+            self.assertIn("Deutsch *", r.stdout, r.stderr)
+            self.assertIn("'Українська'", r.stdout)
+            self.assertIn("'English'", r.stdout)
+
+    def test_the_window_speaks_the_chosen_language_with_a_notice(self):
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "sunshine").mkdir()
+            pathlib.Path(d, "sunshine/tools.conf").write_text("language=de\n")
+            r = python("""from PyQt6.QtWidgets import QApplication
+app = QApplication([])
+w = g['Welcome']()
+print(w.windowTitle(), '|', w.language_note.text())
+""", HOME=d, XDG_CONFIG_HOME=d, XDG_CACHE_HOME=d, SUNSHINE_USER_CONF=d + "/sunshine/tools.conf", **self.LIBENV)
+            self.assertNotIn("Welcome to Sunshine OS |", r.stdout, r.stderr)
+            self.assertIn("Maschinelle", r.stdout)
+
+    def test_whats_new_and_accessibility_dialogs_render_offline(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = python("""from PyQt6.QtWidgets import QApplication, QTextBrowser
+app = QApplication([])
+w = g['Welcome']()
+buttons = [b.text() for b in w.findChildren(__import__('PyQt6.QtWidgets', fromlist=['QPushButton']).QPushButton)]
+print(any("What's new" in b for b in buttons), any('Accessibility' in b for b in buttons))
+n = g['News'](w)
+print('Sunshine OS' in n.findChild(QTextBrowser).toPlainText())
+a = g['Accessibility'](w)
+print(sorted(a.boxes))
+""", HOME=d, XDG_CONFIG_HOME=d, XDG_CACHE_HOME=d, **self.LIBENV)
+            self.assertEqual(r.stdout.split("\n")[:2], ["True True", "True"], r.stderr)
+            self.assertIn("screenreader", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -27,9 +27,11 @@ eirwen_prepare_nix_channel() {
     return 1
   }
 
+  # The Calamares job cannot use Nix's build sandbox; a live system that can (the NixOS ISO used by tools/eirwen-e2e) sets
+  # SUNSHINE_EIRWEN_NIX_SANDBOX=true.
   export NIX_CONFIG="experimental-features = nix-command
 http2 = false
-sandbox = false"
+sandbox = ${SUNSHINE_EIRWEN_NIX_SANDBOX:-false}"
   nix-channel --remove nixos >/dev/null 2>&1 || true
   nix-channel --add "https://github.com/NixOS/nixpkgs/archive/${revision}.tar.gz" nixos
   nix-channel --update nixos

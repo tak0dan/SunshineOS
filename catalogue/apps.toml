@@ -11,6 +11,7 @@
 #   depends_on  app IDs that must remain selected while this app is selected
 #   webapp      { url, name } a web service wrapped as an app window (needs a browser; Chromium-based browsers open it as an app)
 #   setup       a Sunshine setup script that finishes the job (runs after the packages)
+#   needs       what the installer must have before it offers the app (otherwise the checkbox is hidden): "online" (a working network), "cpu-v3" (x86-64-v3 or higher)
 #   first_update  true: installed on the very first update; ticked in the installer, where it can be unticked
 #   selected    true: ticked by default in the installer
 # Needs [multilib] in pacman.conf: steam, wine, lib32 packages.
@@ -106,6 +107,13 @@ desc = "Tor Browser with its launcher set up, and a low-level firewall rule set 
 pacman = ["torbrowser-launcher", "ufw"]
 setup = "tor-firewall"
 [[app]]
+id = "odsync"
+name = "odsync"
+group = "Internet"
+desc = "Sync OneDrive and SharePoint folders into local directories by URL"
+sunshine = ["odsync"]
+selected = false
+[[app]]
 id = "anydesk"
 name = "AnyDesk"
 group = "Internet"
@@ -152,6 +160,13 @@ name = "Steam"
 group = "Media and games"
 desc = "Game store and launcher (needs the multilib repository)"
 pacman = ["steam"]
+[[app]]
+id = "gaming"
+name = "Gaming setup"
+group = "Media and games"
+desc = "Graphics drivers, Steam, Gamemode and MangoHud and system tuning for games (the multilib repository is switched on; finished at the first online start)"
+sunshine = ["sunshine-gaming-setup"]
+setup = "gaming"
 [[app]]
 id = "heroic"
 name = "Heroic (GOG and Epic launcher)"
@@ -273,6 +288,14 @@ pacman = ["ghostty"]
 
 # ------------------------------------------------------------------ System
 [[app]]
+id = "cachyos-repos"
+name = "CachyOS optimised repositories"
+group = "System"
+desc = "Adds the CachyOS x86-64-v3/v4 repositories matching this CPU (needs the internet and a CPU of level v3 or higher)"
+sunshine = ["sunshine-cachyos-repos-setup"]
+setup = "cachyos-repos"
+needs = ["online", "cpu-v3"]
+[[app]]
 id = "blackarch"
 name = "BlackArch repository"
 group = "System"
@@ -299,7 +322,16 @@ name = "Linux Zen kernel"
 group = "System"
 desc = "Desktop-tuned kernel, installed next to the standard one"
 pacman = ["linux-zen", "linux-zen-headers"]
-setup = "kernel-menu"
+setup = "kernel-install"
+needs = ["online"]
+[[app]]
+id = "kernel-cachyos"
+name = "Linux CachyOS kernel"
+group = "System"
+desc = "Performance-tuned CachyOS kernel (needs the internet), installed next to the standard one"
+sunshine = ["sunshine-cachyos-kernel-setup"]
+setup = "kernel-install"
+needs = ["online"]
 [[app]]
 id = "kernel-lts"
 name = "Linux LTS kernel"

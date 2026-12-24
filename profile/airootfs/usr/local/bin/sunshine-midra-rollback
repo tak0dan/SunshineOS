@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# sunshine-midra-rollback TOPLEVEL SNAPSHOT : from the live ISO, with the btrfs top level mounted on TOPLEVEL, put the root subvolume back to SNAPSHOT
+set -euo pipefail
+top=${1:?top-level mount}; snap=${2:?snapshot id}; sub=${MIDRA_ROOT_SUBVOL:-@}
+[[ $snap =~ ^midra-pre-[0-9-]+$ ]] || { echo "not a Midra snapshot id" >&2; exit 1; }
+[[ $sub =~ ^[A-Za-z0-9._@-]+$ ]] || { echo "invalid root subvolume name" >&2; exit 1; }
+top=$(realpath -e -- "$top")
+root=$(realpath -e -- "$top/$sub")
+[[ $top != / && $sub != . && $sub != .. && $root == "$top/"* ]] || { echo "top-level mount or root subvolume is invalid" >&2; exit 1; }
+src=$root/.snapshots/$snap; [ -d "$src" ] || src=$top/.snapshots/$snap
+[ -d "$src" ] || { echo "snapshot not found under $top" >&2; exit 1; }
+old=$root.broken-$(date +%s)-$$; restore=$top/.sunshine-rollback-$$
+[ ! -e "$old" ] && [ ! -e "$restore" ] || { echo "rollback path already exists" >&2; exit 1; }
+# Snapshot outside the root before renaming it: /.snapshots usually lives inside the root subvolume.
+btrfs subvolume snapshot "$src" "$restore" >/dev/null || { echo "could not stage the restore snapshot" >&2; exit 1; }
+mv -- "$root" "$old" || { btrfs subvolume delete "$restore" >/dev/null 2>&1 || true; echo "could not move the current root" >&2; exit 1; }
+# If the final rename fails, put the previous root back before returning.
+if ! mv -- "$restore" "$root"; then
+  mv -- "$old" "$root" || echo "CRITICAL: root restore failed; the original root remains at $old" >&2
+  btrfs subvolume delete "$restore" >/dev/null 2>&1 || true
+  echo "restoring the snapshot failed; the previous root was preserved" >&2
+  exit 1
+fi
+echo "rolled back to $snap; the old root is kept as ${old##*/}"

@@ -6,7 +6,7 @@
 #   4. the ISO                                    (build.sh)
 # Every step is idempotent: finished work is skipped, so re-running resumes where a failure stopped.
 # Common failures are resolved automatically (retries, dead AUR dependencies, stale repo database, file ownership).
-# Usage: ./make-iso.sh [--clean]     --clean rebuilds the image, the AUR packages and the payload
+# Usage: ./make-iso.sh [--clean] [--profiles standard,compact,performance,alpha]     --clean rebuilds the image, the AUR packages and the payload
 set -uo pipefail
 cd "$(dirname "$0")"
 [ "${SUNSHINE_SKIP_SOURCE_CHECK:-0}" = 1 ] || tools/check-sources.sh || { echo "make-iso: a package is newer than its official source; commit/push (and AUR) it first (policy 2026-12-11)"; exit 1; }
@@ -44,7 +44,9 @@ resolve_dead_deps() {
   return $changed
 }
 
-CLEAN=0; [ "${1:-}" = --clean ] && CLEAN=1
+CLEAN=0; [ "${1:-}" = --clean ] && { CLEAN=1; shift; }
+# --profiles standard,compact,performance,alpha: ONE pacstrap, then squashfs+ISO per compression profile (build.sh PROFILES, tools/mkiso-profiles.sh) -> out/profiles/
+[ "${1:-}" = --profiles ] && { export PROFILES=${2:?--profiles needs a list}; shift 2; }
 
 log "Preflight"
 command -v docker >/dev/null || die "docker is not installed"
@@ -118,7 +120,7 @@ cp "$(tools/apply-components.sh path app-catalogue)" profile/airootfs/usr/share/
 python3 tools/catalogue.py app-data profile/airootfs/usr/share/sunshine/apps.json || die "app catalogue: Apps page data generation failed"
 
 log "4/4 ISO"
-OUTDIR=out; [ -n "${FAST:-}" ] && OUTDIR=out/fast   # FAST builds land in out/fast
+OUTDIR=out; [ -n "${FAST:-}" ] && OUTDIR=out/fast; [ -n "${PROFILES:-}" ] && OUTDIR=out/profiles   # FAST builds land in out/fast
 # The tools of the image are the package sunshine-base from the signed [sunshine] repository: the installer registers it with pacman
 # (shellprocess@ownbase), so tool updates later arrive through normal updates. Newest build from the repository checkout, if there is one.
 mkdir -p profile/airootfs/usr/share/sunshine/pkgs

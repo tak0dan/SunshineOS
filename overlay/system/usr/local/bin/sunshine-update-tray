@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Tray icon of Sunshine OS updates: the sun in the state's colour, a one-line tooltip, a short menu. It reads the state sunshine-update-check writes
+(~/.cache/sunshine/update-state.json) when that file changes; it polls nothing, and it never notifies (sunshine-update-notifier does)."""
+import json
+import os
+import subprocess
+import sys
+
+if {"-h", "--help"} & set(sys.argv[1:]):   # before Qt is imported: help works on a system whose Qt is broken
+    print((__doc__ or "").strip())
+    raise SystemExit(0)
+
+from PyQt6.QtCore import QFileSystemWatcher, QTimer
+from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
+
+sys.path.insert(0, os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/"))
+import sunshine_qt as sq
+from i18n import tr
+
+STATE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "sunshine", "update-state.json")
+
+
+def tray_state(doc):
+    """(hero state, tooltip) of an update-state.json document; a missing or odd file reads as 'idle', never as an error."""
+    try:
+        n, new = int(doc.get("packages", 0)), bool(doc.get("distro"))
+    except (AttributeError, TypeError, ValueError):
+        return "idle", tr("Sunshine OS")
+    if new:
+        return "needs-attention", tr("A new Sunshine OS release is out")
+    if doc.get("state") == "arrow":
+        return "needs-attention", tr("%s updates are waiting (some of them matter)") % n
+    if n:
+        return "idle", tr("%s updates are waiting") % n
+    return "success", tr("Everything is up to date")
+
+
+def run(cmd):
+    try:
+        subprocess.Popen(cmd, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        pass
+
+
+class Tray(QSystemTrayIcon):
+    def __init__(self, theme):
+        super().__init__()
+        self.theme = theme
+        menu = QMenu()
+        menu.addAction(tr("Update now"), lambda: run(["sunshine-update-gui"]))
+        menu.addAction(tr("What's new"), lambda: run(["sunshine-welcome", "--news"]))
+        menu.addAction(tr("Check for updates"), lambda: run(["sunshine-update-check", "--quiet"]))
+        menu.addSeparator()
+        menu.addAction(tr("Quit"), lambda: sys.exit(0))
+        self.menu = menu
+        self.setContextMenu(menu)
+        self.activated.connect(lambda why: run(["sunshine-update-gui"]) if why == QSystemTrayIcon.ActivationReason.Trigger else None)
+        self.watch = QFileSystemWatcher([os.path.dirname(STATE)], self)
+        self.watch.directoryChanged.connect(lambda _: QTimer.singleShot(200, self.refresh))     # the writer replaces the file: wait for the rename
+        self.refresh()
+
+    def refresh(self):
+        try:
+            with open(STATE, encoding="utf-8") as f:
+                doc = json.load(f)
+        except (OSError, ValueError):
+            doc = {}
+        state, tip = tray_state(doc)
+        self.setIcon(sq.sun_icon(self.theme, state))
+        self.setToolTip(tip)
+
+
+def main():
+    app = sq.make_app(sys.argv, "sunshine-update-tray")
+    app.setQuitOnLastWindowClosed(False)
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        return 0          # no tray on this desktop: the notifier and the widget still work
+    tray = Tray(app.theme)
+    tray.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

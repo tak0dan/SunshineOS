@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Sunshine OS system information (for support: paste this output when asking for help).
 . /etc/os-release
-Y=$'\e[38;5;220m'; B=$'\e[1m'; N=$'\e[0m'
-row() { printf '%s%-12s%s %s\n' "$Y" "$1" "$N" "$2"; }
-printf '%s☀ Sunshine OS%s\n' "$Y$B" "$N"
+# the look (and no escape codes into a pipe) is the library's; older or no library: the same rows in plain text
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sun_header() { printf 'Sunshine %s\n' "$1"; }; sun_kv() { printf '  %-*s %s\n' "${SUN_KV_W:-12}" "$1" "$2"; }; }
+declare -F sun_header >/dev/null || sun_header() { printf 'Sunshine %s\n' "$1"; }
+declare -F sun_kv >/dev/null || sun_kv() { printf '  %-*s %s\n' "${SUN_KV_W:-12}" "$1" "$2"; }
+SUN_KV_W=12; row() { sun_kv "$1" "$2"; }
+sun_header "System information"
 row "System"   "$PRETTY_NAME ($ID, based on ${ID_LIKE:-?}, $BUILD_ID)"
 row "Identity" "$(/usr/local/bin/sunshine-identity check --quiet && echo intact || echo 'CHANGED (run sunshine-doctor --fix)')"
 row "Kernel"   "$(uname -r)"

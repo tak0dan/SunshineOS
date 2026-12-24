@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sunshine OS boot guard: if a system update does not boot, go back to the system from before it, by itself.
 #   sunshine-bootguard enable | disable    switch the guard on or off (adds one GRUB script and two services)
-#   sunshine-bootguard status
+#   sunshine-bootguard status [--json]    --json: {state, tries, last_good, rollback_available}, read-only (the boot-attempt counter lives in the GRUB environment block)
 #   sunshine-bootguard arm                 keep a copy of the working system (done by sunshine-update before it installs anything)
 #   sunshine-bootguard confirm             this boot reached the desktop (done by the service); finishes a rollback
 #   sunshine-bootguard deadline            restart a try that never reaches the desktop (done by a service, early in every boot)
@@ -15,6 +15,7 @@
 #   any boot of @ that reaches the desktop sets: good
 # /home, /var/log, /var/cache and the other subvolumes are not touched. The replaced system is kept as @sunshine-failed.
 set -u
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
 R=${SUNSHINE_ROOT:-}                       # test seam: a fake root; empty on a real system
 SLOT=@sunshine-rollback; FAILED=@sunshine-failed
 ENV=$R/boot/efi/sunshine/bootstate
@@ -321,7 +322,7 @@ RUNFILE
   printf '%s\n' 'HOOKS+=(sunshine-bootguard)' > "$IC_CONF" || return 1
   # the presets pass -c /etc/mkinitcpio.conf, which skips mkinitcpio.conf.d: the main file must read this drop-in (research/390)
   # shellcheck source=/dev/null
-  . "$(dirname "$0")/../lib/sunshine/initcpio-dropins.sh" 2>/dev/null && sunshine_dropins_wire "$R" || say "could not wire the emergency hook into /etc/mkinitcpio.conf" >&2
+  sc_need initcpio-dropins.sh 2>/dev/null && sunshine_dropins_wire "$R" || say "could not wire the emergency hook into /etc/mkinitcpio.conf" >&2
 }
 
 mkconfig() {
@@ -387,8 +388,19 @@ DUNITFILE
   fi
 }
 
+status_json() { # read-only, for the engine, REPAIR and the notifier: {state, tries, last_good, rollback_available}
+  local st tries=0 lg avail=false
+  st=$(get sun_state); [ -x "$SNIPPET" ] || st=off; : "${st:=none}"
+  case $st in try[1-9]) tries=${st#try} ;; esac
+  lg=$(grep ' good: ' "$LOG" 2>/dev/null | tail -1 | cut -d' ' -f1,2)
+  [ -n "$R" ] || ! command -v btrfs >/dev/null || ! btrfs subvolume list / 2>/dev/null | grep -q " path $SLOT\$" || avail=true
+  [ -n "$R" ] && [ -d "$R/fake-slot" ] && avail=true     # test seam
+  printf '{"state":"%s","tries":%s,"last_good":"%s","rollback_available":%s}\n' "$st" "$tries" "$lg" "$avail"
+}
+
 status() {
   local r
+  [ "${1:-}" = --json ] && { status_json; return; }
   if [ -x "$SNIPPET" ]; then echo "Boot guard: on"; else echo "Boot guard: off (sudo sunshine-bootguard enable)"; fi
   r=$(why_not) || echo "This system: $r"
   echo "State: $(get sun_state)"
@@ -400,7 +412,7 @@ case "$cmd" in status) ;; *) [ -n "$R" ] || [ "$(id -u)" -eq 0 ] || die "run: su
 case "$cmd" in
   enable) enable ;;
   disable) disable; say "off." ;;
-  status) status ;;
+  status) status "${2:-}" ;;
   arm) arm ;;
   confirm) confirm ;;
   deadline) deadline ;;

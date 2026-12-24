@@ -39,6 +39,19 @@ class Flavors(unittest.TestCase):
         self.run_("apply", "sirius", "--root", self.root, "--offline")
         self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\nsunshine-art-sirius\n")
 
+    def test_offline_what_the_image_already_carries_is_installed_and_only_the_rest_waits(self):
+        """Offline install: the unpacked image has some of the sun's packages (pacman -T lists what is still missing); only those are left for later."""
+        with open(f"{self.w}/bin/pacman", "w") as f:
+            f.write("#!/bin/sh\nfor a; do [ \"$a\" = nix ] && n=nix; [ \"$a\" = -T ] && t=1; done\n[ -n \"$t\" ] && { echo $n; exit 127; }\nexit 1\n")
+        r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.read("var/lib/sunshine/wanted-packages"), "nix\n")
+        with open(f"{self.w}/bin/pacman", "w") as f:
+            f.write("#!/bin/sh\nexit 0\n")      # -T: everything is there
+        shutil.rmtree(f"{self.root}/var")
+        r = self.run_("apply", "sirius", "--root", self.root, "--offline"); self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("installed from the image", r.stdout)
+        self.assertFalse(os.path.exists(f"{self.root}/var/lib/sunshine/wanted-packages"))
+
     def test_package_configuration_waits_for_the_package(self):
         self.run_("apply", "sirius", "--root", self.root, "--offline")
         self.assertFalse(os.path.exists(f"{self.root}/etc/nix/nix.conf"))
@@ -53,9 +66,6 @@ class Flavors(unittest.TestCase):
         self.assertEqual(self.run_("apply", "sol", "--root", self.root, "--offline").returncode, 0)
         prior_flavor = self.read("var/lib/sunshine/flavor")
         self.assertNotEqual(self.run_("apply", "vega", "--root", self.root, "--offline").returncode, 0)
-        future = self.run_("apply", "midra", "--root", self.root, "--offline")
-        self.assertNotEqual(future.returncode, 0)
-        self.assertIn("not released yet", future.stderr)
         self.assertEqual(self.read("var/lib/sunshine/flavor"), prior_flavor)
         self.assertNotEqual(self.run_("apply", "../etc", "--root", self.root).returncode, 0)
 
@@ -74,7 +84,11 @@ class Flavors(unittest.TestCase):
         self.assertEqual(flavors["canopus"]["color"], "#a566ff")
         self.assertEqual({o["id"] for o in flavors["sirius"]["options"]}, {"allow-unfree", "experimental-features"})
         self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
-        self.assertFalse(flavors["midra"]["available"])
+        self.assertTrue(flavors["midra"]["available"])
+        self.assertEqual(flavors["midra"]["stability"], "beta")
+        temple = flavors["temple"]
+        self.assertTrue(temple["available"] and temple["network_required"] and temple["stability"] == "beta")
+        self.assertIn("qemu-system-x86", temple["packages"])
         self.assertTrue(flavors["midra"]["network_required"])
         priorus = flavors["priorus"]
         self.assertTrue(priorus["available"] and priorus["network_required"])
@@ -83,6 +97,14 @@ class Flavors(unittest.TestCase):
         self.assertEqual(priorus["desktop_selection"], {"primary": "desktop-plasma", "additional": ["desktop-hyprland"]})
         self.assertIn("sunshine-portage", priorus["sunshine"])
         self.assertIn("sunshine-art-priorus", priorus["sunshine"])
+
+    def test_every_arch_sun_preselects_one_primary_desktop(self):
+        # the Calamares apps page refuses to go on without it ("This Sun needs exactly one preselected primary desktop")
+        for name in os.listdir(FLAVORS):
+            if not name.endswith('.json'): continue
+            with open(os.path.join(FLAVORS, name)) as stream: flavor = json.load(stream)
+            if flavor['id'] in ('eirwen', 'midra'): continue
+            self.assertRegex(flavor.get('desktop_selection', {}).get('primary', ''), r'^desktop-[a-z0-9-]+$', flavor['id'])
 
     def test_map_graph_is_valid_and_nix_relationship_is_explicit(self):
         flavors = {}
@@ -290,7 +312,7 @@ class Flavors(unittest.TestCase):
                     for key in ("packages", "sunshine", "apps"): self.assertTrue(strings(m.get(key, [])), (name, m["id"], key))
         self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "priorus", "midra"} <= ids)
         midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
-        self.assertFalse(midra["available"])
+        self.assertTrue(midra["available"] and midra["stability"] == "beta")
         self.assertEqual(midra["connected_to"], ["priorus"])
         priorus = next(d for _, d in self.all_flavors() if d["id"] == "priorus")
         self.assertEqual(priorus["stability"], "beta")

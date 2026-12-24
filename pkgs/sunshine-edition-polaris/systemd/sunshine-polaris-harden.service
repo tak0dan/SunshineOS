@@ -1,0 +1,14 @@
+[Unit]
+Description=Sunshine Polaris: keep AppArmor, auditd and their kernel option in place (only after `sunshine-polaris harden on`)
+Documentation=file:///usr/share/doc/sunshine-edition-polaris/README.md
+ConditionPathExists=/etc/sunshine/polaris/harden
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# idempotent: re-adds lsm=...apparmor... when the installer or a grub upgrade rewrote the kernel line; the crypto profile is not touched
+ExecStart=/usr/bin/sunshine-polaris harden on --crypto keep --quiet
+
+[Install]
+WantedBy=multi-user.target

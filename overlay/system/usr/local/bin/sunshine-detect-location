@@ -2,6 +2,7 @@
 # Installer step (runs in the live system): records where the system was installed in <root>/etc/sunshine/install-location.
 # Only used to pick the default language of the Sunshine tools (Ukrainian for Toulouse, France). The time zone Europe/Paris is checked
 # against the city the IP address resolves to, once, with a short timeout; nothing else is sent or stored.
+case "${1:-}" in -*) echo "usage: sunshine-detect-location [ROOT]   (installer step; records the install location under ROOT/etc/sunshine)"; exit 0;; esac
 ROOT=${1:-/tmp/calamares-root}
 zone=$(readlink "$ROOT/etc/localtime" 2>/dev/null | sed 's#.*/zoneinfo/##')
 city=""

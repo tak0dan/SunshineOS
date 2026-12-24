@@ -1,0 +1,7 @@
+# Known gaps of the CURRENT tools, one per line: <scenario>/<assertion> <owner>. A listed assertion that passes fails the run (XPASS) until the line is deleted.
+# Generated from the first run on main 5ee9eab3; journal/strategy assertions wait for the engine (docs/FRAMEWORK-SPEC.md sec 4, 8).
+01-lib-deleted/repaired AUTOMATION
+01-lib-deleted/clean AUTOMATION
+12-boot-guard/repaired AUTOMATION
+13-legacy-regressions/help_contract ALL
+15-engine-contract/journal ARCHITECT

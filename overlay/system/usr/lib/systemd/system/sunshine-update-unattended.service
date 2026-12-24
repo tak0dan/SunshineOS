@@ -1,0 +1,13 @@
+[Unit]
+Description=Sunshine OS: unattended update under the safe policy
+Documentation=man:sunshine-update(8)
+ConditionPathExists=!/run/archiso
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+# exit 3 means "deferred by the policy" (news to read, low disk space, no restore point): that is not a failure
+SuccessExitStatus=3
+ExecStart=/usr/bin/sunshine-update --unattended
+Nice=10
+IOSchedulingClass=idle

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Repair the boot loader of this installed system: initramfs, kernel image, GRUB, boot menu.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
-Y=$'\e[38;5;220m'; G=$'\e[32m'; R=$'\e[31m'; B=$'\e[1m'; N=$'\e[0m'
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { Y=; G=; R=; B=; N=; sun_banner() { :; }; sec() { echo "* $*"; }; loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
 S=${SUNSHINE_ROOT:-}      # tests: a fake root
 [ -d "$S/run/archiso" ] && { echo "$(loc "Run this on the installed system, not from the live ISO.")"; exit 1; }
 case "${1:-}" in
@@ -27,6 +26,7 @@ copy_kernel() {   # source image: like build_image, the old kernel stays unless 
   if cp --sparse=never --reflink=never "$1" "$tmp" && [ -s "$tmp" ] && cmp -s "$1" "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$2"; then return 0; fi
   rm -f "$tmp" "$S"/boot/.initramfs.*; fail "cannot write ${2##*/} (is /boot full?); the old kernel is untouched"
 }
+sun_banner "Boot repair"
 sec "Kernel and initramfs"
 n=0
 declare -A done_base=()

@@ -327,6 +327,11 @@
       packages:
         - torbrowser-launcher
         - ufw
+    - name: "odsync"
+      description: "Sync OneDrive and SharePoint folders into local directories by URL"
+      selected: false
+      packages:
+        - odsync
     - name: "AnyDesk"
       description: "Remote desktop (AUR, after the first online start)"
       selected: false
@@ -379,6 +384,11 @@
       selected: false
       packages:
         - steam
+    - name: "Gaming setup"
+      description: "Graphics drivers, Steam, Gamemode and MangoHud and system tuning for games (the multilib repository is switched on; finished at the first online start)"
+      selected: false
+      packages:
+        - sunshine-gaming-setup
     - name: "Heroic (GOG and Epic launcher)"
       description: "One launcher for GOG and Epic Games (AUR, after the first online start)"
       selected: false
@@ -495,6 +505,11 @@
   critical: false
   expanded: false
   subgroups:
+    - name: "CachyOS optimised repositories"
+      description: "Adds the CachyOS x86-64-v3/v4 repositories matching this CPU (needs the internet and a CPU of level v3 or higher)"
+      selected: false
+      packages:
+        - sunshine-cachyos-repos-setup
     - name: "BlackArch repository"
       description: "Adds the BlackArch security-tools repository (downloads and verifies the official strap script)"
       selected: false
@@ -524,6 +539,11 @@
       packages:
         - linux-zen
         - linux-zen-headers
+    - name: "Linux CachyOS kernel"
+      description: "Performance-tuned CachyOS kernel (needs the internet), installed next to the standard one"
+      selected: false
+      packages:
+        - sunshine-cachyos-kernel-setup
     - name: "Linux LTS kernel"
       description: "Long-term-support kernel as a fallback (official repos)"
       selected: false

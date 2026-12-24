@@ -41,5 +41,25 @@
    "name": "Allow experimental features",
    "description": "Opt in to the experimental Nix command-line interface. Flakes remain disabled."
   }
+ ],
+ "addons": [
+  {
+   "id": "nix-management",
+   "name": "Nix management",
+   "description": "The Nix package manager and one declarative file for packages and services (sunshine-declare), with generations.",
+   "rest": true,
+   "network": true,
+   "services": {
+    "enable": [
+     "nix-daemon.socket",
+     "sunshine-declare.path"
+    ],
+    "disable": [
+     "nix-daemon.socket",
+     "sunshine-declare.path"
+    ]
+   },
+   "warn_leave": "Nix packages stay in /nix; only the Nix tooling and its services are switched off."
+  }
  ]
 }

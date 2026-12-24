@@ -102,10 +102,7 @@ def _fake_desktop(monkeypatch, ssh_results, *, password=None, request_after=1):
             commands += 1
             if commands >= request_after:
                 events[0].set()
-                if password is None:
-                    events[1].set()
-        elif password is not None and text == password + "\n":
-            events[1].set()
+                events[1].set()
 
     monkeypatch.setattr(QVM, "send", sent.append)
     monkeypatch.setattr(QVM, "type_text", type_text)
@@ -132,12 +129,28 @@ def test_live_ssh_retries_a_missed_terminal_click_on_the_live_session(tmp_path, 
     assert len(typed) == 2 * QVM.LIVE_SSH_ATTEMPTS
 
 
-def test_user_ssh_never_retypes_the_password(tmp_path, monkeypatch):
+def test_user_ssh_pipes_the_password_into_sudo_instead_of_racing_its_prompt(tmp_path, monkeypatch):
+    import shlex
+
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
+    password = "test!@#$%^&*'x y"
+    typed, _ = _fake_desktop(monkeypatch, [True], password=password)
+    QVM.live_ssh(password)
+    # sudo's first-use lecture flushes keystrokes typed before its prompt, so the
+    # password must travel inside the one command line and never be typed alone.
+    assert typed.count(password + "\n") == 0
+    command = typed[1]
+    left, right = command.rstrip("\n").split(" | ", 1)
+    assert shlex.split(left.split("&& ", 1)[1])[-1] == password
+    assert right.startswith("sudo -S -p '' sh /tmp/sunshine-qvm-bootstrap.sh")
+
+
+def test_user_ssh_fails_without_retyping_when_the_bootstrap_never_arrives(tmp_path, monkeypatch):
     import pytest
 
     monkeypatch.setattr(QVM, "D", tmp_path)
     (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
-    typed, _ = _fake_desktop(monkeypatch, [False], password="secret")
+    typed, _ = _fake_desktop(monkeypatch, [], password="secret", request_after=QVM.LIVE_SSH_ATTEMPTS + 1)
     with pytest.raises(SystemExit, match="bootstrap command was not received"):
         QVM.live_ssh("secret")
-    assert typed.count("secret\n") == 1

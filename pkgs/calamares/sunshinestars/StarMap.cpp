@@ -20,6 +20,7 @@
 #include <QRegularExpression>
 #include <QProcess>
 #include <QScrollArea>
+#include <QLocale>
 #include <QSet>
 #include <QSlider>
 #include <QVBoxLayout>
@@ -888,6 +889,20 @@ void StarMapPage::load( const QString& folder, const QString& methodsFile )
         return;
     }
 
+    // Translations: <folder>/i18n/<language>.json, { sun: { tagline, description, needs_network, features[], moons{id:{name,description}}, options{...} } }.
+    // A missing file, Sun or key keeps the English text of the flavor file.
+    QJsonObject translations;
+    {
+        QFile tfile( QDir( folder ).filePath( QStringLiteral( "i18n/" ) + QLocale().name().left( 2 ) + QStringLiteral( ".json" ) ) );
+        if ( QLocale().name().left( 2 ) != QStringLiteral( "en" ) && tfile.open( QIODevice::ReadOnly ) )
+        {
+            translations = QJsonDocument::fromJson( tfile.readAll() ).object();
+        }
+    }
+    const auto text = []( const QJsonObject& mine, const QString& key, const QString& english ) {
+        const QString value = mine.value( key ).toString();
+        return value.isEmpty() ? english : value;
+    };
     QVector< Flavor > flavors;
     const QDir dir( folder );
     const QRegularExpression idPattern( QStringLiteral( "^[a-z0-9-]{1,30}$" ) );
@@ -907,12 +922,16 @@ void StarMapPage::load( const QString& folder, const QString& methodsFile )
         f.id = o.value( "id" ).toString();
         f.logoPath = dir.filePath( f.id + QStringLiteral( "/logo.png" ) );
         f.name = o.value( "name" ).toString( f.id );
-        f.tagline = o.value( "tagline" ).toString();
-        f.description = o.value( "description" ).toString();
-        f.note = o.value( "needs_network" ).toString();
-        for ( const auto& item : o.value( "features" ).toArray() )
+        const QJsonObject mine = translations.value( f.id ).toObject();
+        f.tagline = text( mine, "tagline", o.value( "tagline" ).toString() );
+        f.description = text( mine, "description", o.value( "description" ).toString() );
+        f.note = text( mine, "needs_network", o.value( "needs_network" ).toString() );
+        const QJsonArray englishFeatures = o.value( "features" ).toArray();
+        const QJsonArray myFeatures = mine.value( "features" ).toArray();
+        for ( int n = 0; n < englishFeatures.size(); ++n )
         {
-            f.features << item.toString();
+            // the translated list is used only when it has as many items as the English one
+            f.features << ( myFeatures.size() == englishFeatures.size() ? myFeatures.at( n ) : englishFeatures.at( n ) ).toString();
         }
         for ( const auto& item : o.value( "connected_to" ).toArray() )
         {
@@ -941,12 +960,13 @@ void StarMapPage::load( const QString& folder, const QString& methodsFile )
             {
                 continue;
             }
-            moon.name = m.value( "name" ).toString( moon.id );
+            const QJsonObject myMoon = mine.value( "moons" ).toObject().value( moon.id ).toObject();
+            moon.name = text( myMoon, "name", m.value( "name" ).toString( moon.id ) );
             if ( moon.name.isEmpty() )
             {
                 moon.name = moon.id;
             }
-            moon.description = m.value( "description" ).toString();
+            moon.description = text( myMoon, "description", m.value( "description" ).toString() );
             f.moons.append( moon );
         }
         for ( const auto& item : o.value( "options" ).toArray() )
@@ -959,8 +979,9 @@ void StarMapPage::load( const QString& folder, const QString& methodsFile )
             bool duplicate = false;
             for ( const auto& other : f.options ) duplicate = duplicate || other.id == option.id;
             if ( duplicate ) continue;
-            option.name = value.value( "name" ).toString( option.id );
-            option.description = value.value( "description" ).toString();
+            const QJsonObject myOption = mine.value( "options" ).toObject().value( option.id ).toObject();
+            option.name = text( myOption, "name", value.value( "name" ).toString( option.id ) );
+            option.description = text( myOption, "description", value.value( "description" ).toString() );
             f.options.append( option );
         }
         f.color = QColor( o.value( "color" ).toString( "#ffffff" ) );

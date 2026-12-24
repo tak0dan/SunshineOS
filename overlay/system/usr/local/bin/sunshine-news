@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""What's new in Sunshine OS and Arch Linux.   sunshine-news [--count | --json | --offline]
+--count   how many Sunshine OS items you have not seen yet (nothing is marked as seen)
+--json    the items as JSON         --offline   do not ask the network, use the remembered or shipped news"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/"))
+import sunshine_news as news
+from i18n import _language, tr
+
+
+def main(argv):
+    online = "--offline" not in argv
+    items = news.sunshine_news(_language(), online)
+    if "--count" in argv:
+        print(len(news.unseen(items)))
+    elif "--json" in argv:
+        print(json.dumps({"items": items, "arch": news.arch_news(online=online)}, ensure_ascii=False, indent=1))
+    else:
+        print(news.markdown(items, news.arch_news(online=online), (tr("Sunshine OS"), tr("Arch Linux"), tr("Needs your action before updating"))))
+        news.mark_seen(items)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

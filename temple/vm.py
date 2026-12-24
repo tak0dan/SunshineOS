@@ -37,10 +37,11 @@ def qcodes(text):
 def command(cd, disk, net=None):
     """net: None = no network device; else a QEMU -nic spec such as 'user,model=pcnet'."""
     cdrom = ["-drive", f"file={cd},if=ide,index=2,media=cdrom,readonly=on"] if cd else []
-    return ["qemu-system-x86_64", "-name", "temple-vm", "-machine", "pc", "-accel", "kvm",
+    return ["qemu-system-x86_64", "-name", "temple-vm", "-machine", "pc", "-accel", "kvm", "-accel", "tcg",
             "-m", "1g", "-smp", "4", "-nic", net or "none", "-display", "none",
-            "-drive", f"file={disk},if=ide,index=0,media=disk", *cdrom,
+            "-drive", f"file={disk},format={'qcow2' if str(disk).endswith('.qcow2') else 'raw'},if=ide,index=0,media=disk", *cdrom,
             "-boot", "order=cd" if cd else "order=c",
+            *(["-serial", f"file:{os.environ['TEMPLE_VM_SERIAL']}"] if os.environ.get("TEMPLE_VM_SERIAL") else []),
             "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"]
 
 
@@ -65,6 +66,40 @@ def qmp(*commands):
 def send(keys, hold=40):
     qmp(("send-key", {"keys": [{"type": "qcode", "data": k} for k in keys], "hold-time": hold}))
     time.sleep(hold / 1000 + 0.03)
+
+
+BAR = 16        # pixel rows of TempleOS's status bar: clock, FPS and CPU change all the time
+
+
+def changed(a, b, tolerance=0.005):
+    """Do two PPM screenshots differ below the status bar by more than `tolerance` of their bytes? A blinking cursor does not count."""
+    def split(ppm):
+        head = ppm.split(b"\n", 3)
+        w, h = map(int, head[1].split())
+        return (w, h), head[3][BAR * w * 3:]
+    (sa, pa), (sb, pb) = split(a), split(b)
+    if sa != sb:
+        return True
+    return sum(x != y for x, y in zip(pa, pb)) > tolerance * len(pa)
+
+
+def wait_stable(still=30, timeout=1800, poll=3, tolerance=0.005):
+    """Return True once the picture has not changed for `still` seconds, False after `timeout`. Replaces guessed sleeps:
+    the install takes 11 minutes with KVM and much longer without."""
+    shot = D / "stable.ppm"
+
+    def grab():
+        qmp(("screendump", {"filename": str(shot), "format": "ppm"}))
+        return shot.read_bytes()
+    last, since, end = grab(), time.time(), time.time() + timeout
+    while time.time() < end:
+        time.sleep(poll)
+        now = grab()
+        if changed(last, now, tolerance):
+            last, since = now, time.time()
+        elif time.time() - since >= still:
+            return True
+    return False
 
 
 def pid():
@@ -101,6 +136,9 @@ def main(argv):
         qmp(("screendump", {"filename": os.path.abspath(args[0]), "format": "png"}))
     elif cmd == "cd":
         qmp(("blockdev-change-medium", {"device": "ide1-cd0", "filename": os.path.abspath(args[0])}))
+    elif cmd == "wait":     # wait SECONDS_STILL [TIMEOUT]
+        if not wait_stable(int(args[0]), int(args[1]) if args[1:] else 1800):
+            raise SystemExit("temple-vm: the picture never settled")
     elif cmd == "reset":
         qmp(("system_reset", {}))
     elif cmd == "stop":

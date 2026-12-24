@@ -1,0 +1,3 @@
+commands = ["grub-editenv=grub", "findmnt=util-linux"]
+files = ["usr/lib/sunshine/common.sh", "usr/lib/sunshine/bootstrap.sh"]
+works_offline = true

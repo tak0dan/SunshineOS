@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Replace the temporary Arch install with Midra's Gentoo stage3 system (partitions, fstab, crypttab, user and boot disk come from Calamares).
+#   sunshine-midra-install [--dry-run] TARGET_ROOT
+# --dry-run: download and verify the stage3, resolve the package plan inside it, change nothing on the target.
+# Rerunning after an interruption keeps what is finished: the verified download and the unpacked system are not repeated.
+set -euo pipefail
+dry=0; [ "${1:-}" = --dry-run ] && { dry=1; shift; }
+T=${1:?usage: sunshine-midra-install [--dry-run] TARGET_ROOT}
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+[ "$(head -n1 "$choice" 2>/dev/null || true)" = midra ] || exit 0
+. "${MIDRA_LIB:-/usr/local/lib/sunshine/midra-lib.sh}"
+CHROOT_SH=${MIDRA_CHROOT_SH:-/usr/local/lib/sunshine/midra-chroot.sh}
+# the wipe below must never reach the live system
+T=$(realpath -e "$T")
+[ "$T" != / ] || { echo "Midra: the target root is /, refusing" >&2; exit 1; }
+[ -n "${MIDRA_ALLOW_NONMOUNT:-}" ] || mountpoint -q "$T" || { echo "Midra: $T is not a mounted filesystem, refusing" >&2; exit 1; }
+[ -d "$T/etc" ] && [ -d "$T/boot" ] || { echo "Midra: Calamares target root or boot directory is missing" >&2; exit 1; }
+fetch=$T/.midra-fetch
+# the account Calamares created: kept in the work directory so a rerun after the wipe still knows it
+if [ -s "$fetch/account" ]; then read -r username uid gid < "$fetch/account"
+else
+  read -r username uid gid <<<"$(awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {print $1, $3, $4; exit}' "$T/etc/passwd")"
+fi
+[ -n "${username:-}" ] || { echo "Midra: Calamares did not create an ordinary user" >&2; exit 1; }
+if [ -s "$fetch/keep/hash" ]; then hash=$(head -1 "$fetch/keep/hash")
+else hash=$(awk -F: -v u="$username" '$1 == u {print $2}' "$T/etc/shadow"); fi
+case "$hash" in ''|'!'|'!!'|'*'|'!'*) echo "Midra: no usable user password hash was installed" >&2; exit 1;; esac
+echo "$(midra_time_note)"
+# the target still holds the temporary system, so its free space is not the measure: the whole filesystem must be big enough
+size=$(midra_size_mib "$T")
+[ "$size" -ge "$MIDRA_MIN_FREE_MIB" ] || { echo "Midra: the root filesystem is $size MiB, $MIDRA_MIN_FREE_MIB MiB are needed. The disk is too small for Gentoo with Plasma." >&2; exit 1; }
+mkdir -p "$fetch"; chmod 700 "$fetch"
+echo "Midra [1/6]: downloading and verifying the Gentoo stage3"
+if [ "$dry" = 1 ]; then work=$(mktemp -d "${MIDRA_DRY_DIR:-/run}/midra-dry.XXXXXX"); else work=$fetch; fi
+tarball=$(midra_get_stage3 "$work") || exit 1
+echo "Midra: verified $(basename "$tarball")"
+if [ "$dry" = 1 ]; then
+  echo "Midra dry run: would keep fstab/crypttab/locale/time zone/hostname/keyboard, unpack the stage3 over $T, run: $(. "$CHROOT_SH" source; echo "${STEPS[*]}")"
+  rm -rf "$work"; exit 0
+fi
+printf '%s %s %s\n' "$username" "${uid:-}" "${gid:-}" > "$fetch/account"
+keep=$fetch/keep
+if [ ! -e "$fetch/unpacked" ]; then
+  echo "Midra [2/6]: replacing the temporary system (keeping fstab, crypttab, locale, time zone, hostname, keyboard, swap)"
+  mkdir -p "$keep"
+  for f in etc/fstab etc/crypttab etc/hostname etc/hosts etc/locale.conf etc/locale.gen etc/vconsole.conf etc/localtime etc/machine-id etc/X11/xorg.conf.d/00-keyboard.conf crypto_keyfile.bin swapfile; do
+    if [ -e "$T/$f" ] || [ -L "$T/$f" ]; then mkdir -p "$keep/$(dirname "$f")"; cp -a "$T/$f" "$keep/$f"; fi
+  done
+  install -m600 /dev/null "$keep/hash"; printf '%s\n' "$hash" > "$keep/hash"
+  # the old kernels and boot loader files of the Arch system, also when /boot is a separate filesystem
+  rm -rf "$T"/boot/vmlinuz-* "$T"/boot/initramfs-* "$T"/boot/grub "$T"/boot/*-ucode.img 2>/dev/null || true
+  # Check every directory mountpoint: Btrfs @home and nested subvolumes may share st_dev with @.
+  if midra_clear_target "$T" "$fetch"; then :; else
+    rc=$?
+    [ "$rc" -eq 2 ] || { echo "Midra: could not safely clear the temporary target; refusing to unpack" >&2; exit 1; }
+  fi
+  echo "Midra [3/6]: unpacking $(basename "$tarball")"
+  # the virtual filesystems are mounted on the target already; the stage3's empty directories must not touch them
+  tar xpf "$tarball" --xattrs-include='*.*' --numeric-owner --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' --exclude='./run/*' -C "$T" || { echo "Midra: unpacking failed" >&2; exit 1; }
+  # no trailing-slash/cp -a trick: copy the saved files back one by one, never the hash
+  (cd "$keep" && find . -type f ! -path ./hash -o -type l | while read -r f; do mkdir -p "$T/$(dirname "$f")"; cp -a "$keep/$f" "$T/$f"; done)
+  : > "$fetch/unpacked"
+else echo "Midra [2/6] and [3/6]: the stage3 is already unpacked, continuing"; fi
+hashfile=$T/root/.midra-hash; install -d -m700 "$T/root"; install -m600 "$keep/hash" "$hashfile"
+install -d "$T/usr/local/lib/sunshine"; install -m755 "$CHROOT_SH" "$T/usr/local/lib/sunshine/midra-chroot.sh"
+install -m755 "$(dirname "$CHROOT_SH")/midra-update.sh" "$T/usr/local/lib/sunshine/midra-update.sh"
+# Sunshine theme and tools: scripts and data only (ELF binaries are Arch-built and must not land on Gentoo)
+for pkg in sunshine-snapshot sunshine-welcome sunshine-plasma-theme sunshine-sddm-sunrise sunshine-icon-theme; do
+  pacman -Qq "$pkg" >/dev/null 2>&1 || continue
+  pacman -Ql "$pkg" | awk '{print $2}' | grep -E '^/(usr/share|usr/bin|usr/local/bin|etc/sunshine)/' | grep -v '/$' | while read -r p; do
+    [ -f "$p" ] && ! head -c4 "$p" | grep -q $'\x7fELF' && { install -d "$T$(dirname "$p")"; cp -a "$p" "$T$p"; }
+  done
+done
+echo "Midra [4/6]: preparing the chroot"
+mounted=()
+mnt() { mountpoint -q "$T/$1" || { mount "${@:2}" "$T/$1" && mounted+=("$T/$1"); }; }
+cleanup() { for m in "${mounted[@]:-}"; do [ -n "$m" ] && umount -R "$m" 2>/dev/null || true; done; rm -f "$T/root/.midra-install.env"; }
+trap cleanup EXIT
+mnt proc --types proc /proc
+mnt sys --rbind /sys; mnt dev --rbind /dev; mnt run --bind /run
+for m in sys dev run; do mount --make-rslave "$T/$m" 2>/dev/null || true; done
+cp -L /etc/resolv.conf "$T/etc/resolv.conf"
+mode=bios; [ -d /sys/firmware/efi ] && mode=uefi
+# the whole disk under the root (also through LUKS/LVM), for a BIOS boot loader
+src=$(findmnt -no SOURCE "$T" | sed 's/\[.*//')
+disk=$(lsblk -nslo NAME,TYPE "$src" 2>/dev/null | awk '$2=="disk"{print $1; exit}'); [ -n "$disk" ] && disk=/dev/$disk
+# the hybrid GPT layout of the installer (ESP + BIOS boot partition) boots in both firmware modes, as for the other Suns
+bios_also=0; [ -n "$disk" ] && lsblk -nrpo PARTTYPE "$disk" 2>/dev/null | grep -qi 21686148-6449-6e6f-744e-656564454649 && bios_also=1
+luks=0; [ -s "$T/etc/crypttab" ] && grep -qv '^#' "$T/etc/crypttab" && luks=1
+mk=$(midra_makeopts); jobs=${mk#-j}; [ "$jobs" -gt 2 ] && jobs=2
+umask 077
+cat > "$T/root/.midra-install.env" <<ENV
+MIDRA_USER=$username
+MIDRA_UID=${uid:-}
+MIDRA_GID=${gid:-}
+MIDRA_HASHFILE=/root/.midra-hash
+MAKEOPTS="$mk"
+JOBS=$jobs
+BOOT_MODE=$mode
+BOOT_DISK=$disk
+BIOS_ALSO=$bios_also
+LUKS=$luks
+ENV
+ln -sf "$T/var/lib/sunshine/midra/progress" /run/sunshine-midra-progress   # watch with: cat /run/sunshine-midra-progress
+echo "Midra [5/6]: configuring and installing (kernel, boot loader, NetworkManager, KDE Plasma, SDDM). This is the long part."
+chroot "$T" /usr/bin/env -i HOME=/root TERM=linux PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/bash /usr/local/lib/sunshine/midra-chroot.sh all
+echo "Midra [6/6]: cleaning up"
+[ -e "$T/var/lib/sunshine/midra/stamps/verify" ] || { echo "Midra: installation did not finish; rerun it, finished steps are skipped" >&2; exit 1; }
+shred -u "$hashfile" 2>/dev/null || rm -f "$hashfile"
+rm -rf "$fetch"
+echo "Midra installation complete for $username"

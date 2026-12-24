@@ -2,13 +2,14 @@
 """Fetch the pinned sources of the Temple conversion. Downloads are data: nothing here is run."""
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
-CACHE = HERE.parent / "out" / "temple-sources"
+CACHE = pathlib.Path(os.environ.get("TEMPLE_CACHE") or HERE.parent / "out" / "temple-sources")   # the live installer points it at the target disk
 
 
 def load(path=HERE / "sources.json"):

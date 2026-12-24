@@ -1,15 +1,18 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 # Polaris edition: Sunshine-specific parts only (command, units, drop-ins, XFCE defaults, menu). Upstream applications
 # (tor, nftables, bridge clients, XFCE groups, pentest tools) are listed in the flavor JSON, not here.
+# apparmor and audit (upstream) are in the flavor JSON, not here: a metapackage depends only on Sunshine packages. sunshine-polaris-harden.service
+# enables them at the first boot if the transaction order made the install hook run before they were unpacked.
 # Note: pacman cannot resolve package GROUPS in depends=(), so xfce4/xfce4-goodies stay in the flavor JSON as well.
 pkgname=sunshine-edition-polaris
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Sunshine OS Polaris edition: privacy-hardened XFCE (default-deny firewall, Tor-routed traffic, bridges, lab mode)'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'
 license=('GPL-3.0-or-later')
-depends=('sunshine-base' 'sunshine-polaris-wallpapers' 'sunshine-icon-theme')
+depends=('sunshine-base' 'sunshine-polaris-wallpapers' 'sunshine-icon-theme' 'sunshine-crypto-profile')
+install=polaris.install
 backup=('etc/sunshine/polaris/mode')
 
 package() {
@@ -26,6 +29,7 @@ package() {
 
   # systemd (not enabled here)
   install -Dm644 "$s/systemd/sunshine-polaris.service" "$pkgdir/usr/lib/systemd/system/sunshine-polaris.service"
+  install -Dm644 "$s/systemd/sunshine-polaris-harden.service" "$pkgdir/usr/lib/systemd/system/sunshine-polaris-harden.service"
   install -Dm644 "$s/systemd/tor-dropin.conf" "$pkgdir/usr/lib/systemd/system/tor.service.d/10-sunshine-polaris.conf"
 
   # kernel and NetworkManager

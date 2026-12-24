@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Runs INSIDE the builder container (build.sh calls it when PROFILES is set; /profile and /work are ready, /out is the output).
+# Builds the airootfs (pacstrap, customize, kernel, ...) ONCE, then only squashfs + ISO assembly once per compression profile.
+#   PROFILES=standard,compact,performance,alpha   which images (any subset, any order)
+#   PARALLEL=2                                    compressions at once (RAM: each mksquashfs -mem 1G; keep <= 2 on a 15 GB host)
+#   SQ_PROCS=6                                    mksquashfs threads per compression
+#   KEEP_WORK=1                                   keep /work afterwards (default: emptied, it is 15-20 GB)
+# Output: /out/profiles/sunshineos-<version>-<profile>-x86_64.iso (one volume label each) and /out/profiles/profiles.tsv (level, seconds, bytes).
+# The first listed profile with the lowest level does the full pass in /work; the others get a derived work dir: a copy of /work without the
+# airootfs tree (bind mount of the original) with the ISO/boot-loader stages reset, so mkarchiso skips everything that is shared.
+set -uo pipefail
+declare -A LVL=([standard]=15 [compact]=22 [performance]=11 [alpha]=1)
+declare -A LBL=([standard]="" [compact]=_C [performance]=_P [alpha]=_A)
+W=${WORK:-/work}; PROF=${PROFILE_SRC:-/profile}; OUTROOT=${OUTROOT:-/out}   # overridable for host-side tests
+BIND=${BIND_CMD:-mount --bind}; UNBIND=${UNBIND_CMD:-umount}
+PROFILES=${PROFILES:-standard,compact,performance,alpha}; PARALLEL=${PARALLEL:-2}; SQ_PROCS=${SQ_PROCS:-6}
+IFS=, read -ra WANT <<<"$PROFILES"
+for p in "${WANT[@]}"; do [[ -v LVL[$p] ]] || { echo "unknown profile '$p' (standard, compact, performance, alpha)"; exit 2; }; done
+OUT=$OUTROOT/profiles; mkdir -p "$OUT"; rm -f "$OUT"/*.iso "$OUT"/profiles.tsv
+stamp=$(date +%Y%m); ver=$(date +%Y.%m.%d)
+log() { printf '\n\033[1;36m[profiles] %s\033[0m\n' "$*"; }
+
+# a profile directory that is /profile with its own profiledef.sh (symlinks: the payload is not copied)
+profile_dir() { # name -> dir
+  local p=$1 d=$PROF-$1 f
+  rm -rf "$d"; mkdir "$d"
+  for f in $PROF/* $PROF/.[!.]*; do [ -e "$f" ] && [ "${f##*/}" != profiledef.sh ] && ln -s "$f" "$d/"; done
+  sed "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '${LVL[$p]}' '-b' '1M' '-processors' '$SQ_PROCS' '-mem' '1G')|" $PROF/profiledef.sh >"$d/profiledef.sh"
+  echo "$d"
+}
+finish() { # name workdir outdir secs
+  local p=$1 w=$2 o=$3 s=$4 iso dst
+  iso=$(ls "$o"/*.iso 2>/dev/null | head -1); [ -n "$iso" ] || { echo "no ISO for $p"; return 1; }
+  dst=$OUT/sunshineos-$ver-$p-x86_64.iso; mv "$iso" "$dst"
+  unsquashfs -s "$w/iso/arch/x86_64/airootfs.sfs" 2>/dev/null | grep -iE 'compression|compressor' | sed "s/^/  [$p] /"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$p" "${LVL[$p]}" "$s" "$(stat -c %s "$dst")" "SUNSHINE_$stamp${LBL[$p]}" >>"$OUT/profiles.tsv"
+  log "$p (zstd ${LVL[$p]}): $(numfmt --to=iec "$(stat -c %s "$dst")") in ${s}s -> ${dst##*/}"
+}
+mk() { # name workdir outdir
+  mkdir -p "$3"; nice -n 10 mkarchiso -v -w "$2" -o "$3" -L "SUNSHINE_$stamp${LBL[$1]}" "$(profile_dir "$1")"
+}
+
+# base = cheapest profile requested: the full pass
+base=${WANT[0]}; for p in "${WANT[@]}"; do [ "${LVL[$p]}" -lt "${LVL[$base]}" ] && base=$p; done
+log "full pass with $base (zstd ${LVL[$base]}): pacstrap + customize + image"
+t0=$SECONDS; mk "$base" "$W" $W-out-$base || { echo "full pass failed"; exit 1; }
+finish "$base" "$W" $W-out-$base $((SECONDS - t0)) || exit 1
+rm -rf "$W-out-$base"
+
+derive() { # name: own work dir, same airootfs
+  local p=$1 w=$W-d-$1 t0=$SECONDS
+  rm -rf "$w"; mkdir -p "$w/x86_64/airootfs"
+  tar -C "$W" --exclude=./x86_64/airootfs --exclude=./iso -cf - . | tar -C "$w" -xf -
+  rm -f "$w"/{base._make_version,base._make_pkglist,base._make_boot_on_iso9660,base._mkairootfs_squashfs,base._prepare_airootfs_image} \
+        "$w"/base._make_bootmode_* "$w"/base._make_common_* "$w"/iso.* "$w"/build.* "$w"/efiboot.img
+  rm -rf "$w/efiboot"
+  $BIND "$W/x86_64/airootfs" "$w/x86_64/airootfs" || return 1
+  mk "$p" "$w" "$W-out-$p"; local rc=$?
+  [ $rc = 0 ] && finish "$p" "$w" "$W-out-$p" $((SECONDS - t0)) ; rc=$?
+  $UNBIND "$w/x86_64/airootfs"; rm -rf "$w" "$W-out-$p"; return $rc
+}
+# slowest first so the long compression overlaps the others
+order=(); for p in compact standard performance alpha; do for q in "${WANT[@]}"; do [ "$p" = "$q" ] && [ "$p" != "$base" ] && order+=("$p"); done; done
+fail=0; running=0
+for p in "${order[@]}"; do
+  while [ "$running" -ge "$PARALLEL" ]; do wait -n || fail=1; running=$((running - 1)); done
+  log "derived pass: $p (zstd ${LVL[$p]}), $((running + 1)) compression(s) running"
+  derive "$p" & running=$((running + 1))
+done
+while [ "$running" -gt 0 ]; do wait -n || fail=1; running=$((running - 1)); done
+[ -n "${KEEP_WORK:-}" ] || { rm -rf "$W"/* "$W"/.[!.]*; }
+column -t "$OUT/profiles.tsv" 2>/dev/null || cat "$OUT/profiles.tsv"
+exit $fail

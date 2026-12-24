@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=First Aid
+Comment=Something is wrong: find out why and fix what is safe
+Exec=/usr/local/bin/sunshine-health-gui --first-aid
+Icon=help-browser
+Categories=System;

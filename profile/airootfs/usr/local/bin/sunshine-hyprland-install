@@ -29,7 +29,7 @@ HOOKS=$ROOT/tmp/sunshine-hypr-hooks; mkdir -p "$HOOKS"
 for h in 01-sunshine-snapshot-pre 05-snap-pac-pre 90-packagekit-refresh 98-sunshine-state 99-sunshine-snapshot-post zz-snap-pac-post zz-sunshine-report; do
   ln -sfn /dev/null "$HOOKS/$h.hook"
 done
-# The offline repository goes LAST, like [sunshine] on an installed system: pacman takes a package from the first repository that
+# The offline repository goes at the very END, after [sunshine] and every other repository: pacman takes a package from the first repository that
 # lists it, so packages that exist upstream come from core/extra/Chaotic and only what no mirror has comes from the image.
 awk -v server="file://$PAY/repo" '
   function offline() { if (!done) print "[sunshine-hypr]\nSigLevel = Optional TrustAll\nServer = " server "\n"; done = 1 }
@@ -49,8 +49,8 @@ reachable() {
 OFFLINE=0
 if ! reachable; then
   OFFLINE=1
-  echo "NO INTERNET: the package servers cannot be reached (the link may be up without a way out). The Hyprland packages come from them, so this step is skipped"
-  echo "and the system keeps Plasma. Later, with internet: sudo sunshine-doctor --fix installs Hyprland."
+  echo "NO INTERNET: the package servers cannot be reached (the link may be up without a way out). The Hyprland packages the image carries are used;"
+  echo "only what it lacks waits. Later, with internet: sudo sunshine-doctor --fix installs the rest."
   mkdir -p "$ROOT/var/lib/sunshine"
   echo "The installer had no internet, so the Hyprland desktop and the apps you chose are not installed yet. Connect to the internet, then run: sudo sunshine-update (or sudo sunshine-doctor --fix)." > "$ROOT/var/lib/sunshine/install-notice"
 fi
@@ -101,7 +101,10 @@ else
     isolate "${PKGS[@]}"
   fi
 fi
-[ "$OFFLINE" = 0 ] || fails=("${WANT[@]}")      # the doctor lists what is missing and --fix installs it
+if [ "$OFFLINE" = 1 ]; then
+  fails=("${PKGS[@]}")      # only what the image did not carry; the doctor lists it and --fix installs it
+  if [ ${#fails[@]} = 0 ]; then echo "everything Hyprland needs is installed from the image; the current versions follow at the first update"; fi
+fi
 echo "failed packages: ${fails[*]:-none}"
 
 # groups end-4 needs (brightness, input devices); the user is added to them by the users step
@@ -116,6 +119,7 @@ broken=0
 for e in "${essential[@]}"; do CH pacman -Q "$e" >/dev/null 2>&1 || broken=1; done
 if [ $broken = 1 ]; then
   echo "Hyprland could not be fully installed: the system keeps Plasma as its default session."
+  [ ${#fails[@]} -gt 0 ] || fails=("${WANT[@]}")      # an essential package is missing but nothing was reported: the whole list is what is wanted
   rm -f "$ROOT/var/lib/sddm/state.conf"
   printf '[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\n' > "$ROOT/var/lib/sddm/state.conf"
   mkdir -p "$ROOT/var/lib/sunshine"; echo "${fails[*]}" > "$ROOT/var/lib/sunshine/hyprland-failed"

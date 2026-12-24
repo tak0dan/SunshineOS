@@ -31,10 +31,10 @@ U0 SunDesktop(U8 *which=NULL)
     return;
   }
   if (!StrCmp(which,"tiling")) {
-    ExePrint("#include \"C:/Sun/Tile/Tile.HC\";TileStart;");
+    Adam("#include \"C:/Sun/Tile/Tile.HC\";TileStart;");	//in the Adam task: closing the terminal that ran this must not free the window manager
   } else if (!StrCmp(which,"temple")) {
     if (FileFind("C:/Sun/Tile/Tile.HC",NULL,FUF_JUST_FILES))
-      ExePrint("#include \"C:/Sun/Tile/Tile.HC\";TileStop;");
+      Adam("#include \"C:/Sun/Tile/Tile.HC\";TileStop;");
   } else {
     "SUNDESKTOP-FAIL use \"temple\" or \"tiling\"\n";
     return;

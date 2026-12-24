@@ -1,0 +1,12 @@
+[Unit]
+Description=Sunshine OS: light btrfs balance (compacts nearly empty chunks), only on btrfs
+Documentation=man:btrfs-balance(8)
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+# nothing happens on another file system
+ExecCondition=/usr/bin/findmnt -n -t btrfs /
+ExecStart=/usr/bin/btrfs balance start -dusage=10 -musage=5 /
+Nice=19
+IOSchedulingClass=idle

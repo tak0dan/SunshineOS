@@ -1,0 +1,43 @@
+PASS AUR-style portage (EPREFIX=/usr) is refused, nothing written
+!!! Section 'gentoo' in repos.conf has location attribute set to nonexistent directory: '/var/db/repos/gentoo'
+!!! Invalid Repository Location (not a dir): '/var/db/repos/gentoo'
+PASS unprefixed portage built from the upstream sdist
+PASS setup refuses without the release key
+PASS setup refuses without gemato
+PASS setup refuses without gtar
+PASS setup refuses without sandbox (builds would be unconfined)
+PASS --binhost refused without getuto
+created user portage
+ownership map: 45202 pacman files, 57 packages provided to Portage
+ownership map after the sync: 156 packages provided to Portage
+profile: /var/db/repos/gentoo/profiles/default/linux/amd64/23.0/systemd
+PASS setup --sync --webrsync: verified sync, profile, ownership map
+PASS root ebuilds run as the non-root portage account
+PASS root PORTAGE_USERNAME override is refused before emerge
+PASS hostile ebuild cannot write to /etc and runs as an unprivileged user
+PASS emerge tree on the Arch base through -S
+PASS check: nothing owned twice
+PASS pacman -Qkk reports no newly altered packages
+PASS pacman refuses to overwrite the Portage file
+PASS -R removes
+PASS real emerge refuses a list older than pacman (hook not run)
+PASS real emerge: the guard alone protects a pacman file
+PASS alternatives that pacman already satisfies are provided
+PASS package.provided covers the Arch base (157 entries)
+PASS -S without a terminal and without --noconfirm is refused with a clear message
+PASS non-leaf jq plans 6 packages, not the base (6 <= 12)
+PASS -S jq (non-leaf, builds oniguruma too) works under the sandbox
+PASS -S cowsay (perl script, perl comes from pacman) works
+PASS check after the installs
+PASS -S of a pacman-owned name says so up front
+PASS the sandbox blocks a write outside the build tree
+PASS -Syu: sync and upgrade @selected, exit 0, no Gentoo system packages pulled in
+PASS -Qu
+PASS -R jq removes it
+PASS -S irssi (meson + python eclass, python-exec first) works with Arch's Python
+PASS python-exec installed without taking pacman's /usr/bin/python links
+PASS -R irssi removes it
+PASS -R of a pacman-owned package is refused and the file stays
+PASS check after update and removal
+PASS pacman -Qkk unchanged after all of it
+FAILURES=0

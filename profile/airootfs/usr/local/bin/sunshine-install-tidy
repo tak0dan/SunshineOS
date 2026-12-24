@@ -22,7 +22,9 @@ case "$mode" in
       run pacman -Rns --noconfirm calamares >/dev/null 2>&1 || echo "sunshine-install-tidy: calamares stays (another package needs it; harmless)" >&2
     fi ;;
   repos)
-    run "${SUNSHINE_REPO_BIN:-/usr/local/bin/sunshine-repo}" chaotic || echo "sunshine-install-tidy: [chaotic-aur] is added at the first update" >&2 ;;
+    run "${SUNSHINE_REPO_BIN:-/usr/local/bin/sunshine-repo}" chaotic || echo "sunshine-install-tidy: [chaotic-aur] is added at the first update" >&2
+    # whatever the live image's pacman.conf looked like: core, extra, multilib, chaotic-aur, sunshine, then the others
+    run "${SUNSHINE_REPO_BIN:-/usr/local/bin/sunshine-repo}" order fix || echo "sunshine-install-tidy: the repository order is set at the first update" >&2 ;;
   fstab)
     f=$root/etc/fstab
     [ -f "$f" ] || exit 0

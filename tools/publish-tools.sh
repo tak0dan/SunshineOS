@@ -24,16 +24,18 @@ if [ $mode = build ]; then
 use_key "$keydir"; require_pinned
 VERSION=$(date +%Y.%m.%d).$(git rev-list --count HEAD)
 for root in profile/airootfs overlay/system; do
-  for sub in usr/local/bin usr/local/lib/sunshine usr/share/sunshine/i18n usr/share/sunshine/migrations usr/share/sunshine/logo-anim usr/share/libalpm/hooks usr/share/applications; do
+  for sub in usr/local/bin usr/local/lib/sunshine usr/share/sunshine/i18n usr/share/sunshine/migrations usr/share/sunshine/interventions.d usr/share/sunshine/logo-anim usr/share/libalpm/hooks usr/share/applications; do
     [ -d "$root/$sub" ] || continue
-    (cd "$root" && find "$sub" -type f \( -path 'usr/local/bin/sunshine-*' -o -path 'usr/local/lib/sunshine/*' -o -path 'usr/share/sunshine/i18n/*' -o -path 'usr/share/sunshine/migrations/*' -o -path 'usr/share/sunshine/logo-anim/*' -o -path 'usr/share/libalpm/hooks/*sunshine-*' -o -path 'usr/share/applications/sunshine-*.desktop' \) ! -name '*.pyc' ! -path '*__pycache__*') | while read -r f; do
+    (cd "$root" && find "$sub" -type f \( -path 'usr/local/bin/sunshine-*' -o -path 'usr/local/lib/sunshine/*' -o -path 'usr/share/sunshine/i18n/*' -o -path 'usr/share/sunshine/migrations/*' -o -path 'usr/share/sunshine/interventions.d/*.sh' -o -path 'usr/share/sunshine/logo-anim/*' -o -path 'usr/share/libalpm/hooks/*sunshine-*' -o -path 'usr/share/applications/sunshine-*.desktop' \) ! -name '*.pyc' ! -path '*__pycache__*') | while read -r f; do
       mkdir -p "$S/files/$(dirname "$f")"; cp -p "$root/$f" "$S/files/$f"
     done
   done
   for pl in "$root"/usr/share/plasma/plasmoids/com.sunshineos.*; do
     [ -d "$pl" ] || continue; rel=${pl#"$root"/}; mkdir -p "$S/files/$(dirname "$rel")"; cp -a "$pl" "$S/files/$(dirname "$rel")/"
   done
-  [ -f "$root/usr/share/sunshine/catalogue.toml" ] && { mkdir -p "$S/files/usr/share/sunshine"; cp -p "$root/usr/share/sunshine/catalogue.toml" "$S/files/usr/share/sunshine/"; }
+  for one in catalogue.toml pacman-replaces.tsv; do   # single files of usr/share/sunshine (the table sunshine-conflicts reads travels signed)
+    [ -f "$root/usr/share/sunshine/$one" ] && { mkdir -p "$S/files/usr/share/sunshine"; cp -p "$root/usr/share/sunshine/$one" "$S/files/usr/share/sunshine/"; }
+  done
 done
 # This library is sourced by privileged upgrade/update helpers under `set -u`; the live installer may not preserve HOME.
 ui_library="$S/files/usr/local/lib/sunshine/ui.sh"

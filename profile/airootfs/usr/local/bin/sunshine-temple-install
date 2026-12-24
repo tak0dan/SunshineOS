@@ -1,28 +1,23 @@
 #!/usr/bin/env bash
-# Build the converted TempleOS disk image and put it, with a launcher, into the installed system at $1.
+# Build the converted TempleOS disk image into the installed system at $1 (the launcher, sunshine-temple, is part of the image already).
 # TOOM is added only when /run/sunshine-installer/temple-toom exists (the user asked for it); it is then fetched from its
-# author's repository by temple/image.py, never shipped.
+# author's repository by temple/image.py, never shipped. Sources are cached on the target disk, not in the live system's RAM.
 set -euo pipefail
 T=${1:?usage: sunshine-temple-install TARGET_ROOT}
+choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
+[ "$(head -n1 "$choice" 2>/dev/null || true)" = temple ] || exit 0   # Calamares runs this step for every Sun
 src=${SUNSHINE_TEMPLE_SRC:-/usr/share/sunshine/temple}
 [[ -d "$T/etc" ]] || { echo "sunshine-temple-install: target root is not available: $T" >&2; exit 1; }
 dest=$T/var/lib/sunshine/temple
-install -d -m755 "$dest"
+cache=$T/var/cache/sunshine-temple
+install -d -m755 "$dest" "$cache"
+trap 'rm -rf -- "$cache" "$dest/temple.img.part"*' EXIT
 args=()
-[[ -e /run/sunshine-installer/temple-toom ]] && args+=(--with-toom)
-python3 "$src/temple/image.py" "$dest/temple.img.part" "${args[@]}"
+[[ -e ${SUNSHINE_TEMPLE_TOOM_FLAG:-/run/sunshine-installer/temple-toom} ]] && args+=(--with-toom)
+TEMPLE_CACHE=$cache python3 "$src/temple/image.py" "$dest/temple.img.part" "${args[@]}"
+[[ -s "$dest/temple.img.part" ]] || { echo "sunshine-temple-install: the image builder produced no disk" >&2; exit 1; }
 mv "$dest/temple.img.part" "$dest/temple.img"
-cat > "$T/usr/local/bin/sunshine-temple" <<'LAUNCH'
-#!/usr/bin/env bash
-# Open Temple full-screen. Networking is off unless you pass --net (then run SunNet; inside Temple).
-net=(-nic none)
-[[ ${1:-} == --net ]] && net=(-nic user,model=pcnet)
-acc=(); [[ -w /dev/kvm ]] && acc=(-accel kvm)
-exec qemu-system-x86_64 -machine pc "${acc[@]}" -m 1g -smp 4 "${net[@]}" -display gtk,full-screen=on,zoom-to-fit=on \
-  -drive file=/var/lib/sunshine/temple/temple.img,format=raw,if=ide,index=0 -boot order=c -name Temple
-LAUNCH
-chmod 755 "$T/usr/local/bin/sunshine-temple"
 install -d "$T/etc/xdg/autostart"
 printf '[Desktop Entry]\nType=Application\nName=Temple\nExec=sunshine-temple\nX-GNOME-Autostart-enabled=true\n' > "$T/etc/xdg/autostart/sunshine-temple.desktop"
-SUNSHINE_TEMPLE_ASSET_ROOT="$T/usr/share/sunshine/temple/assets" /usr/local/bin/sunshine-fetch-temple-assets
+SUNSHINE_TEMPLE_ASSET_ROOT="$T/usr/share/sunshine/temple/assets" "${SUNSHINE_TEMPLE_ASSETS_CMD:-/usr/local/bin/sunshine-fetch-temple-assets}"
 echo "Temple image installed in $dest"

@@ -38,9 +38,10 @@
  ],
  "apps": [
   "steam",
-  "protonge"
+  "protonge",
+  "odsync"
  ],
- "needs_network": "Steam, Proton-GE and the gamescope session are downloaded during installation, or at the first update when you install offline. Steam needs the 32-bit repository, which is switched on for you.",
+ "needs_network": "Steam and the gamescope session come from the image when you install offline (with internet the current versions are downloaded); Proton-GE comes from the AUR at the first online update. Steam needs the 32-bit repository, which is switched on for you.",
  "moons": [
   {
    "id": "luna",
@@ -238,5 +239,74 @@
  ],
  "connected_to": [
   "sol"
+ ],
+ "addons": [
+  {
+   "id": "immutability",
+   "name": "Immutability",
+   "description": "Read-only /usr that pacman still updates through its hooks, restore points, factory reset.",
+   "packages": [
+    "snapper",
+    "snap-pac",
+    "grub-btrfs",
+    "btrfs-progs",
+    "inotify-tools"
+   ],
+   "sunshine": [
+    "sunshine-edition-betelgeuse"
+   ],
+   "services": {
+    "enable": [
+     "sunshine-betelgeuse-readonly.service",
+     "sunshine-betelgeuse-firstboot.service"
+    ],
+    "disable": [
+     "sunshine-betelgeuse-readonly.service",
+     "sunshine-betelgeuse-firstboot.service"
+    ]
+   },
+   "commands": {
+    "enable": [
+     [
+      "sunshine-readonly",
+      "on"
+     ]
+    ],
+    "disable": [
+     [
+      "sunshine-readonly",
+      "off"
+     ]
+    ],
+    "before_leave": [
+     [
+      "sunshine-readonly",
+      "off"
+     ]
+    ]
+   },
+   "config": [
+    {
+     "file": "etc/sunshine/betelgeuse.conf",
+     "key": "READONLY",
+     "value": "yes",
+     "off": "no"
+    }
+   ],
+   "conflicts": {
+    "portage-layer": "Portage writes into /usr outside pacman's hooks, which a read-only /usr refuses"
+   },
+   "warn_leave": "/usr becomes writable again; restore points are kept."
+  },
+  {
+   "id": "steam-console",
+   "name": "Steam Console session",
+   "description": "Gamescope Steam session that boots into the game library, Proton-GE, MangoHud, GameMode.",
+   "rest": true,
+   "sunshine": [
+    "sunshine-edition-betelgeuse"
+   ],
+   "network": true
+  }
  ]
 }

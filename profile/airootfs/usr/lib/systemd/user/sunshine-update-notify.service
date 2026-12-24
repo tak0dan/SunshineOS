@@ -1,0 +1,8 @@
+[Unit]
+Description=Tell the user that Sunshine OS updates are waiting
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sunshine-update-notify
+Nice=19

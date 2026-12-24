@@ -65,6 +65,12 @@ kind = "package"
 default = "aur/sunshine-store-git"
 
 [[component]]
+id = "sunshine-migration"
+description = "Package sunshine-migration: migrate between suns, build a custom sun from add-ons, change the look (built from its own repository tag)"
+kind = "package"
+default = "pkgs/sunshine-migration"
+
+[[component]]
 id = "sunshine-starmap"
 description = "The installer star map (editions and moons, flavor JSON files)"
 kind = "package"

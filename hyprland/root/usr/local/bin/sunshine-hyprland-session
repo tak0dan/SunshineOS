@@ -1,12 +1,30 @@
 #!/bin/bash
-# Sunshine OS session: Hyprland first; if it cannot start on this machine (common on virtual
-# graphics cards without 3D), fall back to Plasma so the user always gets a desktop.
+# Sunshine OS session: Hyprland first; if it cannot start on this machine (common on virtual graphics cards without 3D),
+# or the computer has too little memory for its shell, fall back to Plasma so the user always gets a desktop.
 LOG="${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/session.log"
-mkdir -p "$(dirname "$LOG")"
+STATE=$(dirname "$LOG")
+mkdir -p "$STATE"
+PLASMA=${SUNSHINE_PLASMA_START:-/usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland}
+# Under about 2.3 GB (a 2 GiB computer) the Quickshell desktop shell did not come up in the break test (research/360 B3: black screen, no bar):
+# Plasma is lighter and works there, so it is chosen from the start, with a notice. ~/.config/sunshine/force-hyprland keeps Hyprland.
+mem_mb=$(awk '/^MemTotal/ {print int($2/1024)}' "${SUNSHINE_MEMINFO:-/proc/meminfo}" 2>/dev/null)
+if [ "${mem_mb:-99999}" -lt "${SUNSHINE_HYPRLAND_MIN_MB:-2300}" ] && [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/force-hyprland" ]; then
+    echo "$(date '+%F %T') only ${mem_mb} MB of memory: starting Plasma instead of Hyprland (touch ~/.config/sunshine/force-hyprland to keep Hyprland)" >>"$LOG"
+    echo lowmem > "$STATE/hyprland-failed"
+    exec $PLASMA
+fi
+# Low-spec mode: under 3.5 GB the dots leave out blur, shadows, animations and the heavy autostart apps (custom/env.lua, custom/general.lua);
+# ~/.config/sunshine/full-effects turns that off. 2 GiB measurements: research/670.
+if [ "${mem_mb:-99999}" -lt "${SUNSHINE_LOWSPEC_MB:-3500}" ] && [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/full-effects" ]; then
+    export SUNSHINE_LOWSPEC=1
+    echo "$(date '+%F %T') ${mem_mb} MB of memory: low-spec mode (no blur/shadows/animations, fewer autostart apps)" >>"$LOG"
+fi
 if systemd-detect-virt -q 2>/dev/null; then
     # Virtual GPU: let Hyprland draw in software if the card has no 3D.
     export WLR_RENDERER_ALLOW_SOFTWARE=1 AQ_NO_ATOMIC=1 LIBGL_ALWAYS_SOFTWARE=1 WLR_NO_HARDWARE_CURSORS=1
 fi
+# hybrid laptop: the integrated card draws the desktop (see sunshine-gpu-order); a value set by the user wins
+if [ -z "${AQ_DRM_DEVICES:-}" ] && order=$(/usr/local/bin/sunshine-gpu-order 2>/dev/null) && [ -n "$order" ]; then export AQ_DRM_DEVICES=$order; fi
 start=$(date +%s)
 # works with any provider of Hyprland: newer ones ship the start-hyprland watchdog, others only the compositor itself
 if command -v start-hyprland >/dev/null; then hypr=start-hyprland; else hypr=Hyprland; fi
@@ -15,7 +33,7 @@ rc=$?
 # start-hyprland restarts a crashing compositor a few times, so "died early" must cover that whole sequence (3 minutes)
 if [ $rc -ne 0 ] && [ $(( $(date +%s) - start )) -lt 180 ]; then
     echo "$(date '+%F %T') Hyprland exited with $rc after $(( $(date +%s) - start ))s, starting Plasma instead" >>"$LOG"
-    date +%s > "$(dirname "$LOG")/hyprland-failed"   # Plasma shows a notice about it (sunshine-session-notice)
-    exec /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland
+    echo crash > "$STATE/hyprland-failed"   # Plasma shows a notice about it (sunshine-session-notice)
+    exec $PLASMA
 fi
 exit $rc

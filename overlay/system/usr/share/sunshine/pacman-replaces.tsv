@@ -1,0 +1,3 @@
+# Known pacman package replacements that need an answer (conflicts): sunshine-conflicts lets pacman remove OLD itself, only for these pairs
+# and only while OLD is installed. Columns, tab separated: old package, new package, since (date). Delivered with the signed tools release.
+# Empty on purpose: a pair is added when Arch moves a package and the conflict is verified in a VM.

@@ -161,6 +161,27 @@ if home_mount == home_path:
         home_line += f' options = [ {nix_string(home_subvol)} ];'
     root_lines.append(home_line + " };")
 
+# Calamares' default btrfs layout also mounts @root, @srv, @cache, @log and @tmp. The install writes into them (channel
+# links, logs), so declare each one that is really a separate mount; plain directories and ordinary roots add nothing.
+for relative in ("root", "srv", "var/cache", "var/log", "var/tmp"):
+    path = os.path.join(target, relative)
+    if os.path.islink(path) or not os.path.isdir(path):
+        continue
+    try:
+        if run("findmnt", "-nro", "TARGET", "-T", path) != path:
+            continue
+        source = run("findmnt", "-nro", "SOURCE", "-T", path).split("[", 1)[0]
+        fs = run("findmnt", "-nro", "FSTYPE", "-T", path)
+        uuid = run("blkid", "-s", "UUID", "-o", "value", source)
+        mount_options = run("findmnt", "-nro", "OPTIONS", "-T", path).split(",")
+    except subprocess.CalledProcessError:
+        continue
+    if not uuid or fs != "btrfs":
+        continue
+    subvolume = next((option for option in mount_options if option.startswith("subvol=")), None)
+    if subvolume:
+        root_lines.append(f'  fileSystems."/{relative}" = {{ device = "/dev/disk/by-uuid/{uuid}"; fsType = "btrfs"; options = [ {nix_string(subvolume)} ]; }};')
+
 crypt = subprocess.run(["cryptsetup", "status", os.path.basename(root_source)], text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 raw_root = root_source

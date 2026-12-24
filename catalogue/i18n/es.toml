@@ -1,0 +1,157 @@
+# Spanish text of the app catalogue: [id] with optional name and desc. A missing id or key uses the English text of apps.toml.
+[firefox]
+desc = "El navegador web predeterminado"
+[zen]
+desc = "Un navegador basado en Firefox centrado en la calma y la privacidad"
+[okular]
+desc = "Lector de PDF y Markdown (el predeterminado para ambos)"
+[libreoffice]
+desc = "Documentos, hojas de cálculo, presentaciones"
+[gwenview]
+desc = "Visor de imágenes y vídeo (predeterminado para imágenes y vídeos)"
+[vlc]
+desc = "Reproduce casi cualquier contenido multimedia"
+[mpv]
+desc = "Reproductor de vídeo ligero y rápido"
+[brave]
+desc = "Navegador basado en Chromium con bloqueo integrado"
+[chromium]
+desc = "Navegador de código abierto Chromium"
+[chrome]
+desc = "El navegador de Google"
+[tor]
+name = "Tor Browser (configurado)"
+desc = "Tor Browser con su lanzador configurado y una regla de cortafuegos de bajo nivel (ufw) que evita que filtre datos"
+[odsync]
+desc = "Sincroniza carpetas de OneDrive y SharePoint con directorios locales mediante su URL"
+[anydesk]
+desc = "Escritorio remoto"
+[discord]
+desc = "Chat y voz"
+[outlook]
+desc = "Correo de Microsoft Outlook (ventana de aplicación web)"
+[whatsapp]
+desc = "WhatsApp Web como ventana de aplicación"
+[spotify]
+desc = "Música en streaming"
+[netflix]
+desc = "Netflix como ventana de aplicación"
+[steam]
+desc = "Tienda y lanzador de juegos (necesita el repositorio multilib)"
+[heroic]
+name = "Heroic (lanzador de GOG y Epic)"
+desc = "Un único lanzador para GOG y Epic Games"
+[wine]
+desc = "Ejecuta programas de Windows"
+[protonge]
+desc = "Proton de la comunidad para juegos de Steam"
+[bottles]
+desc = "Programas de Windows en botellas administradas"
+[piper]
+desc = "Ajustes de ratones para juegos"
+[vi]
+desc = "El editor clásico"
+[vim]
+desc = "Editor Vim"
+[neovim]
+desc = "Editor Neovim"
+[vscode]
+name = "Visual Studio Code"
+desc = "El editor de código de Microsoft"
+[vscodium]
+desc = "VS Code sin la telemetría de Microsoft"
+[pycharm]
+desc = "IDE de Python"
+[sublime]
+desc = "Editor de texto rápido"
+[netbeans]
+desc = "IDE de Java"
+[eclipse]
+name = "Eclipse (Java)"
+desc = "IDE de Java"
+[mysql-workbench]
+name = "MySQL Workbench con MariaDB"
+desc = "Herramienta de bases de datos; se instala MariaDB y se crea un usuario de base de datos con el nombre de la cuenta y la contraseña que elegiste"
+[github-desktop]
+desc = "Cliente gráfico de GitHub (compilación comunitaria para Linux desde el AUR)"
+[gitkraken]
+desc = "Cliente de Git"
+[alacritty]
+desc = "Terminal rápida (tema Sunshine)"
+[ghostty]
+desc = "Terminal (tema Sunshine)"
+[blackarch]
+name = "Repositorio BlackArch"
+desc = "Añade el repositorio de herramientas de seguridad BlackArch (descarga y verifica el script oficial de instalación)"
+[autorotate]
+name = "Rotación automática de pantalla"
+desc = "Rota la pantalla, el tacto y el lápiz en convertibles y tabletas (se marca automáticamente en un Lenovo Yoga)"
+[printing]
+name = "Compatibilidad con impresoras"
+desc = "Controladores y herramientas CUPS para la mayoría de impresoras y escáneres"
+[kernel-zen]
+name = "Kernel Linux Zen"
+desc = "Kernel optimizado para escritorio, instalado junto al estándar"
+[kernel-lts]
+name = "Kernel Linux LTS"
+desc = "Kernel de soporte a largo plazo como alternativa"
+[virtualbox]
+desc = "Máquinas virtuales"
+[qemu]
+name = "QEMU y virt-manager"
+desc = "Máquinas virtuales rápidas con un gestor gráfico"
+[obsidian]
+desc = "Notas en Markdown"
+[notion]
+desc = "Notion como ventana de aplicación"
+[claude]
+name = "Claude (CLI y escritorio)"
+desc = "Claude Code en la terminal y la aplicación de escritorio de Claude, ambos desde el AUR"
+[kando]
+desc = "Lanzador de menú circular (tema Sunshine)"
+[pamac]
+desc = "Gestor gráfico de paquetes (tema Sunshine)"
+[polaris-pentest]
+name = "Kit de pentesting de Polaris"
+desc = "El conjunto preseleccionado de Polaris para pruebas de penetración, privacidad y análisis forense; opcional y extraíble salvo que otra aplicación seleccionada dependa de él"
+[desktop-plasma]
+desc = "El escritorio en vivo de Sunshine y una sesión Plasma completa instalada"
+[desktop-gnome]
+name = "Escritorio GNOME"
+desc = "Un escritorio moderno y centrado; elígelo en la pantalla de inicio de sesión"
+[desktop-xfce]
+name = "Escritorio Xfce"
+desc = "Estilo Sunshine mínimo; ligero y tradicional"
+[desktop-cinnamon]
+name = "Escritorio Cinnamon"
+desc = "Familiar, parecido a Windows"
+[desktop-mate]
+name = "Escritorio MATE"
+desc = "El escritorio clásico GNOME 2"
+[desktop-lxqt]
+name = "Escritorio LXQt"
+desc = "Escritorio Qt muy ligero"
+[desktop-i3]
+name = "i3 (mosaico)"
+desc = "Gestor de ventanas en mosaico sobre X11"
+[desktop-sway]
+name = "Sway (mosaico)"
+desc = "Mosaico al estilo i3 sobre Wayland"
+[desktop-niri]
+name = "Niri (mosaico desplazable)"
+desc = "Mosaico desplazable sobre Wayland, con los dotfiles y el shell Hyprland de Sunshine"
+[desktop-cosmic]
+name = "Escritorio COSMIC"
+desc = "El escritorio en Rust de System76"
+[desktop-hyprland]
+name = "Hyprland (sesión Sunshine)"
+desc = "El escritorio en mosaico sobre Wayland configurado por Sunshine"
+[kernel-cachyos]
+name = "Kernel Linux CachyOS"
+desc = "Kernel de CachyOS ajustado al rendimiento (necesita internet), instalado junto al estándar"
+[cachyos-repos]
+name = "Repositorios optimizados de CachyOS"
+desc = "Añade los repositorios x86-64-v3/v4 de CachyOS que corresponden a esta CPU (necesita internet y una CPU de nivel v3 o superior)"
+[gaming]
+name = "Configuración para juegos"
+desc = "Controladores gráficos, Steam, Gamemode y MangoHud y ajustes del sistema para juegos (se activa el repositorio multilib; termina en el primer arranque con internet)"

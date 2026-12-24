@@ -37,3 +37,4 @@ components.local.toml
 
 # never commit signing passphrases or keys
 BUILDING_MATERIALS/signing-*/
+test/matrix-logs/rel-*

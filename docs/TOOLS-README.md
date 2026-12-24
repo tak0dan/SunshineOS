@@ -17,8 +17,8 @@ Fix sunshine-update by preloading the illogical-impulse from end4 repository ins
   ✔ automatic snapshot before/after every update (snap-pac)
   ✔ snapshots appear in the GRUB menu
 
-☀ System health checks (garuda-health)
-  ✔ no problems found by the other checks
+☀ System health checks (sunshine-health)
+  ✔ 56 of 70 checks passed, 14 not applicable, 0 could not run (3.1 s)
 
 1 problem(s) found
 ```
@@ -72,9 +72,14 @@ every installed system tomorrow, without a new ISO and without waiting for a pac
 | Tool | What it does |
 |------|--------------|
 | `sunshine-update` | updates the system, AUR, Flatpak (and Nix on Sirius); ranks mirrors; first pulls the newest tools |
-| `sunshine-doctor` | checks identity, package manager, boot, disk, services, snapshots; `--fix` repairs what is safe |
+| `sunshine-doctor` | checks identity, package manager, boot, disk, services, snapshots; `--fix` repairs what is safe; `--json` lists every finding with a severity (critical/high/low/info, sunshine-health merged in); `--before-update` is what the updater runs first (exit 3 only on critical) |
 | `sunshine-rescue` | from the **live session**: finds the installed system (LUKS, btrfs `@`), mounts it and repairs package database, kernel, initramfs, GRUB, fstab; resets passwords; fsck; chroot |
 | `sunshine-fix-pacman` | repairs pacman: locks, keyring, mirrors, databases, the AUR helper |
+| `sunshine-fix` | one area at a time (`network audio display gpu storage`) and repair presets (`keyring reset-audio reinstall-native fullfix reset-snapper`): each prints its plan and needs `--yes` or a typed yes; `reset-snapper` needs its own word |
+| `sunshine-interventions` | pre-update fixes for known breakage; files arrive with the signed tools release, run once after a restore point, only when the signed manifest lists them (`run`, `list`, `--dry-run`); format in `usr/share/sunshine/interventions.d/README` |
+| `sunshine-conflicts` | looks ahead at `pacman -Su` conflicts and answers only the pairs in the signed `pacman-replaces.tsv` (`--ask 4`); an unknown pair is never answered |
+| `sunshine-support` | the redacted support report; `--forum` prints a ``` block, `--upload` sends it to `support_paste_url` (https, none by default) after a preview and a typed yes |
+| `sunshine-downgrade` | goes back to an older version of one package: cache first, then the Arch Linux Archive (signature checked), restore point first |
 | `sunshine-boot-repair` | GRUB and initramfs repair on the running system |
 | `sunshine-kernel` | several kernels side by side (linux, lts, zen, hardened, CachyOS ...), default entry, remove |
 | `sunshine-performance` | one switch for zram, sysctl, I/O schedulers, earlyoom, ananicy, TRIM, journal; `bench` shows the numbers |

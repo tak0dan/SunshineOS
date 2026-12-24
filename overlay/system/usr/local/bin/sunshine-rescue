@@ -15,11 +15,14 @@
 #   sunshine-rescue run [DEV] -- CMD  run a command inside it
 #   sunshine-rescue mount [DEV]       mount it under /mnt/sunshine-rescue and leave it mounted
 #   sunshine-rescue umount            unmount everything this tool mounted
+# Finding systems also brings up LVM and software RAID, and looks into every btrfs subvolume (not only @). Ideas and the layout of the
+# search follow CachyOS's cachy-chroot (BSD-3-Clause, Copyright (c) 2024, SoulHarsh007; src/{block_device,btrfs,luks}.rs), rewritten in shell.
 # DEV is the root partition (for example /dev/sda2); without it the only installed system is used, or you are asked.
 # Environment for scripts: SUNSHINE_LUKS_PASS (passphrase of the encrypted disk), SUNSHINE_NEW_PASS (for passwd), SUNSHINE_RESCUE_FSCK=0 (skip the check).
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when one is unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; t() { printf '%s' "${2:-$1}"; }; Y=; G=; R=; B=; N=; }
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
 M=${SUNSHINE_RESCUE_MNT:-/mnt/sunshine-rescue}
 STATE=/run/sunshine-rescue; mkdir -p "$STATE"
 LOG=/tmp/sunshine-rescue.log
@@ -45,9 +48,36 @@ open_luks() {   # open every LUKS container (asks for the passphrase in a termin
     echo "/dev/mapper/$name"
   done
 }
+bring_up_stacks() {   # LVM volume groups and software RAID show up as block devices only after they are activated
+  command -v mdadm >/dev/null && mdadm --assemble --scan >/dev/null 2>&1
+  command -v vgchange >/dev/null && vgchange -ay >/dev/null 2>&1
+  return 0
+}
+# the subvolumes of the btrfs mounted at $1 that may hold a system: the usual root names first, snapshots left out
+btrfs_root_candidates() {
+  local p
+  { printf '%s\n' @ root rootfs
+    btrfs subvolume list "$1" 2>/dev/null | sed 's/.* path //' | grep -v -E '(^|/)\.snapshots(/|$)|^timeshift-btrfs/' ; } | awk 'NF && !seen[$0]++' | while IFS= read -r p; do printf '%s\n' "$p"; done
+}
+# an fstab entry /dev/mapper/NAME names a mapping that /etc/crypttab explains and that this tool opened under another name:
+# print the mapper that really exists (the argument itself when nothing matches)
+crypt_source() {
+  local name=${1##*/} dev spec dir=${DEVDIR:-/dev} real
+  case "$1" in "$dir"/mapper/*|/dev/mapper/*) ;; *) printf '%s\n' "$1"; return;; esac
+  [ ! -e "$dir/mapper/$name" ] || { printf '%s\n' "$1"; return; }
+  spec=$(awk -v n="$name" '$1==n {print $2; exit}' "$M/etc/crypttab" 2>/dev/null)
+  case "$spec" in
+    UUID=*) dev=$dir/disk/by-uuid/${spec#UUID=};; PARTUUID=*) dev=$dir/disk/by-partuuid/${spec#PARTUUID=};;
+    LABEL=*) dev=$dir/disk/by-label/${spec#LABEL=};; PARTLABEL=*) dev=$dir/disk/by-partlabel/${spec#PARTLABEL=};; *) dev=$spec;;
+  esac
+  real=$(readlink -f "$dev" 2>/dev/null)
+  if [ -n "$real" ] && [ -e "$dir/mapper/sunshine-luks-${real##*/}" ]; then printf '%s\n' "$dir/mapper/sunshine-luks-${real##*/}"; else printf '%s\n' "$1"; fi
+}
 scan() {
   local tmp dev fs sub o; tmp=$(mktemp -d)
+  bring_up_stacks                 # LVM that holds a LUKS container
   open_luks >/dev/null
+  bring_up_stacks                 # LVM inside a LUKS container
   for dev in $(lsblk -rpno NAME,FSTYPE | awk '$2 ~ /^(ext4|ext3|btrfs|xfs|f2fs)$/{print $1}'); do
     fs=$(lsblk -rno FSTYPE "$dev" | head -1)
     case "$(findmnt -rno TARGET -S "$dev" 2>/dev/null | head -1)" in /run/archiso*|/) continue;; esac
@@ -57,11 +87,11 @@ scan() {
     if [ -f "$tmp/etc/os-release" ] && [ -f "$tmp/etc/fstab" ]; then
       printf '%s\t%s\t%s\n' "$dev" "$fs" "$(osname "$tmp/etc/os-release")"
     elif [ "$fs" = btrfs ]; then
-      for sub in @ root rootfs; do
+      while IFS= read -r sub; do
         if [ -f "$tmp/$sub/etc/os-release" ]; then
           printf '%s\t%s\t%s\n' "$dev:$sub" "$fs" "$(osname "$tmp/$sub/etc/os-release")"; break
         fi
-      done
+      done < <(btrfs_root_candidates "$tmp")
     fi
     umount "$tmp" 2>/dev/null
   done
@@ -131,6 +161,7 @@ do_mount() {     # do_mount "dev[:subvol]<TAB>fs<TAB>name"
   while read -r src mp type opts; do
     case "$src" in UUID=*|LABEL=*|PARTUUID=*|PARTLABEL=*|/dev/*) ;; *) continue;; esac
     unfstab src; unfstab mp
+    src=$(crypt_source "$src")
     mkdir -p "$M$mp" || { fail "$(loc "cannot create mount point") $mp"; continue; }
     if ! mountpoint -q "$M$mp"; then
       if ! mount -t "$type" -o "$opts" "$src" "$M$mp" 2>>"$LOG" && ! mount "$src" "$M$mp" 2>>"$LOG"; then

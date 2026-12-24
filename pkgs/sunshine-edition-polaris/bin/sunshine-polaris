@@ -703,6 +703,75 @@ def cmd_boot(a, p, s):
     return 0
 
 
+# ---------------------------------------------------------------- hardening (AppArmor, auditd, post-quantum profile)
+
+LSM_PARAM = "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
+HARDEN_SERVICES = ["auditd.service", "apparmor.service"]
+AUDIT_RULES = """# Sunshine Polaris: who changed accounts, sudo, SSH, the firewall and kernel modules (read with: sudo ausearch -k polaris)
+-w /etc/passwd -p wa -k polaris
+-w /etc/shadow -p wa -k polaris
+-w /etc/sudoers -p wa -k polaris
+-w /etc/sudoers.d/ -p wa -k polaris
+-w /etc/ssh/ -p wa -k polaris
+-w /var/lib/sunshine-polaris/ -p wa -k polaris
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k polaris
+"""
+
+
+def harden_paths(p):
+    return (rooted("/etc/default/grub"), rooted("/etc/audit/rules.d/60-sunshine-polaris.rules"), os.path.join(p.conf, "harden"))
+
+
+def ensure_lsm_param(grub):
+    """AppArmor needs apparmor in the kernel's lsm= list. True when /etc/default/grub was changed."""
+    text = read_text(grub)
+    m = re.search(r'^(GRUB_CMDLINE_LINUX_DEFAULT=")([^"]*)(")', text, re.M)
+    if not m or re.search(r"(^| )lsm=\S*apparmor", m.group(2)):
+        return False
+    if re.search(r"(^| )lsm=", m.group(2)):
+        raise Error("%s has its own lsm= list without apparmor; add apparmor to it yourself" % grub)
+    write_atomic(grub, text[:m.start(2)] + (m.group(2) + " " + LSM_PARAM).strip() + text[m.end(2):])
+    return True
+
+
+def cmd_harden(a, p, s):
+    grub, rules, marker = harden_paths(p)
+    if a.state != "status":
+        need_root()
+    if a.state == "status":
+        lsm = read_text("/sys/kernel/security/lsm")
+        say("AppArmor : %s" % ("active in the running kernel" if "apparmor" in lsm else "not active (needs a reboot after `harden on`)" if LSM_PARAM in read_text(grub) else "off"))
+        say("audit    : %s" % ("rules installed" if os.path.exists(rules) else "no Polaris rules"))
+        crypto = run([env("CRYPTO", "sunshine-crypto"), "status"]) if shutil.which(env("CRYPTO", "sunshine-crypto")) else None
+        say("post-quantum: %s" % ((crypto.stdout.strip().splitlines() or ["unknown"])[0] if crypto else "sunshine-crypto-profile is not installed"))
+        return 0
+    if a.state == "off":
+        for f in (rules, marker):
+            if os.path.exists(f):
+                os.unlink(f)
+        systemctl("disable", *HARDEN_SERVICES)
+        say("AppArmor and audit services disabled, Polaris audit rules removed. The kernel lsm= option and the crypto profile stay (sunshine-crypto set hybrid).")
+        return 0
+    changed = ensure_lsm_param(grub)
+    regenerate = rooted("/boot/grub/grub.cfg")
+    if changed and os.path.exists(regenerate):
+        run([env("GRUB_MKCONFIG", "grub-mkconfig"), "-o", "/boot/grub/grub.cfg"])
+    write_atomic(rules, AUDIT_RULES)
+    systemctl("enable", *HARDEN_SERVICES)
+    if a.crypto != "keep":
+        try:
+            r = run([env("CRYPTO", "sunshine-crypto"), "set", a.crypto] + (["--yes"] if a.crypto == "strict" else []))
+            problem = "" if r.returncode == 0 else (r.stderr or r.stdout).strip()
+        except Error as e:
+            problem = str(e)
+        if problem:
+            warn("sunshine-polaris: crypto profile %s was not set: %s" % (a.crypto, problem))
+    write_atomic(marker, "on\n")
+    if not a.quiet:
+        say("Hardening on: AppArmor + audit enabled%s, post-quantum profile: %s. Reboot to load AppArmor." % (" (kernel option added)" if changed else "", a.crypto))
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def build_parser():
@@ -743,6 +812,12 @@ def build_parser():
     x = sub.add_parser("desktop", help="copy the Polaris XFCE defaults into your home directory")
     x.add_argument("--force", action="store_true")
     x.set_defaults(fn=cmd_desktop)
+    x = sub.add_parser("harden", help="AppArmor + auditd on and a post-quantum SSH/TLS profile (on, off, status)")
+    x.add_argument("state", choices=["on", "off", "status"])
+    x.add_argument("--crypto", choices=["strict-client", "strict", "hybrid", "keep"], default="strict-client",
+                   help="sunshine-crypto profile (default %(default)s; strict also refuses classical-only websites)")
+    x.add_argument("--quiet", action="store_true")
+    x.set_defaults(fn=cmd_harden)
     x = sub.add_parser("boot", help=argparse.SUPPRESS)
     x.set_defaults(fn=cmd_boot)
     return ap

@@ -1,3 +1,4 @@
+import os
 import hashlib
 import io
 import pathlib
@@ -21,6 +22,12 @@ class Sources(unittest.TestCase):
             self.assertTrue(e["url"].startswith("https://"), name)
             pin = e.get("sha256") or e.get("commit") or ""
             self.assertRegex(pin, r"^(?:[0-9a-f]{64}|[0-9a-f]{40})$", name)
+
+    def test_cache_can_move_to_another_disk(self):
+        import subprocess
+        out = subprocess.run([sys.executable, "-B", "-c", "from temple import fetch; print(fetch.CACHE)"], cwd=ROOT,
+                             env={"TEMPLE_CACHE": "/x/y", "PATH": "/usr/bin"}, capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip(), "/x/y")
 
     def test_verify_rejects_changed_file(self):
         from temple import fetch
@@ -228,6 +235,18 @@ class RedSea(unittest.TestCase):
         self.assertIn("Kernel/BlkDev/DskCDDVD.HC.Z", redsea.read(iso))
 
 
+class PkgRepoVersions(unittest.TestCase):
+    def test_the_index_lists_the_highest_version_by_number_not_by_letters(self):
+        from temple import pkgrepo
+        with tempfile.TemporaryDirectory() as d:
+            src, out = pathlib.Path(d, "src"), pathlib.Path(d, "out")
+            for v in ("9.0", "10.0", "10.1"):
+                tree(src / "tool" / v, {"DESC.txt": "t", "tree/Apps/T/T.HC": v})
+            out.mkdir()
+            pkgrepo.build(src, out)
+            self.assertEqual((out / "index.TXT").read_text().split("\t")[1], "10.1")
+
+
 class Vm(unittest.TestCase):
     def test_qcodes_shifted(self):
         from temple import vm
@@ -245,9 +264,45 @@ class Vm(unittest.TestCase):
             self.assertIn(want, cmd)
         self.assertNotIn("virtio", cmd)
 
+    def test_disk_format_is_named_so_qemu_does_not_probe(self):
+        from temple import vm
+        self.assertIn("file=/x/d.img,format=raw,", " ".join(vm.command(None, "/x/d.img")))
+        self.assertIn("file=/x/d.qcow2,format=qcow2,", " ".join(vm.command(None, "/x/d.qcow2")))
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_command_falls_back_to_tcg(self):
+        # the installer may itself run in a VM without /dev/kvm: a fixed "-accel kvm" would stop the image build
+        from temple import vm
+        cmd = vm.command("/x/a.iso", "/x/d.qcow2")
+        self.assertEqual([cmd[i + 1] for i, a in enumerate(cmd) if a == "-accel"], ["kvm", "tcg"])
+
+    @staticmethod
+    def ppm(rows, width=4, height=40, fill=0):
+        pix = bytearray([fill]) * (width * height * 3)
+        for (x, y) in rows:
+            pix[(y * width + x) * 3] = 255
+        return b"P6\n%d %d\n255\n" % (width, height) + bytes(pix)
+
+    def test_picture_change_ignores_the_status_bar_and_a_blinking_cursor(self):
+        from temple import vm
+        a = self.ppm([])
+        self.assertFalse(vm.changed(a, self.ppm([(1, 2)])))              # clock in the top bar
+        self.assertFalse(vm.changed(a, self.ppm([(1, 30)]), 0.02))       # one pixel of 160: the cursor
+        self.assertTrue(vm.changed(a, self.ppm([(x, 30) for x in range(4)] + [(x, 31) for x in range(4)]), 0.02))
+
+    def test_picture_change_sees_a_new_size(self):
+        from temple import vm
+        self.assertTrue(vm.changed(self.ppm([]), self.ppm([], height=60)))
+
+
+class VmSerial(unittest.TestCase):
+    def test_serial_log_goes_to_a_host_file_only_when_asked(self):
+        from temple import vm
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("TEMPLE_VM_SERIAL", None)
+            self.assertNotIn("-serial", vm.command(None, "d.img"))
+            os.environ["TEMPLE_VM_SERIAL"] = "/tmp/x.log"
+            c = vm.command(None, "d.img")
+            self.assertEqual(c[c.index("-serial") + 1], "file:/tmp/x.log")
 
 
 class Payload(unittest.TestCase):
@@ -275,9 +330,74 @@ class Payload(unittest.TestCase):
                 self.assertNotRegex(line, r"\bcontinue\b", f"{f.name}:{n} HolyC has no continue")
                 self.assertNotRegex(line, r"\?[^;]*:", f"{f.name}:{n} HolyC has no ternary operator")
 
+    def test_hosted_boot_does_not_wait_for_the_tour_question(self):
+        # stock Once.HC asks "Take Tour" on every boot: the hosted image starts unattended
+        once = ROOT / "temple" / "payload" / "Home" / "Once.HC"
+        text = once.read_text()
+        self.assertNotIn("YorN", text)
+        self.assertIn("OnceExe", text)         # the registry's run-once commands still run
+        self.assertIn("TipOfDay", text)
+
     def test_net_is_off_until_switched_on(self):
         boot = (ROOT / "temple" / "payload" / "Sun" / "Sun.HC").read_text()
         self.assertNotIn("Net/Load", boot.split("//Boot:")[1])
+
+
+class TileWm(unittest.TestCase):
+    """Rules the VM runs taught the tiling manager (hiding a window needs a z-buffer rebuild; no disk or kill in the key handler)."""
+    TEXT = (ROOT / "temple" / "payload" / "Sun" / "Tile" / "Tile.HC").read_text()
+
+    def test_variable_is_one_word_among_mods(self):
+        # "$mod SHIFT" once lost SHIFT: every shift bind (movetoworkspace, movewindow) never matched
+        self.assertIn("TlMod(tl_var)", self.body("TlParseLine"))
+        self.assertNotIn("mods=tl_var", self.body("TlParseLine"))
+
+    def test_exec_runs_the_config_command_and_lives_in_adam(self):
+        self.assertIn("ExePutS(cmd)", self.body("TlRun"))
+        sun = (ROOT / "temple" / "payload" / "Sun" / "Sun.HC").read_text()
+        self.assertNotIn('ExePrint("#include \\"C:/Sun/Tile', sun)   # code compiled in a terminal is freed when it closes
+
+    @classmethod
+    def body(cls, name):
+        m = re.search(r"^\w+\s+\**" + name + r"\(.*?^}", cls.TEXT, re.S | re.M)
+        assert m, name
+        return m.group(0)
+
+    def test_layout_rebuilds_the_z_buffer_after_hiding_windows(self):
+        layout = self.body("TlLayout")
+        self.assertIn("DISPLAYf_SHOW", layout)
+        self.assertIn("WinZBufUpdate", layout)
+        self.assertGreater(layout.index("WinZBufUpdate"), layout.rindex("LBtr(&tl_win"))
+
+    def test_a_variable_does_not_swallow_the_other_modifiers(self):
+        # "bind = $mod SHIFT, I, ..." lost its SHIFT when the whole modifier field was replaced by the variable
+        parse = self.body("TlParseLine")
+        self.assertNotRegex(parse, r"mods\s*=\s*tl_var")
+        self.assertRegex(parse, r"TlMod\(tl_var\)")
+
+    def test_stop_rebuilds_the_z_buffer(self):
+        self.assertIn("WinZBufUpdate", self.body("TileStop"))
+
+    def test_key_callback_only_queues(self):
+        cb = self.body("TlCB")
+        for forbidden in ("TlDispatch", "Kill", "FileWrite", "WinToTop"):
+            self.assertNotIn(forbidden, cb)
+        self.assertIn("TlDispatch", self.body("TlDrain"))
+        self.assertIn("TlDrain", self.body("TlTask"))
+
+    def test_log_is_written_by_the_wm_task_only(self):
+        self.assertNotIn("FileWrite", self.body("TlLog"))
+        self.assertIn("FileWrite", self.body("TlLogFlush"))
+        self.assertIn("TlLogFlush", self.body("TlTask"))
+
+    def test_functions_are_defined_before_use(self):
+        defined = {}
+        for m in re.finditer(r"^(?:\w+\s+\**)(Tl\w+)\(", self.TEXT, re.M):
+            defined.setdefault(m.group(1), m.start())
+        for name, at in defined.items():
+            for use in re.finditer(r"\b" + name + r"\b", self.TEXT):
+                if use.start() < at and not self.TEXT[use.start() - 20:use.start()].count("//"):
+                    self.fail(f"{name} is used before it is defined")
 
 
 class PkgRepo(unittest.TestCase):

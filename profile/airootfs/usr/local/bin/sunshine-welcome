@@ -8,18 +8,37 @@ import sys
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QIcon, QPixmap
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout,
-                             QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu,
+                             QPushButton, QTextBrowser, QVBoxLayout, QWidget)
 
-sys.path.insert(0, "/usr/local/lib/sunshine/")
+LIB = os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/")
+sys.path.insert(0, LIB)
 try:
-    from i18n import _language as language, tr
+    from i18n import _language as language, languages, set_language, tr, unreviewed
 except ImportError:
     def tr(s):
         return s
 
     def language():
         return "en"
+
+    def languages():
+        return [("en", "English")]
+
+    def set_language(code):
+        pass
+
+    def unreviewed(code):
+        return False
+try:
+    import sunshine_news as news
+except ImportError:
+    news = None
+
+try:
+    import sunshine_qt as sq
+except ImportError:          # a damaged library directory must not take the Welcome window down: plain native widgets then
+    sq = None
 
 LIVE = os.path.exists("/run/archiso")
 CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "sunshine")
@@ -44,6 +63,7 @@ def rollback_notice(path=None):
 
 HELP_DIR = os.environ.get("SUNSHINE_HELP_DIR", "/usr/share/sunshine/help")   # docs/FIRST-AID*.md, readable without a network
 HELP_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/docs/FIRST-AID.md"
+SUPPORT_ONLINE = "https://github.com/tak0dan/SunshineOS/blob/main/SUPPORT.md"
 # a command line is appended; the first one installed is used (not every desktop has konsole)
 TERMINALS = (["konsole", "--hide-menubar", "-e"], ["kgx", "-e"], ["gnome-terminal", "--"], ["xfce4-terminal", "-x"],
              ["cosmic-term", "-e"], ["foot"], ["kitty"], ["xterm", "-e"])
@@ -52,17 +72,6 @@ SETTINGS = {"KDE": "systemsettings", "XFCE": "xfce4-settings-manager", "BUDGIE":
             "GNOME": "gnome-control-center", "COSMIC": "cosmic-settings", "X-CINNAMON": "cinnamon-settings",
             "MATE": "mate-control-center", "LXQT": "lxqt-config"}
 
-STYLE = """
-QWidget { background: #1e1b2e; color: #f3eefc; font-size: 14px; }
-QLabel#title { font-size: 26px; font-weight: bold; color: #ffc43d; }
-QLabel#sub { color: #c9c0e0; }
-QPushButton { background: #2d2942; border: 1px solid #443f63; border-radius: 10px; padding: 14px; text-align: left; }
-QPushButton:hover { background: #3a3558; border-color: #ffc43d; }
-QPushButton#primary { background: #ffc43d; color: #1e1b2e; font-weight: bold; border: none; }
-QPushButton#primary:hover { background: #ffd56b; }
-QCheckBox { color: #c9c0e0; }
-QFrame#line { background: #443f63; max-height: 1px; }
-"""
 
 
 def run(cmd):
@@ -117,6 +126,16 @@ def report():
     terminal("sunshine-support; echo; read -rp 'Press Enter to close.'", "Support report")
 
 
+def news_count():
+    """How many Sunshine OS news items the user has not seen yet (the shipped or remembered news: Welcome never waits for the network)."""
+    if news is None:
+        return 0
+    try:
+        return len(news.unseen(news.sunshine_news(language(), online=False)))
+    except Exception:
+        return 0
+
+
 def drivers():
     terminal("sunshine-drivers detect; echo; read -rp 'Install what is recommended now? [y/N] ' a; "
              "if [ \"${a,,}\" = y ]; then sunshine-drivers install && echo && echo 'Restart the computer if a graphics driver was installed.'; fi; "
@@ -135,6 +154,7 @@ class Help(QDialog):
         layout.addWidget(view)
         row = QHBoxLayout()
         for label, fn in ((tr("Make a support report"), report),
+                          (tr("Report a problem or ask (online)"), lambda: run(["xdg-open", SUPPORT_ONLINE])),
                           (tr("Arch wiki (online)"), lambda: run(["xdg-open", "https://wiki.archlinux.org/"]))):
             b = QPushButton(label)
             b.clicked.connect(lambda checked=False, f=fn: f())
@@ -144,6 +164,54 @@ class Help(QDialog):
         close.clicked.connect(self.close)
         row.addWidget(close)
         layout.addLayout(row)
+
+
+class News(QDialog):
+    """What's new: Sunshine OS news and the Arch Linux news (the latter needs a network)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("What's new"))
+        self.resize(760, 560)
+        layout = QVBoxLayout(self)
+        view = QTextBrowser()
+        view.setOpenExternalLinks(True)
+        items = news.sunshine_news(language()) if news else []
+        arch = news.arch_news() if news else []
+        view.setMarkdown(news.markdown(items, arch, (tr("Sunshine OS"), tr("Arch Linux"), tr("Needs your action before updating"))) if news else "")
+        if news:
+            news.mark_seen(items)
+        layout.addWidget(view)
+        close = QPushButton(tr("Close"))
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
+
+
+class Accessibility(QDialog):
+    """Screen reader, high contrast and large text: sunshine-access does the work for the desktop in use."""
+    SWITCHES = (("screenreader", "Screen reader (Orca)"), ("contrast", "High contrast"), ("largetext", "Large text"))
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Accessibility"))
+        layout = QVBoxLayout(self)
+        state = {}
+        try:
+            out = subprocess.run(["sunshine-access", "status"], capture_output=True, text=True, timeout=10).stdout
+            state = dict(line.split("=", 1) for line in out.split() if "=" in line)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        self.boxes = {}
+        for key, label in self.SWITCHES:
+            box = QCheckBox(tr(label))
+            box.setChecked(state.get(key) == "on")
+            box.toggled.connect(lambda on, k=key: run(["sunshine-access", k, "on" if on else "off"]))
+            layout.addWidget(box)
+            self.boxes[key] = box
+        layout.addWidget(QLabel(tr("The screen reader starts with every login while it is on. In the boot menu choose the entry with screen reader.")))
+        close = QPushButton(tr("Close"))
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
 
 
 class Welcome(QWidget):
@@ -182,7 +250,7 @@ class Welcome(QWidget):
             banner = QLabel(tr("The installation is not finished.") + " " + note)
             banner.setObjectName("notice")
             banner.setWordWrap(True)
-            banner.setStyleSheet("QLabel#notice { background: #3a2a14; color: #ffd9a0; border: 1px solid #ffb86b; border-radius: 8px; padding: 10px; }")
+            banner.setStyleSheet((sq.notice_qss("notice") if sq else ""))
             outer.addWidget(banner)
             fin = self.button(tr("Finish the installation now\nNeeds internet: downloads what is missing"),
                               lambda: terminal("sudo sunshine-doctor --fix; echo; read -rp 'Press Enter to close.'", "Finish the installation"))
@@ -193,7 +261,7 @@ class Welcome(QWidget):
             rb = QLabel(back + " " + tr("The system that did not start is kept as @sunshine-failed (it uses disk space): see sudo sunshine-bootguard status and /var/log/sunshine-bootguard.log for what happened; when you no longer need it, remove it to free the space: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed."))
             rb.setObjectName("rollback")
             rb.setWordWrap(True)
-            rb.setStyleSheet("QLabel#rollback { background: #3a2a14; color: #ffd9a0; border: 1px solid #ffb86b; border-radius: 8px; padding: 10px; }")
+            rb.setStyleSheet((sq.notice_qss("rollback") if sq else ""))
             outer.addWidget(rb)
         grid = QGridLayout()
         grid.setSpacing(12)
@@ -212,6 +280,8 @@ class Welcome(QWidget):
             (tr("🌐  Enable Flathub\nThousands more apps"), self.flathub),
             (tr("⚙  Settings\nLook, keyboard, language, network"), settings),
             (tr("🧰  Toolbox\nHealth check, clean up, repair"), lambda: run(["sunshine-toolbox"])),
+            (tr("📰  What's new") + (f" ({n})" if (n := news_count()) else "") + "\n" + tr("Sunshine OS and Arch Linux news"), self.whats_new),
+            (tr("♿  Accessibility\nScreen reader, contrast, large text"), self.accessibility),
             (tr("📱  Phone\nPair a phone: files, notifications"), lambda: run(["kdeconnect-app"])),
             (tr("🎧  AirPods\nBattery and noise control"), lambda: run(["sunshine-pods"])),
             (tr("🐣  Pet\nYour virtual pet"), lambda: run(["sunshine-pet"])),
@@ -225,21 +295,47 @@ class Welcome(QWidget):
         outer.addStretch(1)
 
         bottom = QHBoxLayout()
+        bottom.addWidget(self.language_button())
         self.cb = QCheckBox(tr("Show this window at startup"))
         self.cb.setChecked(not os.path.exists(NOSHOW))
         self.cb.toggled.connect(self.toggle)
         bottom.addWidget(self.cb)
+        bottom.addWidget(self.language_note)
         bottom.addStretch(1)
         close = QPushButton(tr("Close"))
         close.clicked.connect(self.close)
         bottom.addWidget(close)
         outer.addLayout(bottom)
 
-    def button(self, text, fn):
-        b = QPushButton(text)
-        b.setCursor(Qt.CursorShape.PointingHandCursor)
-        b.clicked.connect(lambda: fn())
+    def language_button(self):
+        b = QPushButton("🌐 " + dict(languages()).get(language(), language()))
+        menu = QMenu(b)
+        for code, name in languages():
+            menu.addAction(name + (" *" if unreviewed(code) else ""), lambda c=code: self.choose_language(c))
+        b.setMenu(menu)
+        self.language_note = QLabel(tr("Machine translation, not yet reviewed.") if unreviewed(language()) else "")
+        self.language_note.setObjectName("sub")
+        self.language_menu_button = b
         return b
+
+    def choose_language(self, code):
+        set_language(code)
+        os.execv(sys.executable, [sys.executable] + sys.argv)   # start again in the new language
+
+    def whats_new(self):
+        self.news = News(self)
+        self.news.show()
+
+    def accessibility(self):
+        self.access = Accessibility(self)
+        self.access.show()
+
+    def button(self, text, fn):
+        if sq is None:
+            b = QPushButton(text)
+            b.clicked.connect(lambda: fn())
+            return b
+        return sq.Tile(text, fn)
 
     def toggle(self, on):
         os.makedirs(CONF_DIR, exist_ok=True)
@@ -257,7 +353,7 @@ class Welcome(QWidget):
             ["konsole", "-e", "sudo", "/usr/local/bin/sunshine-install"])
 
     def update(self):
-        run(["sunshine-update"])
+        run(["sunshine-update-gui"] if shutil.which("sunshine-update-gui") else ["sunshine-update"])
 
     def snapshots(self):
         fs = subprocess.run(["findmnt", "-no", "FSTYPE", "/"], capture_output=True, text=True).stdout.strip()
@@ -303,12 +399,15 @@ def main():
         return 0
     if not first_instance() and "--autostart" in sys.argv:
         return 0
-    app = QApplication(sys.argv)
-    app.setDesktopFileName("sunshine-welcome")
-    app.setStyleSheet(STYLE)
-    app.setFont(QFont("Noto Sans", 10))
+    if sq:
+        app = sq.make_app(sys.argv, "sunshine-welcome")
+    else:
+        app = QApplication(sys.argv)
+        app.setDesktopFileName("sunshine-welcome")
     w = Welcome()
     w.show()
+    if "--news" in sys.argv:
+        w.whats_new()
     return app.exec()
 
 

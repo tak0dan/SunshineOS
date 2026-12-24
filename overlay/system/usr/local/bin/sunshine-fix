@@ -6,11 +6,22 @@
 #   sunshine-fix gpu         driver in use, OpenGL/Vulkan, 32-bit Vulkan for Steam
 #   sunshine-fix storage     free space, inodes, disk health, safe cleanup
 #   sunshine-fix all         every area in turn
+# Repair presets (the idea of garuda-update's "remote" fixes): each prints what it will do, then needs --yes or a typed "yes":
+#   sunshine-fix keyring          rebuild the package keyring beside the old one (the old one stays until the new one works), refresh the Arch keys
+#   sunshine-fix reset-audio      reinstall the PipeWire packages that are installed, move the saved audio state aside, restart the audio services
+#   sunshine-fix reinstall-native reinstall every official package that is installed (restore point first, space checked)
+#   sunshine-fix fullfix          mirrors + keyring + databases + reinstall-native
+#   sunshine-fix reset-snapper    DELETES every restore point and sets Snapper up again: needs --yes-delete-snapshots or the typed word reset-snapper
+# First aid and reset (the ladders of sunshine-health, see docs/FIRST-AID.md):
+#   sunshine-fix first-aid [--yes]  the guided ladder, like Windows SFC + DISM + Startup Repair: package files -> signing keys -> mirrors and network ->
+#                                   startup (kernel, initramfs, boot menu) -> disk and file system -> services -> drivers. It stops as soon as the
+#                                   whole system is healthy. Every repair has several ways (rungs); the first that VERIFIES wins; the last prints the exact commands.
+#   sunshine-fix reset [settings|system|all] [--yes]   "reset to Sun defaults, keep my files": restore point, then sunshine-factory-reset (files in /home are never deleted)
 # Nothing is deleted except caches that are rebuilt automatically; every repair says what it did.
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { sec() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; }
-SUDO=; [ "$(id -u)" -ne 0 ] && SUDO=sudo
-warn() { printf '  ! %s\n' "$(loc "$*")"; }
-fixed=0; fx() { fixed=$((fixed+1)); printf '  ↺ %s\n' "$(loc "$*")"; }
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
+warn() { sun_item warn "$*"; }
+fixed=0; fx() { fixed=$((fixed+1)); sun_item fixed "$*"; }
 
 fix_network() {
   sec "Network"
@@ -98,7 +109,94 @@ fix_storage() {
     command -v flatpak >/dev/null && flatpak list --unused 2>/dev/null | grep -q . && warn "unused Flatpak runtimes: flatpak uninstall --unused"
   fi
 }
+# --- repair presets: plan first, then a yes ---
+YES=0; for a in "$@"; do [ "$a" = --yes ] && YES=1; done
+ask_word() { local a; { read -r -p "$(loc "$1") " a < "${SUNSHINE_FIX_TTY:-/dev/tty}"; } 2>/dev/null || return 1; [ "$a" = "$2" ]; }   # no terminal: a plain "no", without the shell's "/dev/tty: No such device" line
+go_ahead() { [ $YES = 1 ] && return 0; ask_word "$(loc "Type yes to go on:")" yes || { echo "$(loc "Nothing was changed.")"; return 1; }; }
+plan() { sec "$1"; shift; local l; for l in "$@"; do sun_bullet "$l"; done; }
+restore_point() { sunshine-snapshot check >/dev/null 2>&1 || { warn "restore points are not set up: going on without one"; return 0; }
+  sunshine-snapshot create "$1" >/dev/null 2>&1 && ok "restore point made" || { bad "the restore point could not be made: not going on"; return 1; }; }
+preset_keyring() {
+  $SUDO sunshine-keyring-ensure --force && $SUDO pacman -Sy --noconfirm archlinux-keyring || return 1
+  # -Sy leaves the package databases newer than what is installed: installing single packages now would be a partial upgrade
+  warn "the package databases are now newer than the system: run sunshine-update before installing anything else"
+}
+preset_reset_audio() {
+  local pkgs=() p stamp; stamp=$(date +%s)
+  for p in pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber; do pacman -Qq "$p" >/dev/null 2>&1 && pkgs+=("$p"); done
+  [ ${#pkgs[@]} -gt 0 ] && { $SUDO pacman -S --noconfirm "${pkgs[@]}" || return 1; }
+  for p in "$HOME/.local/state/wireplumber" "$HOME/.config/pipewire" "$HOME/.config/wireplumber"; do [ -e "$p" ] && mv "$p" "$p.sunshine-old.$stamp" && fx "$p moved aside"; done
+  systemctl --user restart pipewire pipewire-pulse wireplumber && ok "audio services restarted"
+}
+preset_reinstall_native() {
+  local pkgs free need
+  mapfile -t pkgs < <(pacman -Qqn)   # every native package, dependencies too: after a database sync, explicit ones alone would be a partial upgrade
+  [ ${#pkgs[@]} -gt 0 ] || { bad "no native packages found"; return 1; }
+  need=$(pacman -Qi "${pkgs[@]}" | awk '/^Installed Size/{v=$4; u=$5; if(u ~ /^GiB/)v*=1048576; else if(u ~ /^MiB/)v*=1024; s+=v} END{printf "%d", s/2}')   # KiB; downloads are about half the installed size
+  free=$(df --output=avail -k "${SUNSHINE_ROOT:-}/var/cache/pacman/pkg" 2>/dev/null | tail -1 | tr -dc 0-9)
+  [ "${free:-0}" -ge "${need:-0}" ] || { bad "not enough free space for the downloads (${need} KiB needed, ${free:-0} KiB free)"; return 1; }
+  restore_point "before reinstalling the native packages" || return 1
+  $SUDO pacman -S --noconfirm "${pkgs[@]}"
+}
+preset_fullfix() { $SUDO sunshine-fix-pacman && preset_keyring && $SUDO pacman -Syy --noconfirm && preset_reinstall_native; }
+preset_reset_snapper() {
+  grep -qE 'subvol=@?/\.snapshots/[0-9]+/snapshot' "${SUNSHINE_CMDLINE:-/proc/cmdline}" 2>/dev/null && { bad "you booted from a restore point: reset Snapper from the normal system"; return 1; }
+  local ids; ids=$($SUDO snapper -c root list --columns number 2>/dev/null | grep -E '^[1-9][0-9]*$' | tr '\n' ' ')
+  echo "  $(loc "restore points that will be deleted"): $(wc -w <<< "$ids") ($ids)"
+  case " $* " in *" --yes-delete-snapshots "*) ;; *) ask_word "$(loc "This cannot be undone. Type reset-snapper to go on:")" reset-snapper || { echo "$(loc "Nothing was changed.")"; return 1; };; esac
+  [ -z "${ids// /}" ] || $SUDO snapper -c root delete --sync $ids || { bad "the restore points could not all be deleted: Snapper was not reset"; return 1; }
+  $SUDO snapper -c root delete-config && $SUDO sunshine-snapshot setup / && ok "Snapper was set up again"
+}
+
+# --- first aid: one domain after the other, each repaired by sunshine-health's ladders and verified; stop when everything is healthy ---
+HC=${SUNSHINE_HEALTH:-sunshine-health}   # a test points this at a stub
+need_health() {   # the tool that does the work must exist: put it back from the package cache, then the mirrors, then print how to do it by hand
+  command -v "$HC" >/dev/null && return 0
+  bad "sunshine-health is missing: restoring it"
+  $SUDO sunshine-fix-pacman >/dev/null 2>&1 || true
+  local f; f=$(ls -t "${SUNSHINE_ROOT:-}"/var/cache/pacman/pkg/sunshine-health-*.pkg.tar.* 2>/dev/null | grep -v '\.sig$' | head -1)
+  [ -z "$f" ] || $SUDO pacman -U --noconfirm "$f" >/dev/null 2>&1
+  command -v "$HC" >/dev/null || $SUDO pacman -S --noconfirm --needed sunshine-health >/dev/null 2>&1
+  command -v "$HC" >/dev/null && { fx "sunshine-health restored"; return 0; }
+  echo "  $(loc "By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health")"; return 1
+}
+first_aid() {
+  need_health || return 1
+  local yes=(); [ $YES = 1 ] && yes=(--yes)
+  [ "$(id -u)" -eq 0 ] || { exec sudo "$0" first-aid "${yes[@]}"; }
+  restore_point "before first aid" || warn "going on without a restore point"
+  local stages=("Package files|packages" "Signing keys|keyring" "Mirrors and network|mirrors" "Startup: kernel, initramfs, boot menu|boot" "Disk and file system|filesystem" "Services and restarts|services" "Graphics drivers|drivers") st dom
+  for st in "${stages[@]}"; do
+    dom=${st#*|}; sec "$(loc "${st%|*}")"
+    if "$HC" --domain "$dom" --issues --brief >/dev/null 2>&1; then ok "nothing to repair here"; continue; fi
+    "$HC" --fix --domain "$dom" "${yes[@]}"
+    if "$HC" --issues --brief >/dev/null 2>&1; then ok "$(loc "everything is healthy now: stopping here")"; return 0; fi
+  done
+  sec "$(loc "What is left")"
+  "$HC" --issues --brief
+  echo "  $(loc "Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair")"
+  return 1
+}
+reset_defaults() {
+  local level=${1:-system}
+  case "$level" in settings|system|all) ;; *) echo "usage: sunshine-fix reset [settings|system|all] [--yes]"; return 2;; esac
+  plan "Reset to Sun defaults ($level)" "make a restore point" "repair pacman, the keyring and the mirrors first (sunshine-fix-pacman)" \
+       "sunshine-factory-reset $level: reinstall the base system and Sunshine packages, restore packaged settings (your edits are kept as .sunshine-save / ~/.config-before-reset-*)" \
+       "run the health check again" "your files in /home are never deleted"
+  go_ahead || return 1
+  restore_point "before reset to Sun defaults" || return 1
+  $SUDO sunshine-fix-pacman || warn "sunshine-fix-pacman did not finish: the reset goes on with what works"
+  $SUDO sunshine-factory-reset "$level" --yes || { bad "the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)"; return 1; }
+  command -v "$HC" >/dev/null && "$HC" --issues --brief
+}
 case "${1:-}" in
+  first-aid) first_aid; exit $?;;
+  reset) shift; lv=system; case "${1:-}" in ""|--yes) ;; *) lv=$1;; esac; reset_defaults "$lv"; exit $?;;
+  keyring) plan "Keyring" "build a new keyring beside the old one and swap it in only when it works (sunshine-keyring-ensure --force)" "refresh archlinux-keyring"; go_ahead && preset_keyring; exit $?;;
+  reset-audio) plan "Audio reset" "reinstall the PipeWire packages that are installed" "move ~/.local/state/wireplumber and the PipeWire/WirePlumber configs aside (kept, not deleted)" "restart the audio services"; go_ahead && preset_reset_audio; exit $?;;
+  reinstall-native) plan "Reinstall native packages" "make a restore point" "reinstall every official package that is installed (pacman -S, files you changed in /etc stay)"; go_ahead && preset_reinstall_native; exit $?;;
+  fullfix) plan "Full fix" "repair pacman: lock, mirrors, databases (sunshine-fix-pacman)" "rebuild the keyring" "refresh the package databases" "reinstall the native packages (with a restore point)"; go_ahead && preset_fullfix; exit $?;;
+  reset-snapper) plan "Reset Snapper" "delete ALL restore points" "remove the Snapper root configuration" "set Snapper up again (sunshine-snapshot setup)"; preset_reset_snapper "$@"; exit $?;;
   network) fix_network;; audio) fix_audio;; display) fix_display;; gpu) fix_gpu;; storage) fix_storage;;
   all) fix_network; fix_audio; fix_display; fix_gpu; fix_storage;;
   *) sed -n 2,11p "$0"; exit 2;;

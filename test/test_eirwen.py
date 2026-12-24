@@ -629,23 +629,46 @@ def test_flavor_setup_failure_is_propagated_instead_of_succeeding(tmp_path):
     assert not (target / "var/lib/sunshine/flavor").exists()
 
 
-def test_priorus_bootstrap_failure_is_fatal_and_not_recorded_as_installed(tmp_path):
+def test_priorus_bootstrap_failure_finishes_as_plain_sol_with_a_notice(tmp_path):
     target = tmp_path / "target"
     (target / "etc").mkdir(parents=True)
     (target / "var").mkdir()
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
+    calls = tmp_path / "arch-chroot.calls"
     make_command(fakebin, "sunshine-flavor", "exit 0\n")
     make_command(fakebin, "chroot", "exit 0\n")
-    make_command(fakebin, "arch-chroot", "echo simulated Portage bootstrap failure >&2; exit 9\n")
+    make_command(fakebin, "arch-chroot", f"printf '%s\\n' \"$*\" >> '{calls}'\necho simulated Portage bootstrap failure >&2; exit 9\n")
     result = subprocess.run(
         [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "priorus"],
-        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"), capture_output=True, text=True,
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_PRIORUS_RETRY_SLEEP="0"), capture_output=True, text=True,
     )
-    assert result.returncode != 0
-    assert "Priorus Portage bootstrap failed" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().count("setup --sync --webrsync") == 3          # the snapshot is tried three times
+    assert "plain Sol" in result.stdout + result.stderr
     assert "simulated Portage bootstrap failure" in result.stdout + result.stderr
-    assert not (target / "var/lib/sunshine/flavor").exists()
+    assert (target / "var/lib/sunshine/flavor").read_text() == "sol\n"
+    assert "plain Sol" in (target / "var/lib/sunshine/priorus-setup-failed").read_text()
+    assert "plain Sol" in (target / "etc/motd").read_text()
+
+
+def test_priorus_bootstrap_that_fails_once_is_retried_and_stays_priorus(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc").mkdir(parents=True)
+    (target / "var").mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    once = tmp_path / "once"
+    make_command(fakebin, "sunshine-flavor", "exit 0\n")
+    make_command(fakebin, "chroot", "exit 0\n")
+    make_command(fakebin, "arch-chroot", f"if [[ \"$*\" == *webrsync* && ! -e '{once}' ]]; then touch '{once}'; exit 1; fi\nexit 0\n")
+    result = subprocess.run(
+        [str(ROOT / "profile/airootfs/usr/local/bin/sunshine-flavor-install"), str(target), "priorus"],
+        env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin", SUNSHINE_PRIORUS_RETRY_SLEEP="0"), capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (target / "var/lib/sunshine/flavor").read_text() == "priorus\n"
+    assert not (target / "var/lib/sunshine/priorus-setup-failed").exists()
 
 
 def test_priorus_bootstrap_and_ownership_check_share_the_installer_target(tmp_path):
@@ -677,7 +700,7 @@ def test_calamares_does_not_ignore_required_flavor_setup_failure():
 
 
 def test_priorus_declared_backend_dependencies_are_buildable_for_the_sunshine_repo():
-    for package in ("portage-unprefixed", "gemato", "openpgp-keys-gentoo-release"):
+    for package in ("portage-unprefixed", "gentoo-sandbox", "gemato", "openpgp-keys-gentoo-release"):
         assert (ROOT / "pkgs" / package / "PKGBUILD").is_file(), package
 
 
@@ -749,3 +772,40 @@ exit 0
     broken = subprocess.run([str(helper)], env=dict(os.environ, PATH=f"{brokenbin}:/usr/bin:/bin", SUNSHINE_EIRWEN_ASSET_ROOT=str(tmp_path / "broken"), SUNSHINE_EIRWEN_ASSET_TMP=str(tmp_path)), capture_output=True, text=True)
     assert broken.returncode != 0
     assert "missing collection wallpaper" in broken.stderr
+
+
+def test_eirwen_declares_every_subvolume_of_calamares_default_btrfs_layout(tmp_path):
+    target = tmp_path / "target"
+    (target / "etc/nixos").mkdir(parents=True)
+    (target / "etc/nixos/configuration.nix").write_text((ROOT / "nixos/eirwen/configuration.nix").read_text())
+    for directory in ("home", "root", "srv", "var/cache", "var/log", "var/tmp", "boot/efi", "var/lib"):
+        (target / directory).mkdir(parents=True)
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    # findmnt -T answers with the longest mount containing the path: /var/lib is not a mount, so it resolves to the root.
+    subvolumes = {"home": "@home", "root": "@root", "srv": "@srv", "var/cache": "@cache", "var/log": "@log", "var/tmp": "@tmp"}
+    cases = "".join(
+        f'{target}/{path}) case "$what" in TARGET) echo {target}/{path};; SOURCE) echo /dev/vda3[/{sv}];; FSTYPE) echo btrfs;; '
+        f'OPTIONS) echo rw,noatime,compress=zstd:3,subvol=/{sv};; esac;; '
+        for path, sv in subvolumes.items())
+    make_command(fakebin, "findmnt",
+                 'what=$2; last=$4\n'
+                 f'case "$last" in {cases}'
+                 f'{target}/boot/efi) case "$what" in SOURCE) echo /dev/vda1;; FSTYPE) echo vfat;; TARGET) echo {target}/boot/efi;; OPTIONS) echo rw;; esac;; '
+                 f'*) case "$what" in TARGET) echo {target};; SOURCE) echo /dev/vda3[/@];; FSTYPE) echo btrfs;; OPTIONS) echo rw,subvol=/@;; esac;; esac\n')
+    make_command(fakebin, "blkid", 'case "$*" in *vda1*) echo ESP-UUID;; *) echo BTRFS-UUID;; esac\n')
+    make_command(fakebin, "cryptsetup", "exit 1\n")
+    make_command(fakebin, "lsblk", "echo vda\n")
+    subprocess.run(
+        [sys.executable, str(ROOT / "nixos/eirwen/configure-install.py"), str(target), "demo_user", "",
+         f"--test-disk-by-id-dir={os.environ['SUNSHINE_EIRWEN_DISK_BY_ID_DIR']}"],
+        check=True, env=dict(os.environ, PATH=f"{fakebin}:/usr/bin:/bin"))
+    hardware = (target / "etc/nixos/hardware-configuration.nix").read_text()
+    assert 'fileSystems."/" = { device = "/dev/disk/by-uuid/BTRFS-UUID"; fsType = "btrfs";' in hardware
+    for path, sv in subvolumes.items():
+        assert f'fileSystems."/{path}" = {{ device = "/dev/disk/by-uuid/BTRFS-UUID"; fsType = "btrfs"; options = [ "subvol=/{sv}" ]; }};' in hardware
+    assert 'fileSystems."/var/lib"' not in hardware
+    assert hardware.count('fileSystems."/boot/efi"') == 1
+    nix_instantiate = shutil.which("nix-instantiate")
+    if nix_instantiate:
+        subprocess.run([nix_instantiate, "--parse", str(target / "etc/nixos/hardware-configuration.nix")], check=True, capture_output=True, text=True)

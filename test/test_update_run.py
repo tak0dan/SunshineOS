@@ -89,7 +89,8 @@ class Checks(unittest.TestCase):
     def test_script_runs_one_doctor_pass_and_fetches_news_once(self):
         text = Path(SCRIPT).read_text()
         self.assertEqual(len(re.findall(r"archlinux\.org/feeds/news/", text)), 1)
-        self.assertEqual(text.count("sunshine-doctor --"), 1)
+        self.assertEqual(text.count("sunshine-doctor --fix"), 1)          # one repairing pass ...
+        self.assertEqual(text.count("sunshine-doctor --before-update"), 1)   # ... and one quick look before the update
 
     def test_aur_updates_do_not_accept_builds_without_review(self):
         text = Path(SCRIPT).read_text()

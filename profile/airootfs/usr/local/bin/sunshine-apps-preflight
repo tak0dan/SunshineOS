@@ -31,8 +31,8 @@ def validate_app_selection(choice_path, selection_path, catalogue_path, require_
     if len(selected) != len(set(selected)) or any(not isinstance(app_id, str) or app_id not in apps for app_id in selected):
         raise ValueError("selection contains duplicate or unknown app IDs")
     selected_ids = set(selected)
-    if expected == "gentoo":
-        raise ValueError("Midra's Gentoo system installer is unavailable; no disk changes have been made")
+    if expected == "gentoo" and selected_ids:
+        raise ValueError("Midra (beta) installs apps after the first boot; the page selected some, no disk changes have been made")
     expected_packages = set()
     for app_id in selected:
         app = apps[app_id]

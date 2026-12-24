@@ -16,6 +16,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import socket
 import struct
 import subprocess
@@ -62,7 +63,7 @@ def port_for(directory, override=None):
 
 PORT = port_for(D, os.environ.get("QVM_PORT"))
 LIVE_SSH_ATTEMPTS = 3
-TEXT_KEY_DELAY = 0.1
+TEXT_KEY_DELAY = float(os.environ.get("QVM_KEY_DELAY", "0.2"))   # a loaded host duplicates or drops keys at a faster cadence
 CODE = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
 VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
 SSH = ["ssh", "-i", str(D / "key"), "-p", PORT, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
@@ -147,6 +148,7 @@ def start(iso, bios):
     D.mkdir(parents=True, exist_ok=True)
     if not (D / "key").exists():
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "qvm", "-f", str(D / "key")], check=True)
+    if (D / "key").exists(): os.chmod(D / "key", 0o600)   # a default ACL (shared work folders) leaves 0640 and ssh then ignores the key
     if iso:
         disk = D / "target.qcow2"
         if disk.exists():
@@ -164,13 +166,15 @@ def start(iso, bios):
         (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
     firmware = [] if bios else ["-drive", f"if=pflash,format=raw,readonly=on,file={CODE}", "-drive", f"if=pflash,format=raw,file={D}/vars.fd"]
     media = ["-drive", f"file={os.path.abspath(iso)},media=cdrom,readonly=on", "-boot", "d"] if iso else []
-    subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
-                    'workspace = "9 silent", fullscreen = true })'], capture_output=True)
+    display = os.environ.get("QVM_DISPLAY", "gtk")   # QVM_DISPLAY=none: headless (screendump over QMP still works)
+    if display == "gtk":
+        subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
+                        'workspace = "9 silent", fullscreen = true })'], capture_output=True)
     subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", "4",
                     "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
                     "-drive", f"file={D}/target.qcow2,if=virtio,discard=unmap", *media,
                     "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n,id=net0",
-                    "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", "gtk",
+                    "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", display,
                     "-serial", f"file:{D}/serial.log", "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"],
                    check=True)
 
@@ -212,17 +216,27 @@ def live_ssh(password=None):
     ok = False
     try:
         for _ in range(LIVE_SSH_ATTEMPTS):
-            send(["alt", "spc"])
-            time.sleep(2)
-            type_text("konsole")
-            send(["ret"])
-            time.sleep(5)
-            type_text("curl -fsS http://10.0.2.2:%d/boot -o /tmp/sunshine-qvm-bootstrap.sh && sudo -S sh /tmp/sunshine-qvm-bootstrap.sh\n" % server.server_port)
+            if password is not None and os.environ.get("QVM_TTY") == "1":
+                # A text console needs no window focus: first-login windows (Sunshine Store) swallow KRunner/Konsole typing.
+                send(["ctrl", "alt", "f3"])
+                time.sleep(6)
+                type_text(os.environ.get("QVM_TTY_USER", "tester") + "\n")
+                time.sleep(3)
+                type_text(password + "\n")
+                time.sleep(8)
+            else:
+                send(["alt", "spc"])
+                time.sleep(2)
+                type_text("konsole")
+                send(["ret"])
+                time.sleep(5)
+            # sudo's first-use lecture flushes keystrokes typed before its prompt, so an
+            # installed system's password travels inside the command, never typed separately.
+            sudo = "sudo -S sh" if password is None else f"printf '%s\\n' {shlex.quote(password)} | sudo -S -p '' sh"
+            type_text("curl -fsS http://10.0.2.2:%d/boot -o /tmp/sunshine-qvm-bootstrap.sh && " % server.server_port
+                      + sudo + " /tmp/sunshine-qvm-bootstrap.sh\n")
             if not requested.wait(15):
                 continue
-            if password is not None:
-                time.sleep(0.3)
-                type_text(password + "\n")
             if not completed.wait(45):
                 raise SystemExit("qvm: bootstrap command did not complete")
             ok = wait_ssh(60)

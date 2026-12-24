@@ -1,247 +1,319 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Derived from garuda-health, Copyright (C) the Garuda Linux developers. See NOTICE.
-"""Run checks, apply fixes until nothing changes any more, and say exactly what is left."""
+# Copyright (C) 2026 tak0dan
+"""Selecting and running checks, the report structure, repairs, and the before/after comparison."""
 import json
+import os
+import uuid
+from dataclasses import replace
 import sys
 import time
 
-from .checks import CHECKS, FixError, Issue, NotApplicable, Severity, STATE
+from . import __version__
+from .fixes import FIX_IDS, describe, fixable
+from .core import ERROR, ISSUE, NA, OK, REGISTRY, SEVERITIES, Ctx, Step, run_checks
 
-MAX_ROUNDS = 8
-
-
-def selected(ctx):
-    only = set(filter(None, (ctx.opts.only or "").split(",")))
-    skip = set(filter(None, (ctx.opts.skip or "").split(",")))
-    unknown = (only | skip) - {c.name for c in CHECKS}
-    if unknown:
-        raise SystemExit(f"sunshine-health: unknown check: {', '.join(sorted(unknown))} (see --list-checks)")
-    for c in CHECKS:
-        if (only and c.name not in only) or c.name in skip or (c.optin and not getattr(ctx.opts, c.optin)):
-            continue
-        yield c
+WORKERS = 8
+STATE = "/var/lib/sunshine/health"
+RESCUE_ONLY = {"fs-offline-check"}
+REBOOT = {"running-kernel", "initramfs"}
 
 
-def run_check(ctx, c):
-    """(issues, not_applicable_reason, error)"""
-    if c.sunshine and not ctx.sunshine:
-        return [], "only on Sunshine OS", None
-    try:
-        return c.func(ctx), None, None
-    except NotApplicable as e:
-        return [], str(e), None
-    except Exception as e:           # a check that cannot answer is a finding of its own, never silence
-        return [], None, f"{type(e).__name__}: {e}"
+def load_checks():
+    from . import checks_pkg, checks_restart, checks_sun, checks_sys, fs  # noqa: F401  (registering is the import's job)
+    return REGISTRY
+
+
+def select(only=(), skip=(), category=()):
+    checks = load_checks()
+    ids = {c.id for c in checks}
+    for name in list(only) + list(skip):
+        if name not in ids:
+            raise SystemExit(f"sunshine-health: unknown check '{name}' (sunshine-health list shows them)")
+    return [c for c in checks if (not only or c.id in only) and c.id not in skip and (not category or c.category in category)]
 
 
 class Report:
-    def __init__(self):
-        self.issues = []             # (check name, Issue)
-        self.skipped = []            # (check name, reason)
-        self.unverified = []         # (check name, error)
-        self.run = 0
-        self.seconds = 0.0
+    def __init__(self, ctx, checks, results, seconds):
+        self.ctx, self.checks, self.results, self.seconds = ctx, checks, results, seconds
 
-    @property
-    def problems(self):
-        return [(n, i) for n, i in self.issues if i.severity > Severity.INFO]
+    def counts(self):
+        n = {OK: 0, ISSUE: 0, NA: 0, ERROR: 0}
+        for r in self.results.values():
+            n[r.status] += 1
+        return n
 
     def exit_code(self):
-        return 1 if self.problems else 3 if self.unverified else 0
+        c = self.counts()
+        if any(r.status == ISSUE and r.severity != "info" for r in self.results.values()):
+            return 1
+        return 3 if c[ERROR] else 0
+
+    def to_json(self):
+        c = self.counts()
+        rows = []
+        for ch in self.checks:
+            r = self.results[ch.id]
+            rows.append({"id": ch.id, "name": ch.name, "category": ch.category, "what": ch.what, "why": ch.why, "applies_when": ch.explain_applicability(),
+                         "deep_only": ch.deep, "budget_seconds": ch.budget, "status": r.status, "reason": r.reason, "evidence": r.evidence,
+                         "severity": r.severity, "cause": r.cause, "fix": r.fix, "auto_fixable": bool(r.status == ISSUE and fixable(ch, r)),
+                         "fix_id": FIX_IDS.get(ch.id, ch.id), "ladder": describe(ch, r) if r.status == ISSUE else [], "seconds": r.seconds})
+        slow = sorted(({"id": i, "seconds": r.seconds} for i, r in self.results.items()), key=lambda x: -x["seconds"])[:3]
+        return {"schema": 1, "tool": "sunshine-health", "version": __version__, "created": int(time.time()), "seconds": round(self.seconds, 2),
+                "workers": len(self.checks), "deep": self.ctx.deep,
+                "system": {"sun": self.ctx.sun(), "kind": self.ctx.kind(), "root": str(self.ctx.root)},
+                "summary": {"total": len(self.checks), "ok": c[OK], "issue": c[ISSUE], "not-applicable": c[NA], "could-not-run": c[ERROR], "slowest": slow,
+                            "by_severity": {s: sum(1 for r in self.results.values() if r.status == ISSUE and r.severity == s) for s in SEVERITIES}},
+                "exit_code": self.exit_code(), "checks": rows}
 
 
-def check_all(ctx):
-    report = Report()
-    start = time.time()
-    ctx.sunshine = ctx.sys.is_sunshine()
-    for c in selected(ctx):
-        t = time.time()
-        issues, na, error = run_check(ctx, c)
-        if ctx.opts.debug:
-            print(f"{c.name}: {time.time() - t:.2f}s {error or na or len(issues)}", file=sys.stderr)
-        if error:
-            report.unverified.append((c.name, error))
-        elif na:
-            report.skipped.append((c.name, na))
-        else:
-            report.run += 1
-            report.issues += [(c.name, i) for i in issues]
-    if not ctx.sunshine and not ctx.opts.only:
-        name = ctx.sys.os_release().get("PRETTY_NAME", "unknown system")
-        report.issues.append(("distribution", Issue(
-            Severity.HIGH, f"This is not Sunshine OS ({name}); sunshine-health --transform converts it", None,
-            key="distribution")))
-    report.seconds = time.time() - start
-    return report
+def run(ctx, checks):
+    t = time.monotonic()
+    results = run_checks(ctx, checks, WORKERS)
+    return Report(ctx, checks, results, time.monotonic() - t)
 
 
-# ---------------------------------------------------------------- output
-COLOURS = {"CRITICAL": "\033[91m", "HIGH": "\033[31m", "LOW": "\033[33m", "INFO": "\033[34m",
-           "RESET": "\033[0m", "GREEN": "\033[32m"}
-
-
-def colour(ctx, name):
-    return COLOURS[name] if ctx.opts.forcetty or sys.stdout.isatty() else ""
-
-
-def print_report(ctx, report, hint=True):
-    c = lambda n: colour(ctx, n)
-    total = report.run + len(report.skipped) + len(report.unverified)
-    print(f"{c('INFO')}--- System Health Check Report ---{c('RESET')}")
-    print(f"{c('GREEN')}{report.run}/{total} checks run in {report.seconds:.2f} seconds "
-          f"({len(report.skipped)} not applicable){c('RESET')}")
-    print(f"{c('GREEN')}sunshine-health, derived from garuda-health{c('RESET')}")
-    for severity in sorted(Severity, reverse=True):
-        found = [i for _, i in report.issues if i.severity == severity]
-        if found:
-            print(f"\n{c(severity.name)}--- {severity.name} ---{c('RESET')}")
-            for i in found:
-                print(f" - {i.description}{' (fix available)' if i.fix else ''}")
-    if report.unverified:
-        print(f"\n{c('HIGH')}--- COULD NOT BE VERIFIED ---{c('RESET')}")
-        for name, error in report.unverified:
-            print(f" - {name}: {error}")
-    if ctx.opts.debug:
-        for name, reason in report.skipped:
-            print(f"   skipped {name}: {reason}")
-    if report.exit_code() == 0:
-        print("\nSystem health check passed. No issues found.")
-    if hint and any(i.fix for _, i in report.issues):
-        print(f"{c('INFO')}Run sunshine-health --fix to apply fixes.{c('RESET')}")
-
-
-def as_json(report):
-    out = {}
-    for severity in sorted(Severity, reverse=True):
-        found = [{"description": i.description, "fix_available": i.fix is not None}
-                 for _, i in report.issues if i.severity == severity]
-        if found:
-            out[severity.name] = found
-    if report.unverified:
-        out["UNVERIFIED"] = [{"description": f"{n}: {e}", "fix_available": False} for n, e in report.unverified]
-    return json.dumps(out, indent=2)
-
-
-# ---------------------------------------------------------------- fixing
-def ask(question):
-    if not sys.stdin.isatty():
-        return False
+# ------------------------------------------------------------------ repairs
+def log(ctx, text):
     try:
-        return input(question + " [y/N]: ").strip().lower() == "y"
-    except (EOFError, KeyboardInterrupt):
-        print()
-        return False
+        p = ctx.p("/var/log/sunshine-health.log")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "a") as f:
+            f.write(f"{time.strftime('%F %T')} {text}\n")
+    except OSError:
+        pass
 
 
-def permitted(ctx, i, answers):
-    """May this fix run? Asked once per problem."""
-    k = i.key
-    if k not in answers:
-        o, consent = ctx.opts, i.fix.consent
-        if o.ask or consent == "ask":
-            answers[k] = ask(f"Fix \"{i.description}\"?")
-        elif consent == "risky":
-            answers[k] = o.yes or ask(f"This removes something. Fix \"{i.description}\"?")
-        elif i.severity == Severity.INFO:
-            answers[k] = o.optional or ask(f"Optional: fix \"{i.description}\"?")
+def is_mounted(ctx, dev):
+    ctx._facts.pop("mounts", None)
+    real = os.path.realpath(dev)
+    return any(m["source"] in (dev, real) for m in ctx.mounts())
+
+
+def record_schedule(ctx, step):
+    """Remember the old maximum mount count of a forced boot-time check, so fs-ext-state can restore it afterwards."""
+    if not step.record:
+        return
+    p = ctx.p(f"{STATE}/fsck-scheduled.json")
+    try:
+        cur = json.loads(p.read_text()) if p.exists() else {}
+    except ValueError:
+        cur = {}
+    if step.record.get("forget"):
+        cur.pop(step.record["dev"], None)
+    else:
+        cur[step.record["dev"]] = {"maxmount": step.record["maxmount"], "time": time.time()}
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(cur))
+
+
+def _needs(ctx, steps):
+    return list(dict.fromkeys(str(s.argv[0]) for s in steps if not str(s.argv[0]).startswith("/")))
+
+
+def prepare(ctx, strat, r, opts):
+    """The steps a rung would run, or (None, why it is skipped). A missing command is installed from its package when that can work."""
+    from .fixes import PROVIDERS, online
+    if strat.net and not online(ctx):
+        return None, "needs the internet and there is none"
+    steps = strat.steps(ctx, r) if strat.steps else []
+    if not steps:
+        return None, "does not apply to what was found"
+    pre = []
+    for cmd in _needs(ctx, steps) + list(strat.needs):
+        if ctx.have(cmd):
+            continue
+        pkg = PROVIDERS.get(cmd)
+        if pkg and cmd != "pacman" and ctx.have("pacman") and online(ctx):
+            pre.append(Step(["pacman", "-S", "--needed", "--noconfirm", pkg], f"install {pkg}, which provides {cmd}"))
         else:
-            answers[k] = True
-    return answers[k]
+            return None, f"{cmd} is not installed" + (f" (package {pkg})" if pkg else "") + (" and there is no internet to get it" if pkg else "")
+    # a rung that is not marked safe always asks: its steps are treated as risky
+    unattended = strat.safe if strat.id != "primary" else bool(r.auto)
+    steps = [replace(s, risky=True) if (s.risky or not unattended) and not s.typed else s for s in pre + steps]
+    return steps, ""
 
 
-def recheck(ctx, name, key):
-    """The issue with this key if it is still there. A check that fails now counts as still there."""
-    c = next(c for c in CHECKS if c.name == name)
-    ctx.sunshine = ctx.sys.is_sunshine()
-    issues, na, error = run_check(ctx, c)
-    if error or na:          # a check that cannot answer has not confirmed anything
-        return Issue(Severity.HIGH, f"{name} could not be re-checked: {error or na}", key=key)
-    return next((i for i in issues if i.key == key), None)
+def run_steps(ctx, check_id, steps, opts, ask, typed):
+    """Run the steps of one rung. Returns (state, records, note); state is ok | failed | skipped."""
+    recs = []
+    for s in steps:
+        argv = [str(a) for a in s.argv]
+        note = ""
+        if s.device and is_mounted(ctx, s.device):
+            note = f"refused: {s.device} is mounted; this repair only runs on an unmounted device (sunshine-rescue from the live medium)"
+        elif s.typed:
+            got = (typed or "").strip() if typed else (ask(f"type '{s.typed}' to run it") if ask else "")
+            if got != s.typed:
+                note = f"skipped: the confirmation text '{s.typed}' was not typed"
+        elif s.risky and not opts.get("yes") and not (ask and ask(f"run {' '.join(argv)}? [y/N]").lower() == "y"):
+            note = "skipped: needs confirmation (run in a terminal, or add --yes)"
+        elif opts.get("ask") and ask and ask(f"run {' '.join(argv)}? [y/N]").lower() != "y":
+            note = "skipped: declined"
+        if note:
+            recs.append({"argv": argv, "rc": None, "note": note})
+            log(ctx, f"{check_id} {' '.join(argv)}: {note}")
+            return "skipped", recs, note
+        c = ctx.run(argv, 900, s.stdin)
+        if c.rc == 0:
+            record_schedule(ctx, s)
+        recs.append({"argv": argv, "rc": c.rc, "note": (c.err or c.out).strip()[:200]})
+        log(ctx, f"{check_id} {' '.join(argv)} rc={c.rc} {(c.err or c.out).strip()[:200]!r}")
+        if c.rc != 0:
+            return "failed", recs, f"{' '.join(argv)} exited {c.rc}: {(c.err or c.out).strip()[:150]}"
+    return "ok", recs, ""
 
 
-def fix_all(ctx, report):
-    """Rounds of check and fix until a round changes nothing. Returns (final report, fixed descriptions, why-not by key)."""
-    answers, reasons, fixed = {}, {}, {}
-    tried = {}
-    seen = set()
-    for round_no in range(1, MAX_ROUNDS + 1):
-        todo = [(n, i) for n, i in report.issues if i.fix and permitted(ctx, i, answers)
-                and tried.get((n, i.key), 0) < len(i.fix.strategies)]
-        if not todo:
-            break
-        todo.sort(key=lambda x: x[1].fix.priority, reverse=True)
-        ctx.sys.log(f"\n--- Applying fixes (round {round_no}) ---")
-        progressed = False
-        for name, first in todo:
-            current = recheck(ctx, name, first.key)
-            if current is None:
-                fixed[first.key] = first.description
-                progressed = True
+def still_issue(ctx, ch):
+    from .core import _execute
+    return _execute(ctx, ch).status == ISSUE
+
+
+def journal(ctx, run, event):
+    """one event line in /var/lib/sunshine/care/journal/<run>.jsonl (docs/FRAMEWORK-SPEC.md sec 8); a journal that cannot be written never stops a repair"""
+    try:
+        p = ctx.p(f"/var/lib/sunshine/care/journal/{run}.jsonl")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        ev = {"schema": 1, "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "run": run, **event}
+        with open(p, "a") as f:
+            f.write(json.dumps(ev) + "\n")
+    except OSError:
+        pass
+
+
+def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
+    """LEGACY executor: sunshine-care's ladder executor replaces it (docs/FRAMEWORK-SPEC.md sec 4, migration step 4); the rungs themselves stay in fixes.py
+    and the engine calls them through care_rung. Walk each issue's ladder (fixes.py): try a rung, re-run the check, stop at the first that clears it; the last rung is manual and only prints.
+    Returns [{id, result: fixed|failed|skipped|manual|dry-run, strategy, tried:[{strategy, result, why}], steps, manual_steps, why}]."""
+    from .fixes import automatic, fixable, ladder
+    if ctx.fake and not ctx.stubbed:       # a fake root with the real PATH would run repairs on the real system
+        raise SystemExit("sunshine-health: refusing to run repairs on a fake root without SUNSHINE_HEALTH_PATH (command stubs)")
+    todo, out = [], []
+    run_id = uuid.uuid4().hex[:12]
+    for ch in report.checks:
+        r = report.results[ch.id]
+        if r.status != ISSUE:
+            continue
+        rungs = ladder(ch, r)
+        if fixable(ch, r):
+            todo.append((ch, r, rungs))
+        else:
+            out.append({"id": ch.id, "result": "manual", "why": "no automatic fix: " + r.fix, "steps": [], "manual_steps": rungs[-1].manual, "tried": []})
+    if not todo:
+        return out
+    say("To repair (each issue has an ordered ladder; the first rung that clears it wins):")
+    for ch, r, rungs in todo:
+        say(f"  {ch.id} ({r.severity})  [registry fix: {FIX_IDS.get(ch.id, ch.id)}]")
+        for n, s in enumerate(rungs, 1):
+            if s.manual:
+                say(f"      {n}. by hand: {s.manual.splitlines()[0]}")
                 continue
-            if not current.fix:
+            steps, why = prepare(ctx, s, r, opts)
+            say(f"      {n}. {s.id}: {s.why}" + ("" if steps else f"   [skipped here: {why}]"))
+            for st in steps or []:
+                say(f"           {' '.join(map(str, st.argv))}   # {st.why}{'  [needs confirmation]' if st.risky or st.typed else ''}")
+    if opts.get("dry_run"):
+        say("(dry run: nothing was changed)")
+        return out + [{"id": ch.id, "result": "dry-run", "why": "", "steps": [], "tried": [], "manual_steps": rungs[-1].manual} for ch, r, rungs in todo]
+    if ctx.have("sunshine-snapshot") and not ctx.fake:
+        rc = ctx.run(["sunshine-snapshot", "create", "sunshine-health: before repairs"], 120)
+        say("restore point made" if rc.rc == 0 else "no restore point could be made (continuing with repairs that do not remove anything)")
+        log(ctx, f"restore point rc={rc.rc}")
+    for ch, r, rungs in todo:
+        rec = {"id": ch.id, "fix_id": FIX_IDS.get(ch.id, ch.id), "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
+        journal(ctx, run_id, {"type": "fix.start", "fix_id": FIX_IDS.get(ch.id, ch.id), "check_ids": [ch.id], "strategies": [s.id for s in rungs]})
+        ran = False
+        for s in automatic(rungs):
+            steps, why = prepare(ctx, s, r, opts)
+            if steps is None:
+                rec["tried"].append({"strategy": s.id, "result": "not-applicable", "why": why})
                 continue
-            ctx.sys.log(f'Fixing "{current.description}":')
-            while tried.get((name, first.key), 0) < len(current.fix.strategies):
-                strategy = current.fix.strategies[tried.get((name, first.key), 0)]
-                tried[(name, first.key)] = tried.get((name, first.key), 0) + 1
-                try:
-                    ctx.sys.log("  " + strategy(ctx, current))
-                except FixError as e:
-                    reasons[first.key] = str(e)
-                    ctx.sys.log(f"  failed: {e}")
-                except Exception as e:
-                    reasons[first.key] = f"{type(e).__name__}: {e}"
-                    ctx.sys.log(f"  failed with an unexpected error: {reasons[first.key]}")
-                after = recheck(ctx, name, first.key)
-                if after is None:
-                    fixed[first.key] = first.description
-                    progressed = True
-                    ctx.sys.log("  verified: fixed")
-                    break
-                reasons.setdefault(first.key, "the fix reported success but the problem is still there")
-                ctx.sys.log("  verified: still broken")
-                current = after if after.fix else current
-        report = check_all(ctx)
-        state = (frozenset((n, i.key) for n, i in report.issues), frozenset(report.unverified))
-        if state in seen:
-            break
-        seen.add(state)
-        if progressed:
-            tried = {k: v for k, v in tried.items() if k[0] in dict(report.skipped)}      # what failed may work now
-    for name, i in report.issues:
-        if i.fix and answers.get(i.key) is False:
-            reasons[i.key] = "needs your consent (run at a terminal" + \
-                             (", or with --yes)" if i.fix.consent == "risky" else
-                              ", or with --optional)" if i.severity == Severity.INFO else ")")
-    still = {i.key for _, i in report.issues}
-    skipped = dict(report.skipped)
-    for name, key in tried:      # tried, then the check stopped applying: say so instead of dropping it
-        if name in skipped and key not in still and key not in fixed:
-            report.unverified.append((name, f"cannot be re-checked: {skipped[name]}"))
-    return report, [d for k, d in fixed.items() if k not in still], reasons
+            state, recs, note = run_steps(ctx, ch.id, steps, opts, ask, typed)
+            rec["steps"] += recs
+            rec["tried"].append({"strategy": s.id, "result": state, "why": note})
+            journal(ctx, run_id, {"type": "strategy", "fix_id": FIX_IDS.get(ch.id, ch.id), "strategy": s.id, "n": len(rec["tried"]), "of": len(rungs),
+                                  "state": {"ok": "succeeded"}.get(state, state), "stderr_tail": note[-200:]})
+            if state == "skipped":
+                if not ran:       # nothing ran yet: the issue is untouched. After a rung that ran, "not fixed" stands
+                    rec["result"], rec["why"] = "skipped", note
+                break
+            if state == "failed":
+                rec["why"] = note
+                say(f"  {ch.id}: rung '{s.id}' failed ({note}); trying the next")
+                continue
+            ran = True
+            cleared = not still_issue(ctx, ch)
+            journal(ctx, run_id, {"type": "verify", "fix_id": FIX_IDS.get(ch.id, ch.id), "check": ch.id, "state": "verified" if cleared else "unverified"})
+            if cleared:       # "fixed" is only ever said after the check itself says so
+                rec["result"], rec["why"], rec["strategy"] = "fixed", "", s.id
+                break
+            say(f"  {ch.id}: rung '{s.id}' ran but the check still finds the problem; trying the next")
+            rec["tried"][-1]["result"] = "did-not-clear"
+            rec["why"] = f"rung '{s.id}' ran, but the check still finds the problem"
+        else:
+            if rec["result"] == "failed" and not rec["why"]:
+                rec["why"] = "no rung could be used here: " + "; ".join(f"{t['strategy']}: {t['why']}" for t in rec["tried"])
+        shown = " -> ".join(f"{i} {t['strategy']} {t['result']}" for i, t in enumerate(rec["tried"], 1))
+        say(f"  {ch.id}: {shown or 'no rung could run'}")
+        journal(ctx, run_id, {"type": "ladder", "fix_id": FIX_IDS.get(ch.id, ch.id), "outcome": [{"strategy": t["strategy"], "state": t["result"]} for t in rec["tried"]]})
+        if rec["result"] == "failed":      # every rung failed: the last one is the person's, with the exact commands
+            say(f"  {ch.id}: do it by hand:")
+            for l in rungs[-1].manual.splitlines():
+                say(f"      {l}")
+            journal(ctx, run_id, {"type": "manual", "fix_id": FIX_IDS.get(ch.id, ch.id), "steps": rungs[-1].manual.splitlines()})
+        out.append(rec)
+    return out
 
 
-def print_outcome(ctx, report, fixed, reasons):
-    print()
-    print_report(ctx, report, hint=False)
-    if fixed:
-        print("\n--- Fixed and verified ---")
-        for d in fixed:
-            print(" + " + d)
-    left = report.problems
-    if left or report.unverified:
-        print("\n--- STILL NOT SOLVED ---")
-        for _name, i in left:
-            why = reasons.get(i.key) or ("no automatic fix: needs you" if not i.fix else "")
-            print(f" ! [{i.severity.name}] {i.description}" + (f"\n     {why}" if why else ""))
-        for name, error in report.unverified:
-            print(f" ? {name}: {error}")
+def verify(ctx, report, outcomes):
+    """Run the repaired checks again; a repair counts as fixed only when its check no longer reports the issue."""
+    ids = [o["id"] for o in outcomes if o["result"] in ("fixed", "failed", "skipped")]
+    again = run(ctx, [c for c in report.checks if c.id in ids])
+    for o in outcomes:
+        if o["id"] in again.results:
+            r = again.results[o["id"]]
+            if r.status != ISSUE:
+                o["result"], o["why"] = "fixed", ""
+            elif o["result"] == "fixed":
+                o["result"] = "failed"
+                o["why"] = "the repair ran, but the check still finds the problem: " + r.reason
+    return outcomes
 
 
-def write_health_json(ctx, report):
-    """The file the Sunshine update tray widget reads."""
-    first = ";".join(i.description for _, i in report.problems[:3])
-    ctx.sys.write(f"{STATE}/health.json", json.dumps({
-        "problems": len(report.problems) + len(report.unverified),
-        "warnings": sum(1 for _, i in report.issues if i.severity == Severity.INFO),
-        "first": first, "checked": int(time.time())}) + "\n", mode=0o644)
+# ------------------------------------------------------------------ before / after (used by sunshine-doctor)
+def why_open(row, fixes):
+    f = fixes.get(row["id"])
+    if f and f["result"] in ("failed", "skipped"):
+        return ("fix failed: " if f["result"] == "failed" else "fix not applied: ") + (f["why"] or "no reason recorded")
+    if row["id"] in RESCUE_ONLY or "rescue" in row["fix"].lower() and not row["auto_fixable"]:
+        return "needs the rescue system"
+    if row["id"] in REBOOT or "restart" in row["fix"].lower() or "reboot" in row["fix"].lower():
+        return "needs a reboot"
+    if not row["auto_fixable"]:
+        return "needs your decision (no automatic fix)"
+    return "still reported after the repair"
+
+
+def compare(before, after, fixes=None):
+    fixes = {f["id"]: f for f in (fixes or [])}
+    b = {c["id"]: c for c in before["checks"] if c["status"] == "issue"}
+    a = {c["id"]: c for c in after["checks"] if c["status"] == "issue"}
+    now = {c["id"]: c for c in after["checks"]}
+    fixed = [{"id": i, "severity": b[i]["severity"], "was": b[i]["reason"]} for i in b if i not in a]
+    open_ = [{"id": i, "severity": a[i]["severity"], "reason": a[i]["reason"], "why_open": why_open(a[i], fixes)} for i in b if i in a]
+    new = [{"id": i, "severity": a[i]["severity"], "reason": a[i]["reason"]} for i in a if i not in b]
+    unverified = [{"id": c["id"], "reason": c["reason"]} for c in after["checks"] if c["status"] == "could-not-run"]
+    remaining = [x for x in open_ + new if x["severity"] != "info"]
+    return {"schema": 1, "found": len(b), "fixed": fixed, "still_open": open_, "new": new, "could_not_verify": unverified,
+            "seconds": {"before": before["seconds"], "after": after["seconds"]},
+            "remaining_problems": len(remaining), "exit_code": 1 if remaining else 3 if unverified else 0}
+
+
+def render_compare(cmp_, color=False):
+    c = {"g": "\033[32m", "r": "\033[31m", "y": "\033[38;5;220m", "d": "\033[2m", "o": "\033[0m"} if color else {k: "" for k in "grydo"}
+    out = [f"{c['y']}☀ Before / after{c['o']}", f"  found {cmp_['found']} issue(s) before; fixed {len(cmp_['fixed'])}; still open {len(cmp_['still_open'])}; new {len(cmp_['new'])}",
+           f"  health run before: {cmp_['seconds']['before']:.2f} s, after: {cmp_['seconds']['after']:.2f} s"]
+    out += [f"  {c['g']}✔ fixed{c['o']} {x['id']}: {x['was']}" for x in cmp_["fixed"]]
+    out += [f"  {c['r']}✘ still open{c['o']} {x['id']} ({x['severity']}): {x['reason']}  {c['d']}→ {x['why_open']}{c['o']}" for x in cmp_["still_open"]]
+    out += [f"  {c['y']}+ new{c['o']} {x['id']} ({x['severity']}): {x['reason']}" for x in cmp_["new"]]
+    out += [f"  {c['y']}? could not verify{c['o']} {x['id']}: {x['reason']}" for x in cmp_["could_not_verify"]]
+    return "\n".join(out)

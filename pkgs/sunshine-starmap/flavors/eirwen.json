@@ -3,7 +3,7 @@
  "name": "Eirwen · WISE J085510.83",
  "tagline": "A NixOS system for the Sunshine family",
  "available": true,
- "stability": "alpha",
+ "stability": "beta",
  "network_required": true,
  "order": 7,
  "color": "#39cbed",
@@ -43,5 +43,6 @@
    "name": "Allow experimental features",
    "description": "Opt in to the experimental Nix command-line interface. Flakes remain disabled."
   }
- ]
+ ],
+ "base": "nixos"
 }

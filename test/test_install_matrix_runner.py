@@ -198,3 +198,27 @@ def test_expected_negative_case_never_reboots_target(monkeypatch, tmp_path):
         "reason": "empty-password", "sun": "sol", "swap": "none",
     }
     assert RUNNER.run_case(tmp_path / "test.iso", case, 0)
+
+
+def test_vm_slot_lock_serialises_each_case_with_other_agents(monkeypatch, tmp_path):
+    import fcntl
+
+    lock = tmp_path / "slot.lock"
+    monkeypatch.setenv("SUNSHINE_VM_SLOT_LOCK", str(lock))
+    seen = []
+
+    def run(*_args):
+        with lock.open() as other:
+            try:
+                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                seen.append("free")
+            except BlockingIOError:
+                seen.append("held")
+        return True
+
+    monkeypatch.setattr(RUNNER, "run_case", run)
+    assert RUNNER.attempt_case(None, {"id": "case-0001"}, 0, None)
+    assert seen == ["held"]
+    monkeypatch.delenv("SUNSHINE_VM_SLOT_LOCK")
+    assert RUNNER.attempt_case(None, {"id": "case-0001"}, 0, None)
+    assert seen == ["held", "free"]

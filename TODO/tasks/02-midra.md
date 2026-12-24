@@ -11,7 +11,7 @@
 
 ## State
 
-Prototype only. The `midra` repository validates and extracts a caller-supplied Stage 3 archive but does not install a bootable system. There is no pinned Gentoo release trust, Calamares target installer, kernel/desktop/account setup, recovery/update path, or QEMU proof. Keep the Starmap entry disabled. See `TODO/suns-roadmap.md`.
+Installer written on `feat/midra-installer` (see `research/410-midra.md`). Signed stage3 (pinned keys, signed-text parsing, signed DIGESTS bound to the file name, minimum build date), dry run, resumable live-side installer, binary-first package plan with a source-build guard, `verify` step, snapshot-before-update and rollback script, 39 unit tests. The whole chroot install (kernel, dracut, GRUB packages, NetworkManager, KDE Plasma 6.7, SDDM, user, pinned sunshine-portage) ran to completion in a throwaway Docker container on the real stage3 and binary host; the resulting tree is booted in QEMU (see the research file for the exact result). Not proven yet: a Calamares install from the ISO, `grub-install`/`grub-mkconfig` on a real block device (impossible in a container), UEFI and BIOS boot through GRUB, LUKS, and the update path on a booted system. Midra therefore stays `available: false`.
 
 ## Done when
 

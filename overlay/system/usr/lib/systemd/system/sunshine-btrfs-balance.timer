@@ -1,0 +1,10 @@
+[Unit]
+Description=Sunshine OS: quarterly light btrfs balance
+
+[Timer]
+OnCalendar=quarterly
+RandomizedDelaySec=1d
+Persistent=true
+
+[Install]
+WantedBy=timers.target

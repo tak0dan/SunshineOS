@@ -1,0 +1,26 @@
+{
+ "drawn_contrast": [],
+ "bypass_library": [],
+ "raw_ansi": [],
+ "own_glyphs": [],
+ "gui_contrast": [],
+ "style_contrast": [
+  "color.accent@light=2.23",
+  "color.bad@dark=2.81",
+  "color.iris@light=1.94",
+  "color.ok@light=2.0",
+  "color.pine@light=1.58",
+  "color.rose@light=2.03",
+  "color.title@light=1.3",
+  "color.warn@light=1.3"
+ ],
+ "l10n_gui_buttons": [],
+ "l10n_wrap": [
+  "long-labels@es@40",
+  "long-labels@fr@40",
+  "long-labels@fr@80",
+  "long-labels@uk@40"
+ ],
+ "l10n_short_labels": [],
+ "gui_clipped": []
+}

@@ -1,4 +1,4 @@
-🌐 **[tak0dan.github.io/sunshineos-site](https://tak0dan.github.io/sunshineos-site/)** &nbsp;·&nbsp; English &nbsp;·&nbsp; [Українська](README.uk.md)
+🌐 **[tak0dan.github.io/sunshineos-site](https://tak0dan.github.io/sunshineos-site/)** &nbsp;·&nbsp; English &nbsp;·&nbsp; [Українська](README.uk.md) &nbsp;·&nbsp; [Español](README.es.md) &nbsp;·&nbsp; [Français](README.fr.md)
 
 <div align="center">
 
@@ -47,7 +47,7 @@
 
 ## What it is
 
-Sunshine OS combines the freedom and freshness of Arch Linux with the convenience of a carefully configured desktop experience. You get the latest packages, a unified software store, an intuitive Hyprland desktop and a complete set of tools for system maintenance and recovery. From graphical application management to Btrfs snapshots and repair utilities, everything is designed to make everyday computing both enjoyable and dependable. Its installer also offers purpose-built **suns**: Sol for everyday use, Sirius with declarative Nix setup, Betelgeuse with a SteamOS-style system, Capella for development, Polaris for privacy-focused XFCE, Canopus for SunshineOS developers, Eirwen as a NixOS primary system with a graphical configuration manifesto, and Eliz(Y3l4Z-4V3T4), the easiest and most welcoming Sun for everyday use. Betelgeuse can be tailored with optional **moons** for work (Luna), gaming (Io), development (Titan), content creation (Europa), study (Ganymede), media (Triton), or homelab and cloud (Antares).
+Sunshine OS combines the freedom and freshness of Arch Linux with the convenience of a carefully configured desktop experience. You get the latest packages, a unified software store, an intuitive Hyprland desktop and a complete set of tools for system maintenance and recovery. From graphical application management to Btrfs snapshots and repair utilities, everything is designed to make everyday computing both enjoyable and dependable. Its installer also offers purpose-built **suns**: Sol for everyday use, Sirius with declarative Nix setup, Betelgeuse with a SteamOS-style system, Capella for development, Polaris for privacy-focused XFCE, Canopus for SunshineOS developers, Eirwen as a NixOS primary system with a graphical configuration manifesto, and Eliz(Y3l4Z-4V3T4), a Sun for everyday use with guided repair. Betelgeuse can be tailored with optional **moons** for work (Luna), gaming (Io), development (Titan), content creation (Europa), study (Ganymede), media (Triton), or homelab and cloud (Antares).
 
 It is a **standalone Arch-based distribution**, not a respin of someone else's ISO: the live image is an [archiso](https://wiki.archlinux.org/title/Archiso) profile kept in this repository, assembled inside a container so that building never touches the build host, and installed with [Calamares](https://calamares.io/). Underneath it is plain Arch, so `pacman`, the AUR and the Arch Wiki all apply.
 
@@ -71,7 +71,7 @@ Write the ISO to a USB stick and boot it. Nothing on your computer changes until
    sudo dd if=SunshineOS_<version>_Release_<date>.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 4. **Boot it** (UEFI or legacy BIOS). The live session starts in KDE Plasma and the **Welcome** window opens by itself.
-5. **Choose "Install Sunshine OS"** (40 GB is a practical starting point; selected Suns and Moons may need more), pick **btrfs** to get restore points, and optionally tick full-system encryption. Keep the network connected: the Hyprland desktop is installed as a separate step.
+5. **Choose "Install Sunshine OS"** (40 GB is a practical starting point; selected Suns and Moons may need more), pick **btrfs** to get restore points, and optionally tick full-system encryption. Hyprland is installed as a separate step from the packages on the image, so it works offline too; with the network connected the step also fetches current versions and anything the image lacks.
 
 After installation, choose **Restore visuals** in Sunshine Welcome to apply the current theme and desktop settings, or run `sunshine-restore-visuals`. It also works offline with the visuals already installed.
 
@@ -80,10 +80,71 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | | |
 | --- | --- |
 | Boot modes | UEFI (GRUB) and legacy BIOS (syslinux) |
-| Filesystems | btrfs (with snapshots) or ext4 |
+| Filesystems | ext4, btrfs (with snapshots) and xfs are offered; **btrfs** is preselected (restore points need it); ext4 and xfs stay selectable |
 | Encryption | LUKS, one passphrase prompt, asked by GRUB |
 | Installers | Calamares (graphical) and a text installer |
 | Upgrade | When an installed Sunshine OS is found, the graphical installer adds an **Upgrade** page (`sunshine-upgrade`) |
+
+### What to expect from this release
+
+**Download size.** The published 13.4.8.1.17 images are 4.71 GB (Standard, Zstd 15), 4.44 GB (Compact, Zstd 22), 4.73 GB (Performance, Zstd 11) and 5.36 GB (Alpha, Zstd 1); an 8 GB USB stick is enough. The next build (release candidate 2026.12.23, **not published yet**) no longer carries COSMIC, GNOME, the compiler toolchain and yt-dlp on the image. Choosing COSMIC or GNOME then downloads them during the installation; Plasma stays installed as the fallback if the download cannot happen.
+
+**The four ISO compression profiles** of the next build. Sizes are from a dry run of `tools/mkiso-profiles.sh` (kept in `tools/release-budget.json`), are "about" values and may change when the build is repeated:
+
+| Profile | Compression | Size of the ISO | Build time (dry run) | Use |
+| --- | --- | --- | --- | --- |
+| Standard | Zstd 15 | about 3.88 GB (3.61 GiB) | about 4 min | the default download |
+| Compact | Zstd 22 | about 3.68 GB (3.43 GiB) | about 11 min | smallest file, slowest to build |
+| Performance | Zstd 11 | about 3.89 GB (3.62 GiB) | about 2 min | cheaper to unpack; not smaller than Standard |
+| Alpha | Zstd 1 | about 4.36 GB (4.06 GiB) | about 4 min | for testing; the largest |
+
+The older 13.4.8.1.17 sizes above belong to the already published images; the table is the measured state of the unpublished candidate.
+
+**Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. The installer offers **GRUB only** (no systemd-boot, Limine or rEFInd). After installing, `sunshine-secureboot setup` can sign GRUB and the kernels with your own keys (sbctl); that is a preview and was tested in VMs only.
+
+**Release readiness of the Suns.** The label is the one on the Starmap. Evidence is what was actually run, in virtual machines only (no real hardware):
+
+| Sun | Label | What was run |
+| --- | --- | --- |
+| Sol | stable | text installer: 27 installs and 17 expected refusals passed on the 2026-12-16 image; Calamares break rounds still found medium defects each time; one case of the newer matrix, which also boots the installed system, passed (UEFI, btrfs, encryption) |
+| Betelgeuse, Capella, Polaris, Canopus, Eliz | beta | text installer: 15-22 installs each passed on the 2026-12-16 image (installed systems were not booted in that matrix); Betelgeuse with all seven moons also booted once in BIOS mode |
+| Sirius | alpha | 17 text-installer installs passed; one case of the newer matrix passed, with the installed system booted (BIOS, btrfs) |
+| Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
+| Priorus | stable, online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image), then `-S` of Python/Meson and autotools programs (irssi, lynx), `-R`, `-Syu` and `sunshine-portage check` all fine with `pacman -Qkk` unchanged; btrfs and encryption were not run, and Gentoo's tree is newer than Arch's toolchain, so some packages may still fail to build (they fail without changing the system) |
+| Midra | beta, not selectable yet | installer written; selectable only after its install test passes |
+
+The newer matrix (text installer, then a boot of the installed system) is described under **Known limits** below; no real Calamares click-through matrix exists yet. Treat everything except Sol and Priorus as testing software.
+
+Sunshine OS is systemd-only; see [why](docs/SYSTEMD-ONLY.md).
+
+**Known limits.**
+
+- Only **Sol** and **Priorus** are `stable`; every other Sun is `beta` or `alpha` as in the table above. **Eirwen** is beta and is not in the install matrix, **Midra** is beta and cannot be selected yet, and **Temple** (a TempleOS conversion CD, not a Starmap Sun) is beta: its tiling window manager does not yet move or hide windows, it was not tried on real hardware, and the bundled TOOM stays off.
+- The install matrix is incomplete. It plans 300 cases for the eight Arch Suns; on the release-candidate ISO only 3 installs (Sol, Sirius, Betelgeuse) and 2 expected refusals had finished, the rest ran only on the previous, superseded image. Every failure seen there was traced to the test harness, and no installer defect has been found, but the matrix has to be rerun on the final ISO. No real-hardware or Calamares click-through matrix exists.
+- **Hyprland on low-memory machines has not been measured.** The installed Hyprland session on 2, 3 and 4 GiB of RAM was not booted under test; the low-spec mode in the repository is untested in a VM, and the live ISO has no Hyprland (it starts Plasma).
+- Secure Boot is not supported, WSL is untested, and the benchmark above is a single QEMU run per distribution.
+
+### Measured against other distributions
+
+One benchmark run per ISO in a QEMU VM (4 vCPU, 4 GB RAM, KVM, plain 2D graphics, no GPU acceleration), 2026-12-23, Sunshine OS release candidate (Sol, Plasma) against the newest official ISOs of four other distributions. **One run each: there is no variance data**, and cold and warm boots differed by more than 50 s for EndeavourOS, so read the numbers as orders of magnitude, not as exact figures. Install time was not measured, and nothing was run on real hardware. Full data: `research/695-benchmark.md`.
+
+| | Sunshine OS (RC) | EndeavourOS | CachyOS | Garuda | Artix (Plasma, OpenRC) |
+| --- | --- | --- | --- | --- | --- |
+| Reaches the desktop (from QEMU start) | **about 24 s** | about 96 s (warm) | about 90 s | about 90 s | about 30 s (20 s after choosing the menu entry) |
+| Idle RAM | 1271 MB | 1155 MB | 1045 MB | 1330 MB | 1265 MB |
+| ISO size | 3.88 GB | 3.90 GB | 3.23 GB | 3.56 GB | 2.47 GB |
+| Boot loader choice in the installer | GRUB only | systemd-boot, GRUB, none | Limine, GRUB, rEFInd, systemd-boot | GRUB only | GRUB only |
+| Filesystems in the installer | ext4, btrfs, xfs | ext4, btrfs | btrfs, xfs, ext4, f2fs, zfs | btrfs only | ext4 default (list not opened) |
+| Default shown on screen | ext4 in the measured image; btrfs preselected since (config, not yet re-measured) | ext4 | btrfs | btrfs | ext4 |
+| Rescue, snapshot and accessibility tools in the live image | yes (`sunshine-rescue`, snapper, Timeshift, orca) | no rescue or snapshot tool | rescue, no live snapshot tool | rescue, snapshots | chroot helper only |
+| Init | systemd only | systemd | systemd | systemd | OpenRC |
+
+What this supports, and what it does not:
+
+- **Wins:** the live image reached the Plasma desktop in about 24 s against 90-96 s for EndeavourOS, CachyOS and Garuda (one run each); the live image ships more recovery tooling (rescue, snapshots, accessibility, health checks) than EndeavourOS, CachyOS and Artix, and about the same as Garuda for snapshots.
+- **Ties:** boot time against Artix (within measurement error); ISO size against EndeavourOS; idle RAM against Garuda and Artix.
+- **Losses:** the ISO is larger than CachyOS (+20 %), Garuda (+9 %) and Artix (+57 %); idle RAM is higher than CachyOS (+226 MB) and EndeavourOS (+116 MB); the installer offers one boot loader (GRUB) where EndeavourOS and CachyOS offer several, no f2fs or zfs, and fewer desktop choices than CachyOS (11 against 19); the measured image showed ext4 first, newer builds preselect btrfs (not yet re-measured).
+- **Not measured:** install time, CachyOS's own performance claims, behaviour on real hardware, GPU-accelerated boot. No claim is made that Sunshine OS is faster in use, lighter or better overall than any of them.
 
 **Unattended text installation.** `sunshine-install` takes `SUNSHINE_AUTO=1`, `SUNSHINE_DISK`, `SUNSHINE_USER` and `SUNSHINE_PASS_FILE` (a file whose first line is the password); with `SUNSHINE_ENCRYPT=yes` also `SUNSHINE_LUKS_PASS_FILE`. Passwords are not read from environment values or arguments. Disk swap: `SUNSHINE_SWAP=swap` (default) `|hibernate|none` and `SUNSHINE_SWAP_SIZE=ram` (default) `|2xram`; if the swap does not fit, the installer stops before erasing.
 
@@ -253,18 +314,18 @@ The Starmap follows Users. Arch-based Suns then show one primary desktop choice,
 
 ## Editions, repositories and the Plasma desktop
 
-- **Suns and moons.** The installer's star map ("Choose your Sun") offers the editions: **Sol** (main), **Sirius** (declarative: Nix, `sunshine-declare`), **Betelgeuse** (a SteamOS-style base in the Sunshine look: read-only `/usr`, snapshot rollback, factory reset, Steam Console session), **Capella** (a strong developer setup: `sunshine-dev`), **Polaris** (privacy-hardened XFCE with a default-deny firewall, Tor routing, bridges and a lab mode; XFCE and the pentest/BlackArch bundles start selected and can be removed) and **Canopus** (for the people who build Sunshine OS: `sunshine-hack`), **Eirwen** (NixOS as the primary system, installed from a plain `configuration.nix` with Nix channels) and **Eliz(Y3l4Z-4V3T4)** (the easiest, most welcoming everyday desktop, with guided repair, update recovery and rollback support). **Midra** is a disabled future Starmap star for a Gentoo Stage 3 system with a pacman-style interface for Portage. A sun can have **moons**, tick boxes next to its description: Betelgeuse has Luna (work), Io (gaming), Titan (development), Europa (content creation), Ganymede (study), Triton (media centre) and Antares (homelab and cloud); any combination works. All released Suns are selected from the Starmap in one shared ISO; Eirwen requires graphical Calamares so the installer can provision NixOS. Sirius and Eirwen download Nix only when selected, and Eirwen fetches its pinned artwork from the published wallpapers repository. Betelgeuse with all seven moons has been installed in BIOS mode in a VM and booted. The flavors are JSON files in `pkgs/sunshine-starmap/flavors/`, applied by `sunshine-flavor apply SUN --moons a,b`; each Arch-based sun and moon has a small Sunshine-only package (`sunshine-edition-*`, `sunshine-moon-*`); Eirwen uses the traditional NixOS configuration and channel workflow. Each released Sun has a transparent PNG logo (available as `fastfetch --logo <sun>`; `--logo SunshineOS` shows the installer ASCII logo) and five wallpapers. Arch Suns use `sunshine-art-<sun>`; Eirwen fetches its pinned artwork from [sunshineos-wallpapers](https://github.com/tak0dan/sunshineos-wallpapers) when selected. The artwork source lives in that repository. The article about the suns is on the website. Canopus has a build workspace: `components.toml` lists the swappable parts (overlay trees, app catalogue, `sunshine-base`, `sunshine-update`, `sunshine-store`, Calamares ...), `sunshine-hack component swap` replaces one locally, and `sunshine-hack vm` boots the unpacked filesystem in QEMU instead of an ISO (see `docs/CANOPUS.md`). See `docs/EDITIONS.md`. The official release is the shared Starmap ISO, not a separate ISO for each Sun. `SUNSHINE_EDITION` is for isolated development tests only.
+- **Suns and moons.** The installer's star map ("Choose your Sun") offers the editions: **Sol** (main), **Sirius** (declarative: Nix, `sunshine-declare`), **Betelgeuse** (a SteamOS-style base in the Sunshine look: read-only `/usr`, snapshot rollback, factory reset, Steam Console session), **Capella** (a developer setup: `sunshine-dev`), **Polaris** (privacy-hardened XFCE with a default-deny firewall, Tor routing, bridges and a lab mode; XFCE and the pentest/BlackArch bundles start selected and can be removed) and **Canopus** (for the people who build Sunshine OS: `sunshine-hack`), **Eirwen** (NixOS as the primary system, installed from a plain `configuration.nix` with Nix channels) and **Eliz(Y3l4Z-4V3T4)** (an everyday desktop with guided repair, update recovery and rollback support). **Midra** is a disabled future Starmap star for a Gentoo Stage 3 system with a pacman-style interface for Portage. A sun can have **moons**, tick boxes next to its description: Betelgeuse has Luna (work), Io (gaming), Titan (development), Europa (content creation), Ganymede (study), Triton (media centre) and Antares (homelab and cloud); any combination works. All released Suns are selected from the Starmap in one shared ISO; Eirwen requires graphical Calamares so the installer can provision NixOS. Sirius and Eirwen download Nix only when selected, and Eirwen fetches its pinned artwork from the published wallpapers repository. Betelgeuse with all seven moons has been installed in BIOS mode in a VM and booted. The flavors are JSON files in `pkgs/sunshine-starmap/flavors/`, applied by `sunshine-flavor apply SUN --moons a,b`; their translated texts are in `pkgs/sunshine-starmap/flavors/i18n/<lang>.json` (English is the fallback); each Arch-based sun and moon has a small Sunshine-only package (`sunshine-edition-*`, `sunshine-moon-*`); Eirwen uses the traditional NixOS configuration and channel workflow. Each released Sun has a transparent PNG logo (available as `fastfetch --logo <sun>`; `--logo SunshineOS` shows the installer ASCII logo) and five wallpapers. Arch Suns use `sunshine-art-<sun>`; Eirwen fetches its pinned artwork from [sunshineos-wallpapers](https://github.com/tak0dan/sunshineos-wallpapers) when selected. The artwork source lives in that repository. The article about the suns is on the website. Canopus has a build workspace: `components.toml` lists the swappable parts (overlay trees, app catalogue, `sunshine-base`, `sunshine-update`, `sunshine-store`, Calamares ...), `sunshine-hack component swap` replaces one locally, and `sunshine-hack vm` boots the unpacked filesystem in QEMU instead of an ISO (see `docs/CANOPUS.md`). See `docs/EDITIONS.md`. The official release is the shared Starmap ISO, not a separate ISO for each Sun. `SUNSHINE_EDITION` is for isolated development tests only.
 - **New systems.** Eirwen installs NixOS as the primary system from the plain `nixos/eirwen/configuration.nix` manifesto using a pinned NixOS channel; it uses a graphical editor for the manifesto and its own blue-cyan logo and five wallpapers. Eliz(Y3l4Z-4V3T4) is an Arch-based, pink-and-gold Plasma Sun built to make SunshineOS easy to use, with guided repair, recovery points, rollback support, helpful desktop tools and broad everyday software. Both have distinct transparent PNG logos and five wallpapers. Calamares and full ISO integration testing for these Suns is in progress.
-- **Repositories.** Upstream-first: a package that exists upstream keeps its upstream name; `sunshine-*` names are only for Sunshine-specific tools. `core`, `extra`, `multilib`, `chaotic-aur` and `[sunshine]` are always on, in this order: `[sunshine]` is signed, counts as part of the AUR side and is **last**, so it never shadows an official package. `sunshine-repo` keeps the order. `sunshine-repos` adds optional repositories on request (CachyOS, Athena OS, Garuda Linux, SteamOS) with pinned signing keys and a rollback if the database sync fails. `sunshine-update` ranks the mirrors with `rate-mirrors`.
+- **Repositories.** Upstream-first: a package that exists upstream keeps its upstream name; `sunshine-*` names are only for Sunshine-specific tools. `core`, `extra`, `multilib`, `chaotic-aur` and `[sunshine]` are always on, in this order, and every other repository (Garuda, Athena OS, your own) comes **after** `[sunshine]`, keeping its relative order, so nothing there shadows an official package; a missing repository is skipped, not added (CachyOS's optimized repositories, which replace Arch's on purpose, stay on top). `sunshine-repo` keeps the order (one implementation, `repo_order.py`: `sunshine-repo order check|fix`); the updater, `sunshine-doctor`, the health scan, the installer and the converter fix a wrong order first and say so. `sunshine-repos` adds optional repositories on request (CachyOS, Athena OS, Garuda Linux, SteamOS) with pinned signing keys and a rollback if the database sync fails. `sunshine-update` ranks the mirrors with `rate-mirrors`.
 - **Build inputs.** `sunshine-base` and `sunshine-update` are packages of this repository (`pkgs/sunshine-base`, `pkgs/sunshine-update`): `tools/stage-base.sh` stages their sources from the checkout and the normal package build makes them with everything else, into `repo/` (the `[sunshine]` repository). The converter scripts they carry (`sunshine-converge` and others) come from the `sunshineos-repo` repository: `SUNSHINE_REPO_SRC` (default `../sunshineos-repo`, otherwise cloned into `cache/`). `overlay/system` is the only source of the shared tools: `tools/sync-overlay.sh` copies it into `profile/airootfs/` (the build does it; run it before tests that read the profile).
 - **Desktop.** The start menu is KDE's standard application launcher. The Plasma session uses Sunshine Plasma theme 4.1.6, a taskbar update widget, window frame and Kvantum style; installed systems switch at the next login. On login, the selected Sun's Starmap color is applied to GTK apps, Waybar, Plasma and GNOME accents, COSMIC accents, and supported tiling-WM focus borders. Sunshine updates only its marked user configuration block and preserves other settings. The Sol/SunshineOS Fastfetch text logos are 24 columns wide (about 30% smaller); image logos use a 20-column width while keeping their native aspect. Assets are published to [sunshineos-assets](https://github.com/tak0dan/sunshineos-assets) by `tools/publish-assets.sh`.
 - **Signing channels (2026).** New installations use `repo-2026d` and `tools-2026d`, signed by 2026-D (`D529E172B85954614BE625CDA74372511A583EBA`). Its keyring revokes 2026-C (`3C3DAF1291CF343D16E2C11C606C659613D69B87`). The previous `repo-2026c` channel remains unchanged; existing installations there need a separately trusted migration because the 2026-C signing passphrase is unavailable: see [An installed system that cannot update](#an-installed-system-that-cannot-update).
 - **Design.** Colours, type, spacing, radii, shadows and motion of the new apps are derived from formulas (OKLCH hue rotation, a modular scale, nested radius = outer radius − padding − border), not picked by hand.
-- **Tools UI.** Every shell tool shares `usr/local/lib/sunshine/ui.sh` (friendly messages, ASCII graph while a step runs, the braille sun when it succeeded, Ukrainian word list `uk.tsv`); settings in `/etc/sunshine/tools.conf`.
+- **Tools UI.** Every shell tool shares `usr/local/lib/sunshine/ui.sh` (friendly messages, ASCII graph while a step runs, the braille sun when it succeeded, the word lists of each language `uk.tsv`, `es.tsv`, `fr.tsv`, `de.tsv` in `usr/share/sunshine/i18n/`); settings in `/etc/sunshine/tools.conf` (`language=auto|uk|es|fr|de|en`).
 
 ## The Sunshine tools
 
-Something wrong? Start with the [first-aid guide](docs/FIRST-AID.md) ([українською](docs/FIRST-AID.uk.md)).
+Something wrong? Start with the [first-aid guide](docs/FIRST-AID.md) ([українською](docs/FIRST-AID.uk.md), [en español](docs/es/FIRST-AID.md), [en français](docs/fr/FIRST-AID.md)).
 
 ![System tools](docs/screenshots/tools.png)
 
@@ -275,7 +336,7 @@ Something wrong? Start with the [first-aid guide](docs/FIRST-AID.md) ([укра�
 | `sunshine-handoff`, `sunshine-evolution` | Move preinstalled components to their real sources; migrate an Arch-based system to the current Sunshine OS |
 | `sunshine-toolbox`, `sunshine-unison` | Queueable maintenance tools; one set of settings for several desktops |
 | `sunshine-doctor` | Health check of identity, package manager, desktop, boot files, services and restore points. `--fix` repairs what is safe to repair and never removes your packages or files; `--quiet` prints only problems |
-| `sunshine-health` | `--check` makes no changes; `--fix` repairs until nothing remains to fix and exits non-zero with a list if anything remains; `--transform` converts an Arch-based system to Sunshine OS (verified in containers so far). Includes `sunshine-dkms-rebuild`, `sunshine-boot-rebuild` and `sunshine-snapper-tools`; derived from garuda-health 1.12.0, GPL-3.0-or-later |
+| `sunshine-health` | A report that lists every check (about 70, in packages, repositories, boot, storage, filesystem, memory, system, graphics, network and sun categories) with what it examines, why it matters, the evidence found and the reasoning; checks that do not apply say exactly why (`no NVIDIA GPU detected`). `list`, `run ID`, `explain ID`, `--issues`, `--json`. `--fix` makes a restore point, runs the listed repairs (`--dry-run` shows the commands), verifies each and prints what is still open and why. Filesystem category: Btrfs device counters, scrub, allocation, quotas, snapshots; ext4/XFS/FAT state; fragmentation with a defragmentation risk estimate; SMART/NVMe; kernel-log I/O errors; offline checks from the rescue system (`--deep`). Written for Sunshine OS; GPL-3.0-or-later |
 | `suspcheck` | Checks AUR packages before building; hooks into paru (`PreBuildCommand`) and yay. Uses URLhaus, HaGeZi, Phishing.Database, Arch's hijacked-package list and sanctions lists; asks before risky builds and blocks the worst. Version 2.0.0; repo `tak0dan/suspcheck` |
 | `sunshine-rescue` | From the live session: finds the installed system (LUKS, btrfs `@`, ext4, XFS), mounts it like fstab does and repairs package database, kernel, initramfs, GRUB, fstab; password reset, fsck, chroot |
 | `sunshine-toolsync` | Pulls the newest tools from [sunshine-tools](https://github.com/tak0dan/sunshine-tools) (signed manifest, SHA-256 per file, rollback); `sunshine-update` runs it first |
@@ -416,6 +477,7 @@ SITE_DIR=<clone of the site repo> DOWNLOAD_URL=<Worker URL> JSON_ONLY=1 tools/re
 | `hyprland/` | Package list of the Hyprland payload |
 | `overlay/` | The source of truth for files laid over the system: `system/` (copied into `profile/airootfs/` by `tools/sync-overlay.sh` on every build; the copies are not tracked), `skel/` (the default user settings), `sirius/` (only for the Sirius edition) |
 | `pkgs/` | `PKGBUILD`s of the local packages, including the editions (`sunshine-edition-*`), moons (`sunshine-moon-*`), the star map (`sunshine-starmap`) and the Calamares build with the Sunshine modules (built from the upstream release) |
+| `catalogue/` | The app catalogue (`apps.toml`) and its translated texts (`i18n/<lang>.toml`) |
 | `branding/` | Logos, icons, wallpapers, GRUB theme sources |
 | `build.sh`, `make-iso.sh`, `build-aur.sh`, `Dockerfile` | The container build |
 | `sunshineos-wsl-build.sh` | WSL 2 root filesystem builder: packages from `profile/`, overlays from `overlay/`, output `sunshineos.rootfs.tar.zst` |

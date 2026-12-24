@@ -1,10 +1,74 @@
 #!/usr/bin/env bash
 # Safe, friendly full-system update. Runs as root: sudo in a terminal, polkit from a launcher.
 set -uo pipefail
+ulimit -c 0 2>/dev/null   # no core dump file from this run or anything it starts
 SELF=$0; SELF_HASH=$(sha256sum < "$0" 2>/dev/null); SUN_ARGS=("$@")   # the running copy, to notice when it was replaced below
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
-finish() { echo; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; sun_banner() { :; }; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
+# --- the update engine's building blocks (update-lib.sh). If the library is missing, selfheal restores it; if that is not possible either the
+# update still runs with the basic behaviour below instead of dying with "No such file".
+for _ul in /usr/local/lib/sunshine/update-lib.sh /usr/lib/sunshine/update-lib.sh; do [ -r "$_ul" ] && { . "$_ul"; break; }; done
+if ! declare -f ul_sync >/dev/null; then
+  command -v sunshine-selfheal >/dev/null && sunshine-selfheal repair update-lib >/dev/null 2>&1 && [ -r /usr/lib/sunshine/update-lib.sh ] && . /usr/lib/sunshine/update-lib.sh
+fi
+if ! declare -f ul_sync >/dev/null; then
+  ul_journal() { :; }; ul_state_set() { :; }; ul_stage_of() { :; }; ul_try_fix() { return 1; }; ul_stale_units() { :; }; ul_orphans() { :; }; ul_foreign() { :; }; ul_resume() { return 0; }; ul_hold_args() { :; }; ul_held() { :; }; ul_held_report() { :; }
+  ul_wait_lock() { return 1; }; ul_lock_holders() { :; }; ul_verify_boot() { return 0; }; ul_reboot_reasons() { :; }; ul_explain_conflict() { return 1; }
+  ul_keyring() { pacman -Sy --noconfirm --needed archlinux-keyring; }; ul_sync() { pacman -Sy --noconfirm "$@"; }
+  ul_news_blocking() { return 0; }; ul_unattended_gate() { return 2; }; ul_partial_check() { return 0; }; ul_conf() { printf '%s' "$2"; }
+fi
+usage() { cat <<'HELP'
+sunshine-update-run: the full, safe system update (packages, keyring, mirrors, AUR, Flatpak, migrations, health check).
+  sunshine-update-run                    the update, with questions at a terminal
+  sunshine-update-run --unattended       no questions; only runs when the safe policy allows it (see update.conf), else exit 3
+  sunshine-update-run --make-bundle D    download everything into directory D on a machine with internet
+  sunshine-update-run --offline D        update from such a directory, with no network
+  sunshine-update-run --hold PKG | --unhold PKG | --holds   keep a package at its version / list the held ones
+  sunshine-update-run --orphans | --foreign                 list unused packages / AUR and locally built packages
+  sunshine-update-run --repair           finish an interrupted update: clear the stale lock and partial downloads, reinstall half-installed packages, check boot files
+  sunshine-update-run --reboot-check     say whether a restart or service restarts are needed (exit 10 = yes)
+  sunshine-update-run --help
+Settings: /etc/sunshine/update.conf (unattended, lock_wait, ...), /etc/sunshine/update-hold.conf. Journal: /var/lib/sunshine/care/journal/<run>.jsonl
+Exit: 0 done, 1 failed, 3 needs you (deferred, or news to read first), 10 restart needed (with --reboot-check).
+HELP
+}
+UNATTENDED=; BUNDLE_APPLY=
+set -- "${SUN_ARGS[@]+"${SUN_ARGS[@]}"}"
+while [ $# -gt 0 ]; do
+  case $1 in
+    -h|--help) usage; exit 0 ;;
+    --holds) ul_held; exit 0 ;;
+    --hold|--unhold) [ -n "${2:-}" ] || { usage >&2; exit 2; }; [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"; ul_hold "${1#--}" "$2"; exit $? ;;
+    --repair) [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"; ul_resume; rc=$?; ul_verify_boot || rc=1
+      [ "$rc" = 0 ] && ok "$(loc "Nothing is left half-done.")" || bad "$(loc "Some problems remain: run sunshine-update-run to update fully, or see the commands above.")"; ul_journal verify "$([ $rc = 0 ] && echo succeeded || echo failed)" repair; exit "$rc" ;;
+    --orphans) ul_orphans; exit 0 ;;
+    --foreign) ul_foreign; exit 0 ;;
+    --reboot-check) r=$(ul_reboot_reasons); u=$(ul_stale_units); [ -z "$r$u" ] && { echo "No restart needed."; exit 0; }
+      [ -z "$r" ] || printf 'Restart the computer: %s\n' "$r"; [ -z "$u" ] || printf 'Services to restart: %s\n' "$(echo $u)"; exit 10 ;;
+    --yes|-y) export SUNSHINE_ASSUME_YES=1; shift ;;
+    --unattended) UNATTENDED=1; export SUNSHINE_GUIDED=1 SUNSHINE_UPDATE_HERE=1 SUNSHINE_ASSUME_YES=1 SUNSHINE_SKIP_BROKEN=yes; shift ;;
+    --bundle-create|--make-bundle) [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"; ul_bundle_create "${2:-}"; exit $? ;;
+    --bundle-apply|--offline) BUNDLE_APPLY=${2:-}; [ -n "$BUNDLE_APPLY" ] || { usage >&2; exit 2; }; shift 2 ;;
+    *) shift ;;
+  esac
+done
+set -- "${SUN_ARGS[@]+"${SUN_ARGS[@]}"}"
+GUIDED=${SUNSHINE_GUIDED:-}
+finish() { echo; declare -f _sun_stage >/dev/null && _sun_stage ""; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || [ -n "${SUNSHINE_GUIDED:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
+# --- guided mode: the update window and the notification run this with SUNSHINE_GUIDED=1 (no question is ever asked: a blocker stops the run
+# and is told) and SUNSHINE_PROGRESS_FILE, a file of the user that gets one line per STEP (a heading), ISSUE (a failure) and RESULT (exit code).
+GUIDED=${SUNSHINE_GUIDED:-}; PROGRESS=${SUNSHINE_PROGRESS_FILE:-}
+progress() { [ -n "$PROGRESS" ] && [ -f "$PROGRESS" ] && [ ! -L "$PROGRESS" ] && printf '%s\t%s\n' "$1" "$2" >> "$PROGRESS"; return 0; }
+if [ -n "$PROGRESS" ]; then
+  eval "_ui_$(declare -f say)"; eval "_ui_$(declare -f bad)"
+  say() { progress STEP "$(loc "$*")"; _ui_say "$@"; }
+  bad() { progress ISSUE "$(loc "$*")"; _ui_bad "$@"; }
+  trap 'progress RESULT "$?"' EXIT
+fi
+# --- end of guided mode   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
+# the guided run has no keyboard: pacman's own "Proceed with installation? [Y/n]" would wait for ever (break-7: the update window hung there), so it is
+# answered by --noconfirm, which keeps pacman's safe defaults for every other question (a conflict is NOT removed, an ignored package is NOT installed)
+CONFIRM=(); { [ -z "$GUIDED" ] && [ -z "${SUNSHINE_ASSUME_YES:-}" ]; } || CONFIRM=(--noconfirm)
 
 # Packages the update had to leave out (broken dependencies), with the reason; listed at the very end, kept in a log.
 SKIP_ARGS=(); SKIPPED_PKG=(); SKIPPED_WHY=()
@@ -75,7 +139,8 @@ take_restore_point() {
   fi
 }
 # ask_yes SECONDS: one key; only y (or Y) is a yes; no answer within the time, a closed input, or any other key is a no
-ask_yes() { local a=; read -t "$1" -n 1 -r a || a=; echo; [ "${a,,}" = y ]; }
+SUN_WAIT=0   # seconds spent waiting for a person: not counted as the time of the stage
+ask_yes() { local a= t0=$SECONDS; read -t "$1" -n 1 -r a || a=; SUN_WAIT=$((SUN_WAIT + SECONDS - t0)); echo; [ "${a,,}" = y ]; }
 guard_secs() { local v; v=$(sun_conf "$1" "$2"); case $v in ''|*[!0-9]*) v=$2;; esac; printf '%s' "$v"; }
 have_tty() { [ -t 0 ]; }
 
@@ -118,6 +183,9 @@ offer_service_restart() {
   [ "${a,,}" = y ] || return 0
   "$SERVICES" restart || bad "$(loc "Some services could not be restarted; restart the computer when convenient.")"
 }
+# sunshine-repo comes from another package: when it is not there (a stripped or damaged system) the update goes on with the repositories as
+# they are, and says so, instead of ending before pacman is reached.
+sun_repo() { command -v sunshine-repo >/dev/null || { [ -n "${SUN_REPO_WARNED:-}" ] || { SUN_REPO_WARNED=1; bad "$(loc "sunshine-repo is not installed: the repository list is used as it is.")"; ul_journal mirrors skipped "sunshine-repo missing"; }; return 0; }; sunshine-repo "$@"; }
 # --- end of helper commands ---
 
 # the names of the checks of sunshine-preflight that block, one per line
@@ -258,13 +326,14 @@ if [ -z "$REAL_USER" ] && [ -n "${PKEXEC_UID:-}" ]; then REAL_USER=$(getent pass
 # The live session (not sunshine-rescue's chroot): the root is a RAM overlay and the running kernel comes from the ISO. Upgrading the kernel
 # package there deletes /usr/lib/modules/<running kernel>, so no further module can load (nf_tables, USB, btrfs for the installer...).
 # Updating stays possible (useful for testing), but the kernel package that owns the running kernel's modules is held back.
-HOLD_ARGS=()
+HOLD_ARGS=(); mapfile -t HOLD_ARGS < <(ul_hold_args)
 if [ -d /run/archiso ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ]; then
   kpkg=$(pacman -Qqo "/usr/lib/modules/$(uname -r)" 2>/dev/null | head -1)
   [ -n "$kpkg" ] && HOLD_ARGS=(--ignore "$kpkg,$kpkg-headers")
   printf '\n%sThis is the live session.%s Updates here live in memory and are gone after a restart; to update for good, install Sunshine OS first.\n' "$Y$B" "$N"
   [ -n "$kpkg" ] && printf '  The running kernel (%s) is kept: upgrading it here would remove the drivers of the kernel that is running.\n' "$kpkg"
   # the script runs again under systemd-inhibit (below): ask and sync the tools only the first time
+  [ -z "$GUIDED" ] || [ -n "${SUN_INHIBITED:-}" ] || { bad "Nothing was updated: this is the live session."; finish 3; }   # 3: it needs the user (the window must not say "up to date")
   [ -n "${SUN_INHIBITED:-}" ] || { read -rp "Update the live session anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0; }
 fi
 
@@ -280,6 +349,8 @@ fi
 [ -n "${SUN_INHIBITED:-}" ] || {
   clock_gate   # before the first download
 }
+# unattended: the policy decides before anything is downloaded or changed
+[ -n "${SUN_INHIBITED:-}" ] || { if [ -n "$UNATTENDED" ]; then ul_unattended_gate; ugr=$?; [ "$ugr" = 0 ] || finish 3; fi ; }
 key_hook=/usr/lib/sunshine/pre-update.d/10-repo-keys
 if [ -z "${SUN_INHIBITED:-}" ] && [ -x "$key_hook" ]; then
   say "Signing keys"
@@ -309,22 +380,29 @@ fi
 # libalpm keeps db.lck open while it works, whichever program uses it (pacman, paru, a store, PackageKit)
 lock_held() { pgrep -x pacman >/dev/null || [ -n "$(find /proc/[0-9]*/fd -lname /var/lib/pacman/db.lck -print -quit 2>/dev/null)" ]; }
 if [ -e /var/lib/pacman/db.lck ]; then
-  if lock_held; then pacman_lock_gate || { bad "Another update or install is running. Close it and try again."; finish 1; }; fi
+  if lock_held; then ul_wait_lock || pacman_lock_gate || { bad "Another update or install is running. Close it and try again."; finish 1; }; fi
   bad "A stale lock file was found (no package manager is running); removing it."
   rm -f /var/lib/pacman/db.lck
 fi
 # several independent methods (HTTPS first, then mirror, connectivity-check pages, TCP, NetworkManager, ping last): never "no internet" just because ping is blocked
 # One update at a time: two runs (a menu click while a terminal one works) would fight over the package database and the restore points.
-exec 9>/run/sunshine-update.lock
+UPDATE_LOCK=/run/sunshine-update.lock; [ ! -d /run/sunshine ] || UPDATE_LOCK=/run/sunshine/update.lock   # the old path when the hook directory is absent
+exec 9>"$UPDATE_LOCK"
 flock -n 9 || { bad "Another Sunshine update is already running."; finish 1; }
 # Sleep and shutdown are held back while the update runs (a laptop lid must not interrupt a package transaction).
-if [ -z "${SUN_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null; then
+# the probe: in a container or chroot there is no system bus, and exec of a failing inhibitor would end the whole update
+if [ -z "${SUN_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null && systemd-inhibit --what=sleep --who=probe --why=probe --mode=delay true >/dev/null 2>&1; then
   flock -u 9; exec 9>&-
   exec env SUN_INHIBITED=1 systemd-inhibit --what=sleep:shutdown:idle --who="Sunshine OS" --why="System update in progress" --mode=block "$0" "$@"
 fi
 # How long each stage takes, so a slow step can be named instead of guessed (shown at the end, kept in the log).
 SUN_TIMINGS=$(mktemp); SUN_STAGE_NAME=; SUN_STAGE_START=$SECONDS
-_sun_stage() { [ -n "$SUN_STAGE_NAME" ] && printf '%5ss  %s\n' $((SECONDS - SUN_STAGE_START)) "$SUN_STAGE_NAME" >> "$SUN_TIMINGS"; SUN_STAGE_NAME=$1; SUN_STAGE_START=$SECONDS; }
+_sun_stage() {   # monotonic ($SECONDS), minus the time spent waiting for a person; the journal gets the fixed stage names of the spec
+  local el=$((SECONDS - SUN_STAGE_START - SUN_WAIT)); [ "$el" -ge 0 ] && [ "$el" -le 86400 ] || el=0
+  if [ -n "$SUN_STAGE_NAME" ]; then printf '%5ss  %s\n' "$el" "$SUN_STAGE_NAME" >> "$SUN_TIMINGS"; ul_journal "$(ul_stage_of "$SUN_STAGE_NAME")" succeeded "$SUN_STAGE_NAME" "$el"; fi
+  SUN_STAGE_NAME=$1; SUN_STAGE_START=$SECONDS; SUN_WAIT=0
+  if [ -n "$1" ]; then UL_LAST_STAGE=$(ul_stage_of "$1"); ul_state_set "$UL_LAST_STAGE"; ul_journal "$UL_LAST_STAGE" running "$1"; fi
+}
 _sun_report_timings() {
   report_skipped
   _sun_stage ""
@@ -332,9 +410,22 @@ _sun_report_timings() {
   mkdir -p /var/log/sunshine; { date -Is; cat "$SUN_TIMINGS"; } >> /var/log/sunshine/update-timings.log
   printf '\nTime per stage:\n'; cat "$SUN_TIMINGS"; rm -f "$SUN_TIMINGS"
 }
-trap _sun_report_timings EXIT
+trap '_rc=$?; _sun_report_timings; progress RESULT "$_rc"' EXIT   # replaces the guided trap above: it must still write the RESULT line
 if declare -f say >/dev/null; then eval "$(declare -f say | sed '1s/^say /_say_ui /')"; say() { _sun_stage "$*"; _say_ui "$@"; }; fi
-if ! sun_online; then bad "$(sun_net_explain)"; finish 1; fi
+[ -z "${SUNSHINE_GUIDED:-}" ] && sun_banner "Update"
+if [ -n "$BUNDLE_APPLY" ]; then   # no network: the databases and packages come from the bundle, signatures are still checked
+  say "$(loc "Updating from the offline bundle")"
+  take_restore_point "Before an offline update" || finish 1
+  if ul_bundle_apply "$BUNDLE_APPLY"; then ok "$(loc "System packages are up to date")"; ul_verify_boot; finish $?; else bad "$(loc "The offline update did not finish.")"; finish 1; fi
+fi
+ul_resume || bad "$(loc "The earlier interrupted update could not be finished: the full update below tries again")"
+ul_partial_check || bad "$(loc "The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.")"
+if ! sun_online; then
+  # no internet is not the end: a local mirror (file://), a mirror on the LAN or a bundle may still work; the sync ladder decides
+  if grep -qE '^[[:space:]]*Server[[:space:]]*=[[:space:]]*file://' "${UL_MIRRORLIST:-/etc/pacman.d/mirrorlist}" /etc/pacman.conf 2>/dev/null; then
+    bad "$(loc "No internet connection: trying the local package source.")"; ul_journal mirrors skipped "no-network, local mirror"
+  else bad "$(sun_net_explain)"; ul_journal preflight failed "no-network"; finish 1; fi
+fi
 [ -n "${SUN_NET_METHOD:-}" ] && ok "Internet reachable ($SUN_NET_METHOD)"
 # Pre-update hooks of packages (the repository key check of sunshine-keyring is the first): any failure stops the update
 # before pacman touches anything.
@@ -343,7 +434,11 @@ for hook in "${SUNSHINE_PRE_UPDATE_DIR:-/usr/lib/sunshine/pre-update.d}"/*; do
   [ -x "$hook" ] || continue
   "$hook" || { bad "The update is not started: the check $(basename "$hook") failed (see above). Run sunshine-fix-pacman for recovery."; finish 1; }
 done
-SUNSHINE_KEYS_CHECKED=1 /usr/local/bin/sunshine-repo ensure --quiet || { bad "The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery."; finish 1; }
+# before anything is synchronised the repositories must be in their order (core, extra, multilib, chaotic-aur, sunshine, then the others); say so when it was not
+if ! command -v sunshine-repo >/dev/null; then :
+elif ! ord=$(sunshine-repo order fix 2>&1); then bad "The order of the repositories in pacman.conf could not be put right: ${ord}"
+elif [ -n "$ord" ]; then say "$ord"; fi
+SUNSHINE_KEYS_CHECKED=1 sun_repo ensure --quiet || { bad "The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery."; finish 1; }
 
 if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ] && [ -z "${SUN_SELF_UPDATED:-}" ]; then   # not again after the restart
   say "Checks before updating"
@@ -351,26 +446,34 @@ if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-
   if [ "$prc" = 2 ] && overrule_blockers; then prc=0; fi
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
+# The doctor looks first (high and critical findings only; a critical one, for example a broken package manager, stops the update before it makes things worse)
+if command -v sunshine-doctor >/dev/null && [ -z "${SUNSHINE_SKIP_DOCTOR:-}" ] && [ -z "${SUN_SELF_UPDATED:-}" ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ]; then
+  say "Health check before the update"
+  doctor_out=$(sunshine-doctor --before-update 2>/dev/null); doctor_rc=$?
+  [ -z "$doctor_out" ] || printf '%s\n' "$doctor_out" | sed 's/^/  /'
+  if [ "$doctor_rc" = 3 ]; then bad "The update is not started: a critical problem was found (above). Look at it with sudo sunshine-doctor, then repair it (or SUNSHINE_SKIP_DOCTOR=1 to go on at your own risk)."; offer_report; finish 1; fi
+fi
 self_update
+# Known breakage is repaired before pacman touches anything (signed files from the tools release; none ship by default)
+if command -v sunshine-interventions >/dev/null; then
+  say "Known fixes before the update"
+  sunshine-interventions run || { bad "The update is not started: a known fix failed (see above). Nothing else was changed."; offer_report; finish 1; }
+fi
 
 # --- pre-update checks (functions: each does one thing; the feed and the update list are fetched once) ---
 arch_news() {   # prints the latest headlines; stops the update (finish) if a recent item says manual intervention is needed
   local feed news a
   say "Latest Arch Linux news (read if something looks important)"
+  say "What is new in Sunshine OS and the release notes of each image: run sunshine-news"
   feed=$(curl -fsS --max-time 8 https://archlinux.org/feeds/news/ 2>/dev/null) || return 0
   printf '%s' "$feed" | grep -o '<title>[^<]*</title>' | sed -n '2,4p' | sed 's/<[^>]*>//g;s/^/  • /' \
     | python3 -c 'import html,sys; sys.stdout.write(html.unescape(sys.stdin.read()))' || true
   # Arch announces breaking changes in the news ("manual intervention required"): if a recent item says so, make the user read it
-  news=$(printf '%s' "$feed" | python3 -c '
-import sys,re,datetime,email.utils
-x=sys.stdin.read()
-for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
-    t=re.search(r"<title>(.*?)</title>",it,re.S); d=re.search(r"<pubDate>(.*?)</pubDate>",it,re.S); b=re.search(r"<description>(.*?)</description>",it,re.S)
-    if not (t and d): continue
-    age=(datetime.datetime.now(datetime.timezone.utc)-email.utils.parsedate_to_datetime(d.group(1))).days
-    if age<=21 and re.search(r"intervention|manual|requires? (manual|action)|before (you )?upgrad",t.group(1)+(b.group(1) if b else ""),re.I): print(t.group(1))' 2>/dev/null)
+  news=$(ul_news_blocking)
   if [ -n "$news" ]; then
     printf '\n%sArch Linux announced a change that may need your action before updating:%s\n  %s\n  https://archlinux.org/news/\n' "$Y$B" "$N" "$news"
+    ul_journal news blocked "$news"
+    [ -z "$GUIDED" ] || { bad "Nothing was updated: read the Arch Linux news above first, then run sunshine-update in a terminal."; finish 3; }
     read -rp "Have you read it and want to continue anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
   fi
 }
@@ -410,11 +513,12 @@ refresh_mirrors
 say "Updating system packages"
 # the keyring first: a system that was off for months cannot verify new packages with its old keyring
 # A failed sync must end the update: pacman -Su on old databases finds nothing to do and would look like success.
-if ! pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1; then
-  bad "The package databases could not be synced. Refreshing mirrors and trying once more."
-  refresh_mirrors --now
-  pacman -Sy --noconfirm --needed --disable-download-timeout archlinux-keyring || { bad "Nothing was updated: check the network and the mirrors, then run the update again."; offer_report; finish 1; }
+if ! ul_sync; then
+  bad "The package databases could not be synced (every mirror and the built-in list were tried)."
+  bad "Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR"
+  offer_report; finish 1
 fi
+ul_keyring || bad "The keyring could not be refreshed; packages with new signing keys may fail to verify."
 ok "Package keyring is current"
 # pacman -Su with one smart retry : read WHY it failed and fix exactly that
 run_update() {
@@ -423,12 +527,24 @@ run_update() {
   DEP_RETRY=0
   space_ok "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" || return 1   # sized to this transaction, the databases are synced
   mkdir -p /var/log/sunshine; log=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}")
+  # conflicts the signed table knows are answered here (pacman removes the old package itself); an unknown one is never answered for the user
+  local -a ask=(); local answer crc
+  if command -v sunshine-conflicts >/dev/null; then
+    answer=$(sunshine-conflicts "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"); crc=$?
+    case $crc in
+      10) read -ra ask <<< "$answer"; ok "$(loc "Known package replacements are answered automatically")" ;;
+      11) bad "$(loc "These packages conflict and Sunshine does not know the answer:")"; printf '  %s\n' "$answer" | sed 's/ and / <-> /'
+          if ! have_tty; then bad "$(loc "The update is stopped. Report it with: sunshine-support --forum")"; rm -f "$log"; return 1; fi
+          echo "$(loc "pacman will ask you; if unsure, answer No and report it.")" ;;
+    esac
+  fi
+  cmd=(pacman -Su "${CONFIRM[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log"; rc=$?
   cat "$log" >> /var/log/sunshine/update.log
   [ "$rc" -eq 0 ] && { rm -f "$log"; return 0; }
   clean=$(sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" | tr -d '\r')
+  ul_explain_conflict "$clean"
   reason=$(printf '%s\n' "$clean" | grep -oP '(?<=error: failed to commit transaction \().*(?=\))' | tail -1)
   if grep -q 'failed to prepare transaction (could not satisfy dependencies)' <<< "$clean"; then
     rm -f "$log"; skip_broken "$clean" && DEP_RETRY=1; return 1
@@ -438,7 +554,7 @@ run_update() {
       if clock_wrong; then rm -f "$log"; bad "$(loc "Signatures fail because the clock is wrong: no downloaded file was deleted. Set the clock, then update again.")"; return 1; fi
       bad "A package signature or cached package failed verification. Refreshing Sunshine and Arch keys, clearing only damaged downloads, and retrying once."
       printf '%s\n' "$clean" | grep -oP '[^ ]+\.pkg\.tar\.[a-z]+' | sort -u | while read -r f; do rm -f "/var/cache/pacman/pkg/$(basename "$f")" "/var/cache/pacman/pkg/$(basename "$f").sig"; done
-      /usr/local/bin/sunshine-repo ensure --quiet || { rm -f "$log"; return 1; }
+      sun_repo ensure --quiet || { rm -f "$log"; return 1; }
       pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 || { rm -f "$log"; return 1; } ;;
     "download library error"*|*"failed retrieving"*)
       bad "A download failed. Refreshing mirrors and retrying once with the download timeout disabled."
@@ -489,7 +605,7 @@ run_update() {
     *) rm -f "$log"; return 1 ;;
   esac
   rm -f "$log"; local log2; log2=$(mktemp)
-  cmd=(pacman -Su "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${extra[@]}")
+  cmd=(pacman -Su "${CONFIRM[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}" "${extra[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
   cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"
@@ -512,6 +628,8 @@ system_update() {
   if [ -n "$STATE_UPDATES" ]; then space_ok && sunshine-state apply; else update_resolving; fi
 }
 if system_update; then ok "System packages are up to date"
+  ul_journal packages ok
+  ul_verify_boot || bad "$(loc "The boot files are not complete. Do NOT restart before fixing this (commands above).")"
   # after the full update, never before: packages a flavor is still waiting for, then its remaining setup
   if [ ! -d /run/archiso ] && command -v sunshine-flavor >/dev/null; then sunshine-flavor finish || true; fi
   if pacman -Qq sunshine-base >/dev/null 2>&1; then
@@ -523,7 +641,7 @@ if system_update; then ok "System packages are up to date"
   else bad "sunshine-base is not registered with pacman after the update."; finish 1; fi
   if [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then say "Packages from their own sources"; sunshine-sources update ${REAL_USER:+--user "$REAL_USER"} || true; fi
   # a new sunshine-base may bring new repositories (Chaotic-AUR): add them now and update once more
-  rm -f /run/sunshine-repo-changed; /usr/local/bin/sunshine-repo ensure --quiet; [ -e /run/sunshine-repo-changed ] && { say "New repository added: updating again"; pacman -Syu --noconfirm "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"; }
+  rm -f /run/sunshine-repo-changed; sun_repo ensure --quiet; [ -e /run/sunshine-repo-changed ] && { say "New repository added: updating again"; pacman -Syu --noconfirm "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}"; }
   command -v rate-mirrors >/dev/null || { pacman -S --noconfirm --needed rate-mirrors >/dev/null 2>&1 && refresh_mirrors; }
 else bad "The system update did not finish. Nothing is broken by stopping; you can run the update again."; offer_report; finish 1; fi
 
@@ -554,7 +672,7 @@ if command -v flatpak >/dev/null && flatpak remotes 2>/dev/null | grep -q .; the
   say "Updating Flatpak apps"; flatpak update -y --noninteractive || true; flatpak repair --noninteractive >/dev/null 2>&1 || true
 fi
 aurh=$(command -v paru || command -v yay || true)
-if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ]; then
+if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ] && [ -z "$UNATTENDED" ]; then   # AUR builds run arbitrary code: never unattended
   say "Reviewing AUR (community) package changes"
   if [ "$(basename "$aurh")" = paru ]; then
     sudo -u "$REAL_USER" "$aurh" -Sua --review --needed || { bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."; finish 1; }
@@ -580,7 +698,9 @@ pn=$(find /etc -name '*.pacnew' 2>/dev/null | head -5)
 if [ -d /usr/lib/modules ] && ! [ -d "/usr/lib/modules/$(uname -r)" ]; then
   printf '\n%sThe kernel was updated. Please restart your computer when convenient.%s\n' "$Y" "$N"
 fi
-offer_service_restart
+reasons=$(ul_reboot_reasons); [ -z "$reasons" ] || printf '%s%s%s\n' "$Y" "$(loc "Restart recommended:") $(echo "$reasons" | head -3 | paste -sd';')" "$N"
+if [ -n "$(ul_held)" ]; then held_waiting=$( (sudo -u "${REAL_USER:-nobody}" checkupdates 2>/dev/null || true) | ul_held_report); [ -z "$held_waiting" ] || { printf '%s\n' "$(loc "Held back by you (sunshine-update-run --unhold PKG to release):")"; echo "$held_waiting"; }; fi
+if [ -z "$UNATTENDED" ]; then offer_service_restart; else ul_journal services restart-deferred "$(ul_stale_units | paste -sd' ')"; fi
 trim_restore_points() {   # every rebuilt package adds a before/after pair: one update can end far over the limit that sunshine-doctor states
   [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && [ -e "${SUNSHINE_SNAPPER_CONF:-/etc/snapper/configs/root}" ] || return 0
   command -v snapper >/dev/null || return 0
@@ -597,7 +717,7 @@ say "Apps you chose"
 # Stream AUR builds live instead of hiding hours of work behind `tail`. sunshine-apps writes the
 # full record to /var/log/sunshine/apps.log and prints the same progress here.
 SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps apply                      # AUR packages, setup and web apps that were waiting for the internet
-SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps first-update               # LibreOffice, Zen ...: offered on the very first update (once)
+[ -n "$UNATTENDED" ] || SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps first-update               # LibreOffice, Zen ...: offered on the very first update (once)
 trim_restore_points
 mark_update_finished       # before the health check, which would call the git builds installed after the database refresh a partial upgrade
 say "Health check"
@@ -616,4 +736,5 @@ fi
 # The logo animation ends with the tool-specific message (night: a blue/pink logo and a rest message).
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done
+ul_state_set done; ul_journal health succeeded run-done "${migrate_failed:-0}"
 finish "${migrate_failed:-0}"   # a failed migration did not stop the update, but the run did not fully succeed

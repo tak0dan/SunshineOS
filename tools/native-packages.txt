@@ -4,3 +4,6 @@
 gemato
 openpgp-keys-gentoo-release
 portage-unprefixed
+gentoo-sandbox
+odsync
+sunshine-care

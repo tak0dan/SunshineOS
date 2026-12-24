@@ -9,6 +9,7 @@
 # always passed to the engine.
 #   --window   from a launcher: keep the terminal open at the end
 set -uo pipefail
+ulimit -c 0 2>/dev/null   # never a core file, with or without a terminal
 
 ENGINE=${SUNSHINE_ENGINE_DIR:-/usr/lib/sunshine/evolution-engine}
 CORE="$ENGINE/src/engine.py"
@@ -84,6 +85,11 @@ sunshine-update: update Sunshine OS (system packages, AUR, Flatpak, migrations, 
   sunshine-update            the full update, with questions
   sunshine-update --yes      take the default answer to every question
   sunshine-update --window   from a launcher: keep the terminal open at the end
+  sunshine-update --unattended   no questions; runs only when the safe policy allows it (/etc/sunshine/update.conf), else exit 3
+  sunshine-update --make-bundle DIR | --offline DIR   offline update: download on one machine, install on another
+  sunshine-update --repair   finish an interrupted update (stale lock, partial downloads, half-installed packages, boot files)
+  sunshine-update --hold PKG | --unhold PKG | --holds        keep a package at its version
+  sunshine-update --orphans | --foreign | --reboot-check     unused packages, AUR/local packages, is a restart needed
 Engine modes (for experts): --check, --plan, --apply, --verify, --repair, --history. The Evolution Engine's own usage follows.
 
 HELP
@@ -94,6 +100,14 @@ done
 rest=(); for a in "$@"; do case "$a" in --yes|-y) export SUNSHINE_ASSUME_YES=1 ;; *) rest+=("$a") ;; esac; done
 set -- "${rest[@]}"
 
+# These belong to the everyday updater, which asks for privileges itself.
+case "${1:-}" in
+  --repair) [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ -x "$RUNNER" ] && exec "$RUNNER" "$@" ;;   # the update runner's ladders; the engine's repair needs SUNSHINE_UPDATE_ENGINE=1
+esac
+case "${1:-}" in
+  --unattended|--make-bundle|--offline|--hold|--unhold|--holds|--orphans|--foreign|--reboot-check)
+    [ -x "$RUNNER" ] && exec "$RUNNER" "$@"; die "$RUNNER is missing: run sunshine-selfheal repair, or reinstall sunshine-base" ;;
+esac
 # The everyday update. Decided before sudo, which would drop the variables.
 if [ -x "$RUNNER" ] && [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ ! -e "$POLICY" ] && [ ! -e "$INDEX" ] && [ ! -e "$KEYRING" ]; then
   if [ "$#" -eq 0 ]; then   # sudo drops the environment: the "stay in this terminal" flag is passed through it

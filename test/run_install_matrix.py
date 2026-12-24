@@ -2,6 +2,8 @@
 """Run isolated BIOS/UEFI text-installer cases and assert success or safe rejection."""
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import pathlib
@@ -13,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import boot_metrics
 from matrix_schema import load_cases
 from installed_boot_probe import probe as probe_installed_boot
 
@@ -32,6 +35,7 @@ PASS = {
 }
 FAILURE_TEXT = {
     "empty-password": ("Empty password.", "Empty secret file:"),
+    "calamares-only": "graphical Calamares installer",
     "disk-too-small": "is too small:",
     "selected-packages-too-large": "selected Sun and Moon packages need",
 }
@@ -198,6 +202,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         setup = qvm(["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT)
         if setup.returncode != 0:
             raise RuntimeError(setup.stderr or setup.stdout)
+        boot_metrics.save(qvm, env, LOG_ROOT / f"{case['id']}-live-metrics.json")   # live boot time and memory (research/550 #8)
 
         before = disk_write_stats(env) if case["expected"] == "failure" else ""
         if case["expected"] == "failure" and not before:
@@ -282,12 +287,25 @@ def passed_ids(results):
     return {row["id"] for row in rows if row["result"] in ("PASS", "FAIL")}
 
 
+@contextlib.contextmanager
+def vm_slot():
+    """Hold the shared VM slot lock (SUNSHINE_VM_SLOT_LOCK) for one case, so agents never run two VMs at once."""
+    path = os.environ.get("SUNSHINE_VM_SLOT_LOCK")
+    if not path:
+        yield
+        return
+    with open(path, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
 def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
     """Run one case; a harness or VM error is recorded and must not abort the remaining matrix."""
     started = time.monotonic()
     detail = ""
     try:
-        outcome = "PASS" if run_case(iso, case, boot_wait, cross_firmware) else "FAIL"
+        with vm_slot():
+            outcome = "PASS" if run_case(iso, case, boot_wait, cross_firmware) else "FAIL"
     except Exception as error:
         outcome, detail = "ERROR", f"{type(error).__name__}: {error}"[-500:]
         print(f"ERROR {case['id']} {detail}", flush=True)

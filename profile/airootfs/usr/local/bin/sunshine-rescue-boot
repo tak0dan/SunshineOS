@@ -3,6 +3,12 @@
 #   sunshine-rescue-boot [install|refresh]   (re)create the GRUB and systemd-boot entries
 #   sunshine-rescue-boot remove              delete the image (about 1.1 GB) and its boot entries, for good
 # No package ships the image (older sunshine-base did): updates keep it until you run "remove".
+# Safe by construction: every file is written beside its final name, checked, then renamed; the previous entry stays usable if any step
+# fails; the path of the image is the one the BOOT LOADER sees (btrfs subvolume prefix such as /@/ included); a system booted from a
+# snapshot or an overlay root is refused. The ESP staging (copy beside, keep the old pair until the new one is complete, restore on
+# failure) is adapted from CachyOS/cachyos-recovery cachyos-recovery-installer (GPL-2.0-or-later, Copyright (C) 2026 Vasiliy Stelmachenok
+# <ventureo@cachyos.org>), modified for SunshineOS 2026-12-23.
+# SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
 
 ISO=${SUNSHINE_RESCUE_ISO_PATH:-/usr/share/sunshine/rescue/sunshineos-rescue.iso}
@@ -11,97 +17,159 @@ GRUB_MKCONFIG=${SUNSHINE_RESCUE_GRUB_MKCONFIG:-/usr/bin/grub-mkconfig}
 GRUB_CONFIG=${SUNSHINE_RESCUE_GRUB_CONFIG:-/boot/grub/grub.cfg}
 SYSTEMD_ENTRY=${SUNSHINE_RESCUE_SYSTEMD_ENTRY:-sunshine-rescue.conf}
 ESP=${SUNSHINE_RESCUE_ESP:-}
+BOOTCTL=${SUNSHINE_RESCUE_BOOTCTL:-/usr/bin/bootctl}
 ACTION=${1:-install}
+KARGS='systemd.firstboot=no console=tty0 console=ttyS0,115200n8 loglevel=6 cow_spacesize=4G'
+BOOT_FILES=(vmlinuz-linux initramfs-linux.img)
 
 say() { printf '[sunshine-rescue-boot] %s\n' "$*"; }
 die() { say "ERROR: $*" >&2; exit 1; }
 
-root_source() {
-  findmnt -n -o SOURCE --target / 2>/dev/null | sed 's/\[.*$//'
+# FSTYPE FSROOT TARGET SOURCE of the filesystem that holds PATH (the "[/@]" of the source is dropped; findmnt escapes spaces as \x20)
+mount_of() { findmnt -n -r -o FSTYPE,FSROOT,TARGET,SOURCE --target "$1" 2>/dev/null | head -n1 | sed 's/\[[^]]*\]//'; }
+
+refuse_snapshot_boot() {
+  local fstype fsroot _
+  read -r fstype fsroot _ < <(mount_of /) || true
+  case "${fstype:-}:${fsroot:-}" in
+    overlay:*|overlayfs:*|*:*snapshot*|*:*/.snapshots/*)
+      die "this system is booted from a snapshot or an overlay root: boot your normal system and run it there (nothing was changed)";;
+  esac
 }
 
+# Sets DISK_ISO (the path of the image as the boot loader sees it) and ISO_SRC (device of the filesystem that holds it).
+iso_location() {
+  local fstype fsroot target src rel
+  read -r fstype fsroot target src < <(mount_of "$ISO") || true
+  [ -n "${src:-}" ] || die "cannot find the filesystem that holds $ISO"
+  printf -v fsroot '%b' "$fsroot"; printf -v target '%b' "$target"
+  rel=${ISO#"$target"}; rel=/${rel#/}
+  [ "$fsroot" != / ] || fsroot=   # the subvolume (or bind-mount) prefix; empty at the top of a filesystem
+  DISK_ISO=${fsroot}${rel}
+  ISO_SRC=$src
+}
+
+# Sets ISO_UUID (filesystem), LUKS_UUID (empty without LUKS), IMAGE_DEVICE and IMAGE_CRYPT.
 root_ids() {
-  local src mapper status raw
-  src=$(root_source)
-  [ -n "$src" ] || die "cannot identify the installed root device"
-  if [[ "$src" == /dev/mapper/* ]]; then
-    mapper=${src##*/}
+  local mapper status raw
+  iso_location
+  ISO_UUID=; LUKS_UUID=; IMAGE_CRYPT=
+  if [[ "$ISO_SRC" == /dev/mapper/* ]]; then
+    mapper=${ISO_SRC##*/}
     status=$(cryptsetup status "$mapper" 2>/dev/null || true)
     raw=$(sed -n 's/^[[:space:]]*device:[[:space:]]*//p' <<<"$status" | head -n1)
-    [ -b "$raw" ] || die "cannot identify the LUKS backing device for $src"
+    [ -n "$raw" ] || die "cannot identify the LUKS backing device for $ISO_SRC (stacked LUKS/LVM is not resolved: nothing was changed)"
     LUKS_UUID=$(blkid -s UUID -o value "$raw")
     [ -n "$LUKS_UUID" ] || die "cannot read LUKS UUID for $raw"
-    ROOT_UUID=$(blkid -s UUID -o value "$src")
-    [ -n "$ROOT_UUID" ] || die "cannot read filesystem UUID for $src"
-    IMAGE_DEVICE="/dev/mapper/sunshine_rescue_root"
+    ISO_UUID=$(blkid -s UUID -o value "$ISO_SRC")
+    [ -n "$ISO_UUID" ] || die "cannot read filesystem UUID for $ISO_SRC"
+    IMAGE_DEVICE=/dev/mapper/sunshine_rescue_root
     IMAGE_CRYPT="cryptdevice=UUID=$LUKS_UUID:sunshine_rescue_root"
   else
-    ROOT_UUID=$(blkid -s UUID -o value "$src")
-    [ -n "$ROOT_UUID" ] || die "cannot read filesystem UUID for $src"
-    LUKS_UUID=
-    IMAGE_DEVICE="UUID=$ROOT_UUID"
-    IMAGE_CRYPT=
+    ISO_UUID=$(blkid -s UUID -o value "$ISO_SRC")
+    [ -n "$ISO_UUID" ] || die "cannot read filesystem UUID for $ISO_SRC"
+    IMAGE_DEVICE="UUID=$ISO_UUID"
+  fi
+}
+
+# the GRUB snippet: a shell script that prints the menu entry
+grub_snippet_text() {
+  local find_dev
+  if [ -n "$LUKS_UUID" ]; then
+    find_dev="    insmod cryptodisk
+    insmod luks
+    cryptomount -u '$LUKS_UUID'
+    set isodev=(crypto0)
+    set isofile='$DISK_ISO'
+    loopback loop \$isodev\$isofile"
+  else
+    find_dev="    search --no-floppy --fs-uuid --set=isodev '$ISO_UUID'
+    set isofile='$DISK_ISO'
+    loopback loop (\$isodev)\$isofile"
+  fi
+  cat <<EOF
+#!/bin/sh
+[ -r '$ISO' ] || exit 0
+cat <<'SUNSHINE_RESCUE_EOF'
+menuentry 'SunshineOS Live Rescue (last resort)' --class gnu-linux --class os --id sunshine-rescue {
+    insmod part_gpt
+    insmod btrfs
+    insmod ext2
+    insmod loopback
+    insmod iso9660
+$find_dev
+    linux (loop)/sunshine/boot/x86_64/vmlinuz-linux archisobasedir=sunshine $IMAGE_CRYPT img_dev='$IMAGE_DEVICE' img_loop='$DISK_ISO' $KARGS
+    initrd (loop)/sunshine/boot/x86_64/initramfs-linux.img
+}
+SUNSHINE_RESCUE_EOF
+EOF
+}
+
+# grub-mkconfig writes a temporary file beside grub.cfg; it must hold a menu entry and pass grub-script-check before it replaces grub.cfg.
+grub_regenerate() {
+  local new="$GRUB_CONFIG.sunshine-new"
+  [ -x "$GRUB_MKCONFIG" ] && [ -d "$(dirname "$GRUB_CONFIG")" ] || return 0
+  if "$GRUB_MKCONFIG" -o "$new" >/dev/null 2>&1 && grep -q '^[[:space:]]*menuentry ' "$new" &&
+     { ! command -v grub-script-check >/dev/null || grub-script-check "$new"; }; then
+    mv -f "$new" "$GRUB_CONFIG"; say "refreshed GRUB menu"
+  else
+    rm -f "$new"; return 1
   fi
 }
 
 grub_install() {
   [ -f "$ISO" ] || die "bundled rescue image is missing: $ISO"
-  command -v grub-mkconfig >/dev/null || { say "GRUB is not installed; no GRUB entry created"; return 0; }
+  [ -x "$GRUB_MKCONFIG" ] || command -v grub-mkconfig >/dev/null || { say "GRUB is not installed; no GRUB entry created"; return 0; }
   root_ids
-  install -d -m 0755 "$(dirname "$GRUB_SNIPPET")"
-  if [ -n "$LUKS_UUID" ]; then
-    cat >"$GRUB_SNIPPET" <<EOF
-#!/bin/sh
-[ -r '$ISO' ] || exit 0
-cat <<'SUNSHINE_RESCUE_EOF'
-menuentry 'SunshineOS Live Rescue (last resort)' --class gnu-linux --class os --id sunshine-rescue {
-    insmod part_gpt
-    insmod btrfs
-    insmod ext2
-    insmod cryptodisk
-    insmod luks
-    insmod loopback
-    insmod iso9660
-    cryptomount -u '$LUKS_UUID'
-    set isodev=(crypto0)
-    set isofile='$ISO'
-    loopback loop \$isodev\$isofile
-    linux (loop)/sunshine/boot/x86_64/vmlinuz-linux archisobasedir=sunshine $IMAGE_CRYPT img_dev='$IMAGE_DEVICE' img_loop='$ISO' systemd.firstboot=no console=tty0 console=ttyS0,115200n8 loglevel=6 cow_spacesize=4G
-    initrd (loop)/sunshine/boot/x86_64/initramfs-linux.img
-}
-SUNSHINE_RESCUE_EOF
-EOF
-  else
-    cat >"$GRUB_SNIPPET" <<EOF
-#!/bin/sh
-[ -r '$ISO' ] || exit 0
-cat <<'SUNSHINE_RESCUE_EOF'
-menuentry 'SunshineOS Live Rescue (last resort)' --class gnu-linux --class os --id sunshine-rescue {
-    insmod part_gpt
-    insmod btrfs
-    insmod ext2
-    insmod loopback
-    insmod iso9660
-    search --no-floppy --fs-uuid --set=isodev '$ROOT_UUID'
-    set isofile='$ISO'
-    loopback loop (\$isodev)\$isofile
-    linux (loop)/sunshine/boot/x86_64/vmlinuz-linux archisobasedir=sunshine img_dev='$IMAGE_DEVICE' img_loop='$ISO' systemd.firstboot=no console=tty0 console=ttyS0,115200n8 loglevel=6 cow_spacesize=4G
-    initrd (loop)/sunshine/boot/x86_64/initramfs-linux.img
-}
-SUNSHINE_RESCUE_EOF
-EOF
+  local dir new out prev
+  dir=$(dirname "$GRUB_SNIPPET"); install -d -m 0755 "$dir"
+  new=$dir/.${GRUB_SNIPPET##*/}.new   # hidden: grub-mkconfig only runs the files it finds by name
+  grub_snippet_text > "$new" || { rm -f "$new"; die "could not write the GRUB entry"; }
+  chmod 0755 "$new"
+  if ! sh -n "$new"; then rm -f "$new"; die "the generated GRUB entry is not valid shell: the previous entry was kept"; fi
+  out=$(mktemp); sh "$new" > "$out" 2>/dev/null || true
+  if command -v grub-script-check >/dev/null && ! grub-script-check "$out"; then
+    rm -f "$new" "$out"; die "grub-script-check rejects the generated entry: the previous entry was kept"
   fi
-  chmod 0755 "$GRUB_SNIPPET"
+  rm -f "$out"
+  if [ -f "$GRUB_SNIPPET" ] && cmp -s "$new" "$GRUB_SNIPPET"; then rm -f "$new"; say "GRUB rescue entry is up to date"; return 0; fi
+  prev=
+  if [ -f "$GRUB_SNIPPET" ]; then prev=$dir/.${GRUB_SNIPPET##*/}.prev; cp -p "$GRUB_SNIPPET" "$prev"; fi
+  mv -f "$new" "$GRUB_SNIPPET"
+  if ! grub_regenerate; then
+    if [ -n "$prev" ]; then mv -f "$prev" "$GRUB_SNIPPET"; else rm -f "$GRUB_SNIPPET"; fi
+    die "the new GRUB menu did not pass its checks: the previous entry and grub.cfg were kept"
+  fi
+  [ -z "$prev" ] || rm -f "$prev"
   say "installed GRUB rescue entry"
 }
 
+# Kernel and initramfs on the ESP: copy both beside the old pair, then swap; the old pair comes back if anything fails.
+drop_staging() { local f; for f in "${BOOT_FILES[@]}"; do rm -f "$1/$f.new" "$1/$f.old"; done; }
+stage_esp_pair() {
+  local src=$1 dst=$2 f g same=1
+  for f in "${BOOT_FILES[@]}"; do cmp -s "$src/$f" "$dst/$f" || same=0; done
+  [ "$same" = 0 ] || return 0   # already there: nothing is touched
+  for f in "${BOOT_FILES[@]}"; do
+    install -m 0644 "$src/$f" "$dst/$f.new" || { drop_staging "$dst"; return 1; }
+  done
+  for f in "${BOOT_FILES[@]}"; do [ ! -e "$dst/$f" ] || cp -p "$dst/$f" "$dst/$f.old"; done
+  for f in "${BOOT_FILES[@]}"; do
+    if ! mv -f "$dst/$f.new" "$dst/$f"; then
+      for g in "${BOOT_FILES[@]}"; do [ ! -e "$dst/$g.old" ] || mv -f "$dst/$g.old" "$dst/$g"; done
+      drop_staging "$dst"; return 1
+    fi
+  done
+  for f in "${BOOT_FILES[@]}"; do rm -f "$dst/$f.old"; done
+}
+
 systemd_boot_install() {
-  local esp mount_dir root_options required available
+  local esp mount_dir root_options required available kdir entry new
   [ -f "$ISO" ] || die "bundled rescue image is missing: $ISO"
   if [ -n "$ESP" ]; then
     esp=$ESP
-  elif [ -x /usr/bin/bootctl ]; then
-    esp=$(/usr/bin/bootctl --print-esp-path 2>/dev/null || true)
+  elif [ -x "$BOOTCTL" ]; then
+    esp=$("$BOOTCTL" --print-esp-path 2>/dev/null || true)
   fi
   if [ -z "${esp:-}" ]; then
     for esp in /boot /efi /boot/efi; do
@@ -111,7 +179,7 @@ systemd_boot_install() {
   [ -d "${esp:-/nonexistent}/EFI" ] && [ -d "$esp/loader/entries" ] || {
     say "systemd-boot ESP not found; no systemd-boot entry created"; return 0;
   }
-  if [ ! -x /usr/bin/bootctl ] || ! /usr/bin/bootctl is-installed >/dev/null 2>&1; then
+  if [ ! -x "$BOOTCTL" ] || ! "$BOOTCTL" is-installed >/dev/null 2>&1; then
     say "systemd-boot is not installed; no systemd-boot entry created"; return 0;
   fi
   root_ids
@@ -125,41 +193,31 @@ systemd_boot_install() {
     say "ESP has insufficient free space; systemd-boot rescue entry was skipped"
     return 0
   fi
-  install -d -m 0755 "$esp/EFI/sunshine-rescue" "$esp/loader/entries"
-  if ! install -m 0644 "$mount_dir/sunshine/boot/x86_64/vmlinuz-linux" "$esp/EFI/sunshine-rescue/vmlinuz-linux" ||
-     ! install -m 0644 "$mount_dir/sunshine/boot/x86_64/initramfs-linux.img" "$esp/EFI/sunshine-rescue/initramfs-linux.img"; then
-    rm -f "$esp/EFI/sunshine-rescue/vmlinuz-linux" "$esp/EFI/sunshine-rescue/initramfs-linux.img"
+  kdir=$esp/EFI/sunshine-rescue
+  install -d -m 0755 "$kdir" "$esp/loader/entries"
+  if ! stage_esp_pair "$mount_dir/sunshine/boot/x86_64" "$kdir"; then
     umount "$mount_dir"; rmdir "$mount_dir"
-    say "could not stage rescue kernel files on the ESP; systemd-boot entry was skipped"
+    say "could not stage rescue kernel files on the ESP; the previous files were kept and no entry was changed"
     return 0
   fi
-  if [ -n "$LUKS_UUID" ]; then
-    root_options="$IMAGE_CRYPT img_dev=$IMAGE_DEVICE"
-  else
-    root_options="img_dev=$IMAGE_DEVICE"
-  fi
-  cat >"$esp/loader/entries/$SYSTEMD_ENTRY" <<EOF
+  umount "$mount_dir"; rmdir "$mount_dir"
+  root_options="img_dev=$IMAGE_DEVICE"; [ -z "$IMAGE_CRYPT" ] || root_options="$IMAGE_CRYPT $root_options"
+  entry=$esp/loader/entries/$SYSTEMD_ENTRY; new=$entry.new
+  cat >"$new" <<EOF
 title SunshineOS Live Rescue (last resort)
 linux /EFI/sunshine-rescue/vmlinuz-linux
 initrd /EFI/sunshine-rescue/initramfs-linux.img
-options archisobasedir=sunshine $root_options img_loop=$ISO systemd.firstboot=no console=tty0 console=ttyS0,115200n8 loglevel=6 cow_spacesize=4G
+options archisobasedir=sunshine $root_options img_loop=$DISK_ISO $KARGS
 EOF
-  chmod 0644 "$esp/loader/entries/$SYSTEMD_ENTRY"
-  umount "$mount_dir"
-  rmdir "$mount_dir"
+  chmod 0644 "$new"
+  if cmp -s "$new" "$entry"; then rm -f "$new"; say "systemd-boot rescue entry is up to date"; return 0; fi
+  mv -f "$new" "$entry"
   say "installed systemd-boot rescue entry"
-}
-
-grub_refresh() {
-  if [ -x "$GRUB_MKCONFIG" ] && [ -d "$(dirname "$GRUB_CONFIG")" ]; then
-    "$GRUB_MKCONFIG" -o "$GRUB_CONFIG" >/dev/null
-    say "refreshed GRUB menu"
-  fi
 }
 
 remove_all() {
   local d found=
-  [ -x /usr/bin/bootctl ] && found=$(/usr/bin/bootctl --print-esp-path 2>/dev/null || true)
+  [ -x "$BOOTCTL" ] && found=$("$BOOTCTL" --print-esp-path 2>/dev/null || true)
   # every place install may have used: removing a file that is not there is harmless
   for d in "$ESP" "$found" /boot /efi /boot/efi; do
     [ -n "$d" ] || continue
@@ -169,7 +227,7 @@ remove_all() {
   rm -f "$GRUB_SNIPPET" "$ISO" "$ISO.keep"
   rmdir "$(dirname "$ISO")" 2>/dev/null || true
   systemctl disable sunshine-rescue-boot.service >/dev/null 2>&1 || true
-  grub_refresh
+  grub_regenerate || say "WARNING: the new GRUB menu did not pass its checks; grub.cfg was left as it was"
   say "removed the rescue image and its boot entries"
 }
 
@@ -178,9 +236,9 @@ case "$ACTION" in
     # an update that was cut off leaves the image under its temporary name (see sunshine-base.install)
     [ -e "$ISO" ] || [ ! -e "$ISO.keep" ] || mv "$ISO.keep" "$ISO"
     [ -f "$ISO" ] || die "bundled rescue image is missing: $ISO"
+    refuse_snapshot_boot
     grub_install
     systemd_boot_install
-    grub_refresh
     ;;
   remove)
     [ "$(id -u)" -eq 0 ] || die "run it as root: sudo sunshine-rescue-boot remove"

@@ -17,10 +17,20 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
+#include <QLocale>
 #include <QVariantList>
 #include <QVariantMap>
 #include <functional>
 #include <unistd.h>
+
+// Name and description in the installer language: app["i18n"][language] = {name, description}; a missing language or key keeps the English text.
+static QJsonObject localized(QJsonObject app) {
+  const QJsonObject mine = app.value("i18n").toObject().value(QLocale().name().left(2)).toObject();
+  for (const char *key : {"name", "description"})
+    if (!mine.value(key).toString().isEmpty())
+      app.insert(key, mine.value(key));
+  return app;
+}
 
 AppsPage::AppsPage(QWidget *parent) : QWidget(parent) {
   auto *layout = new QVBoxLayout(this);
@@ -99,7 +109,7 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     return;
   }
   for (const auto &value : appRoot.value("apps").toArray()) {
-    const auto app = value.toObject();
+    const auto app = localized(value.toObject());
     const auto id = app.value("id").toString();
     if (id.isEmpty() || m_appsById.contains(id)) {
       m_error = tr("The app catalogue has duplicate or empty IDs.");
@@ -170,7 +180,7 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     }
     QHash<QString, QJsonObject> desktopApps;
     for (const auto &value : appRoot.value("apps").toArray()) {
-      const auto app = value.toObject();
+      const auto app = localized(value.toObject());
       if (app.value("group").toString() == QStringLiteral("Desktops") &&
           !app.value("packages").toObject().value(m_platform).toArray().isEmpty())
         desktopApps.insert(app.value("id").toString(), app);
@@ -340,6 +350,11 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
       continue;
     if (m_platform == QStringLiteral("gentoo"))
       continue;
+    bool offered = true;
+    for (const auto &need : app.value("needs").toArray())
+      offered = offered && m_capabilities.contains(need.toString());
+    if (!offered)
+      continue;
     groups[app.value("group").toString()].append(app);
   }
   QStringList groupNames = groups.keys();
@@ -361,11 +376,15 @@ void AppsPage::load(const QString &choiceFile, const QString &appsFile,
     m_content->addWidget(box);
   }
   if (m_platform == QStringLiteral("gentoo")) {
-    m_error = tr("Gentoo app installation is not available until Midra's "
-                 "system installer is implemented. No Gentoo packages will "
-                 "be added by this page.");
-    for (auto *check : m_checks)
+    // Midra (beta) installs Gentoo with the Plasma desktop; extra apps are
+    // added after the first boot with pacman -S (sunshine-portage).
+    m_error = tr("Midra (beta) installs the Plasma desktop only. Add more "
+                 "apps after the first boot with: pacman -S <name>");
+    m_selected.clear();
+    for (auto *check : m_checks) {
+      check->setChecked(false);
       check->setEnabled(false);
+    }
   }
   updateLocksAndStatus();
   m_persistOk = persist();

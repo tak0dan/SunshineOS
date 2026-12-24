@@ -35,18 +35,32 @@ def main(out, with_toom=False):
         vm.main(list(args))
         time.sleep(wait)
 
+    def settle(still, timeout=3600):
+        if not vm.wait_stable(still, timeout):
+            raise SystemExit(f"temple image: the screen never settled (after {still} s still); see {pathlib.Path(out).with_suffix('.stuck.png')}")
+
     try:
-        step("start", "--cd", str(base), "--disk", str(disk), wait=25)
-        step("key", "y", wait=5)
-        step("key", "y", wait=25)
-        step("key", "spc", wait=780)            # copying takes about 11 minutes
+        step("start", "--cd", str(base), "--disk", str(disk), wait=10)
+        settle(8, 600)
+        step("key", "y", wait=3)                # install onto the hard drive
+        settle(6, 300)
+        step("key", "y", wait=3)                # inside QEMU
+        settle(6, 300)
+        step("key", "spc", wait=150)            # copying: 11 minutes with KVM, more without; the picture stops changing at the end
+        settle(90, 14400)
         step("key", "y", wait=15)               # Reboot Now
         step("stop", wait=3)
         step("start", "--cd", str(cd), "--disk", str(disk), wait=10)
-        step("key", "1", wait=45)
-        step("key", "n", wait=8)
-        step("line", '#include "T:/Convert.HC";', wait=300 if with_toom else 60)
+        settle(10, 600)                         # boot menu
+        step("key", "1", wait=10)
+        settle(20, 1800)                        # the tour question
+        step("key", "n", wait=5)
+        step("line", '#include "T:/Convert.HC";', wait=20)
+        settle(30, 7200)
         step("shot", str(pathlib.Path(out).with_suffix(".converted.png")))
+    except BaseException:
+        vm.main(["shot", str(pathlib.Path(out).with_suffix(".stuck.png"))]) if vm.pid() else None
+        raise
     finally:
         vm.main(["stop"])
         time.sleep(3)

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Open Temple: the converted TempleOS disk image in QEMU, full-screen. TempleOS is BIOS-only and ring 0, so it runs hosted.
+#   sunshine-temple [--net] [--reset] [--windowed] [--dry-run]
+#   --net       give it a PCNet network card (user-mode NAT); then run SunNet; inside Temple. Without it there is no network device.
+#   --reset     throw away your copy of the disk and start again from the installed one
+#   --windowed  do not go full-screen
+#   --dry-run   print the QEMU command and stop
+# SUNSHINE_TEMPLE_DISPLAY=none runs it without a window (tests). Your copy of the disk lives in ~/.local/share/sunshine/temple. Inside QEMU: Ctrl+Alt+G frees the mouse, Ctrl+Alt+F leaves full-screen.
+set -euo pipefail
+base=${SUNSHINE_TEMPLE_IMAGE:-/var/lib/sunshine/temple/temple.img}
+mine=${SUNSHINE_TEMPLE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/sunshine/temple}/temple.img
+sock=${SUNSHINE_TEMPLE_QMP:-${XDG_RUNTIME_DIR:-/tmp}/sunshine-temple-$UID.qmp}
+net=(-nic none) screen=full-screen=on dry=0
+for a in "$@"; do
+  case $a in
+    --net) net=(-nic user,model=pcnet) ;;
+    --reset) rm -f -- "$mine" ;;
+    --windowed) screen=full-screen=off ;;
+    --dry-run) dry=1 ;;
+    *) echo "sunshine-temple: unknown option $a" >&2; exit 2 ;;
+  esac
+done
+[[ -f $base ]] || { echo "sunshine-temple: no Temple disk image at $base (it is built when Temple is installed)" >&2; exit 1; }
+if [[ ! -f $mine && $dry = 0 ]]; then   # the installed disk stays as it was; each user plays on a copy
+  install -d -m700 "$(dirname "$mine")"
+  cp --sparse=always --reflink=auto -- "$base" "$mine.part" && mv -- "$mine.part" "$mine"
+fi
+acc=(-accel tcg); [[ -w /dev/kvm ]] && acc=(-accel kvm -accel tcg)
+cmd=(${SUNSHINE_TEMPLE_QEMU:-qemu-system-x86_64} -name Temple -machine pc "${acc[@]}" -m 1g -smp 2 "${net[@]}"
+     -display "${SUNSHINE_TEMPLE_DISPLAY:-gtk,$screen,zoom-to-fit=on,grab-on-hover=on}" -drive "file=$mine,format=raw,if=ide,index=0" -boot order=c
+     -qmp "unix:$sock,server,nowait")
+if [[ $dry = 1 ]]; then printf '%q ' "${cmd[@]}"; echo; exit 0; fi
+rm -f -- "$sock"; trap 'rm -f -- "$sock"' EXIT
+"${cmd[@]}" &
+qemu=$!
+# TempleOS's boot loader waits at "Selection:" for a key for ever: answer 1 (drive C) once it is up
+python3 - "$sock" "${SUNSHINE_TEMPLE_BOOT_DELAY:-7}" <<'PY' &
+import json, socket, sys, time
+sock, delay = sys.argv[1], float(sys.argv[2])
+for _ in range(100):
+    try:
+        s = socket.socket(socket.AF_UNIX); s.connect(sock); break
+    except OSError:
+        time.sleep(0.2)
+else:
+    sys.exit(0)
+f = s.makefile("rw"); f.readline()
+time.sleep(delay)
+for cmd in ({"execute": "qmp_capabilities"}, {"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "1"}]}}):
+    f.write(json.dumps(cmd) + "\n"); f.flush(); f.readline()
+PY
+wait "$qemu"

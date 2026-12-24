@@ -83,5 +83,14 @@
  ],
  "connected_to": [
   "sol"
+ ],
+ "addons": [
+  {
+   "id": "builders",
+   "name": "SunshineOS building setup",
+   "description": "Everything to build the ISO, the Docker and WSL images and the packages from one checkout.",
+   "rest": true,
+   "network": true
+  }
  ]
 }

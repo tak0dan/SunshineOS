@@ -1,0 +1,2 @@
+Gaming setup: Graphics drivers, Steam, Gamemode and MangoHud and system tuning for games (the multilib repository is switched on; finished at the first online start)
+Installing this package queues the setup `gaming` for `sunshine-apps apply`.

@@ -1,0 +1,356 @@
+{
+ "_ui": {
+  "Examines: ": "Examine : ",
+  "Why it matters: ": "Pourquoi c'est important : "
+ },
+ "pacman-lock": {
+  "name": "Verrou de la base de paquets",
+  "what": "si /var/lib/pacman/db.lck existe alors qu'aucun gestionnaire de paquets ne tourne",
+  "why": "un verrou oublié fait échouer toute installation et toute mise à jour avec « unable to lock database »"
+ },
+ "pacman-db": {
+  "name": "Fichiers de la base de paquets",
+  "what": "que chaque paquet installé a une description lisible dans /var/lib/pacman/local",
+  "why": "un paquet sans son fichier « desc » est invisible pour pacman et ne peut être ni mis à jour ni supprimé"
+ },
+ "pacman-deps": {
+  "name": "Cohérence des dépendances",
+  "what": "pacman -Dk : dépendances manquantes, conflits et collisions de propriété de fichiers parmi les paquets installés",
+  "why": "un arbre de dépendances cassé signifie qu'une bibliothèque peut disparaître à la prochaine suppression ou mise à jour"
+ },
+ "pacman-conf": {
+  "name": "Configuration de pacman et HoldPkg",
+  "what": "que pacman.conf est lisible et que les paquets que Sunshine doit conserver sont protégés par HoldPkg",
+  "why": "sans HoldPkg, une suppression imprudente pourrait emporter les outils de démarrage ou la base du système"
+ },
+ "repo-order": {
+  "name": "Ordre des dépôts",
+  "what": "l'ordre des dépôts dans pacman.conf : core, extra, multilib, chaotic-aur, sunshine, puis les autres (décidé par repo_order.py)",
+  "why": "pacman prend un paquet dans le premier dépôt qui l'a, donc l'ordre décide lequel l'emporte"
+ },
+ "sunshine-repo": {
+  "name": "Le dépôt [sunshine]",
+  "what": "que pacman.conf contient le dépôt signé [sunshine] avec signatures obligatoires",
+  "why": "sans lui, les outils Sunshine ne reçoivent aucune mise à jour, et une entrée non signée ferait confiance à n'importe qui"
+ },
+ "keyring": {
+  "name": "Clés de signature des paquets",
+  "what": "le trousseau de pacman : fichier de clés présent, archlinux-keyring installé, nombre de clés expirées",
+  "why": "avec un trousseau cassé ou expiré, tout paquet signé est refusé et les mises à jour s'arrêtent"
+ },
+ "mirrors": {
+  "name": "Liste des miroirs",
+  "what": "que /etc/pacman.d/mirrorlist a au moins une ligne Server active",
+  "why": "sans miroir actif, pacman ne peut rien télécharger"
+ },
+ "pacnew": {
+  "name": "Fichiers de configuration non fusionnés",
+  "what": "les fichiers *.pacnew et *.pacsave sous /etc",
+  "why": "un .pacnew en attente signifie qu'un paquet apporte une valeur par défaut plus récente que votre fichier ignore ; certains sont nécessaires à la nouvelle version"
+ },
+ "partial-upgrade": {
+  "name": "Mise à jour partielle",
+  "what": "le marqueur /var/lib/sunshine/partial_upgrade que le hook de pacman tient à jour",
+  "why": "un système Arch à moitié mis à jour peut casser au prochain redémarrage (nouvelles bibliothèques, anciens programmes)"
+ },
+ "orphans": {
+  "name": "Dépendances inutilisées",
+  "what": "paquets installés comme dépendances dont plus rien n'a besoin (pacman -Qdtq)",
+  "why": "ils occupent de l'espace disque et alourdissent la mise à jour ; sinon, ils sont inoffensifs"
+ },
+ "changed-files": {
+  "name": "Fichiers de paquets manquants",
+  "what": "pacman -Qk : fichiers qu'un paquet possède mais qui n'existent pas sur le disque",
+  "why": "une bibliothèque ou un programme supprimé casse ce qui l'utilise ; ce contrôle le trouve avant qu'on en ait besoin (il lit la liste de fichiers de chaque paquet : environ 30 s)"
+ },
+ "sunshine-base": {
+  "name": "Version de sunshine-base",
+  "what": "le sunshine-base installé par rapport à la version de la base [sunshine] synchronisée",
+  "why": "sunshine-base porte l'identité, les outils et les hooks ; une ancienne version signifie des correctifs manquants"
+ },
+ "aur-helper": {
+  "name": "Assistant AUR",
+  "what": "que paru ou yay, s'ils sont présents, démarrent",
+  "why": "un assistant cassé par une mise à jour de bibliothèque bloque les mises à jour AUR"
+ },
+ "flatpak": {
+  "name": "Flatpak",
+  "what": "que flatpak fonctionne et a au moins un dépôt distant",
+  "why": "sans dépôt distant, aucune application Flatpak ne peut être installée ni mise à jour"
+ },
+ "package-cache": {
+  "name": "Taille du cache de paquets",
+  "what": "la taille de /var/cache/pacman/pkg",
+  "why": "les anciens paquets téléchargés peuvent remplir le disque ; paccache garde les dernières versions pour un retour en arrière"
+ },
+ "sun-identity": {
+  "name": "Identité du Sun",
+  "what": "que le Sun de /var/lib/sunshine/flavor correspond à VARIANT_ID dans os-release",
+  "why": "l'identité décide des logos, des couleurs, des règles de mise à jour et des outils applicables ; un écart signifie qu'une mise à jour l'a écrasée"
+ },
+ "sun-moons": {
+  "name": "Moons (ensembles complémentaires)",
+  "what": "que chaque paquet sunshine-moon-* installé a toutes ses dépendances installées",
+  "why": "un Moon dont une dépendance manque est un module complémentaire à moitié installé"
+ },
+ "sirius-nix": {
+  "name": "Nix (Sirius)",
+  "what": "que /nix existe et que nix-daemon.socket est actif",
+  "why": "Sirius installe sa configuration déclarative via Nix ; sans le démon, sunshine-declare ne peut rien appliquer"
+ },
+ "portage": {
+  "name": "Portage (Priorus, Midra)",
+  "what": "que l'arbre de paquets Gentoo existe et qu'emerge démarre",
+  "why": "ces Suns prennent leurs paquets dans Portage ; sans l'arbre, rien ne peut être installé"
+ },
+ "temple": {
+  "name": "Image Temple",
+  "what": "qu'une image disque Temple est présente pour le Sun Temple",
+  "why": "le Sun Temple démarre une image TempleOS ; sans elle, l'entrée n'affiche rien"
+ },
+ "initramfs": {
+  "name": "Images du noyau et initramfs",
+  "what": "pour chaque noyau installé (/usr/lib/modules/<version>/pkgbase), que /boot contient son vmlinuz et son initramfs",
+  "why": "un noyau sans initramfs, ou aucun noyau, ne démarre pas"
+ },
+ "running-kernel": {
+  "name": "Le noyau en cours correspond aux modules installés",
+  "what": "que /usr/lib/modules contient les modules du noyau en cours d'exécution",
+  "why": "après une mise à jour du noyau sans redémarrage, le nouveau matériel, le stockage USB et les machines virtuelles peuvent ne pas charger leurs modules"
+ },
+ "bootloader-entries": {
+  "name": "Entrées du menu de démarrage",
+  "what": "que chaque noyau et initramfs nommé dans grub.cfg ou dans les entrées systemd-boot existe",
+  "why": "une entrée de menu qui pointe vers un fichier disparu se termine par « file not found » au démarrage"
+ },
+ "grub-btrfs": {
+  "name": "Instantanés dans le menu de démarrage",
+  "what": "que grub-btrfs a généré son menu d'instantanés et que son surveillant est activé",
+  "why": "c'est ce qui permet de démarrer un ancien instantané quand une mise à jour casse le système"
+ },
+ "bootguard": {
+  "name": "Garde du démarrage",
+  "what": "l'état rapporté par sunshine-bootguard status",
+  "why": "la garde annule une mise à jour qui ne démarre pas ; elle ne fonctionne qu'en UEFI + Btrfs, donc « désactivée » ailleurs est une remarque, pas une panne"
+ },
+ "esp": {
+  "name": "Partition système EFI",
+  "what": "que la partition système EFI est montée (/boot/efi, /efi ou /boot), en FAT, et accessible en écriture",
+  "why": "les mises à jour du noyau et du chargeur y écrivent ; une ESP en lecture seule ou absente les fait échouer en silence"
+ },
+ "secure-boot": {
+  "name": "État de Secure Boot",
+  "what": "la variable EFI SecureBoot",
+  "why": "un Secure Boot activé refuse un noyau ou un chargeur non signé ; connaître l'état explique les refus de démarrage"
+ },
+ "microcode": {
+  "name": "Microcode du processeur",
+  "what": "que le paquet de microcode du fabricant de ce processeur (intel-ucode ou amd-ucode) est installé",
+  "why": "les mises à jour de microcode corrigent des erreurs de sécurité et de stabilité du processeur ; elles se chargent depuis l'initramfs ou le chargeur"
+ },
+ "fstab": {
+  "name": "Entrées de fstab",
+  "what": "que chaque UUID/LABEL de /etc/fstab correspond à un périphérique, sauf si l'entrée est noauto ou nofail",
+  "why": "un périphérique manquant dans fstab fait basculer le démarrage en mode d'urgence"
+ },
+ "disk-space": {
+  "name": "Espace disque libre",
+  "what": "l'espace utilisé de chaque système de fichiers réel monté (df)",
+  "why": "un système de fichiers racine plein casse les mises à jour, les connexions et les bases de données ; Btrfs a aussi besoin de place pour les métadonnées"
+ },
+ "inodes": {
+  "name": "Inodes libres",
+  "what": "l'utilisation des inodes de chaque système de fichiers réel monté (df -i)",
+  "why": "manquer d'inodes empêche de créer des fichiers même quand il reste des gigaoctets libres"
+ },
+ "readonly-root": {
+  "name": "Système racine accessible en écriture",
+  "what": "les options de montage de /",
+  "why": "une racine passée en lecture seule après une erreur bloque toutes les mises à jour et connexions"
+ },
+ "restore-points": {
+  "name": "Points de restauration",
+  "what": "que la configuration « root » de snapper liste au moins un instantané",
+  "why": "les points de restauration sont le chemin de retour après une mauvaise mise à jour"
+ },
+ "memory": {
+  "name": "Mémoire disponible",
+  "what": "MemAvailable par rapport à MemTotal dans /proc/meminfo",
+  "why": "très peu de mémoire disponible signifie que le système swappe ou va bientôt tuer des programmes"
+ },
+ "swap": {
+  "name": "Swap et zram",
+  "what": "qu'il existe du swap (zram ou fichier d'échange) et que zram est configuré quand la configuration du générateur est présente",
+  "why": "sans swap, un pic de mémoire tue des programmes au lieu de ralentir"
+ },
+ "hibernation": {
+  "name": "Cohérence de l'hibernation",
+  "what": "que resume= (et resume_offset= pour les fichiers d'échange) correspond à un vrai swap et que le swap est au moins aussi grand que la RAM",
+  "why": "un mauvais périphérique de reprise fait perdre la session à l'hibernation ; un swap trop petit la fait échouer"
+ },
+ "failed-units": {
+  "name": "Services en échec",
+  "what": "systemctl --failed",
+  "why": "une unité en échec est un service ou un montage qui n'a pas démarré ; certaines sont inoffensives, d'autres sont le premier signe d'une vraie panne"
+ },
+ "journal-errors": {
+  "name": "Erreurs dans le journal",
+  "what": "messages de priorité « error » et pire depuis le démarrage (journalctl -p 3 -b)",
+  "why": "des erreurs répétées révèlent un problème de matériel, de pilote ou de service même quand rien n'échoue visiblement"
+ },
+ "journal-size": {
+  "name": "Taille du journal",
+  "what": "l'espace disque utilisé par /var/log/journal",
+  "why": "un journal sans limite peut remplir le disque"
+ },
+ "time-sync": {
+  "name": "Synchronisation de l'horloge",
+  "what": "timedatectl : si l'horloge est synchronisée par le réseau",
+  "why": "une mauvaise horloge casse TLS, la vérification des signatures de paquets et l'ordre des journaux"
+ },
+ "display-manager": {
+  "name": "Gestionnaire de connexion",
+  "what": "que display-manager.service pointe vers une unité installée",
+  "why": "un lien display-manager cassé vous laisse sur une console texte après le démarrage"
+ },
+ "sessions": {
+  "name": "Fichiers de session de bureau",
+  "what": "qu'au moins une session de /usr/share/{wayland-,x}sessions a un programme Exec qui existe",
+  "why": "l'écran de connexion ne peut lancer que des sessions installées"
+ },
+ "user-files": {
+  "name": "Fichiers de session de l'utilisateur",
+  "what": "pour chaque utilisateur humain (UID 1000-59999) : le dossier personnel existe, lui appartient, et ~/.Xauthority et ~/.ICEauthority n'appartiennent pas à root",
+  "why": "des fichiers de session appartenant à root sont la cause classique d'un utilisateur qui ne peut plus ouvrir de session graphique"
+ },
+ "locale-host": {
+  "name": "Paramètres régionaux et nom d'hôte",
+  "what": "que le nom d'hôte est défini et figure dans /etc/hosts, et que la locale de LANG est générée",
+  "why": "une locale manquante casse les terminaux et provoque des avertissements de sudo ; une entrée de nom d'hôte manquante ralentit sudo"
+ },
+ "coredumps": {
+  "name": "Plantages récents",
+  "what": "coredumpctl : plantages de programmes ces 7 derniers jours",
+  "why": "des plantages répétés du même programme indiquent un paquet ou un matériel défectueux"
+ },
+ "gpu-driver": {
+  "name": "Pilote graphique utilisé",
+  "what": "que chaque GPU trouvé par lspci a un pilote noyau associé",
+  "why": "un GPU sans pilote tourne sur un moteur de rendu logiciel lent et peut ne pas afficher le bureau"
+ },
+ "nvidia": {
+  "name": "Pilote NVIDIA",
+  "what": "que le paquet du pilote NVIDIA est installé, que nvidia-smi répond et que le DRM modesetting est activé (nécessaire pour Wayland)",
+  "why": "un module et une bibliothèque NVIDIA qui ne correspondent pas sont la cause la plus fréquente d'un écran noir après une mise à jour"
+ },
+ "hybrid-graphics": {
+  "name": "Graphismes hybrides",
+  "what": "qu'un portable à deux GPU a un outil de bascule (switcheroo-control, nvidia-prime ou envycontrol)",
+  "why": "sans lui, le GPU puissant est soit toujours allumé (batterie), soit jamais utilisé"
+ },
+ "dkms": {
+  "name": "Modules DKMS",
+  "what": "dkms status : chaque module est installé pour les noyaux installés",
+  "why": "un module DKMS qui n'a pas pu être compilé signifie des pilotes manquants (NVIDIA, VirtualBox, Wi-Fi) après une mise à jour du noyau"
+ },
+ "network": {
+  "name": "Route réseau et DNS",
+  "what": "qu'une route par défaut existe et qu'archlinux.org se résout",
+  "why": "sans route ou DNS, pas de mises à jour, et un resolv.conf erroné est une panne très courante"
+ },
+ "fs-inventory": {
+  "name": "Systèmes de fichiers et couches en dessous",
+  "what": "chaque système de fichiers réel monté avec son périphérique, son type, son point de montage et les couches inférieures (LUKS, LVM, partition, disque)",
+  "why": "tous les autres contrôles de systèmes de fichiers fonctionnent par système ; ceci montre ce qui a été trouvé, donc un système manquant se voit"
+ },
+ "fs-btrfs-devstats": {
+  "name": "Compteurs d'erreurs de périphérique Btrfs",
+  "what": "btrfs device stats : erreurs d'écriture, de lecture, de vidage, de corruption et de génération comptées par le noyau pour chaque périphérique",
+  "why": "des compteurs non nuls sont le signe le plus précoce d'un disque ou d'un câble défaillant, avant que des fichiers ne cassent visiblement"
+ },
+ "fs-btrfs-allocation": {
+  "name": "Allocation d'espace Btrfs",
+  "what": "btrfs filesystem usage : espace non alloué, remplissage des blocs de données et de métadonnées, et profils de redondance",
+  "why": "Btrfs peut dire « no space left » avec des gigaoctets libres quand tout le disque est alloué à des blocs ; des métadonnées pleines sont le pire cas"
+ },
+ "fs-btrfs-scrub": {
+  "name": "Scrub Btrfs (sommes de contrôle des données et métadonnées)",
+  "what": "btrfs scrub status : résultat du dernier scrub ; avec --deep, un scrub est lancé en arrière-plan si aucun n'a eu lieu depuis 30 jours",
+  "why": "un scrub lit chaque bloc, vérifie sa somme de contrôle et, s'il existe une bonne seconde copie, répare la mauvaise : c'est le vrai test de corruption"
+ },
+ "fs-btrfs-qgroup": {
+  "name": "Groupes de quotas Btrfs",
+  "what": "btrfs qgroup show : si la comptabilité des quotas est active et cohérente",
+  "why": "une table qgroup incohérente donne de faux chiffres d'espace et peut ralentir chaque suppression d'instantané"
+ },
+ "fs-btrfs-timers": {
+  "name": "Minuteurs de maintenance Btrfs",
+  "what": "qu'un minuteur de scrub mensuel et un minuteur de balance léger trimestriel sont activés (btrfs-scrub@-.timer / sunshine-btrfs-balance.timer ; les noms de btrfsmaintenance comptent aussi)",
+  "why": "le scrub détecte tôt la corruption silencieuse et le balance préserve l'espace non alloué ; il n'y a volontairement pas de minuteur de défragmentation, car défragmenter rompt le partage des données avec les instantanés et fait grossir les points de restauration"
+ },
+ "fs-btrfs-snapshots": {
+  "name": "Instantanés Btrfs",
+  "what": "le nombre d'instantanés sur chaque système de fichiers Btrfs",
+  "why": "les instantanés gardent en vie d'anciens blocs de données : beaucoup d'entre eux occupent de l'espace, ralentissent le balance, et la défragmentation fait grossir l'espace utilisé"
+ },
+ "fs-fragmentation": {
+  "name": "Fragmentation des fichiers",
+  "what": "filefrag sur jusqu'à 40 des plus gros fichiers des dossiers d'images de VM, de bases de données, de journaux et de profils de navigateur : la part découpée en de nombreux extents",
+  "why": "un fichier très fragmenté est lent sur un disque rotatif ; sur un SSD cela compte peu, et défragmenter a un coût (usure, et sur Btrfs cela peut rompre le partage avec les instantanés et augmenter l'espace utilisé)"
+ },
+ "fs-ext-state": {
+  "name": "État et erreurs d'ext2/3/4",
+  "what": "dumpe2fs -h : l'état « clean/not clean », les erreurs enregistrées, la dernière vérification ; une vérification planifiée au démarrage est suivie et ses réglages sont restaurés",
+  "why": "ext4 enregistre les erreurs dans son superbloc ; « not clean » ou un compteur d'erreurs signifie que le noyau a trouvé une corruption et qu'une vérification s'impose. Un ext4 monté ne peut pas être vérifié, donc la réparation planifie la vérification au prochain démarrage"
+ },
+ "fs-ext-fragmentation": {
+  "name": "Score de fragmentation ext4",
+  "what": "e4defrag -c sur les dossiers échantillonnés : le score de fragmentation (0-30 bon, 31-55 moyen, 56+ défragmenter)",
+  "why": "e4defrag est le défragmenteur en ligne pris en charge d'ext4 ; le score dit s'il vaut la peine de le lancer"
+ },
+ "fs-xfs": {
+  "name": "Fragmentation XFS",
+  "what": "xfs_db -r -c frag : le facteur de fragmentation de chaque système de fichiers XFS monté (lecture seule)",
+  "why": "xfs_fsr peut réorganiser en ligne un XFS très fragmenté ; le facteur dit si cela vaut la peine"
+ },
+ "fs-vfat-dirty": {
+  "name": "Indicateur « sale » FAT (partition EFI)",
+  "what": "le bit « volume dirty » dans le secteur de démarrage de chaque système de fichiers FAT monté",
+  "why": "une ESP sale n'a pas été démontée proprement ; le micrologiciel et Windows peuvent alors refuser d'y écrire"
+ },
+ "fs-offline-check": {
+  "name": "Vérification hors ligne des systèmes de fichiers (btrfs check, e2fsck, xfs_repair, fsck.vfat en lecture seule)",
+  "what": "la vérification de cohérence en lecture seule de chaque système de fichiers qui n'est PAS monté",
+  "why": "c'est le seul test qui peut trouver une corruption structurelle (pas seulement de mauvais blocs de données) ; il ne doit pas tourner sur un système de fichiers monté"
+ },
+ "fs-drive-health": {
+  "name": "Santé du disque (SMART / journal NVMe)",
+  "what": "le verdict global de smartctl et les attributs clés : secteurs réalloués/en attente, erreurs CRC ; pour NVMe, erreurs de média, réserve, usure",
+  "why": "le disque sous un système de fichiers décide si la corruption reviendra : aucune réparation au-dessus d'un disque mourant ne dure"
+ },
+ "fs-kernel-log": {
+  "name": "Journal du noyau : erreurs d'E/S et de système de fichiers",
+  "what": "les messages du noyau de ce démarrage sur les erreurs d'E/S, les échecs de somme de contrôle, la corruption de systèmes de fichiers et les remontages en lecture seule ; nomme les fichiers touchés quand Btrfs les donne",
+  "why": "le noyau journalise le fichier et le bloc exacts qu'il n'a pas pu lire ; c'est ainsi que les résultats du scrub deviennent des noms de fichiers"
+ },
+ "fs-trim": {
+  "name": "TRIM / discard",
+  "what": "que fstrim.timer est activé (ou que le système de fichiers est monté avec discard) sur SSD/NVMe",
+  "why": "sans TRIM, un SSD ralentit et s'use plus vite en se remplissant"
+ },
+ "fs-stack": {
+  "name": "Couches LUKS et LVM",
+  "what": "que les mappages LUKS sont actifs et que les pools fins / instantanés LVM ne sont pas presque pleins",
+  "why": "un pool fin LVM plein corrompt les systèmes de fichiers qu'il contient ; les couches sous un système de fichiers cèdent en premier"
+ },
+ "restart-needed": {
+  "name": "Services utilisant des bibliothèques remplacées",
+  "what": "chaque processus dont la bibliothèque partagée a été remplacée par une mise à jour (/proc/PID/maps) et son service",
+  "why": "ce service continue d'exécuter l'ancien code (et ses failles) jusqu'à son redémarrage ; certains ne peuvent pas être redémarrés sans fermer la session"
+ },
+ "reboot-pending": {
+  "name": "Redémarrage en attente",
+  "what": "si un paquet qui n'agit pleinement qu'après redémarrage (noyau, systemd, glibc, dbus, microcode, firmware) a été mis à jour depuis le démarrage",
+  "why": "jusqu'au redémarrage l'ancien noyau ou gestionnaire système tourne et les correctifs ne sont pas actifs"
+ }
+}

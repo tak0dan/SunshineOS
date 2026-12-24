@@ -543,6 +543,7 @@ for k in "$MNT"/usr/lib/modules/*/vmlinuz; do
   [ -f "$k" ] && { cp --sparse=never --reflink=never "$k" "$MNT/boot/vmlinuz-linux" && chmod 644 "$MNT/boot/vmlinuz-linux"; } && KVER=$(basename "$(dirname "$k")")
 done
 [ -f "$MNT/boot/vmlinuz-linux" ] || die "No kernel found in the system image."
+/usr/local/bin/sunshine-ucode-images "$MNT" || echo "WARNING: CPU microcode images could not be built"
 
 genfstab -U "$MNT" > "$MNT/etc/fstab" || die "genfstab failed"
 if [ "$ENCRYPT" = yes ]; then
@@ -609,6 +610,7 @@ else
 fi || die "Could not write the initramfs configuration."
 
 sun_run "Preparing restore points" /usr/bin/sunshine-snapshots-setup "$MNT" || true   # btrfs only: snapper, snapshot boot entries (after the initramfs config exists)
+/usr/local/bin/sunshine-btrfs-timers "$MNT" || echo "WARNING: the btrfs maintenance timers could not be enabled"
 # a virtual machine needs its guest service (clipboard, resolution, shutdown): the live-only symlinks were not copied
 case "$(systemd-detect-virt 2>/dev/null)" in
   oracle) GUEST_UNITS=vboxservice.service ;;
@@ -635,7 +637,7 @@ mkinitcpio -k "$KVER" -g /boot/initramfs-linux.img
 # the rescue image (every driver); without it the system still starts
 mkinitcpio -k "$KVER" -g /boot/initramfs-linux-fallback.img -S autodetect || { rm -f /boot/initramfs-linux-fallback.img; echo "WARNING: no fallback initramfs"; }
 /usr/local/bin/sunshine-enable-services --required NetworkManager.service sddm.service \
-  --optional bluetooth.service cups.socket power-profiles-daemon.service systemd-timesyncd.service systemd-resolved.service fstrim.timer $GUEST_UNITS
+  --optional bluetooth.service cups.socket power-profiles-daemon.service systemd-timesyncd.service systemd-resolved.service fstrim.timer apparmor.service sunshine-firewall-firstboot.service sunshine-vbox-modules.service $GUEST_UNITS
 systemctl set-default graphical.target
 # the login screen starts on Plasma (the main desktop; Hyprland stays one click away in the session menu)
 mkdir -p /var/lib/sddm; printf '[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\nUser=%s\n' "$USERNAME" > /var/lib/sddm/state.conf; chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true
@@ -649,7 +651,7 @@ systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1 || true
 sed -i 's/^#\?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Sunshine OS"/' /etc/default/grub
 sed -i '/^#\?GRUB_THEME=/d;/^#\?GRUB_GFXMODE=/d;/^#\?GRUB_TERMINAL_OUTPUT=/d' /etc/default/grub
 printf '%s\n' 'GRUB_DISABLE_OS_PROBER=false' 'GRUB_THEME="/usr/share/grub/themes/sunshine/theme.txt"' 'GRUB_GFXMODE=1280x720,1280x800,1024x768,800x600,auto' 'GRUB_TERMINAL_OUTPUT=gfxterm' 'GRUB_GFXPAYLOAD_LINUX=keep' 'GRUB_DISABLE_BOOTNEXT=true' >> /etc/default/grub
-sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6 panic=30 vt.default_red=11,243,166,249,137,245,148,205,88,243,181,249,137,245,148,239 vt.default_grn=16,139,227,226,180,194,226,184,91,139,240,226,180,194,226,229 vt.default_blu=32,168,161,175,250,231,213,240,112,168,174,175,250,231,213,255"/' /etc/default/grub
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="loglevel=6 panic=30 lsm=landlock,lockdown,yama,integrity,apparmor,bpf vt.default_red=11,243,166,249,137,245,148,205,88,243,181,249,137,245,148,239 vt.default_grn=16,139,227,226,180,194,226,184,91,139,240,226,180,194,226,229 vt.default_blu=32,168,161,175,250,231,213,240,112,168,174,175,250,231,213,255"/' /etc/default/grub
 EOS
 ( umask 077; printf '%s:%s\n' "$USERNAME" "$PASS" > "$MNT/root/.sunshine-cred" ) || die "Cannot store installation credentials"
 cat >> "$MNT/root/.sunshine-chroot.sh" <<'EOS'

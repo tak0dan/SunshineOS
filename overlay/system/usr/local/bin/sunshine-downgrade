@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Goes back to an older version of one package: the versions in the pacman cache first, then the Arch Linux Archive (signature checked).
+# The idea of the Arch "downgrade" tool and EndeavourOS's eos-downgrade; clean-room code.
+#   sunshine-downgrade PKG              list the versions, newest first, and ask which one
+#   sunshine-downgrade PKG VERSION      that version (for example 1:2.3-1)
+#   options: --yes   do not ask for the final confirmation      --ignore  also add PKG to IgnorePkg in pacman.conf so the next update keeps it
+#            --force allow boot-critical packages (kernel, glibc, systemd, pacman, bootloader ...): a wrong one can stop the system from booting
+# A restore point is made first when restore points are set up. To go forward again: sudo pacman -S PKG (and remove PKG from IgnorePkg).
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
+R=${SUNSHINE_ROOT:-}; CACHE=$R/var/cache/pacman/pkg; ARCHIVE=${SUNSHINE_ARCHIVE_URL:-https://archive.archlinux.org/packages}
+CRITICAL='^(linux(-[a-z0-9]+)*|glibc|systemd(-libs|-sysvcompat)?|pacman|filesystem|grub|mkinitcpio|bash|coreutils|sunshine-base|libc\.so|gcc-libs|openssl|libarchive|libgcrypt|gnupg|gpgme|util-linux(-libs)?|kmod|cryptsetup|btrfs-progs|e2fsprogs|efibootmgr|shadow|sudo|dbus(-broker)?|zstd|xz|ncurses|readline)$'
+pkg=; ver=; yes=0; force=0; ignore=0
+for a in "$@"; do case $a in
+  --yes) yes=1;; --force) force=1;; --ignore) ignore=1;; -h|--help) sed -n 2,9p "$0"; exit 0;;
+  -*) echo "unknown option $a"; exit 2;; *) if [ -z "$pkg" ]; then pkg=$a; else ver=$a; fi;; esac; done
+[ -n "$pkg" ] || { sed -n 2,9p "$0"; exit 2; }
+die() { bad "$(loc "$*")"; exit 1; }
+pacman -Q "$pkg" >/dev/null 2>&1 || die "$pkg is not installed"
+[ $force = 1 ] || ! [[ $pkg =~ $CRITICAL ]] || die "$pkg is needed to boot: a wrong version can stop the system from starting. Use --force if you are sure."
+
+# stdin: file names; prints "VERSION<TAB>FILE" for the files that really are packages called $pkg (foo-bar-1.0 is not a version of foo), newest first
+versions() {
+  local f n
+  while IFS= read -r f; do
+    n=${f//%3A/:}; n=${n##*/}
+    [[ $n == *.pkg.tar.@(zst|xz) ]] || continue
+    n=${n%.pkg.tar.*}; n=${n%-*}                      # architecture
+    local rel=${n##*-}; n=${n%-*}; local pv=${n##*-}; n=${n%-*}
+    [ "$n" = "$pkg" ] && printf '%s\t%s\n' "$pv-$rel" "$f"
+  done | sort -t$'\t' -k1,1 -V -r -u
+}
+cached=$(ls "$CACHE" 2>/dev/null | grep -F -- "$pkg-" | versions | awk -F'\t' '{print $1"\t"$2"\tcache"}')
+listing=
+if [ -n "$ver" ] && awk -F'\t' -v v="$ver" '$1==v{f=1} END{exit !f}' <<< "$cached"; then :   # the wanted version is in the cache: the archive is not asked
+elif [ -z "$ver" ] && [ -n "$cached" ]; then :                    # the cache has versions: listing them is enough
+else
+  listing=$(curl -fsS --max-time 20 "$ARCHIVE/${pkg:0:1}/$pkg/" 2>/dev/null | grep -o 'href="[^"]*"' | sed 's/^href="//; s/"$//' | grep -v '\.sig$' | versions | awk -F'\t' '{print $1"\t"$2"\tarchive"}')
+fi
+all=$(printf '%s\n%s\n' "$cached" "$listing" | grep . | sort -t$'\t' -k1,1 -V -r | awk -F'\t' '!seen[$1]++')
+[ -n "$all" ] || die "no older version of $pkg was found in the cache or in the Arch Linux Archive"
+
+if [ -z "$ver" ]; then
+  echo "$(loc "Installed"): $(pacman -Q "$pkg")"; echo "$(loc "Available versions"):"
+  awk -F'\t' '{printf "  %2d) %s  (%s)\n", NR, $1, $3}' <<< "$all"
+  read -r -p "$(loc "Which one? (number, empty = cancel)") " n || n=
+  [[ $n =~ ^[0-9]+$ ]] && line=$(sed -n "${n}p" <<< "$all") && [ -n "$line" ] || die "cancelled: nothing was changed"
+else
+  line=$(awk -F'\t' -v v="$ver" '$1==v' <<< "$all"); [ -n "$line" ] || die "version $ver of $pkg is not available"
+fi
+IFS=$'\t' read -r ver file source <<< "$line"
+[ $yes = 1 ] || { read -r -p "$(loc "Install") $pkg $ver ($source)? [y/N] " a || a=; [ "${a,,}" = y ] || die "cancelled: nothing was changed"; }
+
+work=; trap '[ -z "$work" ] || rm -rf "$work"' EXIT
+if [ "$source" = cache ]; then target=$CACHE/$file
+else
+  work=$(mktemp -d); target=$work/${file//%3A/:}
+  curl -fsS --max-time 600 -o "$target" "$ARCHIVE/${pkg:0:1}/$pkg/$file" && curl -fsS --max-time 60 -o "$target.sig" "$ARCHIVE/${pkg:0:1}/$pkg/$file.sig" || die "the download failed"
+  # an unsigned or wrongly signed archive file is never installed
+  [ -s "$target.sig" ] && pacman-key --verify "$target.sig" >/dev/null 2>&1 || die "the signature of $file is missing or not valid: not installing it"
+fi
+if command -v sunshine-snapshot >/dev/null && sunshine-snapshot check >/dev/null 2>&1; then
+  sunshine-snapshot create "before downgrade $pkg" >/dev/null 2>&1 && ok "$(loc "Restore point made")" || bad "$(loc "The restore point could not be made: going on without it.")"
+fi
+$SUDO pacman -U --noconfirm "$target" || die "pacman could not install $file"
+ok "$pkg $(loc "is now") $ver. $(loc "To go forward again"): sudo pacman -S $pkg"
+if [ $ignore = 1 ]; then
+  conf=$R/etc/pacman.conf
+  if grep -q '^IgnorePkg[[:space:]]*=' "$conf"; then grep -Eq "^IgnorePkg[[:space:]]*=.*(=|[[:space:]])$pkg([[:space:]]|\$)" "$conf" || $SUDO sed -i "/^IgnorePkg[[:space:]]*=/ s/\$/ $pkg/" "$conf"
+  else $SUDO sed -i "/^\[options\]/a IgnorePkg = $pkg" "$conf"; fi
+  ok "$pkg $(loc "stays at this version: updates skip it. Undo: remove it from IgnorePkg in /etc/pacman.conf")"
+fi

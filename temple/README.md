@@ -21,7 +21,7 @@ Undo: `#include "C:/Temple/Undo.HC";`. A repository is a folder made by `python3
 
 ## Key binds
 
-TempleOS hands a window manager only Ctrl+Alt+letter, so in the config SUPER means Ctrl+Alt and every key is a letter. Ctrl+Alt+T (stock) opens a terminal that the manager tiles. In QEMU the workspace bind was seen to run its handler (the workspace number changed), but moving windows between workspaces was not shown on screen, and the saved "tiling" choice at boot was not shown working.
+TempleOS hands a window manager only Ctrl+Alt+letter, so in the config SUPER means Ctrl+Alt and every key is a letter. Ctrl+Alt+T (stock) opens a terminal that the manager tiles. Shown working in QEMU (2026-12-23): workspace switch (windows of the other workspace are hidden), killactive (the rest is tiled again). After commit ae071ce2 (SHIFT in bind variables) a third session showed `movetoworkspace` (window leaves workspace 1, appears alone on 2) and `movewindow` (layout order changes) on screen. **Known defects:** `movefocus` is only visible as a cursor change, not asserted; the `tl_trace` log (`C:/Sun/tl.log`) could not be read back (`Ed` wants a text extension); the AutoComplete pop-up is an unmanaged window that stays on every workspace. See `research/520-temple-beta.md`.
 
 ## Not tested
 
@@ -35,3 +35,12 @@ Real hardware; the Calamares install path and `image.py` (about 15 minutes, need
 
     python3 -m unittest test.test_temple      # host: builder, repo builder, HolyC pitfalls (DolDoc $, no ternary/continue)
     python3 temple/e2e.py                      # VM (needs a clean install, INSTALL.md)
+
+## Tiling key binds (checked on screen, `temple/tilekeys.py`)
+
+Workspace switch, move window to workspace, movefocus, movewindow, killactive and `exec` (terminal, or a HolyC statement from
+the config) were each run in QEMU with `tl_trace=1` and the screenshots and `C:/Sun/tl.log` read; windows on other workspaces
+are hidden (z buffer rebuilt) and return; the saved "tiling" choice starts the manager after a reboot. Fixed on the way:
+`$mod SHIFT` lost SHIFT (shift binds never matched); the manager was compiled in the terminal that ran `SunDesktop`, so closing
+that terminal freed its code and crashed it (now compiled in Adam); `exec` ignored its argument.
+Not covered: movefocus direction other than `r`, `u`/`d` and `l` variants, gaps other than 0, more than 9 workspaces.

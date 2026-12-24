@@ -37,6 +37,105 @@ class Root(unittest.TestCase):
         return p
 
 
+class Scx(Root):
+    """sched_ext schedulers: only on a kernel that has sched_ext, only a scheduler the installed scx package ships, off unless asked."""
+    CONF = "etc/default/scx"
+
+    def setUp(self):
+        super().setUp()
+        self.sys = pathlib.Path(self.tmp.name) / "sys"
+        self.bin = pathlib.Path(self.tmp.name) / "usrbin"
+        self.bin.mkdir()
+        for n in ("scx_lavd", "scx_rusty", "scx_bpfland", "scx_loader"):
+            (self.bin / n).write_text("")
+        self.env.update(SUNSHINE_PERF_SYS=str(self.sys), SUNSHINE_PERF_BIN=str(self.bin))
+
+    def kernel(self, on=True, running=None):
+        d = self.sys / "kernel/sched_ext"
+        if on:
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "state").write_text("enabled\n" if running else "disabled\n")
+            if running:
+                (d / "root").mkdir(exist_ok=True)
+                (d / "root/ops").write_text(running + "\n")
+
+    def scx(self, *args):
+        return subprocess.run(["bash", str(BIN / "sunshine-performance"), "scx", *args], env=self.env, capture_output=True, text=True)
+
+    def conf_text(self):
+        p = self.file(self.CONF)
+        return p.read_text() if p.exists() else ""
+
+    def calls_text(self):
+        return self.calls.read_text() if self.calls.exists() else ""
+
+    def test_list_names_the_schedulers_of_the_package_not_its_helpers(self):
+        self.kernel()
+        r = self.scx("list")
+        self.assertEqual((r.returncode, r.stdout.split()), (0, ["scx_bpfland", "scx_lavd", "scx_rusty"]), r.stderr)
+
+    def test_a_kernel_without_sched_ext_is_refused_and_nothing_is_written(self):
+        self.kernel(on=False)
+        r = self.scx("set", "scx_lavd")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("sched_ext", r.stdout + r.stderr)
+        self.assertFalse(self.file(self.CONF).exists())
+        self.assertNotIn("enable", self.calls_text())
+
+    def test_set_writes_our_file_and_starts_the_service(self):
+        self.kernel()
+        r = self.scx("set", "scx_lavd")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.file(self.CONF).read_text(), "# SUNSHINE\nSCX_SCHEDULER=scx_lavd\n")
+        self.assertIn("systemctl enable --now scx.service", self.calls_text())
+
+    def test_without_the_package_nothing_is_written(self):
+        self.kernel()
+        (pathlib.Path(self.tmp.name) / "bin/pacman").write_text("#!/bin/sh\nexit 1\n")
+        r = self.scx("set", "scx_lavd")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("scx-scheds", r.stdout + r.stderr)
+        self.assertFalse(self.file(self.CONF).exists())
+
+    def test_an_unknown_scheduler_is_refused(self):
+        self.kernel()
+        r = self.scx("set", "scx_loader")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse(self.file(self.CONF).exists())
+
+    def test_a_config_the_user_edited_is_left_alone(self):
+        self.kernel()
+        self.file(self.CONF, "SCX_SCHEDULER=scx_rusty\nSCX_FLAGS='-v'\n")
+        stub = pathlib.Path(self.tmp.name) / "bin/pacman"
+        stub.write_text('#!/bin/sh\ncase "$*" in "-Qii scx-scheds") echo "/etc/default/scx [modified]";; esac\nexit 0\n')
+        r = self.scx("set", "scx_lavd")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(self.file(self.CONF).read_text(), "SCX_SCHEDULER=scx_rusty\nSCX_FLAGS='-v'\n")
+
+    def test_off_stops_the_service_and_removes_only_our_lines(self):
+        self.kernel()
+        self.scx("set", "scx_lavd")
+        r = self.scx("off")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("SUNSHINE", self.conf_text())
+        self.assertIn("systemctl disable --now scx.service", self.calls_text())
+
+    def test_the_profile_never_turns_a_scheduler_on_and_its_off_turns_ours_off(self):
+        self.kernel()
+        self.run_script(BIN / "sunshine-performance", "on")
+        self.assertFalse(self.file(self.CONF).exists())
+        self.assertNotIn("scx.service", self.calls_text())
+        self.scx("set", "scx_lavd")
+        self.run_script(BIN / "sunshine-performance", "off")
+        self.assertNotIn("SUNSHINE", self.conf_text())
+
+    def test_status_shows_the_running_scheduler_and_the_honest_note(self):
+        self.kernel(running="lavd")
+        r = self.scx("status")
+        self.assertIn("lavd", r.stdout)
+        self.assertIn("not measured", r.stdout)
+
+
 class Zram(Root):
     ZRAM = "etc/systemd/zram-generator.conf"
 
@@ -133,6 +232,45 @@ class UserSettings(Root):
         (sys_dir / "block/zram0").mkdir(parents=True)
         self.run_script(BIN / "sunshine-performance", "on")
         self.assertIn("vm.swappiness = 150\n", conf.read_text())
+
+
+class Regdom(Root):
+    """The Wi-Fi regulatory domain from the time zone: without it the world domain hides 5 GHz channels and limits power."""
+    FILE = "etc/modprobe.d/sunshine-regdom.conf"
+
+    def zone(self, name, country="ES"):
+        zi = pathlib.Path(self.tmp.name) / "zoneinfo"
+        (zi / name).parent.mkdir(parents=True, exist_ok=True)
+        (zi / name).write_text("")
+        (zi / "zone.tab").write_text(f"# comment\n{country}\t+4024-00341\t{name}\tMain part\nXX\t+0000+0000\tOther/Zone\n")
+        link = pathlib.Path(self.tmp.name) / "localtime"
+        link.symlink_to(zi / name)
+        self.env.update(SUNSHINE_PERF_ZONEINFO=str(zi), SUNSHINE_PERF_LOCALTIME=str(link))
+
+    def on(self):
+        self.run_script(BIN / "sunshine-performance", "on")
+
+    def test_the_country_of_the_time_zone_is_set(self):
+        self.zone("Europe/Madrid")
+        self.on()
+        self.assertEqual(self.file(self.FILE).read_text(), "# Sunshine OS performance profile\noptions cfg80211 ieee80211_regdom=ES\n")
+
+    def test_no_zone_or_a_zone_without_country_sets_nothing(self):
+        self.zone("UTC", country="")
+        self.on()
+        self.assertFalse(self.file(self.FILE).exists())
+
+    def test_a_domain_the_user_chose_is_kept(self):
+        self.zone("Europe/Madrid")
+        self.file("etc/conf.d/wireless-regdom", 'WIRELESS_REGDOM="DE"\n')
+        self.on()
+        self.assertFalse(self.file(self.FILE).exists())
+
+    def test_off_removes_exactly_that_file(self):
+        self.zone("Europe/Madrid")
+        self.on()
+        self.run_script(BIN / "sunshine-performance", "off")
+        self.assertFalse(self.file(self.FILE).exists())
 
 
 if __name__ == "__main__":

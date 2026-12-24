@@ -14,7 +14,10 @@ UPDATE = REPO / "pkgs/sunshine-update/sunshine-update"
 
 
 def tool(name, base=OVERLAY):
-    return (base / f"sunshine-{name}").read_text()
+    # a copy of a tool cannot find common.sh next to itself: source the repo one, with ui.sh missing (the tool's own fallbacks)
+    common = REPO / "overlay/system/usr/local/lib/sunshine/common.sh"
+    stub = r'^\. "\$\(dirname "\$0"\)/\.\./lib/sunshine/bootstrap\.sh".*\nsc_need common\.sh.*$'   # the tools' bootstrap stub
+    return re.sub(stub, lambda m: f"SUN_UI=/nonexistent; . {common}", (base / f"sunshine-{name}").read_text(), flags=re.M)
 
 
 def function(script, name):
@@ -251,8 +254,7 @@ class VMFixes(unittest.TestCase):
         (efi / "efivars").mkdir(parents=True)
         (efi / "efivars/BootOrder-test").write_bytes(b"")
         self.stub("mokutil", "exit 1")
-        script = tool("secureboot").replace("/sys/firmware/efi", str(efi))
-        run = self.sh(script)
+        run = self.sh(tool("secureboot"), SUNSHINE_ROOT=str(self.d))   # the tool reads the firmware under SUNSHINE_ROOT
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("Secure Boot is OFF", run.stdout)
         self.assertNotIn("unknown", run.stdout.lower())

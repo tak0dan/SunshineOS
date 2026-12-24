@@ -1,0 +1,3 @@
+#!/bin/bash
+# The older name of sunshine-update-notifier (kept so a unit that still calls it works): one notification, same code.
+exec /usr/local/bin/sunshine-update-notifier "$@"

@@ -43,12 +43,13 @@ def test_bios_boot_uses_user_ssh_and_verifies_installed_guest(tmp_path):
     assert calls[2] == ["click", "20", "20"]
     assert calls[3] == ["shot", str(tmp_path / "installed-login.png")]
     assert calls[4] == ["type", "pass"]
-    assert calls[5] == ["click", "1085", "608"]
+    assert calls[5] == ["key", "ret"]
     assert calls[6] == ["shot", str(tmp_path / "installed-submitted.png")]
     assert calls[7] == ["shot", str(tmp_path / "installed-after-login.png")]
-    assert calls[8] == ["user-ssh", "pass"]
+    assert calls[8:10] == [["key", "alt-f4"]] * 2
+    assert calls[10] == ["user-ssh", "pass"]
     assert not any(args == ["type", "tester"] for args in calls)
-    assert "pacman -Dk" in calls[9][1]
+    assert "pacman -Dk" in calls[11][1]
     assert (tmp_path / "installed-verify.log").read_text() == "verified"
 
 
@@ -67,10 +68,11 @@ def test_uefi_encrypted_boot_unlocks_before_user_login(tmp_path):
     assert calls[3] == ["click", "20", "20"]
     assert calls[4] == ["shot", str(tmp_path / "installed-login.png")]
     assert calls[5] == ["type", "pass"]
-    assert calls[6] == ["click", "1085", "608"]
+    assert calls[6] == ["key", "ret"]
     assert calls[7] == ["shot", str(tmp_path / "installed-submitted.png")]
     assert calls[8] == ["shot", str(tmp_path / "installed-after-login.png")]
-    assert calls[9] == ["user-ssh", "pass"]
+    assert calls[9:11] == [["key", "alt-f4"]] * 2
+    assert calls[11] == ["user-ssh", "pass"]
 
 
 def test_login_checkpoint_capture_failure_does_not_hide_ssh_failure(tmp_path):
@@ -121,7 +123,7 @@ def test_failed_installed_verifier_saves_service_diagnostics(tmp_path):
         calls.append(args)
         if args[0] == "ssh" and "pacman -Dk" in args[1]:
             return subprocess.CompletedProcess([], 1, "failed unit: sunshine-apps.service\\n", "")
-        if args[0] == "ssh" and "systemctl status sunshine-apps.service" in args[1]:
+        if args[0] == "ssh" and "journalctl -b" in args[1] and "sunshine-apps.service" in args[1]:
             return ok("apps service journal and /var/log/sunshine/apps.log")
         return ok("boot evidence")
 
@@ -130,7 +132,7 @@ def test_failed_installed_verifier_saves_service_diagnostics(tmp_path):
     details = tmp_path / "installed-service-details.log"
     assert details.exists()
     assert "apps service journal and /var/log/sunshine/apps.log" in details.read_text()
-    assert any("systemctl status sunshine-apps.service" in args[1] for args in calls if args[0] == "ssh")
+    assert any("sunshine-apps.service" in args[1] and "journalctl" in args[1] for args in calls if args[0] == "ssh")
 
 
 def test_cross_firmware_override_starts_the_opposite_mode(tmp_path):
@@ -143,3 +145,26 @@ def test_cross_firmware_override_starts_the_opposite_mode(tmp_path):
     case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
     assert probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None, firmware="uefi")
     assert calls[1] == ["disk"]
+
+
+def test_failed_verifier_collects_status_and_journal_of_every_failed_unit(tmp_path):
+    commands = []
+
+    def fake(args, env, timeout=0):
+        if args[0] == "ssh":
+            commands.append(args[1])
+        if args[0] == "ssh" and "pacman -Dk" in args[1]:
+            return subprocess.CompletedProcess([], 1, "failed unit: shadow.service\\n", "")
+        return ok("details")
+
+    case = {"firmware": "uefi", "encryption": "off", "sun": "polaris", "moons": "none"}
+    assert not probe.probe({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None)
+    details = [c for c in commands if "systemctl --failed" in c and "journalctl" in c]
+    assert details and "systemctl status" in details[0]
+
+
+def test_verifier_waits_for_startup_jobs_and_reports_them_when_boot_never_finishes():
+    command = probe.verifier_command({"sun": "sol", "moons": "none"})
+    assert "for _ in $(seq 60)" in command and "starting" in command
+    assert "systemctl list-jobs" in command
+    assert command.index("seq 60") < command.index('"$state" = running')

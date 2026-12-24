@@ -1,0 +1,39 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Gentoo's sandbox (LD_PRELOAD filesystem sandbox that Portage runs every ebuild phase under), from the upstream release tarball.
+# Arch has no package for it. Without /usr/bin/sandbox Portage prints "Problem with sandbox binary. Disabling" and builds unsandboxed.
+# 64-bit only (Arch has no multilib in the base); Portage finds the sandbox binary and libsandbox.so in the usual places.
+pkgname=gentoo-sandbox
+_upstream=sandbox
+pkgver=2.51
+pkgrel=1
+pkgdesc='Gentoo sandbox: confines Portage ebuild phases to the build directory'
+arch=('x86_64')
+url='https://wiki.gentoo.org/wiki/Project:Portage/Sandbox'
+license=('GPL-2.0-only')
+depends=('glibc' 'bash')
+makedepends=('pax-utils' 'xz')
+provides=("sandbox=$pkgver")
+conflicts=('sandbox')
+options=('!debug' '!lto')
+source=("https://distfiles.gentoo.org/pub/proj/sandbox/$_upstream-$pkgver.tar.xz")
+sha512sums=('375920faf0be83e51bbb2f04ca438bf8aa0dcf2b74f1ee1c3286362827caf07d62364fb421f9ddccc1a514618bdeee5ff6b622ac1849ee1d885a39196c3c2713')
+
+build() {
+  cd "$_upstream-$pkgver"
+  ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --libdir=/usr/lib
+  make
+}
+
+check() {
+  cd "$_upstream-$pkgver"
+  make check TESTSUITEFLAGS="--jobs=$(nproc)" || true   # reported, not fatal: several tests need a real tty or ptrace permission
+}
+
+package() {
+  cd "$_upstream-$pkgver"
+  make DESTDIR="$pkgdir" install
+  # /var/log/sandbox is group portage, 0770; made by tmpfiles (sunshine-portage setup runs it) so pacman does not track a group that
+  # does not exist yet and pacman -Qkk stays clean
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/tmpfiles.d/gentoo-sandbox.conf" <<< 'd /var/log/sandbox 0770 root portage -'
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING" 2>/dev/null || true
+}

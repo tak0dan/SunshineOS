@@ -40,9 +40,17 @@ file_permissions=(
   ["/usr/local/bin/sunshine-bootguard"]="0:0:755"
   ["/usr/local/bin/sunshine-update-run"]="0:0:755"
   ["/usr/local/bin/sunshine-rescue-boot"]="0:0:755"
+  ["/usr/local/bin/sunshine-midra-install"]="0:0:755"
+  ["/usr/local/bin/sunshine-midra-preflight"]="0:0:755"
+  ["/usr/local/bin/sunshine-midra-rollback"]="0:0:755"
+  ["/usr/local/lib/sunshine/midra-chroot.sh"]="0:0:755"
+  ["/usr/local/lib/sunshine/midra-update.sh"]="0:0:755"
+  ["/usr/local/lib/sunshine/midra-lib.sh"]="0:0:755"
   ["/usr/local/bin/sunshine-repair-mode"]="0:0:755"
   ["/usr/local/bin/sunshine-live-nvidia"]="0:0:755"
+  ["/usr/local/bin/sunshine-live-wifi"]="0:0:755"
   ["/etc/grub.d/11_sunshine_modes"]="0:0:755"
+  ["/etc/grub.d/42_nixos"]="0:0:755"
   ["/usr/local/bin/sunshine-update-notifier"]="0:0:755"
 )
 
@@ -52,5 +60,5 @@ file_permissions=(
 _ar="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/airootfs"
 while IFS= read -r -d '' _f; do
   file_permissions["${_f#"$_ar"}"]="0:0:755"
-done < <(find "$_ar" -type f -perm -u+x -print0)
+done < <(find -L "$_ar" -type f -perm -u+x -print0)   # -L: mkiso-profiles.sh symlinks airootfs into each derived profile
 unset _ar _f

@@ -1,0 +1,25 @@
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @5.458s
+└─multi-user.target @5.457s
+  └─sshd.service @5.432s +24ms
+    └─network.target @5.429s
+      └─NetworkManager.service @5.179s +249ms
+        └─basic.target @4.864s
+          └─dbus-broker.service @4.800s +62ms
+            └─dbus.socket @4.792s +57us
+              └─sysinit.target @4.791s
+                └─systemd-coredump-register.service @4.770s +19ms
+                  └─systemd-coredumpd.service @4.667s +100ms
+
+  RSS COMMAND
+387140 plasmashell
+362556 kwin_wayland
+112864 Xorg
+107428 Xwayland
+99088 python3
+97920 kded6
+76124 python3
+0.12 0.13 0.06 1/364 1761
+up 3 minutes

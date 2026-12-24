@@ -2,12 +2,13 @@
 """Choose extra package repositories (CachyOS, Athena OS, Garuda Linux, SteamOS).
 
   sunshine-repos                  list every repository and whether it is on
+  sunshine-repos cpu-level        print v3 or v4 when the CPU can use the CachyOS optimised repositories (exit 1 and no output otherwise)
   sunshine-repos menu             pick the optional ones in a short menu
   sunshine-repos enable NAME      add one: its key is checked against a pinned fingerprint, pacman.conf is only changed after that,
                                   and it is put back if the database sync fails   (cachyos: --level v3|v4|znver4 overrides the CPU check)
   sunshine-repos disable NAME     take it out again (its keys and packages stay; remove them with pacman if you want)
 
-core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. [sunshine] always stays the LAST repository.
+core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. The order is core, extra, multilib, chaotic-aur, sunshine, then the optional repositories (CachyOS' optimized ones, which replace Arch's, go on top).
 Data: /usr/share/sunshine/repos.toml.  The choice is remembered in /etc/sunshine/repos.conf (optional=...).  Needs root.
 """
 import io
@@ -20,6 +21,13 @@ import tarfile
 import tempfile
 import tomllib
 import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../lib/sunshine"))
+try:
+    import sunshine_ui as ui          # the shared look; plain lines when the library is missing
+except ImportError:
+    class ui:
+        ok = staticmethod(print)
 
 ROOT = os.environ.get("SUNSHINE_REPOS_ROOT", "")
 CONF = os.environ.get("SUNSHINE_PACMAN_CONF", ROOT + "/etc/pacman.conf")
@@ -163,13 +171,13 @@ def sections():
 
 
 def add_block(rid, sects, place):
-    """sects: [(section, [lines])]. top = before the first repository, bottom = before [sunshine] (which stays last)."""
+    """sects: [(section, [lines])]. top = before the first repository, bottom = at the end, after [sunshine] (repo_order.py is the order's one authority)."""
     text = open(CONF).read()
     body = mark(rid, ">>>") + "\n" + "\n\n".join(f"[{n}]\n" + "\n".join(lines) for n, lines in sects) + "\n" + mark(rid, "<<<") + "\n\n"
     if place == "top":
         m = re.search(r"^\[(?!options\])[^\]]+\]", text, re.M)
     else:
-        m = re.search(r"^(?:# The Sunshine repository is last[^\n]*\n)?\[sunshine\]", text, re.M)
+        m = None
     i = m.start() if m else len(text)
     if not m and not text.endswith("\n\n"):
         body = ("\n" if text.endswith("\n") else "\n\n") + body
@@ -179,6 +187,8 @@ def add_block(rid, sects, place):
 def remove_block(rid):
     text = open(CONF).read()
     new = re.sub(re.escape(mark(rid, ">>>")) + r"\n.*?" + re.escape(mark(rid, "<<<")) + r"\n\n?", "", text, flags=re.S)
+    if new != text and not text[text.index(mark(rid, "<<<")):].strip().splitlines()[1:]:      # it was the last block: no blank line is left behind it
+        new = new.rstrip("\n") + "\n"
     open(CONF, "w").write(new)
 
 
@@ -332,7 +342,7 @@ def enable(rid, level=None):
         open(CONF, "w").write(backup)
         raise Fail(f"the database sync failed, pacman.conf was put back: {e}")
     save_optional(sorted(set(optional_enabled()) | {rid}))
-    say(f"{r['name']} enabled ({', '.join(n for n, _ in sects)}).")
+    ui.ok(f"{r['name']} enabled ({', '.join(n for n, _ in sects)}).")
 
 
 def disable(rid):
@@ -345,7 +355,7 @@ def disable(rid):
         say(f"{rid} is not enabled.")
     else:
         remove_block(rid)
-        say(f"{r['name']} removed from pacman.conf.")
+        ui.ok(f"{r['name']} removed from pacman.conf.")
         subprocess.run(["pacman", "-Sy"], capture_output=True)
     save_optional([i for i in optional_enabled() if i != rid])
 
@@ -393,6 +403,11 @@ def main(argv):
     try:
         if cmd in ("list", "status"):
             say("\n".join(table(load())))
+        elif cmd == "cpu-level":
+            level = cpu_level()
+            if level not in ("v3", "v4"):
+                return 1
+            say(level)
         elif cmd == "menu":
             menu()
         elif cmd == "enable" and len(argv) >= 2:

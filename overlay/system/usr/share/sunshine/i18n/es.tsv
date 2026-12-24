@@ -1,0 +1,1188 @@
+# machine-translated, unreviewed (Sunshine OS)
+Sunshine OS update	Actualización de Sunshine OS
+Latest Arch Linux news (read if something looks important)	Últimas noticias de Arch Linux (léelas si algo parece importante)
+Checking for updates	Buscando actualizaciones
+Updating system packages	Actualizando los paquetes del sistema
+System packages are up to date	Los paquetes del sistema están al día
+All done	Todo listo
+Press Enter to close this window.	Pulsa Enter para cerrar esta ventana.
+Another update or install is running. Close it and try again.	Hay otra actualización o instalación en curso. Ciérrala e inténtalo de nuevo.
+No internet connection. Connect to Wi-Fi or a cable and try again.	Sin conexión a internet. Conéctate a una red Wi-Fi o a un cable e inténtalo de nuevo.
+No HTTPS access to the Arch repositories. Check the network/proxy and try again.	Sin acceso HTTPS a los repositorios de Arch. Revisa la red/proxy e inténtalo de nuevo.
+No system package updates right now.	No hay actualizaciones de paquetes del sistema por ahora.
+Lock file	Archivo de bloqueo
+Keyring	Llavero de claves
+Mirrors	Espejos
+Databases	Bases de datos
+Sunshine repository	Repositorio de Sunshine
+AUR helper	Ayudante de AUR
+Interrupted updates and cached packages	Actualizaciones interrumpidas y paquetes en caché
+stale lock removed	bloqueo obsoleto eliminado
+no lock	sin bloqueo
+keyring populated	llavero de claves poblado
+keyring recreated and populated	llavero de claves recreado y poblado
+package database checked	base de datos de paquetes comprobada
+Done. Try the update again.	Listo. Intenta actualizar de nuevo.
+Sunshine OS doctor*	Doctor de Sunshine OS*
+Identity	Identidad
+Package manager	Gestor de paquetes
+Desktop	Escritorio
+Boot	Arranque
+System	Sistema
+Restore points	Puntos de restauración
+this is Sunshine OS*	esto es Sunshine OS*
+system identity was changed (an update replaced os-release/issue)	la identidad del sistema fue modificada (una actualización reemplazó os-release/issue)
+identity restored	identidad restaurada
+no lock file	sin archivo de bloqueo
+package keyring present	llavero de claves de paquetes presente
+package keyring missing or empty	llavero de claves de paquetes ausente o vacío
+package database consistent	base de datos de paquetes consistente
+no pending .pacnew files	sin archivos .pacnew pendientes
+[sunshine] repository is configured	el repositorio [sunshine] está configurado
+kernel image present	imagen del kernel presente
+initramfs present	initramfs presente
+GRUB menu present	menú de GRUB presente
+EFI partition mounted	partición EFI montada
+/etc/fstab consistent	/etc/fstab consistente
+no failed services	sin servicios fallidos
+network service running	servicio de red en ejecución
+running kernel matches installed modules	el kernel en ejecución coincide con los módulos instalados
+daily restore point timer enabled	temporizador diario de puntos de restauración activado
+automatic snapshot before/after every update (snap-pac)	instantánea automática antes/después de cada actualización (snap-pac)
+snapshots appear in the GRUB menu	las instantáneas aparecen en el menú de GRUB
+All good*	Todo bien*
+Old package files	Archivos de paquetes antiguos
+Unused packages (installed only as dependencies, nothing needs them)	Paquetes sin usar (instalados solo como dependencias, nada los necesita)
+Logs and crash dumps	Registros y volcados de fallos
+Old restore points	Puntos de restauración antiguos
+downloaded files of removed packages cleaned	archivos descargados de paquetes eliminados limpiados
+crash dumps removed	volcados de fallos eliminados
+none	ninguno
+done (the newest ones are kept)	hecho (se conservan los más recientes)
+Freed about*	Liberado aproximadamente*
+Kernel and initramfs	Kernel e initramfs
+GRUB	GRUB
+Run this on the installed system, not from the live ISO.	Ejecuta esto en el sistema instalado, no desde la ISO en vivo.
+Done. Restart to test the boot menu.	Listo. Reinicia para probar el menú de arranque.
+Identity OK*	Identidad correcta*
+Identity restored*	Identidad restaurada*
+Keep it healthy	Mantenlo sano
+Go back in time	Viaja en el tiempo
+Repair	Reparar
+Know your computer	Conoce tu equipo
+Devices	Dispositivos
+Fun	Diversión
+Apps	Aplicaciones
+🔄  Update everything	🔄  Actualizar todo
+System, apps and extras, with restore points	Sistema, aplicaciones y extras, con puntos de restauración
+🩺  Health check	🩺  Chequeo de salud
+Find and repair problems (identity, boot, packages, snapshots)	Encuentra y repara problemas (identidad, arranque, paquetes, instantáneas)
+🧹  Clean up	🧹  Limpiar
+Free disk space: old downloads, unused packages, logs	Libera espacio en disco: descargas antiguas, paquetes sin usar, registros
+📦  Fix the package manager	📦  Reparar el gestor de paquetes
+Lock file, keyring, mirrors, databases	Archivo de bloqueo, llavero de claves, espejos, bases de datos
+🛟  Restore points	🛟  Puntos de restauración
+Browse, restore or delete snapshots (Btrfs Assistant)	Explora, restaura o elimina instantáneas (Btrfs Assistant)
+➕  Make a restore point now	➕  Crear un punto de restauración ahora
+Save the current state before you try something	Guarda el estado actual antes de probar algo
+🥾  Repair the boot loader	🥾  Reparar el cargador de arranque
+Reinstall GRUB and rebuild boot files	Reinstala GRUB y reconstruye los archivos de arranque
+🪪  Check the system identity	🪪  Comprobar la identidad del sistema
+Make sure the system is still Sunshine OS	Asegúrate de que el sistema sigue siendo Sunshine OS
+🖥  System information	🖥  Información del sistema
+Hardware, kernel, desktop, packages (paste it when asking for help)	Hardware, kernel, escritorio, paquetes (pégala al pedir ayuda)
+💽  Disks and partitions	💽  Discos y particiones
+Partition Manager	Gestor de particiones
+🌐  Network	🌐  Red
+Wi-Fi, cable, VPN	Wi-Fi, cable, VPN
+⚙  System settings	⚙  Ajustes del sistema
+Look, keyboard, language, sound	Aspecto, teclado, idioma, sonido
+📱  Phone	📱  Teléfono
+Pair a phone with KDE Connect: files, notifications, clipboard	Vincula un teléfono con KDE Connect: archivos, notificaciones, portapapeles
+🎧  AirPods	🎧  AirPods
+Battery of each pod and the case, noise control	Batería de cada auricular y del estuche, control de ruido
+🐣  Sunshine Pet	🐣  Sunshine Pet
+Feed it, wash it, play with it	Aliméntala, báñala, juega con ella
+🛍  Sunshine Store	🛍  Sunshine Store
+pacman, AUR and Flatpak in one place	pacman, AUR y Flatpak en un solo lugar
+🌐  Enable Flathub	🌐  Activar Flathub
+Thousands more apps	Miles de aplicaciones más
+Welcome to Sunshine OS	Bienvenido a Sunshine OS
+💿  Install Sunshine OS\nPut Sunshine OS on this computer	💿  Instalar Sunshine OS\nPon Sunshine OS en este equipo
+🛍  Get apps\nBrowse and install programs	🛍  Obtener aplicaciones\nExplora e instala programas
+🔄  Update everything\nSystem, apps and extras	🔄  Actualizar todo\nSistema, aplicaciones y extras
+🛟  Restore points\nUndo a bad change (snapshots)	🛟  Puntos de restauración\nDeshaz un cambio malo (instantáneas)
+🎨  Restore visuals\nPull the latest themes and apply them (works offline too)	🎨  Restaurar visuales\nDescarga los últimos temas y aplícalos (funciona también sin conexión)
+🌐  Enable Flathub\nThousands more apps	🌐  Activar Flathub\nMiles de aplicaciones más
+⚙  Settings\nLook, keyboard, language, network	⚙  Ajustes\nAspecto, teclado, idioma, red
+🧰  Toolbox\nHealth check, clean up, repair	🧰  Caja de herramientas\nChequeo de salud, limpieza, reparación
+📱  Phone\nPair a phone: files, notifications	📱  Teléfono\nVincula un teléfono: archivos, notificaciones
+🎧  AirPods\nBattery and noise control	🎧  AirPods\nBatería y control de ruido
+🐣  Pet\nYour virtual pet	🐣  Mascota\nTu mascota virtual
+❓  Help && tips\nWhat to do if something is wrong	❓  Ayuda && consejos\nQué hacer si algo va mal
+Show this window at startup	Mostrar esta ventana al iniciar
+Close	Cerrar
+You are running the live session. Nothing is changed on your computer until you install.	Estás en la sesión en vivo. No se cambia nada en tu equipo hasta que instales.
+Everything is up to date ☀	Todo está al día ☀
+Sunshine tools	Herramientas de Sunshine
+Package keyring is current	El llavero de claves de paquetes está al día
+Final health check	Chequeo de salud final
+Less than 1.5 GB is free on the system disk: the update could fail halfway. Free some space first (sunshine-cleanup).	Hay menos de 1,5 GB libres en el disco del sistema: la actualización podría fallar a medias. Libera algo de espacio primero (sunshine-cleanup).
+installed tools version	versión de las herramientas instalada
+repository offers	el repositorio ofrece
+tools are up to date	las herramientas están al día
+tools updated	herramientas actualizadas
+files changed	archivos modificados
+refused	rechazado
+the manifest signature is not valid: refusing this release	la firma del manifiesto no es válida: se rechaza esta versión
+tools repository not reachable: keeping the installed tools	repositorio de herramientas inaccesible: se conservan las herramientas instaladas
+previous tools put back	herramientas anteriores restauradas
+No installed Linux system was found.	No se encontró ningún sistema Linux instalado.
+No installed Linux system was found. If the disk is encrypted, run this in a terminal or set SUNSHINE_LUKS_PASS.	No se encontró ningún sistema Linux instalado. Si el disco está cifrado, ejecuta esto en una terminal o define SUNSHINE_LUKS_PASS.
+Repair everything (recommended)	Reparar todo (recomendado)
+Reinstall the boot loader	Reinstalar el cargador de arranque
+Rebuild the initramfs	Reconstruir el initramfs
+Reset a user password	Restablecer la contraseña de un usuario
+Check the file system	Comprobar el sistema de archivos
+Open a shell inside the installed system	Abrir una shell dentro del sistema instalado
+Quit	Salir
+User name: 	Nombre de usuario: 
+Which one? number: 	¿Cuál? número: 
+mounted at	montado en
+Package database	Base de datos de paquetes
+Boot loader	Cargador de arranque
+Sunshine doctor	Doctor de Sunshine
+package database is consistent	la base de datos de paquetes es consistente
+the package database is damaged	la base de datos de paquetes está dañada
+keyring recreated	llavero de claves recreado
+initramfs rebuilt for every kernel	initramfs reconstruido para cada kernel
+boot menu rebuilt	menú de arranque reconstruido
+every fstab entry points to an existing partition	cada entrada de fstab apunta a una partición existente
+file system is clean or was repaired	el sistema de archivos está limpio o fue reparado
+Repair finished. Restart and remove the live medium.	Reparación terminada. Reinicia y retira el medio en vivo.
+You are inside the installed system. Type exit to leave.	Estás dentro del sistema instalado. Escribe exit para salir.
+Installed kernels	Kernels instalados
+running now	en ejecución ahora
+Default boot entry	Entrada de arranque predeterminada
+Kernels in the enabled repositories	Kernels en los repositorios activados
+that is the last kernel; the system would not boot	ese es el último kernel; el sistema no arrancaría
+this is the running kernel: boot another one first	este es el kernel en ejecución: arranca antes con otro
+Hardware	Hardware
+Would install	Se instalaría
+Everything this computer needs is already installed.	Todo lo que necesita este equipo ya está instalado.
+Drivers installed.	Controladores instalados.
+Restart to use the NVIDIA driver.	Reinicia para usar el controlador de NVIDIA.
+Graphics	Gráficos
+Gaming software	Software para juegos
+Tuning for games	Ajustes para juegos
+Desktops and window managers	Escritorios y gestores de ventanas
+is already installed	ya está instalado
+installed: pick it at the login screen (the session menu)	instalado: elígelo en la pantalla de inicio de sesión (el menú de sesión)
+performance numbers	cifras de rendimiento
+profile is on	el perfil está activado
+profile removed (zram swap and the installed packages stay)	perfil eliminado (el swap en zram y los paquetes instalados se conservan)
+available	disponible
+not in the enabled repositories	no está en los repositorios activados
+Install the system first; this tool works on the installed system.	Instala primero el sistema; esta herramienta funciona en el sistema instalado.
+not available in the enabled repositories	no disponible en los repositorios activados
+restore point made	punto de restauración creado
+installed, but no session file appeared	instalado, pero no apareció ningún archivo de sesión
+No login screen is enabled: sudo systemctl enable sddm	No hay ninguna pantalla de inicio de sesión activada: sudo systemctl enable sddm
+usage: sunshine-desktops remove NAME	uso: sunshine-desktops remove NOMBRE
+Plasma is the default desktop and stays	Plasma es el escritorio predeterminado y se queda
+some of it is still needed by other packages	parte de ello sigue siendo necesaria para otros paquetes
+usage: sunshine-desktops default NAME	uso: sunshine-desktops default NOMBRE
+the login screen starts with	la pantalla de inicio de sesión arranca con
+Run this on the installed system.	Ejecuta esto en el sistema instalado.
+laptop	portátil
+virtual machine	máquina virtual
+Installing	Instalando
+installation failed	la instalación falló
+pacman.conf	pacman.conf
+pacman.conf has core and extra	pacman.conf tiene core y extra
+core/extra were missing: restored the packaged pacman.conf (old one kept as pacman.conf.broken)	faltaban core/extra: se restauró el pacman.conf del paquete (el anterior se guardó como pacman.conf.broken)
+mirrors ranked (rate-mirrors)	espejos ordenados (rate-mirrors)
+mirrors ranked (reflector)	espejos ordenados (reflector)
+mirror ranking was not possible (no tool, or no network): keeping the current list	no fue posible ordenar los espejos (sin herramienta o sin red): se conserva la lista actual
+no usable mirror: restored the backup / added the Arch geo mirror	ningún espejo utilizable: se restauró la copia de seguridad / se añadió el espejo geo de Arch
+package databases synchronised	bases de datos de paquetes sincronizadas
+archlinux-keyring is current	archlinux-keyring está al día
+no AUR helper installed (paru-bin is in the [sunshine] repository: sudo pacman -S paru-bin)	no hay ayudante de AUR instalado (paru-bin está en el repositorio [sunshine]: sudo pacman -S paru-bin)
+some packages failed to install	algunos paquetes no se pudieron instalar
+not in the enabled repositories (skipped)	no está en los repositorios activados (omitido)
+map count raised (needed by many Proton games), split-lock penalty off	contador de mapas aumentado (lo necesitan muchos juegos de Proton), penalización de split-lock desactivada
+is in the gamemode group (log out and in)	está en el grupo gamemode (cierra sesión y vuelve a entrar)
+ananicy-cpp	ananicy-cpp
+More tuning: sunshine-performance on	Más ajustes: sunshine-performance on
+too low for some games: sunshine-gaming tune	demasiado bajo para algunos juegos: sunshine-gaming tune
+is not enabled	no está activado
+multilib	multilib
+packages for it	paquetes para ello
+multilib could not be enabled in /etc/pacman.conf	no se pudo activar multilib en /etc/pacman.conf
+Graphics drivers	Controladores gráficos
+Games	Juegos
+Gaming setup done. Open Steam, then Settings > Compatibility > enable Steam Play for all titles. Launch options: sunshine-game-run --hud %command%	Configuración para juegos terminada. Abre Steam, luego Ajustes > Compatibilidad > activa Steam Play para todos los títulos. Opciones de lanzamiento: sunshine-game-run --hud %command%
+Run this on the installed system (kernels of the live session are not managed).	Ejecuta esto en el sistema instalado (los kernels de la sesión en vivo no se gestionan).
+no GRUB here: the boot loader menu was not rebuilt	no hay GRUB aquí: no se reconstruyó el menú del cargador de arranque
+installed	instalado
+is not a kernel package name this tool manages	no es un nombre de paquete de kernel que gestione esta herramienta
+is not in any enabled repository (try: sunshine-update, or enable Chaotic-AUR for the CachyOS kernels)	no está en ningún repositorio activado (prueba: sunshine-update, o activa Chaotic-AUR para los kernels de CachyOS)
+installation failed; nothing was changed in the boot menu	la instalación falló; no se cambió nada en el menú de arranque
+there is no driver module for this kernel in the enabled repositories	no hay módulo de controlador para este kernel en los repositorios activados
+has no headers package, so its driver modules cannot be built	no tiene paquete de headers, así que no se pueden compilar sus módulos de controlador
+The prebuilt driver has no module for this kernel: pacman will ask to replace it with the DKMS driver. Answer y to both questions.	El controlador precompilado no tiene módulo para este kernel: pacman te pedirá reemplazarlo por el controlador DKMS. Responde y a las dos preguntas.
+was installed but has no NVIDIA module; do not start it (see: dkms status)	se instaló pero no tiene módulo de NVIDIA; no lo inicies (mira: dkms status)
+could not be removed (see the message above)	no se pudo eliminar (mira el mensaje anterior)
+is missing	falta
+installed; choose it in the boot menu, or make it the default with: sunshine-kernel default	instalado; elígelo en el menú de arranque o hazlo el predeterminado con: sunshine-kernel default
+is not installed	no está instalado
+removed	eliminado
+no boot entry found for	no se encontró ninguna entrada de arranque para
+default boot entry	entrada de arranque predeterminada
+initramfs rebuilt	initramfs reconstruido
+will run again	se ejecutará de nuevo
+migrations applied	migraciones aplicadas
+Memory and swap	Memoria y swap
+kernel settings applied (swap tuned for zram, bigger map count for games, BBR network)	ajustes del kernel aplicados (swap optimizado para zram, mayor contador de mapas para juegos, red BBR)
+earlyoom keeps the desktop alive when memory runs out	earlyoom mantiene vivo el escritorio cuando se acaba la memoria
+earlyoom could not be installed (offline?): skipped	no se pudo instalar earlyoom (¿sin conexión?): omitido
+Disk	Disco
+weekly TRIM for SSDs	TRIM semanal para SSD
+journal capped, quick service stop, builds and package compression use all cores	diario limitado, parada rápida de servicios, las compilaciones y la compresión de paquetes usan todos los núcleos
+watchdogs off, NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers	watchdogs desactivados, NTSync para Wine, límites de writeback para memorias USB y HDD, servidores de hora razonables
+ananicy-cpp gives games and the desktop priority over background work	ananicy-cpp da prioridad a los juegos y al escritorio sobre el trabajo en segundo plano
+ananicy-cpp is not in the enabled repositories (Chaotic-AUR has it): skipped	ananicy-cpp no está en los repositorios activados (Chaotic-AUR lo tiene): omitido
+A restart applies everything; check the numbers with: sunshine-performance bench	Un reinicio lo aplica todo; comprueba las cifras con: sunshine-performance bench
+keyring could not be recreated	no se pudo recrear el llavero de claves
+restored	restaurado
+No kernel is installed in that system: installing linux	No hay ningún kernel instalado en ese sistema: instalando linux
+kernel installed	kernel instalado
+the kernel could not be installed (no network?)	no se pudo instalar el kernel (¿sin red?)
+mkinitcpio failed; see	mkinitcpio falló; mira
+fstab	fstab
+missing UUID	falta UUID
+missing label	falta etiqueta
+fstab entries do not match the partitions: fix with: sunshine-rescue chroot, then nano /etc/fstab	las entradas de fstab no coinciden con las particiones: corrígelo con: sunshine-rescue chroot, luego nano /etc/fstab
+the EFI partition of the installed system is not mounted (is it in its fstab?)	la partición EFI del sistema instalado no está montada (¿está en su fstab?)
+NVRAM entry could not be written (continuing with the fallback path)	no se pudo escribir la entrada NVRAM (se continúa con la ruta de respaldo)
+installed on	instalado en
+cannot find the boot disk	no se encuentra el disco de arranque
+sunshine-doctor is not installed in that system	sunshine-doctor no está instalado en ese sistema
+btrfs is consistent	btrfs es consistente
+btrfs reports problems; see	btrfs informa de problemas; mira
+btrfs check --repair is a last resort: copy your data first	btrfs check --repair es el último recurso: copia tus datos primero
+is consistent	es consistente
+no checker for	no hay verificador para
+no such user in the installed system	no existe ese usuario en el sistema instalado
+password changed for	contraseña cambiada para
+unmounted	desmontado
+step(s) failed; the log is	paso(s) fallaron; el registro está en
+missing tool	falta la herramienta
+could not be opened (wrong passphrase?)	no se pudo abrir (¿contraseña incorrecta?)
+is encrypted	está cifrado
+is not an installed system	no es un sistema instalado
+Several systems found; name one: sunshine-rescue repair /dev/...	Se encontraron varios sistemas; indica uno: sunshine-rescue repair /dev/...
+could not mount	no se pudo montar
+repository: not reachable (offline?)	repositorio: inaccesible (¿sin conexión?)
+could not download the manifest	no se pudo descargar el manifiesto
+could not download the tools archive	no se pudo descargar el archivo de herramientas
+the archive is damaged	el archivo está dañado
+refused (outside the Sunshine paths)	rechazado (fuera de las rutas de Sunshine)
+missing in the archive	falta en el archivo
+checksum mismatch, refused	suma de verificación no coincide, rechazado
+nothing to roll back	nada que revertir
+no manifest: tools were never synced (they come from the image)	sin manifiesto: las herramientas nunca se sincronizaron (vienen de la imagen)
+differs	difiere
+every tool matches the manifest	todas las herramientas coinciden con el manifiesto
+Tidying up	Ordenando
+Old package cache cleaned	Caché de paquetes antiguos limpiada
+Config updates waiting for review (*.pacnew):	Actualizaciones de configuración pendientes de revisión (*.pacnew):
+Apps you chose	Aplicaciones que elegiste
+Health check	Chequeo de salud
+A stale lock file was found (no package manager is running); removing it.	Se encontró un archivo de bloqueo obsoleto (no hay ningún gestor de paquetes en ejecución); eliminándolo.
+Restore points are made automatically before and after the update (go back from the boot menu if anything breaks)	Los puntos de restauración se crean automáticamente antes y después de la actualización (vuelve atrás desde el menú de arranque si algo se rompe)
+System identity restored	Identidad del sistema restaurada
+Refreshing the mirror list	Actualizando la lista de espejos
+rate-mirrors is not installed yet (it is installed after this update and used next time): keeping the current list	rate-mirrors aún no está instalado (se instala tras esta actualización y se usará la próxima vez): se conserva la lista actual
+New repository added: updating again	Nuevo repositorio añadido: actualizando de nuevo
+The system update did not finish. Nothing is broken by stopping; you can run the update again.	La actualización del sistema no terminó. Detenerla no rompe nada; puedes volver a ejecutarla.
+Declarative setup (Sirius)	Configuración declarativa (Sirius)
+Nix packages are up to date	Los paquetes de Nix están al día
+Updating Flatpak apps	Actualizando aplicaciones Flatpak
+Updating AUR (community) packages	Actualizando paquetes de AUR (comunidad)
+🛠  Repair an installed system\nFind it, fix boot, packages, kernel	🛠  Reparar un sistema instalado\nLo encuentra, arregla arranque, paquetes, kernel
+cozy_done	Todo listo. Tómate una taza de té caliente y disfruta del sol ☀️🍵
+cozy_done_night	De verdad deberías descansar ya. Cuida bien de tu salud 🌙💤
+all_done	Todo listo
+all_done_night	Todo listo para la noche
+update_done	Sistema actualizado
+update_done_night	Que descanses, solecito 🌙
+All done. Have a warm cup of tea and enjoy the sunshine ☀️🍵	Todo listo. Tómate una taza de té caliente y disfruta del sol ☀️🍵
+You really should rest now. Take a good care of your health 🌙💤	De verdad deberías descansar ya. Cuida bien de tu salud 🌙💤
+restore points are switched off for this system	los puntos de restauración están desactivados en este sistema
+a restore point (snapshot) is booted: restore points are checked after a normal start	hay un punto de restauración (instantánea) arrancado: los puntos de restauración se comprueban tras un inicio normal
+restore points are off because their tool could not be set up (install snapper on btrfs, timeshift otherwise, then: sudo sunshine-snapshot setup)	los puntos de restauración están desactivados porque no se pudo configurar su herramienta (instala snapper en btrfs, timeshift en otro caso, luego: sudo sunshine-snapshot setup)
+Ranking the mirrors	Ordenando los espejos
+Ranking the arch mirrors	Ordenando los espejos de Arch
+Ranking the chaotic-aur mirrors	Ordenando los espejos de chaotic-aur
+Cloning the Sunshine assets	Clonando los recursos de Sunshine
+Plasma theme, window frame, widgets, colours	Tema de Plasma, marco de ventana, widgets, colores
+Visuals restored	Visuales restaurados
+System updated	Sistema actualizado
+Sunshine OS repair mode	Modo de reparación de Sunshine OS
+Look for installed systems on this computer now? The disks are only read. [y/N]	¿Buscar ahora sistemas instalados en este equipo? Los discos solo se leen. [y/N]
+Repair an installed system (finds it, also encrypted; chroot, boot loader, passwords)	Reparar un sistema instalado (lo encuentra, también cifrado; chroot, cargador de arranque, contraseñas)
+Disk health (SMART)	Salud del disco (SMART)
+Recover lost partitions or files (testdisk)	Recuperar particiones o archivos perdidos (testdisk)
+testdisk can change partition tables if you tell it to. Start it? [y/N]	testdisk puede cambiar tablas de particiones si se lo indicas. ¿Iniciarlo? [y/N]
+Check this system (changes nothing)	Comprobar este sistema (no cambia nada)
+Check and repair this system	Comprobar y reparar este sistema
+This changes the installed system. Continue? [y/N]	Esto modifica el sistema instalado. ¿Continuar? [y/N]
+Repair the boot loader	Reparar el cargador de arranque
+Connect to a network	Conectarse a una red
+Command line (arch-chroot and the other tools; type exit to come back)	Línea de comandos (arch-chroot y las demás herramientas; escribe exit para volver)
+Restart	Reiniciar
+Leave this menu	Salir de este menú
+Open the menu again with: sunshine-repair-mode	Abre el menú de nuevo con: sunshine-repair-mode
+This can change the installed system on the disk. Continue? [y/N] 	Esto puede modificar el sistema instalado en el disco. ¿Continuar? [y/N] 
+shader cache left at the default size (less than 60 GiB free)	la caché de shaders se dejó en el tamaño predeterminado (menos de 60 GiB libres)
+shader cache may grow to 10 GiB (log out and in)	la caché de shaders puede crecer hasta 10 GiB (cierra sesión y vuelve a entrar)
+A friendly start. Everything you need is one click away.	Un comienzo amable. Todo lo que necesitas está a un clic.
+🖥  Drivers\nSee what this computer needs	🖥  Controladores\nMira qué necesita este equipo
+📋  Support report\nOne file for whoever helps you	📋  Informe de soporte\nUn archivo para quien te ayude
+Help	Ayuda
+Make a support report	Crear un informe de soporte
+Arch wiki (online)	Wiki de Arch (en línea)
+A support report collects what a helper needs (personal data removed, nothing is uploaded): sunshine-support	Un informe de soporte reúne lo que necesita quien te ayuda (sin datos personales, no se sube nada): sunshine-support
+Make the report now?	¿Crear el informe ahora?
+The report could not be made; run sunshine-support yourself.	No se pudo crear el informe; ejecuta sunshine-support tú mismo.
+Sunshine Visuals	Sunshine Visuals
+Terminal logo	Logo de la terminal
+Wallpaper	Fondo de pantalla
+Sun look	Aspecto del sol
+The logo fastfetch shows in the terminal. Choose one that came with the system or add your own.	El logo que muestra fastfetch en la terminal. Elige uno que venga con el sistema o añade el tuyo.
+Use this logo	Usar este logo
+Add my own...	Añadir el mío...
+Add my own logo from a file	Añadir mi propio logo desde un archivo
+This sun's logo	Logo de este sol
+Get the shipped logos again from GitHub	Obtener de nuevo los logos incluidos desde GitHub
+Download the logos that came with the system again	Descargar de nuevo los logos que vinieron con el sistema
+in use	en uso
+mine	mío
+This logo is missing. Use the button below to get it again.	Falta este logo. Usa el botón de abajo para obtenerlo de nuevo.
+Done. Open a new terminal to see it.	Listo. Abre una terminal nueva para verlo.
+Not changed: 	Sin cambios: 
+cancelled	cancelado
+Choose a logo	Elige un logo
+Logos and pictures	Logos e imágenes
+All files	Todos los archivos
+Getting the logos from GitHub...	Obteniendo los logos desde GitHub...
+Done.	Listo.
+Could not get the logos.	No se pudieron obtener los logos.
+Wallpapers of every sun. The Gate wallpaper of each sun comes first.	Fondos de pantalla de cada sol. El fondo Gate de cada sol va primero.
+Use this wallpaper	Usar este fondo
+Use my own picture...	Usar mi propia imagen...
+This sun's Gate wallpaper	Fondo Gate de este sol
+Choose a picture	Elige una imagen
+Pictures	Imágenes
+Only the look changes: logo, login screen, boot menu and accent colour. Your edition stays the same.	Solo cambia el aspecto: logo, pantalla de inicio de sesión, menú de arranque y color de acento. Tu edición sigue igual.
+Wear	Vestir
+Wear the visuals of 	Vestir los visuales de 
+Change my wallpaper too (all of them stay available in the Wallpaper tab)	Cambiar también mi fondo de pantalla (todos siguen disponibles en la pestaña Fondo de pantalla)
+This edition's own look	El aspecto propio de esta edición
+Applying... (the administrator password is asked once)	Aplicando... (la contraseña de administrador se pide una vez)
+Done. The login screen and boot menu change at the next start.	Listo. La pantalla de inicio de sesión y el menú de arranque cambian en el próximo inicio.
+Not everything was applied: 	No todo se aplicó: 
+Left out of this update (everything else was updated):	Excluido de esta actualización (todo lo demás se actualizó):
+They keep their old version and work as before. Update them yourself later: sudo pacman -S <package> (the reason above says what is missing).	Conservan su versión anterior y funcionan como antes. Actualízalos tú más tarde: sudo pacman -S <package> (el motivo de arriba dice qué falta).
+These packages cannot be updated right now because of their dependencies:	Estos paquetes no se pueden actualizar ahora por sus dependencias:
+Leave them out and update everything else?	¿Excluirlos y actualizar todo lo demás?
+Signing keys changed: trusting the current key for good	Las claves de firma cambiaron: se confía en la clave actual de forma definitiva
+The current signing key could not be authenticated; nothing was trusted. See the message above.	No se pudo autenticar la clave de firma actual; no se confió en nada. Mira el mensaje anterior.
+The address of the current repository is unknown.	Se desconoce la dirección del repositorio actual.
+The keyring package could not be installed from the current repository; the old repository setting is back.	No se pudo instalar el paquete del llavero de claves desde el repositorio actual; se restauró la configuración anterior del repositorio.
+The current signing key is trusted permanently	La clave de firma actual es de confianza de forma permanente
+The restore point could not be made: not going on.	No se pudo crear el punto de restauración: no se continúa.
+Restore point made	Punto de restauración creado
+Restore points are not set up on this system: going on without one.	Los puntos de restauración no están configurados en este sistema: se continúa sin uno.
+The battery is low and the charger is not connected: an update that is cut off halfway can leave the system unbootable.	La batería está baja y el cargador no está conectado: una actualización interrumpida a medias puede dejar el sistema sin poder arrancar.
+Take a restore point and update anyway?	¿Crear un punto de restauración y actualizar de todos modos?
+no answer means no	sin respuesta significa no
+Another package manager is working right now (process *	Otro gestor de paquetes está trabajando ahora mismo (proceso *
+Stopping it in the middle of its work can leave packages half-installed or with missing files and the package database inconsistent; if a kernel, the boot loader or a core library is being replaced, the computer may not start afterwards.	Detenerlo en mitad de su trabajo puede dejar paquetes a medio instalar o con archivos que faltan y la base de datos de paquetes inconsistente; si se está reemplazando un kernel, el cargador de arranque o una biblioteca esencial, puede que el equipo no arranque después.
+Waiting for it to finish is safe. You can also stop it now: it is ended and its lock file is removed.	Esperar a que termine es seguro. También puedes detenerlo ahora: se finaliza y se elimina su archivo de bloqueo.
+Take a restore point, stop it and go on?	¿Crear un punto de restauración, detenerlo y continuar?
+The process could not be stopped.	No se pudo detener el proceso.
+Stopped, and the lock file is removed	Detenido, y el archivo de bloqueo eliminado
+You booted into a restore point (snapshot).	Arrancaste en un punto de restauración (instantánea).
+An update made here is lost when you boot normally again, or leaves the restore point and the system out of step. Restore it first from the boot menu or sunshine-snapshot.	Una actualización hecha aquí se pierde cuando vuelvas a arrancar normalmente, o deja el punto de restauración y el sistema desincronizados. Restáuralo primero desde el menú de arranque o con sunshine-snapshot.
+This needs a terminal: nothing was changed.	Esto necesita una terminal: no se cambió nada.
+To update here anyway, enter your password:	Para actualizar aquí de todos modos, introduce tu contraseña:
+Type this code exactly to continue:	Escribe este código exactamente para continuar:
+The code did not match: nothing was changed.	El código no coincidió: no se cambió nada.
+The package databases could not be refreshed: the updater is not updated first.	No se pudieron refrescar las bases de datos de paquetes: el actualizador no se actualiza primero.
+The updater itself	El propio actualizador
+Files of sunshine-base copied by an older tools sync are taken over by the package.	Los archivos de sunshine-base copiados por una sincronización de herramientas anterior los asume el paquete.
+The updater could not be updated first: going on with the installed one.	No se pudo actualizar primero el actualizador: se continúa con el instalado.
+The updater was updated: starting again with the new one	El actualizador se actualizó: se inicia de nuevo con el nuevo
+The new version of the updater could not be downloaded: going on with the installed one.	No se pudo descargar la nueva versión del actualizador: se continúa con el instalado.
+Configuration files waiting for review	Archivos de configuración pendientes de revisión
+Some configuration files were not reviewed; run sunshine-pacnew review later.	Algunos archivos de configuración no se revisaron; ejecuta sunshine-pacnew review más tarde.
+Restart the computer to finish.	Reinicia el equipo para terminar.
+The initramfs could not be rebuilt (run: sudo sunshine-boot-rebuild). Do not restart before that works.	No se pudo reconstruir el initramfs (ejecuta: sudo sunshine-boot-rebuild). No reinicies hasta que funcione.
+Nothing was updated: set the clock first, then update again.	No se actualizó nada: ajusta primero el reloj y luego actualiza de nuevo.
+Signatures fail because the clock is wrong: no downloaded file was deleted. Set the clock, then update again.	Las firmas fallan porque el reloj está mal: no se eliminó ningún archivo descargado. Ajusta el reloj y luego actualiza de nuevo.
+The clock could not be checked (no time synchronisation, nothing to compare with).	No se pudo comprobar el reloj (sin sincronización horaria, nada con qué comparar).
+The clock of this computer is wrong: installed software is newer than today's date.	El reloj de este equipo está mal: el software instalado es más reciente que la fecha de hoy.
+The clock shows:	El reloj muestra:
+Connect to the internet, or set the time yourself:	Conéctate a internet o ajusta la hora tú mismo:
+The system disk may not have enough free space for this update. You can free some space first (sunshine-cleanup).	Puede que el disco del sistema no tenga suficiente espacio libre para esta actualización. Puedes liberar algo de espacio primero (sunshine-cleanup).
+Update anyway?	¿Actualizar de todos modos?
+Switch on time synchronisation and try to set the clock?	¿Activar la sincronización horaria e intentar ajustar el reloj?
+Free:	Libre:
+Needed:	Necesario:
+Services still using the old libraries	Servicios que aún usan las bibliotecas antiguas
+Restart these services now?	¿Reiniciar estos servicios ahora?
+Some services could not be restarted; restart the computer when convenient.	Algunos servicios no se pudieron reiniciar; reinicia el equipo cuando te venga bien.
+services still using replaced libraries (restart them or the computer):	servicios que aún usan bibliotecas reemplazadas (reiníciales o reinicia el equipo):
+restarted	reiniciado
+could not be restarted	no se pudo reiniciar
+restart the computer	reinicia el equipo
+could not refresh the mirror list: keeping the current list	no se pudo refrescar la lista de espejos: se conserva la lista actual
+sunshine-mirrors is not installed yet (it is installed by this update and used next time): keeping the current list	sunshine-mirrors aún no está instalado (lo instala esta actualización y se usará la próxima vez): se conserva la lista actual
+could not refresh the mirror list (the current one is kept)	no se pudo refrescar la lista de espejos (se conserva la actual)
+package keyring is usable	el llavero de claves de paquetes es utilizable
+the keyring could not be recreated (see above; the old one was not changed)	no se pudo recrear el llavero de claves (mira arriba; el anterior no se cambió)
+needed a lazy unmount of	necesitó un desmontaje diferido de
+check for processes still using it	comprueba si hay procesos que aún lo usan
+could not unmount	no se pudo desmontar
+LUKS mapping is still mounted	el mapeo LUKS sigue montado
+could not close LUKS mapping	no se pudo cerrar el mapeo LUKS
+mounted	montado
+but it is not the selected system (no /etc/os-release or /etc/fstab)	pero no es el sistema seleccionado (sin /etc/os-release ni /etc/fstab)
+cannot create mount point	no se puede crear el punto de montaje
+on	en
+sunshine-repo ensure failed	sunshine-repo ensure falló
+core packages are installed	los paquetes base están instalados
+missing	falta
+reinstalled	reinstalado
+could not reinstall (no network? see	no se pudo reinstalar (¿sin red? mira
+could not be restored	no se pudo restaurar
+/boot has only	/boot solo tiene
+free: an initramfs would be written half-way. Remove an old kernel (sunshine-kernel remove) or enlarge /boot first.	libres: un initramfs se escribiría a medias. Elimina un kernel antiguo (sunshine-kernel remove) o amplía /boot primero.
+EFI partition UUID in fstab corrected to	UUID de la partición EFI en fstab corregido a
+old file kept as fstab.sunshine-old	archivo antiguo conservado como fstab.sunshine-old
+grub-install (NVRAM) failed; see	grub-install (NVRAM) falló; mira
+EFI/BOOT/BOOTX64.EFI belongs to another system on this partition: left as it is.	EFI/BOOT/BOOTX64.EFI pertenece a otro sistema en esta partición: se deja como está.
+No boot entry was written. To replace that loader anyway run with	No se escribió ninguna entrada de arranque. Para reemplazar ese cargador de todos modos, ejecuta con
+the fallback loader was not recorded	no se registró el cargador de respaldo
+could not run, status	no se pudo ejecutar, estado
+boot menu rebuilt and checked	menú de arranque reconstruido y comprobado
+sunshine-doctor found problems it could not repair (see above)	sunshine-doctor encontró problemas que no pudo reparar (mira arriba)
+file system is still mounted; unmount it before checking	el sistema de archivos sigue montado; desmóntalo antes de comprobarlo
+file system is clean	el sistema de archivos está limpio
+The file system has errors.	El sistema de archivos tiene errores.
+Repair them now? (changes the disk) [y/N] 	¿Repararlos ahora? (modifica el disco) [y/N] 
+file system repaired	sistema de archivos reparado
+file system errors left unrepaired (run again and confirm, or SUNSHINE_RESCUE_YES=1)	errores del sistema de archivos sin reparar (ejecuta de nuevo y confirma, o SUNSHINE_RESCUE_YES=1)
+Password verification is disabled for this installation.	La verificación de contraseña está desactivada para esta instalación.
+No password-enabled accounts were found on the installed system.	No se encontraron cuentas con contraseña en el sistema instalado.
+Select an account from the installed system. The password is checked against that system; the live session password is not used.	Selecciona una cuenta del sistema instalado. La contraseña se comprueba contra ese sistema; no se usa la contraseña de la sesión en vivo.
+Installed account: 	Cuenta instalada: 
+That account was not found or has no password set.	No se encontró esa cuenta o no tiene contraseña.
+Password for	Contraseña de
+The installed account password did not match.	La contraseña de la cuenta instalada no coincidió.
+Installed account verified	Cuenta instalada verificada
+Left mounted. To unmount: sunshine-rescue umount	Se deja montado. Para desmontar: sunshine-rescue umount
+Passwordless recovery is currently enabled.	La recuperación sin contraseña está activada actualmente.
+Recovery currently requires a password from the installed system.	Actualmente la recuperación requiere una contraseña del sistema instalado.
+Require an installed-system password (recommended)	Exigir una contraseña del sistema instalado (recomendado)
+Allow passwordless repair from physical console access	Permitir reparación sin contraseña con acceso físico a la consola
+Setting a new password never asks for the old one, with either choice, so a forgotten password can always be recovered.	Establecer una contraseña nueva nunca pide la anterior, con cualquiera de las dos opciones, así que una contraseña olvidada siempre se puede recuperar.
+Installed-system password verification is required.	Se requiere la verificación de contraseña del sistema instalado.
+Anyone with physical access can repair this system without its password. Continue? [y/N] 	Cualquiera con acceso físico puede reparar este sistema sin su contraseña. ¿Continuar? [y/N] 
+Passwordless recovery enabled.	Recuperación sin contraseña activada.
+The disk	El disco
+reports a hardware failure (SMART). Repairs can make a dying disk worse: copy your files first (the live session has ddrescue and rsync). To repair anyway: SUNSHINE_RESCUE_FORCE=1 sunshine-rescue repair	informa de un fallo de hardware (SMART). Las reparaciones pueden empeorar un disco que se está muriendo: copia tus archivos primero (la sesión en vivo tiene ddrescue y rsync). Para reparar de todos modos: SUNSHINE_RESCUE_FORCE=1 sunshine-rescue repair
+log kept on the repaired system	registro conservado en el sistema reparado
+Change installed-system password requirement	Cambiar el requisito de contraseña del sistema instalado
+No regular user accounts were found on the selected system.	No se encontraron cuentas de usuario normales en el sistema seleccionado.
+Accounts found on the installed system:	Cuentas encontradas en el sistema instalado:
+Enter one of these names. The current password is not needed; this sets a new password.	Introduce uno de estos nombres. No hace falta la contraseña actual; esto establece una nueva.
+Account name: 	Nombre de la cuenta: 
+kernel image rewritten	imagen del kernel reescrita
+No answer (there is no terminal): nothing was changed. Run it in a terminal, or add --yes.	Sin respuesta (no hay terminal): no se cambió nada. Ejecútalo en una terminal o añade --yes.
+This installation never finished (it stopped half way): there is nothing to repair. Start the installer and install again.	Esta instalación nunca terminó (se detuvo a medias): no hay nada que reparar. Inicia el instalador e instala de nuevo.
+could not make a temporary merge file	no se pudo crear un archivo de fusión temporal
+no changes made; both files were kept	no se hicieron cambios; se conservaron ambos archivos
+merged	fusionado
+could not save the merged file	no se pudo guardar el archivo fusionado
+nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano no está instalado: instala nano o una herramienta gráfica de fusión (meld, kdiff3).
+Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Conserva las líneas que quieras entre <<<<<<< yours y >>>>>>> new, borra los marcadores y luego Ctrl+O, Enter, Ctrl+X.
+Press Enter to open nano.	Pulsa Enter para abrir nano.
+markers are still in the file: nothing was changed	los marcadores siguen en el archivo: no se cambió nada
+merge did not finish; run sunshine-pacnew review again	la fusión no terminó; ejecuta sunshine-pacnew review de nuevo
+Fastfetch logos	Logos de Fastfetch
+What's new	Novedades
+📰  What's new	📰  Novedades
+Sunshine OS and Arch Linux news	Noticias de Sunshine OS y Arch Linux
+Accessibility	Accesibilidad
+♿  Accessibility\nScreen reader, contrast, large text	♿  Accesibilidad\nLector de pantalla, contraste, texto grande
+Screen reader (Orca)	Lector de pantalla (Orca)
+High contrast	Alto contraste
+Large text	Texto grande
+The screen reader starts with every login while it is on. In the boot menu choose the entry with screen reader.	El lector de pantalla se inicia en cada inicio de sesión mientras esté activado. En el menú de arranque elige la entrada con lector de pantalla.
+Sunshine OS	Sunshine OS
+Arch Linux	Arch Linux
+Needs your action before updating	Requiere tu acción antes de actualizar
+Machine translation, not yet reviewed.	Traducción automática, aún sin revisar.
+Starting…	Iniciando…
+Show details	Mostrar detalles
+Hide details	Ocultar detalles
+Update in a terminal	Actualizar en una terminal
+Restart now	Reiniciar ahora
+The system is up to date.	El sistema está actualizado.
+The kernel was updated: restart when convenient.	El kernel se actualizó: reinicia cuando te venga bien.
+The update did not finish.	La actualización no terminó.
+The update stopped before changing anything: it needs your decision.	La actualización se detuvo sin cambiar nada: necesita tu decisión.
+Finished	Terminado
+Stopped	Detenido
+Updates are waiting	Hay actualizaciones pendientes
+A new Sunshine OS release is available.	Hay una nueva versión de Sunshine OS.
+package updates are ready.	actualizaciones de paquetes listas.
+They include Sunshine OS themes and tools.	Incluyen temas y herramientas de Sunshine OS.
+Update	Actualizar
+Nothing was updated: this is the live session.	No se actualizó nada: esta es la sesión en vivo.
+Nothing was updated: read the Arch Linux news above first, then run sunshine-update in a terminal.	No se actualizó nada: lee primero las noticias de Arch Linux de arriba y luego ejecuta sunshine-update en una terminal.
+more news for your packages	noticias más sobre tus paquetes
+orphaned packages	paquetes huérfanos
+.pacnew files to review	archivos .pacnew por revisar
+A restart is recommended after updating:	Se recomienda reiniciar tras actualizar:
+Later	Más tarde
+Again: 	Otra vez: 
+Backing up	Haciendo la copia de seguridad
+Backup password: 	Contraseña de la copia de seguridad: 
+Choose a backup password (you need it to restore; there is no way to recover it): 	Elige una contraseña para la copia de seguridad (la necesitas para restaurar; no hay forma de recuperarla): 
+backup finished	copia de seguridad terminada
+backup repository created at	repositorio de copias de seguridad creado en
+daily backup is off	la copia de seguridad diaria está desactivada
+daily backup is on	la copia de seguridad diaria está activada
+no backup repository yet: sunshine-backup init /path	aún no hay repositorio de copias de seguridad: sunshine-backup init /path
+password saved in your keyring	contraseña guardada en tu llavero
+restic is not installed: sudo pacman -S restic	restic no está instalado: sudo pacman -S restic
+restored into	restaurado en
+the backup is intact	la copia de seguridad está intacta
+the backup location is not available (is the disk connected?)	la ubicación de la copia de seguridad no está disponible (¿está conectado el disco?)
+the password is not in your keyring, so a background backup cannot run (unlock the keyring, or run sunshine-backup init again)	la contraseña no está en tu llavero, así que una copia en segundo plano no puede ejecutarse (desbloquea el llavero o ejecuta sunshine-backup init de nuevo)
+the passwords differ or are empty	las contraseñas no coinciden o están vacías
+an earlier update has not booted yet: the copy of the system from before it is kept	una actualización anterior aún no ha arrancado: se conserva la copia del sistema previa a ella
+could not wire the emergency hook into /etc/mkinitcpio.conf	no se pudo conectar el gancho de emergencia en /etc/mkinitcpio.conf
+inside a chroot: no copy is made	dentro de un chroot: no se hace ninguna copia
+note: a boot that stops in the initramfs emergency shell or hangs there restarts by itself (after 120 s, Enter keeps the shell; 300 s without progress) in an initramfs built from now on; a hang in the kernel needs a manual restart	nota: un arranque que se detiene en la shell de emergencia del initramfs o se cuelga allí se reinicia solo (tras 120 s; Enter mantiene la shell; 300 s sin progreso) en un initramfs construido a partir de ahora; un cuelgue en el kernel requiere reinicio manual
+note: the last update did not boot and was rolled back	nota: la última actualización no arrancó y se revirtió
+off.	desactivado.
+on. The next package transaction is protected.	activado. La próxima transacción de paquetes está protegida.
+restart the computer: it starts the system from before the last update	reinicia el equipo: arrancará el sistema anterior a la última actualización
+the rollback finished, but its desktop notice could not be saved	la reversión terminó, pero no se pudo guardar su aviso de escritorio
+the update booted	la actualización arrancó
+the working system is kept: if the update does not boot three times, it comes back by itself	se conserva el sistema que funciona: si la actualización no arranca tres veces, vuelve por sí sola
+warning: this boot has no panic=N on its kernel command line: a kernel panic will wait instead of restarting, so the three tries need a manual restart each	aviso: este arranque no tiene panic=N en la línea de comandos del kernel: un pánico del kernel esperará en lugar de reiniciar, así que cada uno de los tres intentos necesita un reinicio manual
+you are running the kept copy; to stay on it: sudo sunshine-bootguard rollback	estás usando la copia conservada; para quedarte en ella: sudo sunshine-bootguard rollback
+Boot (initramfs / dracut)	Arranque (initramfs / dracut)
+Conflicts and orphans	Conflictos y huérfanos
+Disk space	Espacio en disco
+File system sanity	Integridad del sistema de archivos
+Journal: errors this boot	Registro: errores en este arranque
+Package integrity	Integridad de los paquetes
+Packages	Paquetes
+Performance	Rendimiento
+Services and daemons	Servicios y demonios
+Snapshots	Puntos de restauración
+Temperatures	Temperaturas
+Available versions	Versiones disponibles
+Install	Instalar
+Installed	Instalado
+The restore point could not be made: going on without it.	No se pudo crear el punto de restauración: se continúa sin él.
+To go forward again	Para volver a avanzar
+Which one? (number, empty = cancel)	¿Cuál? (número, vacío = cancelar)
+is now	ahora es
+stays at this version: updates skip it. Undo: remove it from IgnorePkg in /etc/pacman.conf	se queda en esta versión: las actualizaciones lo omiten. Deshacer: quítalo de IgnorePkg en /etc/pacman.conf
+Done. Run sunshine-sanity to check the result. Reboot to finish.	Hecho. Ejecuta sunshine-sanity para comprobar el resultado. Reinicia para terminar.
+Refreshing the package database and keyring	Actualizando la base de datos de paquetes y el llavero de claves
+Reinstalling the base system	Reinstalando el sistema base
+Restoring system settings	Restaurando la configuración del sistema
+base system reinstalled	sistema base reinstalado
+could not make the backup folder	no se pudo crear la carpeta de copias de seguridad
+could not restore settings; old ones are in	no se pudo restaurar la configuración; la anterior está en
+initramfs	initramfs
+no Sunshine copy of this was found, yours is kept	no se encontró una copia de Sunshine de esto, se conserva la tuya
+pending config updates could not be applied; run: sunshine-pacnew review	no se pudieron aplicar las actualizaciones de configuración pendientes; ejecuta: sunshine-pacnew review
+reinstall had errors; see above	la reinstalación tuvo errores; mira arriba
+settings restored, old ones in	configuración restaurada, la anterior está en
+step(s) failed; see above	paso(s) fallido(s); mira arriba
+32-bit Vulkan loader present (Steam)	cargador Vulkan de 32 bits presente (Steam)
+Audio	Audio
+DNS does not work	DNS no funciona
+DNS is still broken: try a public resolver: nmcli con mod <name> ipv4.dns 1.1.1.1	DNS sigue sin funcionar: prueba un resolvedor público: nmcli con mod <name> ipv4.dns 1.1.1.1
+Display	Pantalla
+NVIDIA proprietary driver in use	Se usa el controlador propietario de NVIDIA
+Network	Red
+NetworkManager is not installed	NetworkManager no está instalado
+NetworkManager is not running	NetworkManager no se está ejecutando
+NetworkManager is running	NetworkManager se está ejecutando
+Nothing was changed.	No se cambió nada.
+Reset the saved screen layout (fixes wrong resolution, a black second screen)? [y/N] 	¿Restablecer la disposición de pantallas guardada (corrige una resolución incorrecta o un segundo monitor negro)? [y/N] 
+Snapper was set up again	Snapper se configuró de nuevo
+Storage	Almacenamiento
+This cannot be undone. Type reset-snapper to go on:	Esto no se puede deshacer. Escribe reset-snapper para continuar:
+Type yes to go on:	Escribe yes para continuar:
+Vulkan finds no device (games will not start with Proton)	Vulkan no encuentra ningún dispositivo (los juegos no arrancarán con Proton)
+Vulkan runs on the CPU only	Vulkan solo se ejecuta en la CPU
+Wi-Fi is switched off	el Wi-Fi está apagado
+a login page (captive portal) is blocking: open a browser	una página de inicio de sesión (portal cautivo) lo bloquea: abre un navegador
+a radio is blocked by software (airplane mode?)	un módulo de radio está bloqueado por software (¿modo avión?)
+an NVIDIA card is present but the NVIDIA driver is not loaded	hay una tarjeta NVIDIA pero el controlador de NVIDIA no está cargado
+an audio output exists	existe una salida de audio
+audio services restarted	servicios de audio reiniciados
+hardware OpenGL	OpenGL por hardware
+kscreen-doctor is not available in this session	kscreen-doctor no está disponible en esta sesión
+lib32-vulkan-icd-loader is missing: Steam games will not start	falta lib32-vulkan-icd-loader: los juegos de Steam no arrancarán
+names resolve (DNS works)	los nombres se resuelven (el DNS funciona)
+no Wi-Fi adapter was found: some chips need a driver (sunshine-drivers detect)	no se encontró ningún adaptador Wi-Fi: algunos chips necesitan un controlador (sunshine-drivers detect)
+no active connection	ninguna conexión activa
+no audio output device	ningún dispositivo de salida de audio
+no default route (not connected)	ninguna ruta predeterminada (sin conexión)
+no internet beyond the router	sin internet más allá del router
+no monitor detected by Plasma	Plasma no detecta ningún monitor
+no native packages found	no se encontraron paquetes nativos
+no radio is blocked	ningún módulo de radio está bloqueado
+nothing needed repairing	nada necesitaba reparación
+repairs made	reparaciones hechas
+restore points are not set up: going on without one	los puntos de restauración no están configurados: se continúa sin ellos
+restore points that will be deleted	puntos de restauración que se eliminarán
+run: sudo sunshine-drivers install (then restart)	ejecuta: sudo sunshine-drivers install (y luego reinicia)
+run: sunshine-gaming install	ejecuta: sunshine-gaming install
+software rendering: the graphics driver is not working	renderizado por software: el controlador gráfico no funciona
+the internet is reachable	internet es accesible
+the kernel sees no sound card: a sound firmware may be missing (sof-firmware) or the driver is not loaded	el kernel no ve ninguna tarjeta de sonido: puede faltar un firmware de sonido (sof-firmware) o el controlador no está cargado
+the open nouveau driver is in use: slower, no Vulkan for games	se usa el controlador abierto nouveau: más lento, sin Vulkan para juegos
+the output is muted	la salida está silenciada
+the package databases are now newer than the system: run sunshine-update before installing anything else	las bases de datos de paquetes ahora son más nuevas que el sistema: ejecuta sunshine-update antes de instalar nada más
+the restore point could not be made: not going on	no se pudo crear el punto de restauración: no se continúa
+the restore points could not all be deleted: Snapper was not reset	no se pudieron eliminar todos los puntos de restauración: Snapper no se restableció
+unused Flatpak runtimes: flatpak uninstall --unused	runtimes de Flatpak sin usar: flatpak uninstall --unused
+vulkaninfo is not installed (pacman -S vulkan-tools)	vulkaninfo no está instalado (pacman -S vulkan-tools)
+you booted from a restore point: reset Snapper from the normal system	has arrancado desde un punto de restauración: restablece Snapper desde el sistema normal
+core/extra were missing: wrote a standard pacman.conf (old one kept as pacman.conf.broken)	faltaban core/extra: se escribió un pacman.conf estándar (el anterior se conserva como pacman.conf.broken)
+no mirror of the list answered: put the Arch geo mirror first	ningún espejo de la lista respondió: pon primero el espejo geográfico de Arch
+driver setup failed: run sunshine-drivers install	la configuración del controlador falló: ejecuta sunshine-drivers install
+Details	Detalles
+Fixing before the update	Arreglos antes de la actualización
+The intervention failed, the update is stopped	La intervención falló, la actualización se detiene
+The restore point could not be made: nothing was changed.	No se pudo crear el punto de restauración: no se cambió nada.
+What it is about	De qué se trata
+skipped: not in the signed manifest, or changed	omitido: no está en el manifiesto firmado, o ha cambiado
+would apply	se aplicaría
+cannot tell which kernel is running: restart the computer first	no se puede saber qué kernel se está ejecutando: reinicia el equipo primero
+failed three times and is left alone; try again with: sunshine-migrate redo	falló tres veces y se deja en paz; inténtalo de nuevo con: sunshine-migrate redo
+handled	gestionado
+identical, update file removed	idéntico, archivo de actualización eliminado
+keep mine	conservar el mío
+kept	conservado
+left for you	dejado para ti
+merge in a tool	fusionar con una herramienta
+no pending config updates	no hay actualizaciones de configuración pendientes
+replaced	reemplazado
+review needs a terminal	la revisión necesita una terminal
+skip	omitir
+skipping (never merged automatically)	se omite (nunca se fusiona automáticamente)
+take new	tomar el nuevo
+waiting: sunshine-pacnew auto, then sunshine-pacnew review	en espera: sunshine-pacnew auto, luego sunshine-pacnew review
+you never changed it: replaced by the new version	nunca lo cambiaste: reemplazado por la versión nueva
+/etc/default/scx was edited by you: not touching it	/etc/default/scx fue editado por ti: no se toca
+NTSync for Wine, writeback caps for USB sticks and HDDs, sane time servers	NTSync para Wine, límites de escritura diferida para memorias USB y discos duros, servidores de hora razonables
+Note: these schedulers are not measured by Sunshine OS. They can help frame times in some games and hurt others; compare with: sunshine-performance bench. Off is the default.	Nota: Sunshine OS no ha medido estos planificadores. Pueden mejorar los tiempos de fotograma en algunos juegos y empeorarlos en otros; compara con: sunshine-performance bench. Desactivado por defecto.
+no sched_ext scheduler: the kernel's own scheduler runs	no hay planificador sched_ext: se ejecuta el planificador propio del kernel
+profile removed (running zram swap and installed packages stay until reboot)	perfil eliminado (el swap zram en uso y los paquetes instalados permanecen hasta reiniciar)
+running scheduler	planificador en ejecución
+scheduler set	planificador establecido
+scx-scheds is not installed: pacman -S scx-scheds	scx-scheds no está instalado: pacman -S scx-scheds
+this kernel has no sched_ext (the zen, cachyos and mainline 6.12+ kernels of Arch do)	este kernel no tiene sched_ext (los kernels zen, cachyos y mainline 6.12+ de Arch sí)
+this kernel has no sched_ext: boot linux-zen or linux-cachyos first	este kernel no tiene sched_ext: arranca antes linux-zen o linux-cachyos
+this kernel has sched_ext	este kernel tiene sched_ext
+undo with: sunshine-performance scx off	deshacer con: sunshine-performance scx off
+unknown scheduler	planificador desconocido
+/usr is now read-only (packages can still be installed)	/usr ahora es de solo lectura (aún se pueden instalar paquetes)
+/usr is writable	/usr es escribible
+could not remount /usr	no se pudo volver a montar /usr
+read-only protection: off	protección de solo lectura: desactivada
+read-only protection: on	protección de solo lectura: activada
+Restart recommended	Se recomienda reiniciar
+These updates take effect after a restart:	Estas actualizaciones surten efecto tras reiniciar:
+Core packages	Paquetes básicos
+Done. If something is still wrong, log out and in again. To go back: sunshine-reset-plasma --undo	Hecho. Si algo sigue mal, cierra la sesión y vuelve a entrar. Para volver atrás: sunshine-reset-plasma --undo
+Putting the Sunshine OS defaults back	Restableciendo los valores predeterminados de Sunshine OS
+Saving your current settings	Guardando tu configuración actual
+no backup found	no se encontró ninguna copia de seguridad
+panels, theme and shortcuts re-applied	paneles, tema y atajos aplicados de nuevo
+saved in	guardado en
+settings from	configuración de
+Applying	Aplicando
+Pulling the latest themes and configs	Descargando los últimos temas y configuraciones
+could not pull from the repository; applying the last saved component profiles	no se pudo descargar del repositorio; se aplican los últimos perfiles de componentes guardados
+/etc/fstab has problems (findmnt --verify)	/etc/fstab tiene problemas (findmnt --verify)
+/etc/fstab is valid	/etc/fstab es válido
+/etc/shadow has unsafe permissions	/etc/shadow tiene permisos inseguros
+EFI system partition is not mounted	la partición del sistema EFI no está montada
+Everything is in order.	Todo está en orden.
+Repair with: sunshine-fix	Reparar con: sunshine-fix
+SSH accepts passwords (keys are safer)	SSH acepta contraseñas (las claves son más seguras)
+SSH allows root login	SSH permite el acceso de root
+Security	Seguridad
+Services	Servicios
+a kernel is installed in /boot	hay un kernel instalado en /boot
+accounts without a password were not checked (needs root)	no se comprobaron las cuentas sin contraseña (requiere root)
+an account has an empty password	una cuenta tiene la contraseña vacía
+another account has uid 0	otra cuenta tiene uid 0
+clock is not synchronised (breaks package signatures when far off)	el reloj no está sincronizado (rompe las firmas de paquetes si se desvía mucho)
+clock is synchronised	el reloj está sincronizado
+failed service(s): systemctl --failed	servicios fallidos: systemctl --failed
+firewall and SSH settings were not checked (needs root)	no se comprobaron los ajustes del cortafuegos y de SSH (requiere root)
+firewall is off (sudo ufw enable)	el cortafuegos está desactivado (sudo ufw enable)
+firewall is on	el cortafuegos está activado
+full	lleno
+kernel pointers hidden	punteros del kernel ocultos
+kernel.kptr_restrict is 0	kernel.kptr_restrict es 0
+mirrorlist has servers	mirrorlist tiene servidores
+missing initramfs for	falta el initramfs de
+no /boot/grub/grub.cfg (another boot loader?)	no hay /boot/grub/grub.cfg (¿otro gestor de arranque?)
+no account without a password hash entry	ninguna cuenta sin entrada de hash de contraseña
+no firewall installed	no hay cortafuegos instalado
+no kernel in /boot	no hay kernel en /boot
+no mirrors enabled	ningún espejo activado
+no problems	sin problemas
+package database has broken dependencies (pacman -Dk)	la base de datos de paquetes tiene dependencias rotas (pacman -Dk)
+package signature checking is switched off	la comprobación de firmas de paquetes está desactivada
+package signatures are checked	las firmas de paquetes se comprueban
+problem(s)	problema(s)
+reports a failing disk (SMART)	informa de un disco que falla (SMART)
+root is the only uid 0 account	root es la única cuenta con uid 0
+stale pacman lock (db.lck)	bloqueo obsoleto de pacman (db.lck)
+used	usado
+warning(s)	aviso(s)
+Boot files signed.	Archivos de arranque firmados.
+Continue? [y/N] 	¿Continuar? [y/N] 
+DKMS modules (VirtualBox, some drivers) cannot be signed this way.	Los módulos DKMS (VirtualBox, algunos controladores) no se pueden firmar de esta forma.
+Dry run: nothing was changed.	Simulación: no se cambió nada.
+GRUB could not be installed: nothing was signed or enrolled; the old GRUB is untouched if grub-install failed early	No se pudo instalar GRUB: no se firmó ni registró nada; el GRUB anterior queda intacto si grub-install falló pronto
+GRUB has no modules here: is grub installed?	GRUB no tiene módulos aquí: ¿está instalado grub?
+It protects GRUB and the kernels only, not the initramfs, grub.cfg or DKMS modules (use disk encryption too). Tested in a virtual machine; real computers differ.	Protege solo GRUB y los kernels, no el initramfs, grub.cfg ni los módulos DKMS (usa también cifrado de disco). Probado en una máquina virtual; los equipos reales pueden diferir.
+Keep the live medium at hand: if the computer does not start, switch Secure Boot off in the firmware.	Ten a mano el medio en vivo: si el equipo no arranca, desactiva Secure Boot en el firmware.
+Keys enrolled. Now open the firmware settings, switch Secure Boot ON and start Sunshine OS. If it does not start: switch Secure Boot off again.	Claves registradas. Ahora abre los ajustes del firmware, ACTIVA Secure Boot e inicia Sunshine OS. Si no arranca: desactiva Secure Boot de nuevo.
+No keys yet: run sudo sunshine-secureboot setup first.	Aún no hay claves: ejecuta primero sudo sunshine-secureboot setup.
+Nothing changed.	No se cambió nada.
+Run it from a terminal, or add --yes.	Ejecútalo desde una terminal, o añade --yes.
+Secure Boot	Secure Boot
+Secure Boot in the firmware	Secure Boot en el firmware
+Secure Boot is OFF and Sunshine OS already signs its boot files. To switch it on: enrol the keys (sudo sunshine-secureboot enroll, the firmware must be in Setup Mode), then turn Secure Boot ON in the firmware.	Secure Boot está DESACTIVADO y Sunshine OS ya firma sus archivos de arranque. Para activarlo: registra las claves (sudo sunshine-secureboot enroll, el firmware debe estar en Setup Mode) y luego ACTIVA Secure Boot en el firmware.
+Secure Boot is OFF: Sunshine OS starts normally. To use it with your own keys: sudo sunshine-secureboot setup	Secure Boot está DESACTIVADO: Sunshine OS arranca con normalidad. Para usarlo con tus propias claves: sudo sunshine-secureboot setup
+Secure Boot is ON and Sunshine OS signs its boot files. After a kernel update the signing runs by itself; check with: sbctl verify	Secure Boot está ACTIVADO y Sunshine OS firma sus archivos de arranque. Tras una actualización del kernel la firma se hace sola; comprueba con: sbctl verify
+Secure Boot is ON but Sunshine OS does not sign its boot files yet: if the system does not start, switch Secure Boot off in the firmware, or run: sudo sunshine-secureboot setup	Secure Boot está ACTIVADO pero Sunshine OS aún no firma sus archivos de arranque: si el sistema no arranca, desactiva Secure Boot en el firmware o ejecuta: sudo sunshine-secureboot setup
+Secure Boot is ON: switch it off in the firmware first (otherwise the GRUB installed now would not start), then run this again. Only if you know what you are doing: --even-if-enabled.	Secure Boot está ACTIVADO: desactívalo primero en el firmware (si no, el GRUB que se instale ahora no arrancaría) y luego ejecuta esto de nuevo. Solo si sabes lo que haces: --even-if-enabled.
+Secure Boot signing is already set up. To sign again: sudo sunshine-secureboot sign	La firma de Secure Boot ya está configurada. Para firmar de nuevo: sudo sunshine-secureboot sign
+Secure Boot signing is removed and GRUB is a plain one again. The keys the firmware holds can only be cleared in its settings.	La firma de Secure Boot se ha quitado y GRUB vuelve a ser uno normal. Las claves que guarda el firmware solo se pueden borrar en sus ajustes.
+Setup Mode (the firmware accepts new keys)	Setup Mode (el firmware acepta claves nuevas)
+Signing after updates is off. The keys and the signed files stay. Switch Secure Boot off in the firmware if you do not want it (a program cannot do that).	La firma tras las actualizaciones está desactivada. Las claves y los archivos firmados se conservan. Desactiva Secure Boot en el firmware si no lo quieres (un programa no puede hacerlo).
+Signing is ready; enrol the keys later with: sudo sunshine-secureboot enroll	La firma está lista; registra las claves más tarde con: sudo sunshine-secureboot enroll
+Sunshine OS signing	Firma de Sunshine OS
+The EFI system partition is not mounted at	La partición del sistema EFI no está montada en
+The Secure Boot state could not be read: check the firmware settings.	No se pudo leer el estado de Secure Boot: revisa los ajustes del firmware.
+The firmware is not in Setup Mode, so it cannot take new keys. Open the firmware settings (sudo systemctl reboot --firmware-setup), find Secure Boot, choose 'Clear keys' / 'Reset to Setup Mode', leave Secure Boot OFF, start Sunshine OS and run: sudo sunshine-secureboot enroll	El firmware no está en Setup Mode, por lo que no puede aceptar claves nuevas. Abre los ajustes del firmware (sudo systemctl reboot --firmware-setup), busca Secure Boot, elige 'Clear keys' / 'Reset to Setup Mode', deja Secure Boot DESACTIVADO, inicia Sunshine OS y ejecuta: sudo sunshine-secureboot enroll
+This computer started in BIOS (legacy) mode: Secure Boot does not apply.	Este equipo arrancó en modo BIOS (heredado): Secure Boot no se aplica.
+This computer started in BIOS (legacy) mode: Secure Boot needs UEFI.	Este equipo arrancó en modo BIOS (heredado): Secure Boot necesita UEFI.
+This will:	Esto hará lo siguiente:
+could not create the keys	no se pudieron crear las claves
+could not sign	no se pudo firmar
+create your own Secure Boot keys (kept in /var/lib/sbctl)	crear tus propias claves de Secure Boot (se guardan en /var/lib/sbctl)
+created	creado
+enrol the keys, together with Microsoft's, when the firmware is in Setup Mode	registrar las claves, junto con las de Microsoft, cuando el firmware esté en Setup Mode
+keys	claves
+not everything could be signed: the keys were NOT enrolled, so the computer still starts as before	no se pudo firmar todo: las claves NO se registraron, así que el equipo sigue arrancando como antes
+off	desactivado
+reinstall GRUB with every module it needs inside, so it starts under Secure Boot	reinstalar GRUB con todos los módulos necesarios dentro, para que arranque con Secure Boot
+sbctl is missing: install it with: sudo pacman -S sbctl	falta sbctl: instálalo con: sudo pacman -S sbctl
+sign GRUB and all kernels, and sign them again after each update	firmar GRUB y todos los kernels, y volver a firmarlos tras cada actualización
+signed files	archivos firmados
+Boot parameters	Parámetros de arranque
+Doctor (check only)	Doctor (solo comprobación)
+Drivers	Controladores
+Errors in this boot	Errores en este arranque
+Failed services	Servicios fallidos
+Kernels	Kernels
+Last package operations	Últimas operaciones con paquetes
+Last update log	Último registro de actualización
+Network (no addresses)	Red (sin direcciones)
+No paste service is set: add support_paste_url=https://... to /etc/sunshine/tools.conf (or use --forum).	No hay servicio de pegado configurado: añade support_paste_url=https://... a /etc/sunshine/tools.conf (o usa --forum).
+Nothing was sent.	No se envió nada.
+Pending config updates	Actualizaciones de configuración pendientes
+Previous boot errors	Errores del arranque anterior
+Send it to	Enviar a
+The first 40 lines of what would be sent:	Las primeras 40 líneas de lo que se enviaría:
+The upload failed; nothing more was sent.	La subida falló; no se envió nada más.
+support_paste_url must start with https://	support_paste_url debe empezar por https://
+could not be written	no se pudo escribir
+file(s) refused or not written, version stays	archivo(s) rechazado(s) o no escrito(s), la versión se mantiene
+installed tools are newer than the published release; keeping them	las herramientas instaladas son más nuevas que la versión publicada; se conservan
+no tools release address: install the sunshine-keyring package	no hay dirección de la versión de herramientas: instala el paquete sunshine-keyring
+refused (symbolic link in the path)	rechazado (enlace simbólico en la ruta)
+refused (unusual file mode)	rechazado (modo de archivo inusual)
+the update was incomplete	la actualización estaba incompleta
+A download failed. Refreshing mirrors and retrying once with the download timeout disabled.	Una descarga falló. Se actualizan los espejos y se reintenta una vez con el tiempo de espera de descarga desactivado.
+A driver step failed (see above); the system update itself is complete.	Un paso de controladores falló (mira arriba); la actualización del sistema en sí está completa.
+A package signature or cached package failed verification. Refreshing Sunshine and Arch keys, clearing only damaged downloads, and retrying once.	Una firma de paquete o un paquete en caché no superó la verificación. Se actualizan las claves de Sunshine y Arch, se borran solo las descargas dañadas y se reintenta una vez.
+AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again.	La actualización del AUR se canceló o falló; revisa los cambios de PKGBUILD y ejecuta sunshine-update de nuevo.
+Adopting the exact unowned sunshine-base files reported by pacman, then retrying the update.	Se adoptan los archivos exactos de sunshine-base sin propietario que indicó pacman y se reintenta la actualización.
+Another Sunshine update is already running.	Ya se está ejecutando otra actualización de Sunshine.
+Applying Sunshine system migrations	Aplicando las migraciones del sistema Sunshine
+Checks before updating	Comprobaciones antes de actualizar
+Checks of the update sources	Comprobaciones de las fuentes de actualización
+Drivers for this computer	Controladores para este equipo
+Finishing the interrupted update	Terminando la actualización interrumpida
+Health check before the update	Comprobación de estado antes de la actualización
+Known fixes before the update	Arreglos conocidos antes de la actualización
+Known package replacements are answered automatically	Los reemplazos de paquetes conocidos se responden automáticamente
+Nothing was updated: check the network and the mirrors, then run the update again.	No se actualizó nada: comprueba la red y los espejos, y ejecuta la actualización de nuevo.
+Old restore points cleaned up (the newest ones are kept)	Se limpiaron los puntos de restauración antiguos (se conservan los más recientes)
+One or more Sunshine migrations need attention (see /var/log/sunshine/migrations.log); the update continues.	Una o más migraciones de Sunshine necesitan atención (mira /var/log/sunshine/migrations.log); la actualización continúa.
+Only known Sunshine installer leftovers or Python bytecode conflict. Adopting those exact paths and retrying once.	Solo entran en conflicto restos conocidos del instalador de Sunshine o bytecode de Python. Se adoptan exactamente esas rutas y se reintenta una vez.
+Packages from their own sources	Paquetes de sus propias fuentes
+Pacman reported file conflicts but no paths could be identified.	Pacman informó de conflictos de archivos pero no se pudo identificar ninguna ruta.
+Pacman reported sunshine-base conflicts, but none were unowned files.	Pacman informó de conflictos de sunshine-base, pero ninguno era un archivo sin propietario.
+Preinstalled packages: moving them to their own sources	Paquetes preinstalados: moviéndolos a sus propias fuentes
+Reviewing AUR (community) package changes	Revisando los cambios de los paquetes del AUR (comunitarios)
+Signing keys	Claves de firma
+Some preinstalled packages could not be moved yet; they are tried again next time.	Algunos paquetes preinstalados aún no se pudieron mover; se intentará de nuevo la próxima vez.
+Sunshine base conflicts are owned by another package or are unsafe to adopt:	Los conflictos de sunshine-base pertenecen a otro paquete o no es seguro adoptarlos:
+The Sunshine repository or signing key could not be repaired. Run sunshine-fix-pacman for recovery.	No se pudo reparar el repositorio de Sunshine o su clave de firma. Ejecuta sunshine-fix-pacman para recuperarlo.
+The earlier update is not finished. Follow the message above, or undo it: sudo sunshine-state rollback	La actualización anterior no ha terminado. Sigue el mensaje de arriba o deshazla: sudo sunshine-state rollback
+The package databases could not be synced. Refreshing mirrors and trying once more.	No se pudieron sincronizar las bases de datos de paquetes. Se actualizan los espejos y se reintenta una vez más.
+The signing keys could not be refreshed (see above).	No se pudieron actualizar las claves de firma (mira arriba).
+The update is not started: a critical problem was found (above). Look at it with sudo sunshine-doctor, then repair it (or SUNSHINE_SKIP_DOCTOR=1 to go on at your own risk).	La actualización no se inicia: se encontró un problema crítico (arriba). Míralo con sudo sunshine-doctor y repáralo (o usa SUNSHINE_SKIP_DOCTOR=1 para seguir bajo tu responsabilidad).
+The update is not started: a known fix failed (see above). Nothing else was changed.	La actualización no se inicia: un arreglo conocido falló (mira arriba). No se cambió nada más.
+The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better).	La actualización no se inicia: resuelve el bloqueo de arriba (o ejecuta con SUNSHINE_SKIP_PREFLIGHT=1 si sabes lo que haces).
+The update is stopped. Report it with: sunshine-support --forum	La actualización se detuvo. Infórmalo con: sunshine-support --forum
+These packages conflict and Sunshine does not know the answer:	Estos paquetes entran en conflicto y Sunshine no conoce la respuesta:
+This update is not protected by the boot guard (reason above); it goes on without it.	Esta actualización no está protegida por la protección de arranque (motivo arriba); continúa sin ella.
+Unrecognized files conflict with this update; no files were overwritten automatically:	Archivos no reconocidos entran en conflicto con esta actualización; no se sobrescribió ningún archivo automáticamente:
+You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update.	Has arrancado en un punto de restauración (snapshot): actualizar aquí se perdería o lo rompería. Restáuralo primero desde el menú de arranque o con sunshine-snapshot, y luego actualiza.
+pacman will ask you; if unsure, answer No and report it.	pacman te preguntará; si no estás seguro, responde No e infórmalo.
+sunshine-base is incomplete after the update:	sunshine-base está incompleto tras la actualización:
+sunshine-base is not registered with pacman after the update.	sunshine-base no está registrado en pacman tras la actualización.
+sunshine-update-run is not owned by sunshine-base after the update.	sunshine-update-run no pertenece a sunshine-base tras la actualización.
+up to date	al día
+A login page (captive portal) is blocking the internet: open a browser and sign in to the network first.	Una página de inicio de sesión (portal cautivo) bloquea internet: abre primero un navegador e inicia sesión en la red.
+A network is there but web requests do not get through (firewall, proxy or VPN?).	Hay una red pero las solicitudes web no pasan (¿cortafuegos, proxy o VPN?).
+Connected, but names do not resolve (DNS). Try: sunshine-fix network	Conectado, pero los nombres no se resuelven (DNS). Prueba: sunshine-fix network
+Health checked	Estado comprobado
+Migration done	Migración hecha
+Package manager repaired	Gestor de paquetes reparado
+Repair assessed	Reparación evaluada
+Report ready	Informe listo
+Rescue assessed	Rescate evaluado
+Sanity passed	Comprobación superada
+This computer is not connected to a network (no route). Connect to Wi-Fi or a cable and try again.	Este equipo no está conectado a una red (sin ruta). Conéctate a una red Wi-Fi o a un cable e inténtalo de nuevo.
+Upgrade done	Actualización hecha
+paccache missing (install pacman-contrib)	falta paccache (instala pacman-contrib)
+/boot/grub/grub.cfg is missing or has no boot entries	/boot/grub/grub.cfg falta o no tiene entradas de arranque
+/etc/fstab has problems (run: findmnt --verify)	/etc/fstab tiene problemas (ejecuta: findmnt --verify)
+/etc/resolv.conf is a dead link (no DNS)	/etc/resolv.conf es un enlace roto (sin DNS)
+/etc/resolv.conf is empty (no DNS)	/etc/resolv.conf está vacío (sin DNS)
+/etc/sunshine/declarative.toml is missing	falta /etc/sunshine/declarative.toml
+AMD microcode installed	microcódigo de AMD instalado
+DKMS modules are built	los módulos DKMS están compilados
+DNS configuration present	configuración DNS presente
+EFI fallback boot file (EFI/BOOT/BOOTX64.EFI) is missing: some firmwares will not find the system	Falta el archivo de arranque EFI de respaldo (EFI/BOOT/BOOTX64.EFI): algunos firmwares no encontrarán el sistema
+EFI fallback boot file present	archivo de arranque EFI de respaldo presente
+EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)	La partición EFI no está montada en /boot/efi (las actualizaciones del kernel/GRUB pueden no llegar a ella)
+Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma	Hyprland falló porque la tarjeta gráfica no tiene 3D (¿máquina virtual?): activa la aceleración 3D en los ajustes de la VM o usa Plasma
+Hyprland is installed but missing from the login screen	Hyprland está instalado pero no aparece en la pantalla de inicio de sesión
+Intel microcode installed	microcódigo de Intel instalado
+Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)	Secure Boot: un kernel o GRUB no está firmado, el equipo puede no arrancar (sunshine-secureboot sign)
+Secure Boot: kernels and GRUB are signed	Secure Boot: los kernels y GRUB están firmados
+Snapper limits keep the boot menu short	Los límites de Snapper mantienen corto el menú de arranque
+Sunshine's mkinitcpio drop-ins (NVIDIA early modules / boot guard hook) exist but /etc/mkinitcpio.conf does not read them: kernel updates build the initramfs without them	Los drop-ins de mkinitcpio de Sunshine (módulos tempranos de NVIDIA / gancho de protección de arranque) existen pero /etc/mkinitcpio.conf no los lee: las actualizaciones del kernel construyen el initramfs sin ellos
+Sunshine's mkinitcpio drop-ins are read by /etc/mkinitcpio.conf	Los drop-ins de mkinitcpio de Sunshine los lee /etc/mkinitcpio.conf
+System health checks (garuda-health)	Comprobaciones de estado del sistema (garuda-health)
+Timeshift is not configured	Timeshift no está configurado
+WSL: Windows provides the kernel and boot	WSL: Windows proporciona el kernel y el arranque
+a DKMS module (NVIDIA, VirtualBox ...) is not built for a kernel	un módulo DKMS (NVIDIA, VirtualBox ...) no está compilado para un kernel
+a package operation is running right now	ahora mismo se está ejecutando una operación de paquetes
+a package transaction is running right now: the boot files are checked after it	ahora mismo se está ejecutando una transacción de paquetes: los archivos de arranque se comprobarán después
+amd-ucode is not installed (CPU security fixes)	amd-ucode no está instalado (correcciones de seguridad de la CPU)
+an update was applied since the last restart: restart to use it	se aplicó una actualización desde el último reinicio: reinicia para usarla
+btrfs reports no device errors	btrfs no informa de errores de dispositivo
+btrfs scrub and balance timers are on	los temporizadores de btrfs scrub y balance están activados
+clock is not synchronised (certificates and updates can fail)	el reloj no está sincronizado (los certificados y las actualizaciones pueden fallar)
+could not reinstall (see /tmp/sunshine-core.log)	no se pudo reinstalar (mira /tmp/sunshine-core.log)
+daily restore point timer is not enabled	el temporizador diario de puntos de restauración no está activado
+initramfs can unlock the encrypted disk	el initramfs puede desbloquear el disco cifrado
+installer leftover [sunshine-hypr] in pacman.conf	resto del instalador [sunshine-hypr] en pacman.conf
+intel-ucode is not installed (CPU security fixes)	intel-ucode no está instalado (correcciones de seguridad de la CPU)
+kernel image fully allocated (GRUB can read it)	imagen del kernel completamente asignada (GRUB puede leerla)
+kernel image has holes: GRUB would fail with 'premature end of file'	la imagen del kernel tiene huecos: GRUB fallaría con 'premature end of file'
+kernel was updated: restart to use it	el kernel se actualizó: reinicia para usarlo
+left as they are	se dejan como están
+live session: boot files are checked on the installed system	sesión en vivo: los archivos de arranque se comprueban en el sistema instalado
+live session: restore points are checked on the installed system	sesión en vivo: los puntos de restauración se comprueban en el sistema instalado
+microcode is built into the initramfs	el microcódigo está integrado en el initramfs
+microcode is in the boot menu	el microcódigo está en el menú de arranque
+mkinitcpio failed (kept nothing half-written); see /tmp/sunshine-mkinitcpio.log	mkinitcpio falló (no se dejó nada a medio escribir); mira /tmp/sunshine-mkinitcpio.log
+mkinitcpio hooks all exist	todos los ganchos de mkinitcpio existen
+nix daemon socket active	el socket del demonio de nix está activo
+nix is not installed	nix no está instalado
+nix-daemon.socket is not active	nix-daemon.socket no está activo
+no internet: the repairs that download packages are skipped. Connect, then run this again.	sin internet: se omiten las reparaciones que descargan paquetes. Conéctate y ejecuta esto de nuevo.
+no kernel is installed (pacman -S linux)	no hay ningún kernel instalado (pacman -S linux)
+no old restore points	no hay puntos de restauración antiguos
+no partial upgrade detected	no se detectó ninguna actualización parcial
+no problems found by the other checks	las demás comprobaciones no encontraron problemas
+no restore points yet (sunshine-snapshot create)	aún no hay puntos de restauración (sunshine-snapshot create)
+no restore points yet: a new installation (the first one is made before the first update)	aún no hay puntos de restauración: instalación nueva (el primero se hace antes de la primera actualización)
+no snapshot entries in the GRUB menu yet	aún no hay entradas de instantáneas en el menú de GRUB
+no swap is active (zram swap normally is: sunshine-performance on)	no hay swap activo (el swap zram normalmente lo está: sunshine-performance on)
+no system language is set (/etc/locale.conf is missing: localectl set-locale LANG=en_US.UTF-8)	no hay idioma del sistema configurado (falta /etc/locale.conf: localectl set-locale LANG=en_US.UTF-8)
+no time zone is set (clock shows UTC)	no hay zona horaria configurada (el reloj muestra UTC)
+not repaired automatically (a full upgrade is big): run sunshine-update now	no se reparó automáticamente (una actualización completa es grande): ejecuta sunshine-update ahora
+package databases are intact	las bases de datos de paquetes están intactas
+packages were installed after a database refresh without a full upgrade (partial upgrade): sunshine-update fixes it	se instalaron paquetes tras refrescar la base de datos sin una actualización completa (actualización parcial): sunshine-update lo arregla
+recent cached packages are intact	los paquetes recientes en caché están intactos
+repositories are in order (core, extra, multilib, chaotic-aur, sunshine, then the others)	los repositorios están en orden (core, extra, multilib, chaotic-aur, sunshine y luego los demás)
+restore point made before repairing (undo from the boot menu or sunshine-snapshot)	punto de restauración creado antes de reparar (deshaz desde el menú de arranque o con sunshine-snapshot)
+root is writable	root es escribible
+run sunshine-doctor --fix to remove the oldest (it asks first)	ejecuta sunshine-doctor --fix para eliminar los más antiguos (antes pregunta)
+run sunshine-doctor --fix to remove them (it asks first)	ejecuta sunshine-doctor --fix para eliminarlos (antes pregunta)
+run sunshine-doctor --fix to repair them (risky repairs ask first)	ejecuta sunshine-doctor --fix para repararlos (las reparaciones arriesgadas preguntan antes)
+snap-pac missing: updates are not snapshotted	falta snap-pac: las actualizaciones no generan instantáneas
+snapper cannot read its snapshots (.snapshots missing or on another disk)	snapper no puede leer sus instantáneas (falta .snapshots o está en otro disco)
+snapper configured for /	snapper configurado para /
+snapper is not configured	snapper no está configurado
+stale lock file /var/lib/pacman/db.lck	archivo de bloqueo obsoleto /var/lib/pacman/db.lck
+sudo configuration has a syntax error (sudo would refuse to work)	la configuración de sudo tiene un error de sintaxis (sudo se negaría a funcionar)
+sudo configuration is valid	la configuración de sudo es válida
+sunshine-health could not finish its checks (run: sunshine-health --check)	sunshine-health no pudo terminar sus comprobaciones (ejecuta: sunshine-health --check)
+sunshine-health could not repair everything (run: sunshine-health --fix)	sunshine-health no pudo reparar todo (ejecuta: sunshine-health --fix)
+sunshine-snapper-tools is missing: old restore points cannot be found (sudo pacman -S sunshine-snapper-tools)	falta sunshine-snapper-tools: no se pueden encontrar los puntos de restauración antiguos (sudo pacman -S sunshine-snapper-tools)
+swap is active	el swap está activo
+system language is set	el idioma del sistema está configurado
+system matches /etc/sunshine/declarative.toml	el sistema coincide con /etc/sunshine/declarative.toml
+systemd-networkd-wait-online is enabled next to NetworkManager: the boot waits up to 2 minutes for it	systemd-networkd-wait-online está activado junto a NetworkManager: el arranque lo espera hasta 2 minutos
+the Btrfs Assistant launcher is shown although this system is not on btrfs	se muestra el lanzador de Btrfs Assistant aunque este sistema no está en btrfs
+the Snapper limits could not be set (sunshine-snapshot tune)	no se pudieron establecer los límites de Snapper (sunshine-snapshot tune)
+the [sunshine] package repository is missing or wrong in /etc/pacman.conf	el repositorio de paquetes [sunshine] falta o es incorrecto en /etc/pacman.conf
+the boot menu points to an existing root partition	el menú de arranque apunta a una partición raíz existente
+the btrfs file system was never scrubbed (checksums are only verified when a file is read)	el sistema de archivos btrfs nunca se ha verificado con scrub (las sumas de comprobación solo se verifican al leer un archivo)
+the btrfs subvolumes are mounted	los subvolúmenes btrfs están montados
+the earlier incomplete Hyprland install is complete now	la instalación incompleta anterior de Hyprland ahora está completa
+the old restore points could not be removed (sunshine-snapper-tools delete-old)	no se pudieron eliminar los puntos de restauración antiguos (sunshine-snapper-tools delete-old)
+the restore points could not be removed (snapper -c root delete)	no se pudieron eliminar los puntos de restauración (snapper -c root delete)
+the root file system is mounted read-only (a disk error forced it): run sunshine-rescue fsck from the live session	el sistema de archivos raíz está montado en solo lectura (un error de disco lo forzó): ejecuta sunshine-rescue fsck desde la sesión en vivo
+the root is encrypted but /etc/mkinitcpio.conf has no encrypt hook (a drop-in in mkinitcpio.conf.d does not count: the presets ignore it): the next boot would stop at the passphrase	la raíz está cifrada pero /etc/mkinitcpio.conf no tiene el gancho encrypt (un drop-in en mkinitcpio.conf.d no cuenta: los presets lo ignoran): el próximo arranque se detendría en la frase de contraseña
+the system differs from /etc/sunshine/declarative.toml (sunshine-declare plan shows how)	el sistema difiere de /etc/sunshine/declarative.toml (sunshine-declare plan muestra cómo)
+time zone is set	la zona horaria está configurada
+Identity could not be restored	No se pudo restaurar la identidad
+The Sunshine signing keys could not be confirmed; keeping the existing repository configuration.	No se pudieron confirmar las claves de firma de Sunshine; se conserva la configuración actual del repositorio.
+[chaotic-aur] repository added	repositorio [chaotic-aur] añadido
+[multilib] repository enabled	repositorio [multilib] activado
+[sunshine] repository and signing key OK	repositorio [sunshine] y clave de firma correctos
+adding Chaotic-AUR: keyring and mirror list	añadiendo Chaotic-AUR: llavero de claves y lista de espejos
+could not get the Chaotic-AUR keyring (offline?); will try again at the next update	no se pudo obtener el llavero de claves de Chaotic-AUR (¿sin conexión?); se intentará de nuevo en la próxima actualización
+ESP has insufficient free space; systemd-boot rescue entry was skipped	La ESP no tiene espacio libre suficiente; se omitió la entrada de rescate de systemd-boot
+GRUB is not installed; no GRUB entry created	GRUB no está instalado; no se creó ninguna entrada de GRUB
+GRUB rescue entry is up to date	la entrada de rescate de GRUB está al día
+WARNING: the new GRUB menu did not pass its checks; grub.cfg was left as it was	AVISO: el nuevo menú de GRUB no superó las comprobaciones; grub.cfg se dejó como estaba
+could not stage rescue kernel files on the ESP; the previous files were kept and no entry was changed	no se pudieron preparar los archivos del kernel de rescate en la ESP; se conservaron los archivos anteriores y no se cambió ninguna entrada
+installed GRUB rescue entry	entrada de rescate de GRUB instalada
+installed systemd-boot rescue entry	entrada de rescate de systemd-boot instalada
+refreshed GRUB menu	menú de GRUB actualizado
+removed the rescue image and its boot entries	se eliminó la imagen de rescate y sus entradas de arranque
+systemd-boot ESP not found; no systemd-boot entry created	no se encontró la ESP de systemd-boot; no se creó ninguna entrada de systemd-boot
+systemd-boot is not installed; no systemd-boot entry created	systemd-boot no está instalado; no se creó ninguna entrada de systemd-boot
+systemd-boot rescue entry is up to date	la entrada de rescate de systemd-boot está al día
+The installation is not finished.	La instalación no ha terminado.
+The system that did not start is kept as @sunshine-failed (it uses disk space): see sudo sunshine-bootguard status and /var/log/sunshine-bootguard.log for what happened; when you no longer need it, remove it to free the space: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed.	El sistema que no arrancó se conserva como @sunshine-failed (ocupa espacio en disco): mira sudo sunshine-bootguard status y /var/log/sunshine-bootguard.log para saber qué pasó; cuando ya no lo necesites, elimínalo para liberar el espacio: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed.
+fixed:	corregido:
+Applying Sunshine identity	Aplicando la identidad de Sunshine
+Configuring the installed system	Configurando el sistema instalado
+Copying Sunshine OS to disk	Copiando Sunshine OS al disco
+Getting packages from their sources	Obteniendo los paquetes de sus fuentes
+Preparing restore points	Preparando los puntos de restauración
+Preparing the kernel for GRUB	Preparando el kernel para GRUB
+Setting up the selected Sun and Moons	Configurando el Sun y las Moons elegidos
+Found before any change	Encontrado antes de cualquier cambio
+System health checks (sunshine-health)	Comprobaciones de salud del sistema (sunshine-health)
+run sunshine-doctor --fix to repair them (risky repairs ask first); sunshine-health explain ID tells what a check does	ejecuta sunshine-doctor --fix para repararlos (las reparaciones arriesgadas preguntan antes); sunshine-health explain ID explica qué hace una comprobación
+sunshine-health could not produce a report (run: sunshine-health --check); the doctor continues with its own checks	sunshine-health no pudo generar un informe (ejecuta: sunshine-health --check); el doctor continúa con sus propias comprobaciones
+sunshine-health found nothing to solve	sunshine-health no encontró nada que resolver
+sunshine-health: first run	sunshine-health: primera ejecución
+sunshine-health: second run (after the repairs)	sunshine-health: segunda ejecución (tras las reparaciones)
+the second sunshine-health run failed: whether the repairs worked is not verified	la segunda ejecución de sunshine-health falló: no se ha verificado si las reparaciones funcionaron
+What is new in Sunshine OS and the release notes of each image: run sunshine-news	Novedades de Sunshine OS y notas de versión de cada imagen: ejecuta sunshine-news
+Report a problem or ask (online)	Informar de un problema o preguntar (en línea)
+a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	una clave de firma de Sunshine ha caducado o caduca en 30 días (sunshine-keyring-ensure obtiene la vigente)
+The repair engine is not installed; showing the basic health check only.	El motor de reparación no está instalado; se muestra solo la comprobación básica de salud.
+The report is on the clipboard. It has no names, addresses or serial numbers.	El informe está en el portapapeles. No contiene nombres, direcciones ni números de serie.
+No clipboard tool found; copy the text below by hand.	No se encontró ninguna herramienta de portapapeles; copia el texto de abajo a mano.
+The repair engine is not installed. Install it with: sudo pacman -S --needed sunshine-base	El motor de reparación no está instalado. Instálalo con: sudo pacman -S --needed sunshine-base
+failed	falló
+worked	funcionó
+not needed	no hizo falta
+Why it matters:	Por qué importa:
+Seen:	Observado:
+What I tried:	Lo que probé:
+What you can do yourself:	Lo que puedes hacer tú:
+Restart the computer to finish. Parts of the new system are not in use yet.	Reinicia el equipo para terminar. Algunas partes del sistema nuevo aún no están en uso.
+Log out and back in to finish.	Cierra la sesión y vuelve a entrar para terminar.
+Some programs still use old files:	Algunos programas aún usan archivos antiguos:
+Restart them, or log out and back in.	Reinícialos o cierra la sesión y vuelve a entrar.
+Everything looks healthy.	Todo se ve en buen estado.
+Restore point made:	Punto de restauración creado:
+you can go back to it with sunshine-care restore.	puedes volver a él con sunshine-care restore.
+To ask for help, share the report: sunshine-care report	Para pedir ayuda, comparte el informe: sunshine-care report
+trying:	probando:
+Updating the system	Actualizando el sistema
+First aid	Primeros auxilios
+System status	Estado del sistema
+Nothing to show: the engine gave no result.	Nada que mostrar: el motor no dio ningún resultado.
+worked and checked	funcionó y se comprobó
+took too long	tardó demasiado
+ran, but the problem is still there	se ejecutó, pero el problema sigue
+needs you	te necesita a ti
+undone	deshecho
+needs your confirmation	necesita tu confirmación
+needs a terminal	necesita una terminal
+does not apply here	no se aplica aquí
+dry run, nothing changed	simulacro, no se cambió nada
+not allowed by your settings	no lo permite tu configuración
+Nothing is happening.	No está ocurriendo nada.
+All done, with a few things worth a look.	Todo listo, con algunas cosas que conviene revisar.
+Some programs still use old files. Restart them, or log out and back in.	Algunos programas aún usan archivos antiguos. Reinícialos o cierra la sesión y vuelve a entrar.
+One thing needs you. The steps are below.	Una cosa te necesita. Los pasos están abajo.
+Some things are still broken.	Algunas cosas siguen rotas.
+The change did not work and was undone.	El cambio no funcionó y se deshizo.
+No network. Only what works offline was done.	Sin red. Solo se hizo lo que funciona sin conexión.
+could not be checked	no se pudo comprobar
+To repair it:	Para repararlo:
+you can go back to it with sunshine-care rollback.	puedes volver a él con sunshine-care rollback.
+To ask for help, share the report: sunshine-care report --share	Para pedir ayuda, comparte el informe: sunshine-care report --share
+Repairing:	Reparando:
+Checked again:	Comprobado de nuevo:
+not available, continuing without	no disponible, se continúa sin ello
+Updating from the offline bundle	Actualizando desde el paquete sin conexión
+The offline update did not finish.	La actualización sin conexión no terminó.
+The earlier interrupted update could not be finished: the full update below tries again	No se pudo terminar la actualización interrumpida anterior: la actualización completa de abajo lo intenta de nuevo
+The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.	El estado de los paquetes estaba incompleto (bases de datos más nuevas que la última actualización completa): la actualización completa de abajo lo completa.
+The package databases could not be synced (every mirror and the built-in list were tried).	No se pudieron sincronizar las bases de datos de paquetes (se probaron todos los espejos y la lista integrada).
+Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR	No se actualizó nada: revisa la red y ejecuta la actualización de nuevo. ¿Sin conexión? Usa un paquete de actualización: sunshine-update-run --offline DIR
+The keyring could not be refreshed; packages with new signing keys may fail to verify.	No se pudo actualizar el llavero; los paquetes con claves de firma nuevas pueden fallar al verificarse.
+The boot files are not complete. Do NOT restart before fixing this (commands above).	Los archivos de arranque no están completos. NO reinicies antes de arreglarlo (comandos arriba).
+Restart recommended:	Se recomienda reiniciar:
+Held back by you (sunshine-update-run --unhold PKG to release):	Retenido por ti (sunshine-update-run --unhold PKG para liberar):
+Packages left half-installed:	Paquetes que quedaron a medio instalar:
+Mirror problem: ranking the mirrors again	Problema con el espejo: se ordenan los espejos de nuevo
+Using the last mirror list that worked	Se usa la última lista de espejos que funcionó
+Trying the next mirror	Se prueba el siguiente espejo
+Using the built-in mirror list	Se usa la lista de espejos integrada
+The keyring could not be refreshed: re-populating the keys	No se pudo actualizar el llavero: se vuelven a cargar las claves
+Refusing -Sy without -u: a database refresh followed by a single install is a partial upgrade.	Se rechaza -Sy sin -u: actualizar las bases de datos y luego instalar un solo paquete es una actualización parcial.
+Could not repair it automatically. Do not restart yet. Try, in this order:	No se pudo reparar automáticamente. No reinicies todavía. Prueba, en este orden:
+The download failed	La descarga falló
+Bundle ready:	Paquete listo:
+Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
+The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
+Unattended update deferred:	Actualización desatendida aplazada:
+about	aprox.
+percent	por ciento
+Attempt	Intento
+fixed in	corregido en
+timed out	tiempo agotado
+verified	verificado
+Step	Paso
+of	de
+now	ahora
+Detail:	Detalle:
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	A mano: arranca el medio en vivo de Sunshine y ejecuta: sudo sunshine-rescue repair; o: sudo pacman -S sunshine-health
+FAILED	FALLO
+OK	OK
+Row	Fila
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	¿Sigue sin ir bien? 1) sunshine-fix reset  (valores de Sun, tus archivos se quedan)   2) arranca el medio en vivo: sudo sunshine-rescue repair
+What is left	Lo que queda
+done	listo
+everything is healthy now: stopping here	ahora todo está sano: me detengo aquí
+going on without a restore point	continúo sin punto de restauración
+nothing to repair here	aquí no hay nada que reparar
+skipped	omitido
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman no terminó: el restablecimiento sigue con lo que funciona
+sunshine-health is missing: restoring it	falta sunshine-health: lo restauro
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	el restablecimiento no terminó; el punto de restauración creado antes devuelve el estado anterior (sunshine-snapshot list)
+working	en curso
+sunshine-repo is not installed: the repository list is used as it is.	sunshine-repo no está instalado: se usa la lista de repositorios tal como está.
+No internet connection: trying the local package source.	Sin conexión a internet: se prueba la fuente local de paquetes.
+A package manager still holds the lock; try again when it is done.	Un gestor de paquetes aún mantiene el bloqueo; inténtalo de nuevo cuando termine.
+Nothing is left half-done.	No queda nada a medias.
+Some problems remain: run sunshine-update-run to update fully, or see the commands above.	Quedan problemas: ejecuta sunshine-update-run para actualizar por completo, o mira los comandos de arriba.
+A new Sunshine OS release is out	Hay una nueva versión de Sunshine OS
+A restart is needed	Hace falta reiniciar
+A restore point is made first, when the system supports it.	Primero se crea un punto de restauración, si el sistema lo admite.
+A restore point was made first	Antes se creó un punto de restauración
+All up to date	Todo está al día
+Check again	Comprobar de nuevo
+Check for updates	Buscar actualizaciones
+Checking your system…	Comprobando el sistema…
+Commands to run	Comandos que ejecutar
+Copy without personal data	Copiar sin datos personales
+Could not check	No se pudo comprobar
+Critical	Crítico
+Done	Hecho
+Done, not verified	Hecho, sin verificar
+Done, with notes	Hecho, con notas
+Everything is up to date	Todo está actualizado
+Everything looks good	Todo está bien
+Evidence	Pruebas
+Failed	Falló
+Fix what is safe	Reparar lo que es seguro
+High	Alto
+If anything breaks, go back from the boot menu or from the restore points.	Si algo se rompe, vuelve atrás desde el menú de arranque o desde los puntos de restauración.
+Info	Información
+Keep the computer on until this says it is done.	Mantén el equipo encendido hasta que aquí diga que ha terminado.
+Low	Bajo
+Medium	Medio
+Needs attention	Necesita atención
+Needs you	Te necesita
+Needs your decision	Necesita tu decisión
+Not applicable	No aplicable
+Nothing was changed. You can try again, or make a support report.	No se cambió nada. Puedes intentarlo de nuevo o crear un informe de soporte.
+Output	Salida
+Problem	Problema
+Repairing…	Reparando…
+Restart to finish	Reinicia para terminar
+Rolled back	Revertido
+Skipped	Omitido
+System health	Estado del sistema
+The health check did not run	La comprobación no se ejecutó
+This only reads; nothing is changed.	Esto solo lee; no se cambia nada.
+Update now	Actualizar ahora
+Update stopped	Actualización detenida
+Updating Sunshine OS	Actualizando Sunshine OS
+Verified	Verificado
+Waiting	En espera
+What I tried	Lo que probé
+Why	Por qué
+Working	Trabajando
+%s of %s checks passed.	%s de %s comprobaciones superadas.
+%s things to look at	%s cosas que revisar
+%s updates are waiting	Hay %s actualizaciones pendientes
+%s updates are waiting (some of them matter)	Hay %s actualizaciones pendientes (algunas importan)
+Nothing to fix	Nada que reparar
+nothing to repair	nada que reparar
+no integrity manifest installed (reinstall sunshine-base)	no hay manifiesto de integridad instalado (reinstale sunshine-base)
+no packaged fallback payload	el paquete no incluye el conjunto de reserva

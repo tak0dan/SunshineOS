@@ -16,6 +16,11 @@ try:
 except ImportError:
     def tr(text):
         return text
+try:
+    import sunshine_ui as ui          # the shared look; plain lines when the library is missing
+except ImportError:
+    class ui:
+        ok = bad = info = staticmethod(print)
 
 ROOT = os.environ.get("SUNSHINE_ROOT", "")
 MARK_TOOL = os.environ.get("SUNSHINE_REBOOT_MARK_TOOL", "/usr/local/bin/sunshine-reboot-recommended")
@@ -121,12 +126,12 @@ def restart(units, keep, quiet):
     for unit in safe:
         if subprocess.run(["systemctl", "try-restart", "--", unit], check=False).returncode:
             failed = 1
-            print(f"{unit}: {tr('could not be restarted')}")
+            ui.bad(f"{unit}: {tr('could not be restarted')}")
         elif not quiet:
-            print(f"{unit}: {tr('restarted')}")
+            ui.ok(f"{unit}: {tr('restarted')}")
     for unit in units:
         if keep(unit):
-            print(f"{unit}: {tr('restart the computer')}")
+            ui.info(f"{unit}: {tr('restart the computer')}")
     return failed
 
 

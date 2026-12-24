@@ -1,7 +1,7 @@
 # Maintainer: SunshineOS maintainers
 pkgname=sunshine-fastfetch
 pkgver=3.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Sun logos for stock fastfetch: added while installed, gone when removed"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
@@ -19,10 +19,10 @@ source=('launcher'
         'test_wrapper.py')
 sha256sums=('cbe8e4330daa62bb90e17879f88c5be1eddb3be0ae80eb088ed4fb487eb4c79f'
             'da289673c6fc974b080b4617fabc90216281219d917b1c91fabf0d08e155b88a'
-            'cd8cff1dddcd9c6f553341a0208a4860f0dc564bb4dbcecb8c75c369a642da10'
+            '151a1177ae8ceac63d0799a6ee40c2b2779f82aee337c9c5892a3f0aacb133df'
             'e206e549d93d22269c9efe77c7eca0372078bbec0708dc0ad26222313fddb2a3'
             '87c1cf7e86cce0d526e9d42faf2e19b3449d4a4b40e828d67813c4779c5848e5'
-            '96064fc3011c998716df8d59d4af5dd1bde1bbe569987d65f7b7186f8b3e78e8')
+            'b3c34f95afd3885a955b06df6f5ec1d6837a8c296a5e64b15ef17634a33368ff')
 
 check() {
   python "$srcdir/test_wrapper.py"

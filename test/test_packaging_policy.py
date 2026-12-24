@@ -10,7 +10,7 @@ PKGS = SRC / "pkgs"
 # pkgs/ entries that are copies of other people's AUR recipes: the ISO builds the upstream recipes instead (tools/end4-recipes.sh)
 THIRD_PARTY = {"illogical-impulse-bibata-modern-classic-bin", "illogical-impulse-microtex-git", "illogical-impulse-quickshell-git", "librepods"}
 # Sunshine-named packages that take over an upstream name. The policy wants the real name; see research/430-owner-decisions.md.
-TAKES_OVER_UPSTREAM = {"portage-unprefixed": "portage"}
+TAKES_OVER_UPSTREAM = {"portage-unprefixed": "portage", "gentoo-sandbox": "sandbox"}
 # Sunshine-only replacements of older Sunshine names are fine (not upstream)
 SUNSHINE_PREDECESSORS = {"sunshine-evolution": "sunshine-migration-engine"}
 # a script package may need its interpreter; that is not a mix of desktop or application packages

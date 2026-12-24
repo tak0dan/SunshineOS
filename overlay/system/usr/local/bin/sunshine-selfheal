@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# Self-repair of the Sunshine framework (spec section 5): every framework file has a hash in a manifest made at package build.
+#   sunshine-selfheal verify [--json] [--full] [--quiet]     fast check (exists, size, mode); --full also hashes. Exit 0 clean, 1 problems, 3 no manifest
+#   sunshine-selfheal repair [--only PKG] [--path FILE] [--dry-run] [--json] [--quiet]   restore what verify finds; exit 0 when sound afterwards
+#   sunshine-selfheal manifest PKG | status [--json] | refresh-fallback | manual | auto (verify, repair unless auto_selfheal = off in care.conf)
+#   sunshine-selfheal preflight [--install] [--json] [TOOL...]   commands and files a tool needs (tools.d/*.toml); --install adds missing packages
+#   sunshine-selfheal need-cmd CMD [PKG] [--install]         name (and with --install, as root and online, install) the package that provides CMD
+# A file is restored from the first source with a copy whose sha256 matches the manifest:
+#   1 pacman cache  2 repositories (pacman -Sw, then the cache)  3 fallback payload /usr/share/sunshine/fallback/framework.tar.zst
+#   4 second copy /var/lib/sunshine/fallback/framework.tar.zst  5 (Sunshine channel: not implemented here)  6 offline payload ($SUNSHINE_PAYLOAD, the live medium)  7 manual
+# Manifests: /usr/share/sunshine/integrity/PACKAGE.manifest (JSON, one file per line). Needs only sh tools, sha256sum and tar. Test seam: SUN_ROOT, SUN_OFFLINE=1.
+set -u
+R=${SUN_ROOT:-}
+MD=$R/usr/share/sunshine/integrity; DD=$R/usr/share/sunshine/tools.d
+STATE=$R/var/lib/sunshine/care; EVENTS=$R/var/lib/sunshine/care/journal/selfheal.jsonl; PAY=usr/share/sunshine/fallback/framework.tar.zst; PAY2=var/lib/sunshine/fallback/framework.tar.zst
+CACHE=${SUN_CACHE:-$R/var/cache/pacman/pkg}
+json=0; quiet=0; install=0; only=; onlypkg=; full=0; dry=0
+cmd=${1:-status}; [ $# -gt 0 ] && shift
+args=(); while [ $# -gt 0 ]; do case $1 in --json) json=1;; --quiet|-q) quiet=1;; --install) install=1;; --full) full=1;; --dry-run) dry=1;; --only) shift; onlypkg=$1;; --path) shift; only=${1#/};; *) args+=("$1");; esac; shift; done
+# the few fixed messages are translated from the i18n tables when they exist (no library needed)
+trl() { local l=${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}} t; l=${l%%[_.@]*}; t=$(awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$R/usr/share/sunshine/i18n/$l.tsv" 2>/dev/null); printf '%s' "${t:-$1}"; }
+say() { [ "$quiet" = 1 ] || [ "$json" = 1 ] || echo "$(trl "$*")"; }
+esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "${s//$'\t'/ }"; }
+event() { { mkdir -p "$(dirname "$EVENTS")" && printf '{"schema":1,"ts":"%s","run":"selfheal","type":"%s","msg":"%s"}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" "$(esc "$2")" >> "$EVENTS"; } 2>/dev/null || true; }
+jlist() { local o= i; for i in "$@"; do o+="${o:+,}\"$(esc "$i")\""; done; printf '[%s]' "$o"; }
+hash() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+manifests() { local f; for f in "$MD"/*.manifest; do [ -f "$f" ] && echo "$f"; done; }
+pkg_of() { sed -n 's/^{"schema":1,"package":"\([^"]*\)".*/\1/p' "$1" | head -1; }
+
+# entries of a manifest: "path sha256 size mode kind repair" per line
+entries() { sed -n 's/^{"path":"\([^"]*\)","sha256":"\([0-9a-f]*\)","size":\([0-9]*\),"mode":"\([0-7]*\)","kind":"\([a-z]*\)","repair":"\([a-z]*\)"}.*/\1 \2 \3 \4 \5 \6/p' "$1"; }
+# scan: fills MISS (missing), MOD (changed), NOK (count ok), ENT ("pkg|sha|mode|path" of every bad entry); config files and repair=ignore are never reported as broken
+scan() {
+  MISS=(); MOD=(); ENT=(); NOK=0; local m p path sha size mode kind rep h s
+  for m in $(manifests); do
+    p=$(pkg_of "$m"); [ -n "$onlypkg" ] && [ "$p" != "$onlypkg" ] && continue
+    while read -r path sha size mode kind rep; do
+      [ -n "$only" ] && [ "$path" != "$only" ] && continue
+      [ "$rep" = ignore ] && continue
+      if [ ! -e "$R/$path" ]; then MISS+=("$path"); ENT+=("$p|$sha|$mode|$path"); continue; fi
+      s=$(stat -c %s "$R/$path"); h=ok
+      if [ "$s" != "$size" ] || [ "$(stat -c %a "$R/$path")" != "$mode" ] && [ "$kind" != config ]; then h=bad; fi
+      if [ "$h" = ok ] && { [ "$full" = 1 ] || [ -n "$only" ] || [ "${SELFHEAL_ALWAYS_HASH:-}" = 1 ]; }; then [ "$(hash "$R/$path")" = "$sha" ] || h=bad; fi
+      if [ "$h" = ok ]; then NOK=$((NOK+1)); else MOD+=("$path"); ENT+=("$p|$sha|$mode|$path"); fi
+    done < <(entries "$m")
+  done
+}
+# a candidate file is accepted only with the manifest hash
+place() { # tmpfile sha mode path
+  [ "$(hash "$1")" = "$2" ] || return 1
+  mkdir -p "$(dirname "$R/$4")" && install -m "$3" "$1" "$R/$4.selfheal.$$" && mv -f "$R/$4.selfheal.$$" "$R/$4"
+}
+from_pkgfile() { # pkgfile sha mode path
+  local t; t=$(mktemp) || return 1
+  if tar -xOf "$1" "$4" > "$t" 2>/dev/null && place "$t" "$2" "$3" "$4"; then rm -f "$t"; return 0; fi
+  rm -f "$t"; return 1
+}
+from_dir_pkgs() { # dir pkg sha mode path
+  local f
+  # shellcheck disable=SC2045
+  for f in $(ls -1t "$1/$2"-[0-9]*.pkg.tar* 2>/dev/null | grep -v '\.sig$'); do from_pkgfile "$f" "$3" "$4" "$5" && return 0; done; return 1
+}
+from_payload() { # tarball sha mode path: the fallback payload is trusted by its hash in ROOT.sha256, the member by the manifest hash
+  local t=$1 want; [ -f "$t" ] || return 1
+  want=$(sed -n 's/^\([0-9a-f]\{64\}\)  framework.tar.zst$/\1/p' "$R/usr/share/sunshine/integrity/ROOT.sha256" 2>/dev/null | head -1)
+  [ -z "$want" ] || [ "$(hash "$t")" = "$want" ] || return 1
+  local tmp; tmp=$(mktemp) || return 1
+  if tar -xOf "$t" "$4" > "$tmp" 2>/dev/null && place "$tmp" "$2" "$3" "$4"; then rm -f "$tmp"; return 0; fi
+  rm -f "$tmp"; return 1
+}
+restore_one() { # pkg sha mode path ; prints the source used
+  local p=$1 sha=$2 mode=$3 path=$4 d
+  from_dir_pkgs "$CACHE" "$p" "$sha" "$mode" "$path" && { echo "pacman cache"; return 0; }
+  if [ "${SUN_OFFLINE:-0}" != 1 ] && [ -z "$R" ] && [ "$(id -u)" -eq 0 ] && command -v pacman >/dev/null 2>&1 && [ ! -e "$DL/$p" ]; then
+    : > "$DL/$p"   # one download per package and run; the pacman lock is waited for by pacman, never broken
+    timeout 300 pacman -Sw --noconfirm "$p" >/dev/null 2>&1 && from_dir_pkgs "$CACHE" "$p" "$sha" "$mode" "$path" && { echo "repository"; return 0; }
+  fi
+  from_payload "$R/$PAY" "$sha" "$mode" "$path" && { echo "fallback payload"; return 0; }
+  from_payload "$R/$PAY2" "$sha" "$mode" "$path" && { echo "second fallback copy"; return 0; }
+  for d in "${SUNSHINE_PAYLOAD:-/nonexistent}" "$R/run/archiso/bootmnt/sunshine/payload"; do
+    from_dir_pkgs "$d" "$p" "$sha" "$mode" "$path" && { echo "offline payload"; return 0; }
+    from_payload "$d/framework.tar.zst" "$sha" "$mode" "$path" && { echo "offline payload"; return 0; }
+  done
+  return 1
+}
+
+do_verify() {
+  [ "$(manifests | wc -l)" -gt 0 ] || { if [ "$json" = 1 ]; then echo '{"ok":false,"error":"no manifest","checked":0}'; else quiet=0 say "no integrity manifest installed (reinstall sunshine-base)" >&2; fi; return 3; }
+  scan; local bad=$(( ${#MISS[@]} + ${#MOD[@]} ))
+  mkdir -p "$STATE" 2>/dev/null; printf '%s %s %s\n' "$(date +%s)" "$bad" "$NOK" > "$STATE/last-verify" 2>/dev/null
+  if [ "$json" = 1 ]; then printf '{"ok":%s,"checked":%d,"intact":%d,"missing":%s,"modified":%s}\n' "$([ $bad = 0 ] && echo true || echo false)" $((NOK+bad)) "$NOK" "$(jlist "${MISS[@]}")" "$(jlist "${MOD[@]}")"
+  elif [ "$quiet" != 1 ]; then
+    echo "framework files: $NOK intact, ${#MISS[@]} missing, ${#MOD[@]} modified"
+    local f; for f in "${MISS[@]}"; do echo "  missing:  $f"; done; for f in "${MOD[@]}"; do echo "  modified: $f"; done
+  fi
+  [ "$bad" = 0 ] || event selfheal-verify "$bad framework files are not intact"
+  [ "$bad" = 0 ]
+}
+do_repair() {
+  full=1; scan; local e fixed=() failed=() src p sha mode path; DL=$(mktemp -d); trap 'rm -rf "$DL"' RETURN
+  for e in "${ENT[@]}"; do
+    IFS='|' read -r p sha mode path <<< "$e"
+    if [ "$dry" = 1 ]; then say "would restore $path (package $p)"; continue; fi
+    if src=$(restore_one "$p" "$sha" "$mode" "$path"); then fixed+=("$path"); say "restored $path from the $src"; event selfheal-repair "$path restored from the $src"
+    else failed+=("$path"); say "could not restore $path: no source has a good copy. Manual: sudo pacman -S $p   or   sudo pacman -U /var/cache/pacman/pkg/$p-*.pkg.tar.zst"; event selfheal-failed "$path: no source has a good copy"; fi
+  done
+  if [ "$json" = 1 ]; then printf '{"ok":%s,"restored":%s,"failed":%s}\n' "$([ ${#failed[@]} = 0 ] && echo true || echo false)" "$(jlist "${fixed[@]}")" "$(jlist "${failed[@]}")"
+  elif [ "${#ENT[@]}" = 0 ]; then say "nothing to repair"; fi
+  [ ${#failed[@]} = 0 ]
+}
+do_status() {
+  local n lv= cached=0 f; n=$(manifests | wc -l); [ -f "$STATE/last-verify" ] && lv=$(cat "$STATE/last-verify")
+  for f in "$CACHE"/sunshine-base-[0-9]*.pkg.tar*; do case $f in *.sig) ;; *) [ -e "$f" ] && cached=$((cached+1));; esac; done
+  local fb=false pl=false; [ -f "$R/$PAY" ] && fb=true; [ -f "$R/$PAY2" ] && fb=true
+  { [ -n "${SUNSHINE_PAYLOAD:-}" ] && [ -d "$SUNSHINE_PAYLOAD" ]; } || [ -d "$R/run/archiso/bootmnt/sunshine/payload" ] && pl=true
+  if [ "$json" = 1 ]; then printf '{"manifests":%d,"last_verify":"%s","cached_packages":%d,"fallback":%s,"payload":%s}\n' "$n" "$lv" "$cached" "$fb" "$pl"
+  else echo "manifests: $n; last verify (epoch, problems, intact): ${lv:-never}"; echo "sources: pacman cache $cached package file(s); fallback payload $fb; offline payload $pl"; fi
+}
+do_refresh() { # second copy that survives damage to /usr/share; only when the packaged payload hashes right
+  [ -f "$R/$PAY" ] || { quiet=0 say "no packaged fallback payload" >&2; return 1; }
+  mkdir -p "$(dirname "$R/$PAY2")" && install -m644 "$R/$PAY" "$R/$PAY2.new" && mv -f "$R/$PAY2.new" "$R/$PAY2" && event selfheal-fallback "second payload copy refreshed"
+}
+do_manual() {
+  cat <<EOM
+Manual recovery of the Sunshine framework (each line is one rung, try them in order):
+  sudo pacman -Syu --needed sunshine-base                         # online
+  sudo pacman -U /var/cache/pacman/pkg/sunshine-base-*.pkg.tar.zst   # from the cache
+  sudo tar -C / --zstd -xf /var/lib/sunshine/fallback/framework.tar.zst   # minimal tools from the second payload copy
+  sudo sunshine-rescue                                            # live medium: Repair an installed system
+EOM
+}
+
+# ---- dependencies
+pkg_for() { # cmd -> package name (from pacman's file database; empty when unknown)
+  command -v pacman >/dev/null 2>&1 || return 0; pacman -F --machinereadable "/usr/bin/$1" 2>/dev/null | awk -F'\0' 'NR==1{print $2}' | head -1
+}
+need_cmd() { # cmd [pkg]
+  local c=$1 p=${2:-}; command -v "$c" >/dev/null 2>&1 && return 0
+  [ -n "$p" ] || p=$(pkg_for "$c")
+  if [ -z "$p" ]; then echo "'$c' is missing and no package is known for it (try: pacman -F $c)"; return 1; fi
+  if [ "$install" = 1 ] || [ "${SUN_AUTOINSTALL:-0}" = 1 ]; then
+    if [ "$(id -u)" -eq 0 ] && [ "${SUN_OFFLINE:-0}" != 1 ] && [ -z "$R" ] && timeout 300 pacman -S --needed --noconfirm "$p" >/dev/null 2>&1 && command -v "$c" >/dev/null 2>&1; then
+      event selfheal-install "$c installed with package $p"; echo "installed $p (provides $c)"; return 0; fi
+  fi
+  echo "'$c' is missing; it is provided by the package '$p': sudo pacman -S $p"; return 1
+}
+tomlarr() { sed -n "s/^$1[[:space:]]*=[[:space:]]*\[\(.*\)\].*/\1/p" "$2" | tr -d '"' | tr ',' ' '; }
+do_preflight() {
+  local f tool item c p m miss=() okc=0 out=() rc=0 want=("${args[@]}")
+  for f in "$DD"/*.toml; do [ -f "$f" ] || continue; tool=$(basename "$f" .toml)
+    if [ ${#want[@]} -gt 0 ]; then local hit=0 w; for w in "${want[@]}"; do [ "$w" = "$tool" ] && hit=1; done; [ $hit = 1 ] || continue; fi
+    for item in $(tomlarr files "$f"); do
+      [ -e "$R/$item" ] || { only=$item do_repair >/dev/null 2>&1; }
+      if [ -e "$R/$item" ]; then okc=$((okc+1)); else miss+=("$tool: file $item is missing: sudo sunshine-selfheal repair"); rc=1; fi
+    done
+    for item in $(tomlarr commands "$f"); do c=${item%%=*}; p=; [ "$c" != "$item" ] && p=${item#*=}
+      if m=$(need_cmd "$c" "$p"); then okc=$((okc+1)); [ -n "$m" ] && out+=("$m"); else miss+=("$tool: $m"); rc=1; fi
+    done
+  done
+  if [ "$json" = 1 ]; then printf '{"ok":%s,"checked":%d,"problems":%s}\n' "$([ $rc = 0 ] && echo true || echo false)" "$okc" "$(jlist "${miss[@]}")"
+  else printf '%s\n' "${out[@]}" "${miss[@]}" | sed '/^$/d'; [ "$quiet" = 1 ] || echo "dependencies: $okc fine, ${#miss[@]} missing"; fi
+  return $rc
+}
+
+case $cmd in
+  verify) do_verify;;
+  repair) do_repair;;
+  status) do_status;;
+  preflight) do_preflight;;
+  need-cmd) need_cmd "${args[0]:-}" "${args[1]:-}";;
+  manifest) cat "$MD/${args[0]:-}.manifest" 2>/dev/null || { echo "no manifest for '${args[0]:-}'" >&2; exit 3; };;
+  refresh-fallback) do_refresh;;
+  manual) do_manual;;
+  auto) # timer/path entry: verify, and repair unless care.conf says "auto_selfheal = off" under [automation]
+    if sed -n '/^\[automation\]/,/^\[/p' "$R/etc/sunshine/care.conf" 2>/dev/null | grep -Eq '^[[:space:]]*auto_selfheal[[:space:]]*=[[:space:]]*"?off'; then quiet=1 do_verify; else do_repair; fi;;
+  -h|--help|help) sed -n 2,10p "$0";;
+  *) sed -n 2,10p "$0"; exit 2;;
+esac

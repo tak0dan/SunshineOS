@@ -5,6 +5,17 @@ shopt -s extglob
 
 real=${SUNSHINE_FASTFETCH_REAL:-/usr/bin/fastfetch}
 alias_dir=${FASTFETCH_LOGO_ALIAS_DIR:-/usr/share/sunshine/fastfetch/logos}
+# Logos of this system's own (a custom sun's name, a repaint): files in the local alias directory win over the shipped ones.
+# sunshine-migration writes them there; nobody edits a fastfetch config.
+local_dir=${SUNSHINE_FASTFETCH_LOCAL_DIR:-/etc/sunshine/fastfetch/logos}
+alias_file() {  # alias_file NAME -> path of NAME.png or NAME.txt, local directory first
+    local d
+    for d in "$local_dir" "$alias_dir"; do
+        [[ -f $d/$1.png ]] && { printf '%s' "$d/$1.png"; return 0; }
+        [[ -f $d/$1.txt ]] && { printf '%s' "$d/$1.txt"; return 0; }
+    done
+    return 1
+}
 args=("$@")
 logo_type=auto
 type_was_set=0
@@ -45,11 +56,8 @@ if [[ $logo_type == auto ]]; then
                 value=${args[i + 1]}
                 value=${value,,}
                 [[ $value =~ ^[a-z0-9_-]+$ ]] || continue
-                if [[ -f $alias_dir/$value.png ]]; then
-                    args[i + 1]=$alias_dir/$value.png
-                    alias_used=1
-                elif [[ -f $alias_dir/$value.txt ]]; then
-                    args[i + 1]=$alias_dir/$value.txt
+                if found=$(alias_file "$value"); then
+                    args[i + 1]=$found
                     alias_used=1
                 else
                     alias_used=0
@@ -61,11 +69,8 @@ if [[ $logo_type == auto ]]; then
                 lower=${value,,}
                 [[ $lower =~ ^[a-z0-9_-]+$ ]] || continue
                 [[ -n ${SUNSHINE_OS_UPSTREAM:-} && $lower == sunshine?(_)os ]] && continue
-                if [[ -f $alias_dir/$lower.png ]]; then
-                    args[i]=--logo=$alias_dir/$lower.png
-                    alias_used=1
-                elif [[ -f $alias_dir/$lower.txt ]]; then
-                    args[i]=--logo=$alias_dir/$lower.txt
+                if found=$(alias_file "$lower"); then
+                    args[i]=--logo=$found
                     alias_used=1
                 else
                     alias_used=0
@@ -91,7 +96,7 @@ if ((list_logos)); then
     if listing=$("$real" "${args[@]}"); then
         names=()
         declare -A seen=()
-        for path in "$alias_dir"/*.png "$alias_dir"/*.txt; do
+        for path in "$local_dir"/*.png "$local_dir"/*.txt "$alias_dir"/*.png "$alias_dir"/*.txt; do
             [[ -f $path ]] || continue
             name=${path##*/}
             name=${name%.*}

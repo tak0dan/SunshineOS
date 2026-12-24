@@ -46,14 +46,22 @@ pub="${prefix}_${rel}_${channel}_${day}.iso"
 run() { if [ -n "${DRY:-}" ]; then echo "DRY: $*"; else "$@"; fi; }
 
 if [ -z "${JSON_ONLY:-}" ]; then
-  work=out/release-$day; rm -rf "$work"; mkdir -p "$work"
-  echo "splitting $name into parts of $PART_MIB MiB ..."
-  # Two-digit suffixes support up to 99 parts; release.json and the Worker preserve the numeric part order.
-  split -b "${PART_MIB}M" -d -a 2 --numeric-suffixes=1 "$iso" "$work/$pub.part"
-  echo "$(sha256sum < "$iso" | cut -d' ' -f1)  $pub" > "$work/$pub.sha256"
-  ls -l "$work" | tail -n +2
-  run gh release create "$tag" "$work"/* --repo "$REPO" $([ "$channel" = Release ] || echo --prerelease) --title "Sunshine OS $([ "$edition" = Sol ] || echo "$edition ")$rel ($channel, $day) · $profile_title" \
-    --notes "Sunshine OS $rel ($channel), released $day. Download it from https://tak0dan.github.io/sunshineos-site/ . The ISO is stored here in parts (GitHub's 2 GiB file limit) and served as one file \`$pub\`; to join the parts by hand: \`cat $pub.part* > $pub\` and check it with \`sha256sum -c $pub.sha256\`."
+  work=out/release-$day-$profile; rm -rf "$work"; mkdir -p "$work"
+  sha=$(sha256sum < "$iso" | cut -d' ' -f1)
+  python3 tools/release-notes.py "$rel" "$channel" "$day" "$profile" "$pub" > "$work/notes.md" || exit 1
+  if [ -n "${DRY:-}" ]; then   # a dry run must not copy a 4 GB image: print the plan (part names and sizes) only
+    size=$(stat -c %s "$iso"); step=$((PART_MIB * 1024 * 1024)); n=$(( (size + step - 1) / step ))
+    echo "DRY: $name ($size bytes, sha256 $sha) -> $n parts of $PART_MIB MiB: $pub.part01 .. $pub.part$(printf %02d "$n") + $pub.sha256"
+  else
+    echo "splitting $name into parts of $PART_MIB MiB ..."
+    # Two-digit suffixes support up to 99 parts; release.json and the Worker preserve the numeric part order.
+    split -b "${PART_MIB}M" -d -a 2 --numeric-suffixes=1 "$iso" "$work/$pub.part"
+    echo "$sha  $pub" > "$work/$pub.sha256"
+    ls -l "$work" | tail -n +2
+  fi
+  assets=(); [ -n "${DRY:-}" ] || assets=("$work"/$pub.*)
+  run gh release create "$tag" "${assets[@]}" --repo "$REPO" $([ "$channel" = Release ] || echo --prerelease) --title "Sunshine OS $([ "$edition" = Sol ] || echo "$edition ")$rel ($channel, $day) · $profile_title" --notes-file "$work/notes.md"
+  [ -z "${DRY:-}" ] || { echo "DRY: tag $tag; notes:"; sed 's/^/DRY:   /' "$work/notes.md" | head -8; }
 fi
 
 # The website follows the releases by itself (workflow "release-json" in the site repository, every 15 minutes). Ask it to run right now, so the
