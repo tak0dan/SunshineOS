@@ -43,3 +43,4 @@ nohelp:sunshine-toolsync
 nohelp:sunshine-visuals
 nohelp:sunshine-visuals-gui
 nohelp:sunshine-xfce-setup
+hook:98-sunshine-sync.hook   # not wrapped by hook-run yet (AUTOMATION)

@@ -2,10 +2,6 @@
 # Generated from the first run on main 5ee9eab3; journal/strategy assertions wait for the engine (docs/FRAMEWORK-SPEC.md sec 4, 8).
 01-lib-deleted/repaired AUTOMATION
 01-lib-deleted/clean AUTOMATION
-01-lib-deleted/strategy AUTOMATION
-01-lib-deleted/journal AUTOMATION
-11-modified-files/journal AUTOMATION
 12-boot-guard/repaired AUTOMATION
-12-boot-guard/journal AUTOMATION
 13-legacy-regressions/help_contract ALL
 15-engine-contract/journal ARCHITECT

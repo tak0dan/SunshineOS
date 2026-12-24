@@ -18,7 +18,7 @@ Assertion kinds: **repaired** (the tool's own check is healthy afterwards, not j
 `test/fault/xfail.txt` is a ratchet: known gaps of the current tools with an owner. A new FAIL fails the run; a listed gap that now passes (XPASS) fails
 the run until its line is deleted, so a fix is locked in. When a team lands work, run the suite, delete the XPASS lines, commit.
 
-## Scenario matrix (first run on main 5ee9eab3: 22 pass, 35 expected fail; after PRs #6 and #12: 48 pass, 8 expected fail)
+## Scenario matrix (first run on main 5ee9eab3: 22 pass, 35 expected fail; after PRs #6, #12, #14 and #15: 64 pass, 5 expected fail (01 repaired and clean, 12 repaired, 13 help, 15 journal))
 | # | fault injected | tool run | passes today | gaps (owner) |
 |---|---|---|---|---|
 | 01 | every lib in /usr/lib/sunshine deleted, one at a time | each tool `--help`, `sunshine-selfheal repair` | - | libs not restored, 10 tools print raw "No such file", no selfheal, no journal (AUTOMATION) |
