@@ -20,6 +20,7 @@
 /etc/xdg/mimeapps.list
 /usr/lib/systemd/system/sunshine-btrfs-balance.service
 /usr/lib/systemd/system/sunshine-btrfs-balance.timer
+/usr/lib/systemd/system/sunshine-firewall-firstboot.service
 /usr/lib/systemd/system/sunshine-performance-boot.service
 /usr/lib/systemd/system/sunshine-readonly.service
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
@@ -83,12 +84,8 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
-/usr/local/lib/sunshine/__pycache__/eirwen_target.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/repo_order.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/sunshine_news.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_notices.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_ui.cpython-314.pyc
 /usr/local/lib/sunshine/__pycache__/update_progress.cpython-314.pyc
 /usr/local/lib/sunshine/common.sh
 /usr/local/lib/sunshine/eirwen_target.py
@@ -449,4 +446,3 @@
 /usr/share/sunshine/wallpaper.png
 /usr/share/sunshine/help/FIRST-AID.md
 /usr/share/sunshine/help/FIRST-AID.uk.md
-/usr/lib/systemd/system/sunshine-firewall-firstboot.service

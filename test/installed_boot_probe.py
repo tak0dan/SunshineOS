@@ -5,6 +5,7 @@ tested and reviewed before the matrix adopts it.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import shlex
 import subprocess
@@ -87,7 +88,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         immediate = qvm(["shot", str(artifact_dir / "installed-submitted.png")], env, timeout=30)
         if immediate.returncode:
             (artifact_dir / "installed-submitted-capture.log").write_text(immediate.stderr or immediate.stdout)
-        sleep(30)
+        sleep(int(os.environ.get("SUNSHINE_AFTER_LOGIN_WAIT", "30")))   # a heavier desktop (Plasma with a big payload) needs longer before a typed terminal command is received
         checkpoint = artifact_dir / "installed-after-login.png"
         try:
             captured = qvm(["shot", str(checkpoint)], env, timeout=30)
