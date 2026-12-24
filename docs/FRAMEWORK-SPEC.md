@@ -32,7 +32,7 @@ broken, including python. The engine is invoked as `sunshine-care <verb>`; there
 - **Check result** (`result`): `ok`, `issue`, `not-applicable` (always with `reason`), `could-not-run` (always with `error`; never counted healthy).
 - **Severity** (issues only): `info`, `low`, `medium`, `high`, `critical`.
 - **Step / fix / strategy state** (`state`): `pending`, `running`, `succeeded`, `failed`, `skipped` (with `why`: `needs-yes`, `no-tty`, `not-applicable`,
-  `dry-run`, `policy`, `earlier-strategy-worked`), `verified`, `unverified` (ran, but the check still reports the issue), `manual` (guided steps shown),
+  `dry-run`, `policy`, `earlier-strategy-worked`, `no-root`, `no-network`, `no-issue`), `verified`, `unverified` (ran, but the check still reports the issue), `manual` (guided steps shown),
   `rolled-back`, `cancelled`, `timed-out`.
 - **Run / hero status** (`status`): `idle`, `checking`, `planning`, `working`, `waiting` (lock, user input, network), `success`, `success-with-warnings`,
   `needs-reboot`, `needs-restart` (services), `needs-logout`, `needs-attention` (manual step), `failed`, `rolled-back`, `offline`.
@@ -185,6 +185,8 @@ Exit codes (all verbs): 0 ok, 1 issues remain, 2 usage/refused, 3 could not veri
 | `fix.start` | `fix_id`, `check_ids`, `strategies:[ids]` |
 | `strategy` | `fix_id`, `strategy`, `kind`, `n`, `of`, `state`, `exit`, `stderr_tail`, `skipped_why`, `duration_s` |
 | `verify` | `fix_id`, `check`, `result`, `state` (`verified`/`unverified`) |
+| `fix.skipped` | `fix_id`, `why` (`no-issue`: every check of the fix already reports ok; the fix is `skipped`, never counted as fixed) |
+| `plan.rung` | `fix_id`, `strategy`, `plan:[[argv...]]` (dry-run only: what the rung would run; a rung that returns a plan MUST change nothing when `ctx.dry_run` is true) |
 | `ladder` | `fix_id`, `outcome:[{strategy, state}]` (summary after the last rung) |
 | `manual` | `fix_id`, `title_key`, `steps:[{text_key, command, why, confirm_by}]` |
 | `update.stage` | `stage` (`preflight trust mirrors news snapshot download install migrations foreign verify restart-check health`), `state`, `pkgs_done`, `pkgs_total`, `bytes`, `eta_s`, `duration_s` |
@@ -195,6 +197,8 @@ Exit codes (all verbs): 0 ok, 1 issues remain, 2 usage/refused, 3 could not veri
 
 User-visible text travels as i18n **keys** plus `args`; producers MAY add English `text`. Durations use a monotonic clock started at stage start; waiting for
 input pauses the clock (`waiting`). A duration over 24 h is an error and is written as `null`: this is the fix of the "34228s" bug class.
+
+Rung entry points (python): a strategy `run = "module:name"` is called as `module.care_rung(name, args, ctx) -> (ok, info)` (`info`: `error`, `exit`, `plan`); verification uses `module.care_check_runner(ctx) -> (check_id -> bool)`; per-check rows come from `module.care_checks(ids, ctx)`. `fix` counts: `fixed`, `failed`, `manual`, `not_needed`.
 
 ### 7.3 Final document (`--json`)
 `{schema, run, verb, status, exit, counts, checks:[...], fixes:[{fix_id, state, ladder:[{strategy, kind, state, error, seconds}], before, after, manual:[command]}], transaction, restart, reboot, timings, journal_id}`.
@@ -316,16 +320,19 @@ offline apply at boot via `system-update.target` (trigger symlink removed early 
 opt-in signed fix feed from the Sunshine channel, no telemetry; local crash summary (coredump), never uploaded; refresh install keeping `/home`; disk "replace this disk" verdict. Gap 10 (signed fix feed) is a **proposal only**: it needs the owner's decision and is not to be built. Parity matrix: `docs/FRAMEWORK-PARITY.md`.
 
 ## 14. Status (architect keeps current; 2026-12-24)
-Code: engine skeleton in `tak0dan/sunshine-care` main (498585e): events, registry + lint, ladder executor, tests (`python3 -I -m unittest discover -s tests`, 17 pass). Primitives register in `sunshine_care/primitives.py`; fixes go in `fixes.d/`.
+Engine: tak0dan/sunshine-care main has the skeleton, the care_ui wiring (#1) and the `module:name` resolver (#2). Open: sunshine-care PR #3 (README). SunshineOS open PRs: #6 REPAIR, #7 VIS-QA, #8 VIS-CLI, #9 UX words, #10 QA, #11 VIS-GUI, #12 UPDATE, #13 READMEs.
+Merge order decided by the architect: #10 first (#6 and #12 contain its commits), then #6, #12 (then #8 is rebased: both change `sunshine-update-run`), then #9, #11 (i18n tables conflict: regenerate, keep both sets), #7, #13.
+Decisions: unattended policy lives in `/etc/sunshine/care.conf` section `[update]`; `update.conf` is read as a fallback only. The boot-attempt counter is owned by AUTOMATION (`sunshine-bootguard` state in the GRUB environment block); REPAIR and the engine read it, never write it.
+
 | area | owner | state |
 |---|---|---|
-| spec v1 (+13a/13b) | ARCHITECT | published |
-| engine skeleton (events, lint, ladder) | ARCHITECT | merged to sunshine-care main |
-| parity matrix + gap list | RESEARCH | merged (docs/FRAMEWORK-PARITY.md); gap 10 is a proposal only |
-| update engine | UPDATE | in progress (update-lib.sh), paths decided in sec 8/9 |
-| health/doctor/fix registry | REPAIR | in progress, builds on the skeleton |
-| selfheal, bootstrap, hooks, timers | AUTOMATION | in progress |
-| fault-injection harness, gate | QA | in progress |
-| UX/strings/docs | UX/L10N | align to sec 7 (told) |
-| visual design, CLI, GUI | VIS team | design system on branch shrimp/vis-lead, not on main yet |
-| migration step 1 (stop the bleeding) | RELEASE shrimp | told, separate from the team |
+| spec v1 | ARCHITECT | published, current |
+| engine (events, lint, ladder, resolver, care_ui wiring) | ARCHITECT | merged in sunshine-care |
+| front door verbs (status, check, update, restore, selfheal, report) + PKGBUILD | ARCHITECT | in progress (PR to sunshine-care) |
+| parity matrix + gap list | RESEARCH | merged |
+| update engine | UPDATE | PR #12 |
+| health/doctor/fix registry | REPAIR | PR #6 |
+| selfheal, bootstrap, hooks, timers | AUTOMATION | PR pending |
+| fault-injection harness, gate | QA | PR #10 |
+| UX/strings/docs | UX/L10N | PR #9 |
+| visual design, CLI, GUI, QA | VIS team | PRs #7, #8, #11 |
