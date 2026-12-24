@@ -167,6 +167,12 @@ class CareEntry(unittest.TestCase):
                 ok, info = fixes.care_rung("pacman-lock/primary", {}, {"root": str(f.root), "yes": True})
                 self.assertTrue(ok, info)
                 self.assertTrue((f.bin / "gone").exists())
+                (f.bin / "gone").unlink()
+                f.put("/var/lib/pacman/db.lck")
+                ok, info = fixes.care_rung("pacman-lock/primary", {}, {"root": str(f.root), "yes": True, "dry_run": True})
+                self.assertEqual(info["plan"], [["rm", "-f", "/var/lib/pacman/db.lck"]])
+                self.assertFalse((f.bin / "gone").exists())                       # a dry run changes nothing
+                self.assertEqual(fixes.care_checks(["pacman-lock", "nope"], {"root": str(f.root)})[0]["status"], "issue")
                 self.assertFalse(fixes.care_rung("pacman-lock/nope", {}, {"root": str(f.root)})[0])
                 self.assertEqual(fixes.care_rung("no-such/x", {}, {})[1]["exit"], 2)
             finally:

@@ -358,7 +358,7 @@ def care_rung(name, args, ctx):
         c = _care_ctx(ctx)
         r = _execute(c, ch)
         if r.status != ISSUE:
-            return True, {}
+            return True, {"plan": []}
         s = next((x for x in ladder(ch, r) if x.id == rung and not x.manual), None)
         if s is None:
             return False, {"error": f"no rung {rung} for {check_id}", "exit": 2}
@@ -366,9 +366,18 @@ def care_rung(name, args, ctx):
         steps, why = prepare(c, s, r, opts)
         if steps is None:
             return False, {"error": why, "exit": 3}
-        if opts["dry_run"]:
-            return True, {"error": "", "exit": 0}
+        if opts["dry_run"]:      # changes nothing: only says what it would run
+            return True, {"error": "", "exit": 0, "plan": [[str(a) for a in st.argv] for st in steps]}
         state, recs, note = run_steps(c, check_id, steps, opts, None, None)
         return state == "ok", {"error": note, "exit": 0 if state == "ok" else ((recs[-1]["rc"] if recs else 1) or 1)}
     except Exception as e:     # the engine records any failure as a failed rung
         return False, {"error": f"{type(e).__name__}: {e}", "exit": 1}
+
+
+def care_checks(ids, ctx=None):
+    """the results of these checks as dicts of the health JSON (schema 1 rows), for the engine's `checks` list"""
+    from .engine import load_checks, run, select
+    c = _care_ctx(ctx or {})
+    have = {k.id for k in load_checks()}
+    rep = run(c, select([i for i in ids if i in have]))
+    return rep.to_json()["checks"]
