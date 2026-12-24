@@ -23,7 +23,7 @@ grep -Eq '^sunshine-store(-git)?$' profile/packages.x86_64 && ok "the image inst
 for f in $(git ls-files 'overlay/**/*.py' 'profile/airootfs/**/*.py' 'tools/*.py'); do python3 -m py_compile "$f" 2>/tmp/static.err && ok "$f" || bad "$f: $(tail -1 /tmp/static.err)"; done
 echo "== every named sunshine command and health-fix program is shipped; sunshine-base stages its libraries"
 if ! python3 -c "import pytest" 2>/dev/null; then ok "skipped: pytest is not installed here (the full suite runs it)"
-elif python3 -m pytest -q -p no:cacheprovider test/test_shipped_commands.py test/test_stage_base_libs.py test/test_stage_base_coverage.py >/tmp/static.err 2>&1; then ok "shipped commands and staged libraries"; else bad "$(grep -E 'AssertionError|FAILED' /tmp/static.err | head -3 | cut -c1-300)"; fi
+elif python3 -m pytest -q -p no:cacheprovider test/test_shipped_commands.py test/test_stage_base_libs.py test/test_stage_base_coverage.py test/test_framework_gate.py >/tmp/static.err 2>&1; then ok "shipped commands and staged libraries"; else bad "$(grep -E 'AssertionError|FAILED' /tmp/static.err | head -3 | cut -c1-300)"; fi
 echo "== the shell library must not shadow system commands"
 shadow=$(bash -c '. overlay/system/usr/local/lib/sunshine/ui.sh; for f in $(declare -F | cut -d" " -f3); do p=$(type -P "$f"); [ -n "$p" ] && echo "$f"; done' 2>/dev/null)
 [ -z "$shadow" ] && ok "ui.sh defines no function named like an installed command" || bad "ui.sh shadows: $shadow"
