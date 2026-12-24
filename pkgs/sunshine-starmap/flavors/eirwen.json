@@ -4,6 +4,7 @@
  "tagline": "A NixOS system for the Sunshine family",
  "available": true,
  "stability": "alpha",
+ "network_required": true,
  "order": 7,
  "color": "#39cbed",
  "x": 0.7,

@@ -31,6 +31,17 @@ class InstallMethods(unittest.TestCase):
             if flavors[sun].get("network_required"):
                 self.assertIn("online", methods, sun)
 
+    def test_online_only_suns_say_so_in_json_and_in_the_map_note(self):
+        """Eirwen, Sirius, Priorus, Midra and Temple need the internet; the map greys them out offline from network_required."""
+        with open(os.path.join(ROOT, "install-methods.json"), encoding="utf-8") as source:
+            manifest = json.load(source)
+        for sun, methods in manifest["suns"].items():
+            with open(os.path.join(ROOT, "flavors", sun + ".json"), encoding="utf-8") as source:
+                flavor = json.load(source)
+            self.assertEqual(methods == ["online"], bool(flavor.get("network_required")), sun)
+            if flavor.get("network_required"):
+                self.assertTrue(flavor.get("needs_network", "").strip(), sun)
+
     def test_filters_are_unique_exhaustive_and_have_one_default(self):
         with open(os.path.join(ROOT, "install-methods.json"), encoding="utf-8") as source:
             manifest = json.load(source)
