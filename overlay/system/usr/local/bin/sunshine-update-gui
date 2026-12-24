@@ -5,6 +5,12 @@ import subprocess
 import sys
 import tempfile
 
+if any(a in ("-h", "--help") for a in sys.argv[1:]):   # before Qt is loaded: no display needed
+    print("sunshine-update-gui: the update window (guided update with a progress bar). Needs a graphical session; use sunshine-update in a terminal.")
+    sys.exit(0)
+if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("QT_QPA_PLATFORM")):
+    sys.exit("sunshine-update-gui: no graphical session (run sunshine-update in a terminal)")   # a clean message, not a Qt abort and core dump
+
 from PyQt6.QtCore import QProcess, QTimer
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QTextBrowser,

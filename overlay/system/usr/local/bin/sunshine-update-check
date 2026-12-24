@@ -5,6 +5,7 @@
 #   distro        a newer Sunshine OS release was published (site release.json differs from the version this system last saw)
 #   state         none | dot (some updates) | arrow (distro update, Sunshine repo update, or more than 50 packages)
 # usage: sunshine-update-check [--quiet]      `sunshine-update-check seen` records the current release as installed (the updater calls it)
+case "${1:-}" in -h|--help) echo "sunshine-update-check [--quiet|seen]: counts waiting updates and writes ~/.cache/sunshine/update-state.json (read by the update widget)"; exit 0;; esac
 STATE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/sunshine; mkdir -p "$STATE_DIR"
 OUT=$STATE_DIR/update-state.json; SEEN=$STATE_DIR/release-seen
 RELEASE_URL=${SUNSHINE_RELEASE_URL:-https://tak0dan.github.io/sunshineos-site/release.json}
