@@ -13,4 +13,4 @@ Target = usr/bin/gamescope
 [Action]
 Description = Updating the desktops offered on the login screen...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-sessions sync
+Exec = /usr/local/lib/sunshine/hook-run sessions -- /usr/local/bin/sunshine-sessions sync

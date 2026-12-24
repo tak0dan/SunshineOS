@@ -6,7 +6,8 @@
 #   options: --yes   do not ask for the final confirmation      --ignore  also add PKG to IgnorePkg in pacman.conf so the next update keeps it
 #            --force allow boot-critical packages (kernel, glibc, systemd, pacman, bootloader ...): a wrong one can stop the system from booting
 # A restore point is made first when restore points are set up. To go forward again: sudo pacman -S PKG (and remove PKG from IgnorePkg).
-. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
 R=${SUNSHINE_ROOT:-}; CACHE=$R/var/cache/pacman/pkg; ARCHIVE=${SUNSHINE_ARCHIVE_URL:-https://archive.archlinux.org/packages}
 CRITICAL='^(linux(-[a-z0-9]+)*|glibc|systemd(-libs|-sysvcompat)?|pacman|filesystem|grub|mkinitcpio|bash|coreutils|sunshine-base|libc\.so|gcc-libs|openssl|libarchive|libgcrypt|gnupg|gpgme|util-linux(-libs)?|kmod|cryptsetup|btrfs-progs|e2fsprogs|efibootmgr|shadow|sudo|dbus(-broker)?|zstd|xz|ncurses|readline)$'
 pkg=; ver=; yes=0; force=0; ignore=0

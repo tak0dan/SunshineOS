@@ -48,4 +48,4 @@ Target = glibc
 Description = Checking whether a restart is recommended...
 When = PostTransaction
 NeedsTargets
-Exec = /usr/local/bin/sunshine-reboot-recommended
+Exec = /usr/local/lib/sunshine/hook-run reboot-recommended -- /usr/local/bin/sunshine-reboot-recommended

@@ -9,4 +9,4 @@ Target = sunshine-sddm-sunrise
 [Action]
 Description = Keeping the Sun visuals you chose...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-visuals reapply
+Exec = /usr/local/lib/sunshine/hook-run --timeout 120 visuals -- /usr/local/bin/sunshine-visuals reapply

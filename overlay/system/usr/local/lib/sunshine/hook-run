@@ -1,0 +1,82 @@
+#!/bin/sh
+# Runs a pacman hook or unit command so that it can never fail or stop a transaction.
+#   hook-run [--core] [--stdin] [--timeout S] ID -- COMMAND...     run COMMAND when switch ID is on (/etc/sunshine/care.conf, [automation] ID = on|off)
+#   hook-run --builtin post-state|post-restart-check|boot-ok ...  the small built-in actions of the catalogue (no other tool needed)
+#   hook-run --list | --enable ID | --disable ID | --status ID    the switches
+#   hook-run --event TYPE TEXT | --events [N]                    the event journal
+#   hook-run --notify TITLE TEXT                                  desktop notification (care.conf [notify] level=issues|updates|all|off)
+# Failure (also a missing command) -> journal event, /run/sunshine/hook-failures marker, exit 0. --core: the switch is ignored (readonly /usr must always reopen).
+# --stdin passes the pacman targets (NeedsTargets) on; otherwise stdin is not read. SUNSHINE_NO_HOOKS=1 or a chroot without systemd: skipped.
+# Test seam: SUN_ROOT. Journal: /var/lib/sunshine/care/journal/hooks.jsonl (the same event shape as the engine's stream).
+R=${SUN_ROOT:-}
+CONF=$R/etc/sunshine/care.conf; JDIR=$R/var/lib/sunshine/care/journal; JOURNAL=$JDIR/hooks.jsonl; FAIL=$R/run/sunshine/hook-failures; STATE=$R/var/lib/sunshine/care
+IDS="pre-snapshot partial-upgrade-guard kernel-keep post-state post-initramfs-verify post-restart-check post-health-partial post-selfheal post-boot-entry readonly bootguard secureboot sessions visuals nvidia-initramfs reboot-recommended update-unattended care-light care-deep care-selfheal care-boot care-boot-ok care-notify"
+esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\t' '  '; }
+event() { { mkdir -p "$JDIR" && printf '{"schema":1,"ts":"%s","run":"hooks","type":"%s","msg":"%s"}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" "$(esc "$2")" >> "$JOURNAL"; } 2>/dev/null; return 0; }
+sw() { v=$(sed -n '/^\[automation\]/,/^\[/{s/^[[:space:]]*'"$1"'[[:space:]]*=[[:space:]]*//p}' "$CONF" 2>/dev/null | tail -1 | tr -d ' "'); echo "${v:-on}"; }
+known() { for _i in $IDS; do [ "$_i" = "$1" ] && return 0; done; return 1; }
+notify() {
+  lvl=$(sed -n '/^\[notify\]/,/^\[/{s/^[[:space:]]*level[[:space:]]*=[[:space:]]*//p}' "$CONF" 2>/dev/null | tail -1 | tr -d ' "'); [ "${lvl:-issues}" = off ] && return 0
+  [ -z "$R" ] && command -v notify-send >/dev/null && command -v loginctl >/dev/null || return 0
+  for s in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+    [ "$(loginctl show-session "$s" -p Remote --value 2>/dev/null)" = no ] || continue
+    uid=$(loginctl show-session "$s" -p User --value); u=$(id -nu "$uid" 2>/dev/null) || continue
+    timeout 2 runuser -u "$u" -- env "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" notify-send -a "Sunshine OS" "$1" "$2" >/dev/null 2>&1
+  done; return 0
+}
+json_list() { printf '['; _s=; for _i in "$@"; do printf '%s"%s"' "$_s" "$(esc "$_i")"; _s=,; done; printf ']'; }
+builtin() {
+  case $1 in
+    post-state) mkdir -p "$STATE" && printf '{"time":%s,"packages":%s}\n' "$(date +%s)" "$(json_list $PKGS)" > "$STATE/last-transaction.json";;
+    post-restart-check) # kernel/systemd/glibc/microcode replaced -> reboot; services still mapping replaced libraries -> restart list
+      why=; for p in $PKGS; do case $p in linux|linux-*|systemd|systemd-libs|glibc|intel-ucode|amd-ucode) why="$why $p";; esac; done
+      svc=; if [ -z "$R" ]; then for m in /proc/[0-9]*/maps; do grep -q '\.so.* (deleted)$' "$m" 2>/dev/null || continue
+        u=$(sed -n 's|.*/\([^/]*\.service\)$|\1|p' "${m%maps}cgroup" 2>/dev/null | tail -1); [ -n "$u" ] && svc="$svc $u"; done; svc=$(printf '%s\n' $svc | sort -u | tr '\n' ' '); fi
+      mkdir -p "$STATE" && printf '{"reboot":%s,"reasons":%s,"services":%s}\n' "$([ -n "$why" ] && echo true || echo false)" "$(json_list $why)" "$(json_list $svc)" > "$STATE/restart.json"
+      [ -n "$why" ] && { event restart-needed "reboot recommended: $why"; notify "Restart recommended" "Updated:$why"; };;
+    care-boot-ok) mkdir -p "$STATE" && date +%s > "$STATE/boot-ok";;
+    partial-upgrade-guard) # warns (the transaction goes on) when it leaves installed packages out of date; targets come on stdin
+      pend=${SUN_PENDING-$(timeout 30 pacman -Qu 2>/dev/null)}; left=
+      for p in $(printf '%s\n' "$pend" | awk 'NF{print $1}'); do case " $PKGS " in *" $p "*) ;; *) left="$left $p";; esac; done
+      if [ -n "$left" ]; then echo "sunshine: warning: this transaction leaves$(printf '%s' "$left" | wc -w | sed 's/^/ /') installed package(s) out of date; a partial upgrade can break the system. Run: sudo sunshine-update" >&2
+        event partial-upgrade "stay behind:$left";  fi;;
+    care-boot) mkdir -p "$STATE"; rm -f "$STATE/boot-ok"; : > "$STATE/restart.json.new" && printf '{"reboot":false,"reasons":[],"services":[]}\n' > "$STATE/restart.json.new" && mv "$STATE/restart.json.new" "$STATE/restart.json"
+      event boot "failed units: $(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')";;
+    *) return 2;;
+  esac
+}
+core=0; stdin=0; tmo=${SUN_HOOK_TIMEOUT:-20}
+while :; do case ${1:-} in --core) core=1; shift;; --stdin) stdin=1; tmo=${SUN_HOOK_TIMEOUT:-60}; shift;; --timeout) tmo=$2; shift 2;; *) break;; esac; done
+case ${1:-} in
+  --list) for i in $IDS; do printf '%-24s %s\n' "$i" "$(sw "$i")"; done; exit 0;;
+  --status) known "${2:-}" || exit 2; [ "$(sw "$2")" != off ]; exit $?;;
+  --enable|--disable)
+    known "${2:-}" || { echo "hook-run: unknown id '${2:-}' (see: hook-run --list)" >&2; exit 2; }
+    v=on; [ "$1" = --disable ] && v=off; mkdir -p "$(dirname "$CONF")"; touch "$CONF"
+    if grep -q '^\[automation\]' "$CONF"; then
+      awk -v id="$2" -v v="$v" '/^\[/{if(ina&&!done){print id" = "v; done=1} ina=($0=="[automation]")} ina&&$1==id{if(!done){print id" = "v; done=1} next} {print} END{if(ina&&!done)print id" = "v}' "$CONF" > "$CONF.new"
+    else cp "$CONF" "$CONF.new"; printf '[automation]\n%s = %s\n' "$2" "$v" >> "$CONF.new"; fi
+    mv "$CONF.new" "$CONF"; event hook-switch "$2 $v"; echo "$2 = $v"
+    if [ "$2" = update-unattended ]; then   # the unit of sunshine-update: policy key unattended in care.conf [update], and the timer
+      awk -v v="$v" 'BEGIN{d=0} /^\[/{if(inu&&!d){print "unattended = " v; d=1} inu=($0=="[update]")} inu&&$1=="unattended"{if(!d){print "unattended = " v; d=1} next} {print} END{if(inu&&!d)print "unattended = " v; if(!seen&&!d){}}' "$CONF" > "$CONF.new"
+      grep -q '^\[update\]' "$CONF.new" || printf '[update]\nunattended = %s\n' "$v" >> "$CONF.new"; mv "$CONF.new" "$CONF"
+      [ -n "$R" ] || { if [ "$v" = on ]; then systemctl enable --now sunshine-update-unattended.timer; else systemctl disable --now sunshine-update-unattended.timer; fi; } >/dev/null 2>&1
+    fi; exit 0;;
+  --event) event "${2:-note}" "${3:-}"; exit 0;;
+  --events) tail -n "${2:-20}" "$JOURNAL" 2>/dev/null; exit 0;;
+  --notify) notify "${2:-Sunshine OS}" "${3:-}"; exit 0;;
+  --builtin) b=$2; id=$b; shift 2;;
+  *) id=${1:-}; shift; [ "${1:-}" = -- ] && shift;;
+esac
+known "$id" || { event hook-failed "unknown hook id '$id'"; exit 0; }
+[ -n "${SUNSHINE_NO_HOOKS:-}" ] && exit 0
+[ "$core" = 1 ] || [ "$(sw "$id")" != off ] || exit 0
+if [ "$stdin" = 1 ]; then PKGS=$(cat 2>/dev/null | tr '\n' ' '); else PKGS=; exec < /dev/null; fi
+if [ -n "${b:-}" ]; then builtin "$b"; rc=$?
+elif command -v timeout >/dev/null 2>&1; then timeout "$tmo" "$@"; rc=$?
+else "$@"; rc=$?; fi
+if [ "$rc" != 0 ]; then
+  event hook-failed "$id: exit $rc ($*)"; { mkdir -p "$(dirname "$FAIL")" && echo "$id" >> "$FAIL"; } 2>/dev/null
+  echo "sunshine: hook $id failed (exit $rc); the transaction goes on. Journal: hook-run --events" >&2
+fi
+exit 0

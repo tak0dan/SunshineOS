@@ -8,4 +8,4 @@ Target = usr/*
 [Action]
 Description = Opening /usr for the package transaction...
 When = PreTransaction
-Exec = /usr/local/bin/sunshine-readonly open
+Exec = /usr/local/lib/sunshine/hook-run --core readonly -- /usr/local/bin/sunshine-readonly open

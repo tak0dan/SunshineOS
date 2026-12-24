@@ -17,7 +17,8 @@
 SR=${SUNSHINE_ROOT:-}
 [ "$(id -u)" -eq 0 ] || [ -n "${SUNSHINE_ROOT:-}" ] || exec sudo "$0" "$@"
 SUN_UI="$(dirname "$0")/../lib/sunshine/ui.sh"   # the repo copy next to the tool when run from a checkout
-. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
 EFIVARS=$SR/sys/firmware/efi/efivars
 GUID=8be4df61-93ca-11d2-aa0d-00e098032b8c
 ESP=${SUNSHINE_ESP:-/boot/efi}

@@ -20,4 +20,4 @@ Target = !linux-firmware-nvidia
 [Action]
 Description = Rebuilding the initramfs for the NVIDIA modules...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-nvidia-initramfs
+Exec = /usr/local/lib/sunshine/hook-run --timeout 900 nvidia-initramfs -- /usr/local/bin/sunshine-nvidia-initramfs

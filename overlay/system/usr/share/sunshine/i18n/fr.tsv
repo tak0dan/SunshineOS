@@ -1184,3 +1184,6 @@ Working	En cours
 %s updates are waiting	%s mises à jour en attente
 %s updates are waiting (some of them matter)	%s mises à jour en attente (certaines comptent)
 Nothing to fix	Rien à réparer
+nothing to repair	rien à réparer
+no integrity manifest installed (reinstall sunshine-base)	aucun manifeste d'intégrité installé (réinstallez sunshine-base)
+no packaged fallback payload	le paquet ne contient pas de jeu de secours

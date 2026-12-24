@@ -1183,3 +1183,6 @@ Working	Триває робота
 %s updates are waiting	Очікують оновлень: %s
 %s updates are waiting (some of them matter)	Очікують оновлень: %s (деякі важливі)
 Nothing to fix	Нічого виправляти
+nothing to repair	нічого ремонтувати
+no integrity manifest installed (reinstall sunshine-base)	маніфест цілісності не встановлено (перевстановіть sunshine-base)
+no packaged fallback payload	у пакеті немає резервного набору файлів

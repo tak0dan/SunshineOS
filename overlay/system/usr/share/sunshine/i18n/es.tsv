@@ -1184,3 +1184,6 @@ Working	Trabajando
 %s updates are waiting	Hay %s actualizaciones pendientes
 %s updates are waiting (some of them matter)	Hay %s actualizaciones pendientes (algunas importan)
 Nothing to fix	Nada que reparar
+nothing to repair	nada que reparar
+no integrity manifest installed (reinstall sunshine-base)	no hay manifiesto de integridad instalado (reinstale sunshine-base)
+no packaged fallback payload	el paquete no incluye el conjunto de reserva
