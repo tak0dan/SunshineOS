@@ -313,8 +313,10 @@ class LiveImage(unittest.TestCase):
 
     def test_image_carries_temple_sources_and_qemu(self):
         self.assertIn("usr/share/sunshine/temple", (ROOT / "tools/sync-overlay.sh").read_text())
-        packages = (ROOT / "profile/packages.x86_64").read_text().split()
-        self.assertIn("qemu-base", packages)  # qemu-system-x86_64 and qemu-img, no GUI: image.py runs -display none
+        # QEMU is pulled in by the preflight (online by design, like Nix for Eirwen), not carried on every ISO
+        preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-temple-preflight").read_text()
+        self.assertIn("pacman -Sy --needed --noconfirm qemu-base", preflight)
+        self.assertLess(preflight.index("qemu-base"), preflight.index("templeos.org"))
         install = (ROOT / "profile/airootfs/usr/local/bin/sunshine-temple-install").read_text()
         self.assertIn("/usr/share/sunshine/temple", install)
         self.assertIn('image.py', install)
