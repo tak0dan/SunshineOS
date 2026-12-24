@@ -1034,3 +1034,51 @@ the second sunshine-health run failed: whether the repairs worked is not verifie
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Novedades de Sunshine OS y notas de versión de cada imagen: ejecuta sunshine-news
 Report a problem or ask (online)	Informar de un problema o preguntar (en línea)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	una clave de firma de Sunshine ha caducado o caduca en 30 días (sunshine-keyring-ensure obtiene la vigente)
+The repair engine is not installed; showing the basic health check only.	El motor de reparación no está instalado; se muestra solo la comprobación básica de salud.
+The report is on the clipboard. It has no names, addresses or serial numbers.	El informe está en el portapapeles. No contiene nombres, direcciones ni números de serie.
+No clipboard tool found; copy the text below by hand.	No se encontró ninguna herramienta de portapapeles; copia el texto de abajo a mano.
+The repair engine is not installed. Install it with: sudo pacman -S --needed sunshine-base	El motor de reparación no está instalado. Instálalo con: sudo pacman -S --needed sunshine-base
+failed	falló
+worked	funcionó
+not needed	no hizo falta
+Why it matters:	Por qué importa:
+Seen:	Observado:
+What I tried:	Lo que probé:
+What you can do yourself:	Lo que puedes hacer tú:
+Restart the computer to finish. Parts of the new system are not in use yet.	Reinicia el equipo para terminar. Algunas partes del sistema nuevo aún no están en uso.
+Log out and back in to finish.	Cierra la sesión y vuelve a entrar para terminar.
+Some programs still use old files:	Algunos programas aún usan archivos antiguos:
+Restart them, or log out and back in.	Reinícialos o cierra la sesión y vuelve a entrar.
+Everything looks healthy.	Todo se ve en buen estado.
+Restore point made:	Punto de restauración creado:
+you can go back to it with sunshine-care restore.	puedes volver a él con sunshine-care restore.
+To ask for help, share the report: sunshine-care report	Para pedir ayuda, comparte el informe: sunshine-care report
+trying:	probando:
+Updating the system	Actualizando el sistema
+First aid	Primeros auxilios
+System status	Estado del sistema
+Nothing to show: the engine gave no result.	Nada que mostrar: el motor no dio ningún resultado.
+worked and checked	funcionó y se comprobó
+took too long	tardó demasiado
+ran, but the problem is still there	se ejecutó, pero el problema sigue
+needs you	te necesita a ti
+undone	deshecho
+needs your confirmation	necesita tu confirmación
+needs a terminal	necesita una terminal
+does not apply here	no se aplica aquí
+dry run, nothing changed	simulacro, no se cambió nada
+not allowed by your settings	no lo permite tu configuración
+Nothing is happening.	No está ocurriendo nada.
+All done, with a few things worth a look.	Todo listo, con algunas cosas que conviene revisar.
+Some programs still use old files. Restart them, or log out and back in.	Algunos programas aún usan archivos antiguos. Reinícialos o cierra la sesión y vuelve a entrar.
+One thing needs you. The steps are below.	Una cosa te necesita. Los pasos están abajo.
+Some things are still broken.	Algunas cosas siguen rotas.
+The change did not work and was undone.	El cambio no funcionó y se deshizo.
+No network. Only what works offline was done.	Sin red. Solo se hizo lo que funciona sin conexión.
+could not be checked	no se pudo comprobar
+To repair it:	Para repararlo:
+you can go back to it with sunshine-care rollback.	puedes volver a él con sunshine-care rollback.
+To ask for help, share the report: sunshine-care report --share	Para pedir ayuda, comparte el informe: sunshine-care report --share
+Repairing:	Reparando:
+Checked again:	Comprobado de nuevo:
+not available, continuing without	no disponible, se continúa sin ello

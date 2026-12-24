@@ -1033,3 +1033,51 @@ the second sunshine-health run failed: whether the repairs worked is not verifie
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Що нового в Sunshine OS і примітки до кожного образу: виконайте sunshine-news
 Report a problem or ask (online)	Повідомити про проблему або запитати (онлайн)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	ключ підпису Sunshine прострочено або він спливає протягом 30 днів (sunshine-keyring-ensure отримає чинний)
+The repair engine is not installed; showing the basic health check only.	Рушій відновлення не встановлено; показано лише базову перевірку стану.
+The report is on the clipboard. It has no names, addresses or serial numbers.	Звіт у буфері обміну. У ньому немає імен, адрес і серійних номерів.
+No clipboard tool found; copy the text below by hand.	Інструмента буфера обміну не знайдено; скопіюйте текст нижче вручну.
+The repair engine is not installed. Install it with: sudo pacman -S --needed sunshine-base	Рушій відновлення не встановлено. Встановіть його: sudo pacman -S --needed sunshine-base
+failed	не вдалося
+worked	спрацювало
+not needed	не потрібно
+Why it matters:	Чому це важливо:
+Seen:	Помічено:
+What I tried:	Що я спробував:
+What you can do yourself:	Що можна зробити самостійно:
+Restart the computer to finish. Parts of the new system are not in use yet.	Перезапустіть комп'ютер, щоб завершити. Частини нової системи ще не використовуються.
+Log out and back in to finish.	Вийдіть із сеансу й увійдіть знову, щоб завершити.
+Some programs still use old files:	Деякі програми ще використовують старі файли:
+Restart them, or log out and back in.	Перезапустіть їх або вийдіть із сеансу й увійдіть знову.
+Everything looks healthy.	Усе виглядає справним.
+Restore point made:	Точку відновлення створено:
+you can go back to it with sunshine-care restore.	до неї можна повернутися командою sunshine-care restore.
+To ask for help, share the report: sunshine-care report	Щоб попросити допомоги, поділіться звітом: sunshine-care report
+trying:	пробую:
+Updating the system	Оновлення системи
+First aid	Перша допомога
+System status	Стан системи
+Nothing to show: the engine gave no result.	Нічого показувати: рушій не дав результату.
+worked and checked	спрацювало й перевірено
+took too long	тривало надто довго
+ran, but the problem is still there	виконано, але проблема лишилась
+needs you	потрібна ваша участь
+undone	скасовано
+needs your confirmation	потрібне ваше підтвердження
+needs a terminal	потрібен термінал
+does not apply here	тут не застосовується
+dry run, nothing changed	пробний запуск, нічого не змінено
+not allowed by your settings	заборонено вашими налаштуваннями
+Nothing is happening.	Нічого не відбувається.
+All done, with a few things worth a look.	Готово, але дещо варто переглянути.
+Some programs still use old files. Restart them, or log out and back in.	Деякі програми ще використовують старі файли. Перезапустіть їх або вийдіть із сеансу й увійдіть знову.
+One thing needs you. The steps are below.	Одне потребує вашої участі. Кроки нижче.
+Some things are still broken.	Дещо досі не працює.
+The change did not work and was undone.	Зміна не спрацювала й була скасована.
+No network. Only what works offline was done.	Немає мережі. Зроблено лише те, що працює офлайн.
+could not be checked	не вдалося перевірити
+To repair it:	Щоб це виправити:
+you can go back to it with sunshine-care rollback.	до неї можна повернутися командою sunshine-care rollback.
+To ask for help, share the report: sunshine-care report --share	Щоб попросити допомоги, поділіться звітом: sunshine-care report --share
+Repairing:	Виправлення:
+Checked again:	Повторна перевірка:
+not available, continuing without	недоступно, продовжую без цього
