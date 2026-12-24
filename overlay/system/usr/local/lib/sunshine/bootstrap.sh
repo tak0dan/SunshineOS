@@ -37,6 +37,9 @@ sc_need() {
   _f=$SC_DIR/$1
   [ -r "$_f" ] || sc_heal "${_f#"$SC_ROOT"/}"
   [ -r "$_f" ] || sc_fail "$_f"
+  if [ "$1" = common.sh ]; then   # common.sh loads ui.sh and its style data: a missing companion is restored with it
+    for _c in ui.sh ui-style.conf sunshine_ui.py i18n.py; do [ -e "$SC_DIR/$_c" ] || sc_heal "${SC_DIR#"$SC_ROOT"/}/$_c"; done
+  fi
   # shellcheck disable=SC1090
   . "$_f"
 }
