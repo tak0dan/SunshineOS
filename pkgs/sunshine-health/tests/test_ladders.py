@@ -153,6 +153,26 @@ class Cli(unittest.TestCase):
             self.assertEqual(tomllib.loads((d / "boot-kernel-image.toml").read_text())["fixes"], ["initramfs"])
 
 
+class CareEntry(unittest.TestCase):
+    def test_care_rung_runs_a_rung_and_the_runner_verifies_it(self):
+        with Fake() as f:
+            f.tool("pacman")
+            f.put("/var/lib/pacman/db.lck")
+            f.tool("pgrep", "exit 1")
+            f.tool("rm", f'[ "$1" = -f ] && echo gone > "{f.bin}/gone"; exit 0')
+            os.environ["SUNSHINE_HEALTH_ROOT"], os.environ["SUNSHINE_HEALTH_PATH"] = str(f.root), str(f.bin)
+            try:
+                runner = fixes.care_check_runner({"root": str(f.root)})
+                self.assertFalse(runner("pacman-lock"))
+                ok, info = fixes.care_rung("pacman-lock/primary", {}, {"root": str(f.root), "yes": True})
+                self.assertTrue(ok, info)
+                self.assertTrue((f.bin / "gone").exists())
+                self.assertFalse(fixes.care_rung("pacman-lock/nope", {}, {"root": str(f.root)})[0])
+                self.assertEqual(fixes.care_rung("no-such/x", {}, {})[1]["exit"], 2)
+            finally:
+                del os.environ["SUNSHINE_HEALTH_ROOT"], os.environ["SUNSHINE_HEALTH_PATH"]
+
+
 class Restart(unittest.TestCase):
     def proc(self, f, pid, unit, lib="/usr/lib/libc.so.6"):
         f.put(f"/proc/{pid}/maps", f"7f00-7f10 r-xp 0 08:01 5 {lib} (deleted)\n")

@@ -328,3 +328,47 @@ def export_toml(ch, rungs):
                 out.append('when = "net"')
         out.append("")
     return "\n".join(out)
+
+
+# ---- entry points for the sunshine-care engine (docs/FRAMEWORK-SPEC.md sec 4): run = "sunshine_health.fixes:<check>/<rung>"
+def _care_ctx(ctx):
+    import os
+    from .core import Ctx
+    return Ctx(ctx.get("root") or os.environ.get("SUNSHINE_HEALTH_ROOT", "/"))
+
+
+def care_check_runner(ctx=None):
+    """factory: returns check_runner(check_id) -> True when the check no longer reports an issue (one Ctx for the whole fix run)"""
+    from .core import ISSUE, _execute
+    from .engine import load_checks
+    c = _care_ctx(ctx or {})
+    byid = {k.id: k for k in load_checks()}
+    return lambda check_id: check_id in byid and _execute(c, byid[check_id]).status != ISSUE
+
+
+def care_rung(name, args, ctx):
+    """run one rung; never raises. Returns (ok, {"error": str, "exit": int})"""
+    try:
+        from .core import ISSUE, _execute
+        from .engine import load_checks, prepare, run_steps
+        check_id, _, rung = name.partition("/")
+        ch = next((k for k in load_checks() if k.id == check_id), None)
+        if ch is None:
+            return False, {"error": f"unknown check {check_id}", "exit": 2}
+        c = _care_ctx(ctx)
+        r = _execute(c, ch)
+        if r.status != ISSUE:
+            return True, {}
+        s = next((x for x in ladder(ch, r) if x.id == rung and not x.manual), None)
+        if s is None:
+            return False, {"error": f"no rung {rung} for {check_id}", "exit": 2}
+        opts = {"yes": bool(ctx.get("yes")), "dry_run": bool(ctx.get("dry_run"))}
+        steps, why = prepare(c, s, r, opts)
+        if steps is None:
+            return False, {"error": why, "exit": 3}
+        if opts["dry_run"]:
+            return True, {"error": "", "exit": 0}
+        state, recs, note = run_steps(c, check_id, steps, opts, None, None)
+        return state == "ok", {"error": note, "exit": 0 if state == "ok" else ((recs[-1]["rc"] if recs else 1) or 1)}
+    except Exception as e:     # the engine records any failure as a failed rung
+        return False, {"error": f"{type(e).__name__}: {e}", "exit": 1}
