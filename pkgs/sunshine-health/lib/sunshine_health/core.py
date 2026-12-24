@@ -33,6 +33,7 @@ class Step:
     device: str = ""            # when set, the step is refused unless this device is not mounted
     typed: str = ""             # when set, the user has to type exactly this text first
     record: dict = None         # {"dev", "maxmount"} noted in the state file after success; {"dev", "forget": True} removes the note
+    stdin: str = None           # text fed to the command (a file is written with tee, never through a shell)
 
 
 @dataclass
@@ -123,14 +124,14 @@ class Ctx:
     def have(self, name):
         return shutil.which(name, path=self.path) is not None
 
-    def run(self, argv, timeout=15):
+    def run(self, argv, timeout=15, stdin=None):
         """Run a command; never raises. rc 127 = not installed, 124 = timed out. Capped by the time left in the check's budget."""
         left = getattr(_tl, "deadline", None)
         if left is not None:
             timeout = min(timeout, max(0.2, left - time.monotonic()))
         env = {"PATH": self.path, "LC_ALL": "C", "HOME": os.environ.get("HOME", "/root")}
         try:
-            r = subprocess.run([str(a) for a in argv], capture_output=True, text=True, errors="replace", timeout=timeout, env=env)
+            r = subprocess.run([str(a) for a in argv], capture_output=True, text=True, errors="replace", timeout=timeout, env=env, input=stdin)
         except FileNotFoundError:
             return Cmd(127, "", "not installed")
         except subprocess.TimeoutExpired:

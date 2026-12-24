@@ -163,7 +163,7 @@ class Format(unittest.TestCase):
         self.assertEqual(set(j), {"schema", "tool", "version", "created", "seconds", "workers", "deep", "system", "summary", "exit_code", "checks"})
         self.assertEqual(set(j["summary"]), {"total", "ok", "issue", "not-applicable", "could-not-run", "slowest", "by_severity"})
         keys = {"id", "name", "category", "what", "why", "applies_when", "deep_only", "budget_seconds", "status", "reason", "evidence", "severity",
-                "cause", "fix", "auto_fixable", "seconds"}
+                "cause", "fix", "auto_fixable", "seconds", "fix_id", "ladder"}
         for c in j["checks"]:
             self.assertEqual(set(c), keys)
             self.assertIn(c["status"], ("ok", "issue", "not-applicable", "could-not-run"))
@@ -360,7 +360,7 @@ class Conformance(unittest.TestCase):
 
     def test_packaging(self):
         text = (PKG / "PKGBUILD").read_text()
-        self.assertIn("pkgver=2.0.0", text)
+        self.assertIn("pkgver=2.1.0", text)
         self.assertNotIn("Derived", text)
 
 

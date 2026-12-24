@@ -13,6 +13,8 @@ Every command below exists in Sunshine OS and was run in a virtual machine. Star
 | **The update stops with key or database errors** | `sudo sunshine-fix-pacman`, then `sunshine-update` again. |
 | **The desktop looks wrong** (missing icons, no panel, wrong colours) | `sunshine-reset-plasma` (your settings are saved first; `--undo` brings them back). |
 | **No sound / no network / no picture on the second monitor / slow graphics / disk full** | `sunshine-fix audio`, `sunshine-fix network`, `sunshine-fix display`, `sunshine-fix gpu`, `sunshine-fix storage` (or `sunshine-fix all`). |
+| **Something is wrong and I don't know what** (guided, like SFC + DISM + Startup Repair) | `sudo sunshine-fix first-aid`: repairs package files, keys, mirrors, startup, disk, services and drivers in that order, each with several ways, and stops when everything is healthy. Whatever cannot be repaired prints the exact commands. |
+| **Start over, keep my files** (like Reset this PC) | `sudo sunshine-fix reset` (settings, system or all): restore point first, then Sun defaults. Files in /home are never deleted. |
 | **I don't know what is wrong** | `sudo sunshine-doctor` (read-only check) and `sunshine-support` (makes a report with your personal data removed, to send to whoever helps you). |
 | **Wrong kernel boots / I want another kernel** | `sudo sunshine-kernel list`, `sudo sunshine-kernel install linux-lts`, `sudo sunshine-kernel default linux-lts`. |
 | **Games run badly** | `sudo sunshine-gaming install`, `sudo sunshine-performance on`; in Steam launch options: `sunshine-game-run %command%`. |
