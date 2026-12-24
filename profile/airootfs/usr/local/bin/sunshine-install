@@ -545,6 +545,7 @@ for k in "$MNT"/usr/lib/modules/*/vmlinuz; do
   [ -f "$k" ] && { cp --sparse=never --reflink=never "$k" "$MNT/boot/vmlinuz-linux" && chmod 644 "$MNT/boot/vmlinuz-linux"; } && KVER=$(basename "$(dirname "$k")")
 done
 [ -f "$MNT/boot/vmlinuz-linux" ] || die "No kernel found in the system image."
+/usr/local/bin/sunshine-ucode-images "$MNT" || echo "WARNING: CPU microcode images could not be built"
 
 genfstab -U "$MNT" > "$MNT/etc/fstab" || die "genfstab failed"
 if [ "$ENCRYPT" = yes ]; then

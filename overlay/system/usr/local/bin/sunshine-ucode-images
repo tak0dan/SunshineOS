@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Installer step: GRUB loads CPU microcode from /boot/amd-ucode.img and /boot/intel-ucode.img. The copy of the live system carries
+# the firmware files of the amd-ucode and intel-ucode packages but not always the images, so a missing image is built here the way the
+# packages build it (early-cpio archive with kernel/x86/microcode/<vendor>.bin). Existing images are left alone.
+# usage: sunshine-ucode-images ROOT
+ROOT=${1:?usage: sunshine-ucode-images ROOT}
+made=0
+build() {   # name vendor-file firmware-glob...
+  local img=$1 bin=$2; shift 2
+  [ ! -f "$ROOT/boot/$img" ] || return 0
+  local files=("$@"); [ -e "${files[0]}" ] || return 0
+  local t; t=$(mktemp -d) || return 0
+  mkdir -p "$t/kernel/x86/microcode"
+  cat "${files[@]}" > "$t/kernel/x86/microcode/$bin"
+  (cd "$t" && bsdtar --uid 0 --gid 0 --format newc -cf "$ROOT/boot/$img" kernel) && made=$((made+1))
+  rm -rf "$t"
+}
+mkdir -p "$ROOT/boot"
+build amd-ucode.img AuthenticAMD.bin "$ROOT"/usr/lib/firmware/amd-ucode/microcode_amd*.bin
+build intel-ucode.img GenuineIntel.bin "$ROOT"/usr/lib/firmware/intel-ucode/??-??-??
+echo "microcode images built: $made"
