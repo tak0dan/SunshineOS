@@ -32,7 +32,7 @@ pacman -Sy --noconfirm --needed sunshine-base sunshine-health sunshine-boot-rebu
 cat > /usr/bin/mkinitcpio <<'C'
 #!/bin/sh
 echo "mkinitcpio $*" >> /tmp/mkinitcpio.calls
-[ -n "${QA_MKINITCPIO_FAIL:-}" ] && [ -f /tmp/qa-mkinitcpio-fail ] && { echo "mkinitcpio: failed (injected)" >&2; exit 1; }
+[ -f /tmp/qa-mkinitcpio-fail ] && { echo "mkinitcpio: failed (injected)" >&2; exit 1; }
 [ -f /boot/vmlinuz-linux ] || { echo "==> ERROR: no kernel image" >&2; exit 1; }
 echo "initramfs-qa" > /boot/initramfs-linux.img; echo "initramfs-qa" > /boot/initramfs-linux-fallback.img; exit 0
 C
