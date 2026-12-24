@@ -238,6 +238,15 @@ def test_bootstrap_exit_4_with_commands_and_no_no_such_file(fake):
     assert r.returncode == 4 and "pacman -S sunshine-base" in r.stderr and "No such file" not in r.stderr
 
 
+def test_common_sh_brings_back_its_companions(fake):
+    root, env, _ = fake
+    shutil.copy(BIN / "sunshine-selfheal", root / "usr/bin/sunshine-selfheal")
+    t, libdir = mktool(root)
+    (libdir / "ui.sh").unlink()
+    r = sh("bash", t, env={**env, "PATH": f"{root}/usr/bin:{os.environ['PATH']}"})
+    assert r.stdout.strip() == "fine" and (libdir / "ui.sh").exists() and (libdir / "common.sh").exists()
+
+
 def test_sc_require_names_the_package(fake):
     root, env, _ = fake
     shutil.copy(LIB / "bootstrap.sh", root / "usr/lib/sunshine/bootstrap.sh")
@@ -255,7 +264,7 @@ def test_every_tool_with_the_stub_exits_4_not_no_such_file(tool, tmp_path):
     shutil.copy(BIN / tool, tmp_path / "bin" / tool)
     r = sh("bash", tmp_path / "bin" / tool, "--help", env={"PATH": "/usr/bin:/bin"})
     assert "No such file" not in r.stderr
-    assert r.returncode == 4 and "pacman -S sunshine-base" in r.stderr
+    assert r.returncode == (0 if tool == "sunshine-nvidia-initramfs" else 4) and "pacman -S sunshine-base" in r.stderr   # that one is a hook: it never fails a transaction
 
 
 def hook(env, *a, inp=None):
