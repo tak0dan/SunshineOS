@@ -31,18 +31,19 @@ strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
 
 # ---- sunshine-base
 B=$T/base; mkdir -p "$B/usr/bin" "$B/usr/share" "$B/usr/lib/systemd/user" "$B/etc/grub.d"
-for s in doctor identity info update-notifier update-run welcome pet pods term prompt session session-notice set-shell \
+for s in doctor care-show identity info update-notifier update-run welcome pet pods term prompt session session-notice set-shell \
          cleanup boot-repair grub-sync esp-fallback fix-pacman keyring-ensure hold-explicit hyprland-install plasma-setup nixos-grub eirwen-install crypt-setup repo repos apps webapp update-check update-gui news access rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew fastfetch-default reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals downgrade interventions conflicts theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4 reboot-recommended nvidia-initramfs clock update-space services; do
   [ -f "$A/usr/local/bin/sunshine-$s" ] && install -m755 "$A/usr/local/bin/sunshine-$s" "$B/usr/bin/sunshine-$s" || echo "note: sunshine-$s not in the checkout"
 done
 mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
 cp -a "$A/etc/sunshine/edition-logo.png" "$B/etc/sunshine/edition-logo.png"
+install -Dm644 "$A/etc/modules-load.d/virtualbox-host-dkms.conf" "$B/etc/modules-load.d/virtualbox-host-dkms.conf"   # quiet when the VirtualBox modules are not built (sunshine-vbox-modules.service loads them)
 if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install -Dm644 "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" "$B/etc/systemd/system.conf.d/50-sunshine-watchdog.conf"; fi
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
-mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
-cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
+cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$A/usr/local/lib/sunshine/care_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
 cp -a "$A/usr/local/lib/sunshine/repo_order.py" "$B/usr/lib/sunshine/"   # the one place that orders the repositories (sunshine-repo order)
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/sunshine_notices.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
 install -Dm644 "$A/usr/share/sunshine/pacman-replaces.tsv" "$B/usr/share/sunshine/pacman-replaces.tsv"; install -Dm644 "$A/usr/share/sunshine/interventions.d/README" "$B/usr/share/sunshine/interventions.d/README"

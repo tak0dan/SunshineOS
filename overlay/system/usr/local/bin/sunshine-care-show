@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""sunshine-care-show: show engine output in plain words. Reads NDJSON events or a final JSON document (FRAMEWORK-SPEC section 7) from stdin or a file:
+  sunshine-care check --events | sunshine-care-show        --report: print the report without personal data
+  sunshine-health --json | sunshine-care-show --health      the reduced mode when the engine is missing
+Exit code: the document's `exit`."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+LIB = os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine")
+sys.path.insert(0, LIB)
+try:
+    import care_ui as cu
+    import sunshine_ui as ui
+except ImportError as e:        # a library file is gone: selfheal restores it, else say exactly what to do (never a bare traceback)
+    heal = shutil.which("sunshine-selfheal")
+    if heal and not os.environ.get("SUNSHINE_CARE_HEALED"):
+        os.environ["SUNSHINE_CARE_HEALED"] = "1"
+        subprocess.call([heal, "repair"])
+        os.execv(sys.argv[0], sys.argv)
+    sys.exit("sunshine-care-show: a part of the tool is missing (%s). Run: sudo pacman -S --needed sunshine-base" % e)
+
+
+def main(argv):
+    if "-h" in argv or "--help" in argv:
+        print(__doc__.strip())
+        return 0
+    files = [a for a in argv if not a.startswith("--")]
+    text = open(files[0]).read() if files else sys.stdin.read()
+    if "--health" in argv:
+        doc = cu.adapt_health(json.loads(text))
+        ui.default().warn("The repair engine is not installed; showing the basic health check only.")
+    else:
+        doc = cu.stream(ui.default(), text.splitlines())
+    if doc is None:
+        ui.default().bad("Nothing to show: the engine gave no result.")
+        return 3
+    if "--report" in argv:
+        print(cu.report(doc, os.environ.get("SUNSHINE_VERSION", "")), end="")
+        return 0
+    return cu.render(ui.default(), doc)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

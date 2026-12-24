@@ -639,7 +639,7 @@ mkinitcpio -k "$KVER" -g /boot/initramfs-linux.img
 # the rescue image (every driver); without it the system still starts
 mkinitcpio -k "$KVER" -g /boot/initramfs-linux-fallback.img -S autodetect || { rm -f /boot/initramfs-linux-fallback.img; echo "WARNING: no fallback initramfs"; }
 /usr/local/bin/sunshine-enable-services --required NetworkManager.service sddm.service \
-  --optional bluetooth.service cups.socket power-profiles-daemon.service systemd-timesyncd.service systemd-resolved.service fstrim.timer apparmor.service sunshine-firewall-firstboot.service $GUEST_UNITS
+  --optional bluetooth.service cups.socket power-profiles-daemon.service systemd-timesyncd.service systemd-resolved.service fstrim.timer apparmor.service sunshine-firewall-firstboot.service sunshine-vbox-modules.service $GUEST_UNITS
 systemctl set-default graphical.target
 # the login screen starts on Plasma (the main desktop; Hyprland stays one click away in the session menu)
 mkdir -p /var/lib/sddm; printf '[Last]\nSession=/usr/share/sunshine/wayland-sessions/plasma.desktop\nUser=%s\n' "$USERNAME" > /var/lib/sddm/state.conf; chown -R sddm:sddm /var/lib/sddm 2>/dev/null || true

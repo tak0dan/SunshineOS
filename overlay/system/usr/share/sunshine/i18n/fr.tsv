@@ -1034,3 +1034,74 @@ the second sunshine-health run failed: whether the repairs worked is not verifie
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Nouveautés de Sunshine OS et notes de version de chaque image : lancez sunshine-news
 Report a problem or ask (online)	Signaler un problème ou demander (en ligne)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	une clé de signature Sunshine a expiré ou expire dans 30 jours (sunshine-keyring-ensure récupère la clé actuelle)
+The repair engine is not installed; showing the basic health check only.	Le moteur de réparation n'est pas installé ; seul le contrôle de santé de base est affiché.
+The report is on the clipboard. It has no names, addresses or serial numbers.	Le rapport est dans le presse-papiers. Il ne contient ni noms, ni adresses, ni numéros de série.
+No clipboard tool found; copy the text below by hand.	Aucun outil de presse-papiers trouvé ; copiez le texte ci-dessous à la main.
+The repair engine is not installed. Install it with: sudo pacman -S --needed sunshine-base	Le moteur de réparation n'est pas installé. Installez-le avec : sudo pacman -S --needed sunshine-base
+failed	échec
+worked	a fonctionné
+not needed	inutile
+Why it matters:	Pourquoi c'est important :
+Seen:	Constaté :
+What I tried:	Ce que j'ai essayé :
+What you can do yourself:	Ce que vous pouvez faire vous-même :
+Restart the computer to finish. Parts of the new system are not in use yet.	Redémarrez l'ordinateur pour terminer. Certaines parties du nouveau système ne sont pas encore utilisées.
+Log out and back in to finish.	Fermez la session puis rouvrez-la pour terminer.
+Some programs still use old files:	Certains programmes utilisent encore d'anciens fichiers :
+Restart them, or log out and back in.	Redémarrez-les, ou fermez la session puis rouvrez-la.
+Everything looks healthy.	Tout semble en bon état.
+Restore point made:	Point de restauration créé :
+you can go back to it with sunshine-care restore.	vous pouvez y revenir avec sunshine-care restore.
+To ask for help, share the report: sunshine-care report	Pour demander de l'aide, partagez le rapport : sunshine-care report
+trying:	essai :
+Updating the system	Mise à jour du système
+First aid	Premiers secours
+System status	État du système
+Nothing to show: the engine gave no result.	Rien à afficher : le moteur n'a donné aucun résultat.
+worked and checked	a fonctionné et a été vérifié
+took too long	a pris trop de temps
+ran, but the problem is still there	exécuté, mais le problème persiste
+needs you	a besoin de vous
+undone	annulé
+needs your confirmation	nécessite votre confirmation
+needs a terminal	nécessite un terminal
+does not apply here	ne s'applique pas ici
+dry run, nothing changed	simulation, rien n'a été modifié
+not allowed by your settings	interdit par vos réglages
+Nothing is happening.	Rien n'est en cours.
+All done, with a few things worth a look.	Terminé, avec quelques points à examiner.
+Some programs still use old files. Restart them, or log out and back in.	Certains programmes utilisent encore d'anciens fichiers. Redémarrez-les, ou fermez la session puis rouvrez-la.
+One thing needs you. The steps are below.	Un point a besoin de vous. Les étapes sont ci-dessous.
+Some things are still broken.	Certaines choses sont encore cassées.
+The change did not work and was undone.	Le changement n'a pas fonctionné et a été annulé.
+No network. Only what works offline was done.	Pas de réseau. Seul ce qui fonctionne hors ligne a été fait.
+could not be checked	n'a pas pu être vérifié
+To repair it:	Pour le réparer :
+you can go back to it with sunshine-care rollback.	vous pouvez y revenir avec sunshine-care rollback.
+To ask for help, share the report: sunshine-care report --share	Pour demander de l'aide, partagez le rapport : sunshine-care report --share
+Repairing:	Réparation :
+Checked again:	Revérifié :
+not available, continuing without	indisponible, on continue sans
+Updating from the offline bundle	Mise à jour depuis le paquet hors ligne
+The offline update did not finish.	La mise à jour hors ligne ne s'est pas terminée.
+The earlier interrupted update could not be finished: the full update below tries again	La mise à jour interrompue précédente n'a pas pu être terminée : la mise à jour complète ci-dessous réessaie
+The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.	L'état des paquets était incomplet (bases plus récentes que la dernière mise à jour complète) : la mise à jour complète ci-dessous le complète.
+The package databases could not be synced (every mirror and the built-in list were tried).	Les bases de paquets n'ont pas pu être synchronisées (tous les miroirs et la liste intégrée ont été essayés).
+Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR	Rien n'a été mis à jour : vérifiez le réseau, puis relancez la mise à jour. Hors ligne ? Utilisez un paquet de mise à jour : sunshine-update-run --offline DIR
+The keyring could not be refreshed; packages with new signing keys may fail to verify.	Le trousseau de clés n'a pas pu être actualisé ; les paquets avec de nouvelles clés de signature peuvent échouer à la vérification.
+The boot files are not complete. Do NOT restart before fixing this (commands above).	Les fichiers de démarrage sont incomplets. NE redémarrez PAS avant de corriger cela (commandes ci-dessus).
+Restart recommended:	Redémarrage recommandé :
+Held back by you (sunshine-update-run --unhold PKG to release):	Retenu par vous (sunshine-update-run --unhold PKG pour libérer) :
+Packages left half-installed:	Paquets restés à moitié installés :
+Mirror problem: ranking the mirrors again	Problème de miroir : classement des miroirs à nouveau
+Using the last mirror list that worked	Utilisation de la dernière liste de miroirs qui fonctionnait
+Trying the next mirror	Essai du miroir suivant
+Using the built-in mirror list	Utilisation de la liste de miroirs intégrée
+The keyring could not be refreshed: re-populating the keys	Le trousseau n'a pas pu être actualisé : rechargement des clés
+Refusing -Sy without -u: a database refresh followed by a single install is a partial upgrade.	Refus de -Sy sans -u : rafraîchir les bases puis installer un seul paquet est une mise à jour partielle.
+Could not repair it automatically. Do not restart yet. Try, in this order:	Réparation automatique impossible. Ne redémarrez pas encore. Essayez, dans cet ordre :
+The download failed	Le téléchargement a échoué
+Bundle ready:	Paquet prêt :
+Not a bundle: SHA256SUMS is missing	Ce n'est pas un paquet : SHA256SUMS est absent
+The bundle is damaged or was changed: nothing was installed	Le paquet est endommagé ou a été modifié : rien n'a été installé
+Unattended update deferred:	Mise à jour automatique reportée :
