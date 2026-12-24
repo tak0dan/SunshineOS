@@ -67,7 +67,7 @@ def _env(cell, tmp):
     sun = cell["sun"]
     conf.write_text("cozy=on\nnight=%s\nmotion=%s\nlanguage=%s\nsun=%s\n" % ("on" if sun == "night" else "off", cell["motion"], cell["lang"], sun))
     env = {"PATH": os.environ["PATH"], "HOME": tmp, "XDG_CONFIG_HOME": tmp, "SUNSHINE_USER_CONF": str(conf), "SUNSHINE_SYSTEM_CONF": "/nonexistent",
-           "SUNSHINE_I18N": str(core.I18N), "PYTHONPATH": str(core.LIB), "TERM": "xterm-256color", "LANG": "C.UTF-8", "SUNSHINE_SUN": sun}
+           "SUNSHINE_I18N": str(core.I18N), "PYTHONPATH": str(core.LIB), "TERM": "xterm-256color", "LANG": "C.UTF-8", "SUNSHINE_SUN": sun, "COLORFGBG": "0;15" if cell["scheme"] == "light" else "15;0"}   # how a terminal announces its background
     if cell["color"] == "off":
         env["NO_COLOR"] = "1"
     if cell["motion"] == "reduced":
