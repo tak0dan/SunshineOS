@@ -11,6 +11,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 sys.path.insert(0, str(Path(__file__).parent))
 import core  # noqa: E402
 sys.path.insert(0, str(core.LIB))
+os.environ.setdefault("SUNSHINE_LIB", str(core.LIB) + "/")      # the windows import their library from SUNSHINE_LIB, never from the installed system
 
 
 def load(path):
@@ -49,7 +50,10 @@ def tab_stops(w):
 def capture(gui, out, widths, scales, langs):
     from PyQt6.QtWidgets import QApplication
     mod = load(gui)
-    app = QApplication.instance() or QApplication([])
+    if hasattr(mod, "sq"):
+        app = mod.sq.make_app(["gui_capture"], "qa")           # the shared theme and stylesheet the real window gets
+    else:
+        app = QApplication.instance() or QApplication([])
     if hasattr(mod, "STYLE"):
         app.setStyleSheet(mod.STYLE)
     index = []

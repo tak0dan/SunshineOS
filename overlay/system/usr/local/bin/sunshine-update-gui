@@ -205,7 +205,7 @@ def qa_states():
             w.run.feed_progress("RESULT\t%d\n" % final)
             w.on_finished(final)
         return go
-    return {"working": run(), "success": run(0), "restart": run(0, True), "failed": run(1, issue="mirror down"), "needs-you": run(3)}
+    return {"idle": lambda w: None, "working": run(), "done": run(0), "needs-reboot": run(0, True), "failed": run(1, issue="mirror down"), "needs-you": run(3)}
 
 
 def main():

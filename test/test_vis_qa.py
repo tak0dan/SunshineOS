@@ -35,10 +35,16 @@ class Contrast(unittest.TestCase):
         ratchet(self, "style_contrast", bad)
 
     def test_gui_stylesheet_pairs_reach_aa(self):
-        css = re.search(r'STYLE = """(.*?)"""', GUI.read_text(), re.S).group(1)
-        pairs = core.qss_pairs(css, default_bg=None)
-        self.assertTrue(pairs)
-        bad = ["%s %s/%s=%.2f" % (s, f, b, core.contrast(f, b)) for s, f, b in pairs if core.contrast(f, b) < core.AA]
+        sys.path.insert(0, str(core.LIB))
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        import sunshine_qt as sq
+        tokens = sq.load_tokens()
+        bad = []
+        for sun in tokens["suns"]:
+            for mode in ("dark", "light"):
+                pairs = core.qss_pairs(sq.Theme(sun=sun, mode=mode, tokens=tokens).qss(), default_bg=None)
+                self.assertTrue(pairs)
+                bad += ["%s/%s %s %s/%s=%.2f" % (sun, mode, s, f, b, core.contrast(f, b)) for s, f, b in pairs if core.contrast(f, b) < core.AA]
         ratchet(self, "gui_contrast", bad)
 
     def test_design_tokens_check_passes(self):

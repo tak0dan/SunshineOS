@@ -22,24 +22,5 @@
   "long-labels@uk@40"
  ],
  "l10n_short_labels": [],
- "gui_clipped": [
-  "failed@en: QPushButton: Make a support report",
-  "failed@es: QPushButton: Actualizar en una terminal",
-  "failed@es: QPushButton: Crear un informe de soporte",
-  "failed@fr: QPushButton: Créer un rapport d'assistance",
-  "failed@fr: QPushButton: Masquer les détails",
-  "failed@fr: QPushButton: Mettre à jour dans un terminal",
-  "failed@uk: QPushButton: Оновити в терміналі",
-  "failed@uk: QPushButton: Створити звіт для підтримки",
-  "failed@uk: QPushButton: Сховати подробиці",
-  "needs-you@en: QPushButton: Make a support report",
-  "needs-you@es: QPushButton: Actualizar en una terminal",
-  "needs-you@es: QPushButton: Crear un informe de soporte",
-  "needs-you@fr: QPushButton: Créer un rapport d'assistance",
-  "needs-you@fr: QPushButton: Masquer les détails",
-  "needs-you@fr: QPushButton: Mettre à jour dans un terminal",
-  "needs-you@uk: QPushButton: Оновити в терміналі",
-  "needs-you@uk: QPushButton: Створити звіт для підтримки",
-  "needs-you@uk: QPushButton: Сховати подробиці"
- ]
+ "gui_clipped": []
 }

@@ -113,6 +113,22 @@ class Theme(unittest.TestCase):
             self.assertEqual(re.findall(r"#[0-9a-fA-F]{6}\b", f.read_text()), [], f.name)
 
 
+class Tokens(unittest.TestCase):
+    def test_one_source_synced_and_staged(self):
+        self.assertFalse((LIB / "tools-style-tokens.json").exists(), "a second copy in the overlay")
+        self.assertIn("docs/tools-style-tokens.json", (REPO / "tools/sync-overlay.sh").read_text())
+        self.assertIn("tools-style-tokens.json", (REPO / "tools/stage-base.sh").read_text())
+        self.assertEqual(sq.load_tokens(), json.loads((REPO / "docs/tools-style-tokens.json").read_text()))
+
+    def test_the_source_equals_what_the_generator_makes(self):
+        dm = os.environ.get("DESIGNMATH", os.path.expanduser("~/Projects/design-math"))
+        if not os.path.isdir(dm):
+            self.skipTest("design-math not present")
+        gen = runpy.run_path(str(REPO / "tools/design-tokens.py"), run_name="gen")
+        made = json.loads(json.dumps(gen["build"]()))          # the same round trip the file went through
+        self.assertEqual(made, json.loads((REPO / "docs/tools-style-tokens.json").read_text()))
+
+
 class Motion(unittest.TestCase):
     def test_reduced_motion_switches_everything_off(self):
         t = sq.Theme()

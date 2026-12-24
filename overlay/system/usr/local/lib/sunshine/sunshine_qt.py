@@ -12,7 +12,8 @@ from PyQt6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QProgres
 
 LIB = os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/")
 TOKEN_PATHS = (os.environ.get("SUNSHINE_TOKENS", ""), os.path.join(LIB, "tools-style-tokens.json"),
-               os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools-style-tokens.json"))
+               os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools-style-tokens.json"),
+               os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 6, "docs", "tools-style-tokens.json"))   # a checkout: the one source
 # state -> (glyph, colour role); spec 7 and 7a. The glyph is also the accessible text, so a colour is never the only signal.
 GLYPH = {"pending": ("·", "text_muted"), "running": ("◉", "accent_ui"), "succeeded": ("✔", "success_text"), "verified": ("✔", "success_text"),
          "failed": ("✘", "danger_text"), "timed-out": ("✘", "danger_text"), "skipped": ("–", "text_muted"), "cancelled": ("–", "text_muted"),
@@ -98,7 +99,7 @@ QLabel[state="succeeded"], QLabel[state="verified"] {{ color: {c['success_text']
 QLabel[state="failed"], QLabel[state="timed-out"] {{ color: {c['danger_text']}; }}
 QLabel[state="unverified"], QLabel[state="manual"] {{ color: {c['warning_text']}; }}
 QLabel[state="rolled-back"] {{ color: {c['info_text']}; }}
-QLabel[state="running"] {{ color: {c['accent_ui']}; }}
+QLabel[state="running"] {{ color: {c['text']}; font-weight: 600; }}   /* accent_ui is a 3:1 shape colour, not a text colour: the active row shows it as its left edge */
 QLabel[state="pending"], QLabel[state="skipped"], QLabel[state="cancelled"] {{ color: {c['text_muted']}; }}
 QFrame#row {{ background: transparent; border-left: {sp(-3)}px solid transparent; border-radius: {ra(-2)}px; min-height: {h}px; }}
 QFrame#row[active="true"] {{ background: {c['surface_raised']}; border-left-color: {c['accent_ui']}; }}
@@ -122,7 +123,7 @@ QPushButton#tile:hover {{ background: {c['surface_overlay']}; border-color: {c['
 QPushButton#tile:focus {{ border: 2px solid {c['accent_ui']}; }}
 QProgressBar {{ border: none; background: {c['surface_inset']}; border-radius: {ra(-3)}px; max-height: {sp(-2)}px; min-height: {sp(-2)}px; text-align: center; color: transparent; }}
 QProgressBar::chunk {{ background: {c['accent_ui']}; border-radius: {ra(-3)}px; }}
-QPushButton#primary QLabel {{ color: {c['on_accent']}; }}
+QPushButton#primary QLabel {{ color: {c['on_accent']}; background: {c['accent']}; }}
 QLabel#sub {{ color: {c['text_muted']}; }}
 QFrame#line {{ background: {c['surface_overlay']}; max-height: 1px; }}
 QToolTip {{ background: {c['surface_overlay']}; color: {c['text']}; border: 1px solid {c['ui']}; }}
