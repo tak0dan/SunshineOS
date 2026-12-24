@@ -1,4 +1,172 @@
-# The look of the Sunshine tools
+# The look of the Sunshine tools: design system v2
+
+One look for every `sunshine-*` tool, terminal, window, notification and report. Version 2 (2026-12-24) adds a full token system on top of the
+v1 look (sections further down, still the reference for the existing terminal output). **Every number below is derived, none is chosen:**
+`tools/design-tokens.py` reads `~/Projects/design-math` (`tokens.py`, `designmath.py`), writes `docs/tools-style-tokens.json` and fails when any
+contrast pair misses its target. Re-run it after any seed or base change; consumers read the JSON, never copy a value into code.
+Side-by-side review page: `docs/tools-style-preview.html` (built by `tools/build-style-preview.py`).
+
+## 1. Inputs and rules of derivation
+
+| Input | Value | Why |
+|---|---|---|
+| seed | the sun's own colour from `pkgs/sunshine-starmap/flavors/<sun>.json` (Sol `#ffc46b` is the default) | the tool wears the sun the system is on |
+| base | 16 px (GUI), 1 cell = 8 x 16 px (terminal) | body size; a cell is `2u` wide and `base` tall |
+| grid `u` | 4 px = gcd(base, 4) | every size is a whole multiple |
+| ratio `rho` | sqrt(2) | spacing and radii double every 2 steps; type uses sqrt(rho), doubles every 4 steps |
+
+## 2. Type (GUI px; line height `lh(s) = ceil_grid(s*(1.2+0.4*base/s))`)
+
+| Step | -1 | 0 | 1 | 2 | 3 | 4 | 5 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| size / line | 12/24 | 16/28 | 20/32 | 24/36 | 28/40 | 32/48 | 40/56 | 64/84 |
+| role | caption, badges | body, step list | step title | card title | status hero sub | status hero title | big number | splash only |
+
+The floor is 0.75 x base (12 px): nothing smaller. Roles: hero title step 4, card title step 2, body step 0, evidence/log text step -1 in the
+system monospace. Weights: regular and bold only (two weights, no more). Terminal: one size; hierarchy is bold, dim and colour, never size.
+
+## 3. Spacing, radii, controls
+
+Spacing `s(n) = snap(16 * sqrt2^n)`: -3: 4, -2: 8, -1: 12, 0: 16, 1: 24, 2: 32, 3: 44, 4: 64, 5: 92, 6: 128.
+Radii (same law): 4, 8, 12, 16, 24, 32, 44, 64 for steps -3..4. Nested shapes: `r_inner = r_outer - pad` (`design-math` `inner_radius`), so a
+button (12) inside a card (24, pad 12) keeps concentric corners.
+Control height `lh(base) + 2*pad(-2)` = 28 + 16 = **44 px** (also the minimum touch/click target). Window padding step 1 (24), gap between cards
+step 0 (16), inside a card step -1 (12), icon-to-label step -2 (8).
+Terminal mapping (cell = 8 x 16 px): step -2 (8 px) = 1 column; step 0 (16 px) = 2 columns (item indent and table gutter, as in v1:
+`layout.item_indent=2`, `layout.table_gap=2`); step 1 (24 px) = 3 columns (card inner padding); one blank row between sections.
+
+## 4. Elevation (shadow law: `y = snap(u*rho^e)`, `blur = 2y`, `alpha = 0.30/sqrt(blur/u)`, colour = seed hue at L 0.15)
+
+| Level | y | blur | alpha | used for |
+|---|---|---|---|---|
+| 1 | 4 | 8 | 0.212 | cards at rest, buttons |
+| 2 | 8 | 16 | 0.150 | hovered card, drawer |
+| 3 | 12 | 24 | 0.122 | popovers, notification |
+| 4 | 16 | 32 | 0.106 | dialogs (restart-needed, restore point) |
+| 5 | 24 | 48 | 0.087 | the window over the desktop |
+
+In dark mode elevation is carried by surface lightness (next section); the shadow stays but is not relied on. Terminal: no shadows; a card is
+a rule line (`─`) top and bottom, an inset is a 2-column indent.
+
+## 5. Colour roles (per sun, light and dark, all in `docs/tools-style-tokens.json`)
+
+Surfaces are the sun's hue at chroma `min(C_seed*0.15, 0.02)`; dark base L 0.17, light 0.98, each level moves 0.04 away from it.
+`surface` window, `surface_raised` card, `surface_overlay` popover/drawer, `surface_inset` log/evidence well.
+
+| Role | Target contrast | Rule |
+|---|---|---|
+| `text` | >= 7 (AAA) on every surface | seed hue fitted to the worst surface |
+| `text_muted` | >= 4.5 | hints, timestamps |
+| `ui` | >= 3 | borders, dividers, icons, focus ring |
+| `accent` + `on_accent` | >= 4.5 | filled button/badge; text on it is black or white, whichever is better |
+| `accent_ui` | >= 3 on `surface` | the sun colour as a shape (progress bar, sun rays, hero) |
+| `success` `warning` `danger` `info` (+`on_*`) | >= 4.5 | fills (badges, banners); hues 145, 85, 25, 250 |
+| `*_text` | >= 4.5 on all three text surfaces | status words and icons on plain surfaces |
+
+Decision: status colours are derived once from Sol's seed and shared by every sun, because a sun with no chroma (Polaris, white) cannot carry
+meaning and "green means done" must hold everywhere. Only surfaces, text tint and accent change per sun. The 11 suns (sol, sirius, betelgeuse,
+capella, polaris, canopus, eirwen, eliz, midra, priorus, temple) x 2 modes = 506 role values, all checked by `tools/design-tokens.py --check`
+(0 failures at this commit). **Never put colour alone on a state:** every state also has a glyph and a word.
+Terminal colours are the same roles: truecolor (`COLORTERM=truecolor`) uses the hex; 256-colour uses `ansi256` (nearest in OKLab, computed
+into the JSON); 8/16-colour maps `text` -> default, `accent`/`warning` -> yellow, `success` -> green, `danger` -> red, `info` -> cyan, muted -> dim.
+Dark/light in the terminal: follow `COLORFGBG` or the OSC 11 reply when available, else dark; a tool never sets the background.
+
+## 6. Motion
+
+Duration law `t(d) = 80 * (1 + ln(1 + d/4))` ms for a travel of `d` px: 4 px 135 ms (hover, press, check mark), 8 px 168, 12 px 191, 16 px 209
+(panel/drawer slide), 64 px 307 (hero state change), 256 px 414 (page change). Standard interactions use travel <= 12 px, so **<= 191 ms**.
+Easing: the platform's ease-out (CSS `ease-out`, Qt `OutCubic`) for entering, ease-in for leaving. *Gap: design-math has no easing law; until
+it gets one (open item for the owner) only the two keywords are used, no custom curves.*
+Purposeful motion only: progress, state change, the success moment, the sun-ray pulse of an idle hero (1 cycle per 4 x 414 ms, `opacity` only).
+Terminal frame time stays `timing.frame=0.09` (redraw with `\r`, no full-screen clears, no flicker). Everything stops under
+`SUNSHINE_REDUCE_MOTION=1`, `motion=reduced`, `NO_COLOR` pipes, or the desktop's reduced-motion setting; then state changes are instant and
+progress is a static bar with a number. Animations use no timers faster than the frame time and no busy loops.
+Progress never lies: a determinate bar only with a real fraction; otherwise the moving graph with elapsed time, and the ETA appears only
+after 3 samples and is shown as a range (`about 2 min`), never a countdown that resets.
+
+## 7. States (each = glyph + word + colour role + motion)
+
+| State | Glyph (cozy / plain / ascii) | Colour | Motion |
+|---|---|---|---|
+| idle / ready | `☀` / `☀` / `*` | `accent_ui` | slow ray pulse |
+| working | graph + elapsed | `accent_ui` | moving graph (terminal), arc sweep (GUI) |
+| success | `✔ ☕` / `✔` / `+` | `success_text` | check draws in 135 ms, one soft ray burst |
+| warning | `!` | `warning_text` | none |
+| error | `✘ 🫖` / `✘` / `x` | `danger_text` | none (never shake) |
+| needs reboot | `↻` / `↻` / `R` | `info_text` + `accent` button "Restart now" | none |
+| fixed by fallback | `↺` | `success_text` | none |
+| skipped / n/a | `–` | `text_muted` | none |
+
+### 7a. Mapping of the framework state vocabulary (docs/FRAMEWORK-SPEC.md sec 2; no extra states are invented)
+
+| Framework state | Visual state (row above) | Word shown (en) |
+|---|---|---|
+| check `ok` / `issue` / `not-applicable` / `could-not-run` | success / by severity / skipped `–` + reason / warning + "could not run: reason" | OK / Problem / Not applicable / Could not check |
+| severity info, low, medium, high, critical | info_text `i`, muted `!`, warning_text `!`, danger_text `✘`, danger fill badge | Info, Low, Medium, High, Critical |
+| step `pending` / `running` | muted `·` / working | Waiting / Working |
+| step `succeeded` / `verified` | success `✔` / success `✔✔` (terminal: `✔ verified`) | Done / Verified |
+| step `unverified` | warning `!` | Done, not verified |
+| step `failed` / `timed-out` | error `✘` | Failed / Timed out |
+| step `skipped(why)` / `cancelled` | skipped `–` + why dim | Skipped: why / Cancelled |
+| step `manual` | warning `!` with the exact command in the evidence well | Needs you |
+| step `rolled-back` | fixed `↺` in info_text | Rolled back |
+| hero `idle` `checking` `planning` `working` `waiting` | idle ray pulse / working (arc) / working / working / muted, rays still | one sentence each |
+| hero `success` / `success-with-warnings` | success moment / success with a warning badge | All good / Done, with notes |
+| hero `needs-reboot` `needs-restart` `needs-logout` | needs-reboot card, primary button Restart now / Restart services / Log out | by name |
+| hero `needs-attention` / `failed` | warning hero (sun behind cloud) / error hero | Needs attention / Failed |
+| hero `rolled-back` / `offline` | fixed hero (sun, return arrow) / muted hero (sun, no rays) + "works offline" note | Rolled back / Offline |
+| ladder kind `strategy` `alt-source` `escalation` `manual` `external` | same row shape; the kind is a dim tag after the name | tag text |
+| `blocked_by` (lock, no-network, no-space, no-root, no-tty, live-medium, container, partial-upgrade-risk, battery, policy, user-declined, held-package) | warning card "Waiting because: reason" with the one action that unblocks it | reason sentence |
+| restore point btrfs / rsync / config-only / none | restore-point card with the kind as a badge; `none` is a warning badge, never hidden | kind name |
+| update stages preflight trust mirrors news snapshot download install migrations foreign verify restart-check health | the step timeline in this order, stage names localised by UX/L10N | stage name |
+
+Ladder view data is `list of {strategy, kind, state, error, seconds}` (spec sec 7): one row each; `error` is the dim reason, `seconds` right-aligned.
+
+## 8. Terminal spec (ui.sh / sunshine_ui.py; new primitives are added, existing names never change)
+
+1. **Header block**: `☀ Sunshine <tool>` bold accent, right side dim `sun · version`, one rule (`─`) below, then one blank row. Width = terminal width, max 100.
+2. **Section**: unchanged v1 (`☀ Title`). **Step timeline**: `[2/5] Title` rows; done rows collapse to one line with duration right-aligned.
+3. **Progress**: `label  ▕█████░░░░░▏ 42%  about 2 min` (determinate), or the v1 graph. Bar glyphs `▕ █ ░ ▏`; ascii: `[=====-----]`.
+4. **Fallback ladder** (strategy 1 failed -> 2 -> worked), one row per strategy, indent 2: `✘ 1  Reinstall from cache   not found` /
+   `✘ 2  Reinstall from mirror   timeout` / `✔ 3  Reinstall from offline payload   fixed in 4s`; the failed reasons dim; unreached strategies `–`.
+5. **Card** (before/after summary, issue): rule line, title bold, `key  value` rows (kv), `before → after` with `→` (ascii `->`), rule line.
+6. **Table**: v1 (`sun_table`), bold header, columns gap 2, cut with `…`, never wrapped.
+7. **Modes**: *compact* (default when not a tty or `-q`): one line per result, no graph. *verbose* (`-v`): adds evidence and the command tried, dim.
+   *plain* (screen reader, `SUNSHINE_PLAIN=1`, `NO_COLOR`+`TERM=dumb`): no glyph-only meaning, words first (`OK:`, `FAILED:`), no redraws, no animation, no box drawing.
+8. **Fallbacks**: truecolor -> 256 -> 16 -> none by `COLORTERM`/`TERM`/`NO_COLOR`; `TERM=linux` and `LANG` without UTF-8 use ascii glyphs;
+   width < 60: card rules shrink, the right-aligned column drops under the label; width < 30: v1 narrow graph. Localised strings (uk/es/fr run
+   about 30 % longer than en) must be cut with `…` at the width; the QA overflow check enforces it. Works the same in tty, ssh, konsole, kitty, foot, alacritty (escape codes limited to SGR, `\r`, cursor hide/show).
+
+## 9. GUI spec (Qt; one window style for update, health, fix, first-aid)
+
+- Window: width 640 base (min 480), padding step 1 (24), surfaces and shadow level 5 from the tokens; follows the Plasma/Hyprland palette for
+  surfaces and text when it passes the contrast checks, otherwise the sun tokens; the sun accent is always applied.
+- **Hero** (top): status illustration 96 px (step 4 type beside it) with the state glyph and title (step 4, 32/48), one sentence (step 0,
+  `text_muted`). Idle: sun with rays; working: rays rotate slowly (reduced motion: still); success: check inside the sun; error: sun behind a
+  cloud, no red flood; needs reboot: sun with a restart arrow.
+- **Step list** below: rows 44 px high, glyph, title, right-aligned duration; the active row is `surface_raised` with accent_ui left edge (4 px).
+- **Details drawer** ("Why / Evidence / What I tried"): slides 16 px in 209 ms from the bottom of a card, `surface_inset` well for evidence in monospace step -1, copy button gives the report without personal data.
+- **Cards**: restart-needed and restore-point (radius 24, pad 24, elevation 1; the primary action is an `accent` button 44 px high, radius 12; secondary is outlined with `ui`).
+- Keyboard: Tab order follows reading order, Enter/Space activate, Esc closes the drawer, focus ring 2 px `accent_ui` offset 2 px; Alt+D toggles details. Every control has an accessible name; state changes are announced (accessible description updates).
+- HiDPI: all sizes are logical px; icons are SVG; no bitmap scaling. Tray/notifications: title (bold), one body line, one action; icon is the state glyph; no sound; same words as the terminal.
+
+## 10. Reports (text / HTML / JSON-share) and notifications
+
+One structure: summary line, per-issue block (`id`, state, what was found, what was tried in ladder order, result), before/after, timings.
+Share mode removes hostnames, user names, home paths (`~`), MAC/IP addresses and serials. The HTML report is the card/ladder layout with these tokens
+(light and dark through `prefers-color-scheme`), no external assets. Text report = plain mode of section 8.
+
+## 11. Review process
+
+The visual team (VIS-CLI, VIS-GUI, VIS-QA) submits captures to `docs/img/tools-style/`; VIS-LEAD reviews against this document and lists every
+screen and state in `docs/tools-style-preview.html`. A screen is "done" only with a rendered capture, a contrast check from the JSON and the
+no-colour / narrow / reduced-motion variants.
+
+---
+
+# v1 reference (the existing terminal look, still valid)
+
+## The look of `sunshine-update` (v1)
 
 One look for every `sunshine-*` tool: the look of `sunshine-update`. It lives in three places and nowhere else:
 
