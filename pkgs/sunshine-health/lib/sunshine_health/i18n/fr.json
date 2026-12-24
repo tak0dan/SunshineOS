@@ -342,5 +342,15 @@
   "name": "Couches LUKS et LVM",
   "what": "que les mappages LUKS sont actifs et que les pools fins / instantanés LVM ne sont pas presque pleins",
   "why": "un pool fin LVM plein corrompt les systèmes de fichiers qu'il contient ; les couches sous un système de fichiers cèdent en premier"
+ },
+ "restart-needed": {
+  "name": "Services utilisant des bibliothèques remplacées",
+  "what": "chaque processus dont la bibliothèque partagée a été remplacée par une mise à jour (/proc/PID/maps) et son service",
+  "why": "ce service continue d'exécuter l'ancien code (et ses failles) jusqu'à son redémarrage ; certains ne peuvent pas être redémarrés sans fermer la session"
+ },
+ "reboot-pending": {
+  "name": "Redémarrage en attente",
+  "what": "si un paquet qui n'agit pleinement qu'après redémarrage (noyau, systemd, glibc, dbus, microcode, firmware) a été mis à jour depuis le démarrage",
+  "why": "jusqu'au redémarrage l'ancien noyau ou gestionnaire système tourne et les correctifs ne sont pas actifs"
  }
 }

@@ -12,6 +12,11 @@
 #   sunshine-fix reinstall-native reinstall every official package that is installed (restore point first, space checked)
 #   sunshine-fix fullfix          mirrors + keyring + databases + reinstall-native
 #   sunshine-fix reset-snapper    DELETES every restore point and sets Snapper up again: needs --yes-delete-snapshots or the typed word reset-snapper
+# First aid and reset (the ladders of sunshine-health, see docs/FIRST-AID.md):
+#   sunshine-fix first-aid [--yes]  the guided ladder, like Windows SFC + DISM + Startup Repair: package files -> signing keys -> mirrors and network ->
+#                                   startup (kernel, initramfs, boot menu) -> disk and file system -> services -> drivers. It stops as soon as the
+#                                   whole system is healthy. Every repair has several ways (rungs); the first that VERIFIES wins; the last prints the exact commands.
+#   sunshine-fix reset [settings|system|all] [--yes]   "reset to Sun defaults, keep my files": restore point, then sunshine-factory-reset (files in /home are never deleted)
 # Nothing is deleted except caches that are rebuilt automatically; every repair says what it did.
 . "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
 warn() { sun_item warn "$*"; }
@@ -141,7 +146,51 @@ preset_reset_snapper() {
   [ -z "${ids// /}" ] || $SUDO snapper -c root delete --sync $ids || { bad "the restore points could not all be deleted: Snapper was not reset"; return 1; }
   $SUDO snapper -c root delete-config && $SUDO sunshine-snapshot setup / && ok "Snapper was set up again"
 }
+
+# --- first aid: one domain after the other, each repaired by sunshine-health's ladders and verified; stop when everything is healthy ---
+HC=${SUNSHINE_HEALTH:-sunshine-health}   # a test points this at a stub
+need_health() {   # the tool that does the work must exist: put it back from the package cache, then the mirrors, then say how to do it by hand
+  command -v "$HC" >/dev/null && return 0
+  bad "sunshine-health is missing: restoring it"
+  $SUDO sunshine-fix-pacman >/dev/null 2>&1 || true
+  local f; f=$(ls -t "${SUNSHINE_ROOT:-}"/var/cache/pacman/pkg/sunshine-health-*.pkg.tar.* 2>/dev/null | grep -v '\.sig$' | head -1)
+  [ -z "$f" ] || $SUDO pacman -U --noconfirm "$f" >/dev/null 2>&1
+  command -v "$HC" >/dev/null || $SUDO pacman -S --noconfirm --needed sunshine-health >/dev/null 2>&1
+  command -v "$HC" >/dev/null && { fx "sunshine-health restored"; return 0; }
+  echo "  $(loc "By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health")"; return 1
+}
+first_aid() {
+  need_health || return 1
+  local yes=(); [ $YES = 1 ] && yes=(--yes)
+  [ "$(id -u)" -eq 0 ] || { exec sudo "$0" first-aid "${yes[@]}"; }
+  restore_point "before first aid" || warn "going on without a restore point"
+  local stages=("Package files|packages" "Signing keys|keyring" "Mirrors and network|mirrors" "Startup: kernel, initramfs, boot menu|boot" "Disk and file system|filesystem" "Services and restarts|services" "Graphics drivers|drivers") st dom
+  for st in "${stages[@]}"; do
+    dom=${st#*|}; sec "$(loc "${st%|*}")"
+    if "$HC" --domain "$dom" --issues --brief >/dev/null 2>&1; then ok "nothing to repair here"; continue; fi
+    "$HC" --fix --domain "$dom" "${yes[@]}"
+    if "$HC" --issues --brief >/dev/null 2>&1; then ok "$(loc "everything is healthy now: stopping here")"; return 0; fi
+  done
+  sec "$(loc "What is left")"
+  "$HC" --issues --brief
+  echo "  $(loc "Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair")"
+  return 1
+}
+reset_defaults() {
+  local level=${1:-system}
+  case "$level" in settings|system|all) ;; *) echo "usage: sunshine-fix reset [settings|system|all] [--yes]"; return 2;; esac
+  plan "Reset to Sun defaults ($level)" "make a restore point" "repair pacman, the keyring and the mirrors first (sunshine-fix-pacman)" \
+       "sunshine-factory-reset $level: reinstall the base system and Sunshine packages, restore packaged settings (your edits are kept as .sunshine-save / ~/.config-before-reset-*)" \
+       "run the health check again" "your files in /home are never deleted"
+  go_ahead || return 1
+  restore_point "before reset to Sun defaults" || return 1
+  $SUDO sunshine-fix-pacman || warn "sunshine-fix-pacman did not finish: the reset goes on with what works"
+  $SUDO sunshine-factory-reset "$level" --yes || { bad "the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)"; return 1; }
+  command -v "$HC" >/dev/null && "$HC" --issues --brief
+}
 case "${1:-}" in
+  first-aid) first_aid; exit $?;;
+  reset) shift; lv=system; case "${1:-}" in ""|--yes) ;; *) lv=$1;; esac; reset_defaults "$lv"; exit $?;;
   keyring) plan "Keyring" "build a new keyring beside the old one and swap it in only when it works (sunshine-keyring-ensure --force)" "refresh archlinux-keyring"; go_ahead && preset_keyring; exit $?;;
   reset-audio) plan "Audio reset" "reinstall the PipeWire packages that are installed" "move ~/.local/state/wireplumber and the PipeWire/WirePlumber configs aside (kept, not deleted)" "restart the audio services"; go_ahead && preset_reset_audio; exit $?;;
   reinstall-native) plan "Reinstall native packages" "make a restore point" "reinstall every official package that is installed (pacman -S, files you changed in /etc stay)"; go_ahead && preset_reinstall_native; exit $?;;

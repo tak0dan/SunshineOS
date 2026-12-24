@@ -40,18 +40,27 @@ def test_every_named_sunshine_command_has_a_shipped_provider():
     assert not gaps, "named but its package is in no shipped list (add it to sunshine-base depends): " + repr({k: v[:3] for k, v in gaps.items()})
 
 
-# the programs the health fixes run, and the package each comes from (dkms: its check only applies when dkms is installed)
-FIX_TOOLS = {"paccache": "pacman-contrib", "btrfs": "btrfs-progs", "xfs_repair": "xfsprogs", "xfs_fsr": "xfsprogs", "fsck.vfat": "dosfstools",
-             "mkinitcpio": "mkinitcpio", "grub-mkconfig": "grub"}
-IN_BASE = {"pacman", "systemd", "util-linux", "coreutils", "e2fsprogs", "python"}
+# the programs the health fixes run, and the package each comes from: the ladders' own table (pkgs/sunshine-health/lib/sunshine_health/fixes.py PROVIDERS)
+IN_BASE = {"pacman", "systemd", "util-linux", "coreutils", "e2fsprogs", "python", "findutils", "sed"}
+# a fix whose check only applies when the tool is there (dkms, snapper, btrfs and xfs checks) or that the rung installs first
+OPTIONAL = {"dkms", "snapper", "xfsprogs", "pacman-contrib", "dosfstools", "btrfs-progs", "grub", "mkinitcpio"}
+
+
+def providers():
+    import sys
+    sys.path.insert(0, str(ROOT / "pkgs/sunshine-health/lib"))
+    from sunshine_health.fixes import PROVIDERS
+    return PROVIDERS
 
 
 def test_programs_run_by_health_fixes_are_in_the_image():
-    ship = shipped()
+    ship, prov = shipped(), providers()
     used = set()
     for f in (ROOT / "pkgs/sunshine-health/lib/sunshine_health").glob("*.py"):
         used |= set(re.findall(r'Step\(\[\s*"([^"/]+)"', f.read_text()))
-    unknown = {u for u in used if not u.startswith("sunshine-") and u not in FIX_TOOLS and u not in {
-        "systemctl", "pacman", "pacman-key", "umount", "mount", "rm", "python3", "journalctl", "timedatectl", "tune2fs", "e2fsck", "e4defrag", "dkms"}}
-    assert not unknown, f"a health fix runs {sorted(unknown)}: say which package ships it (FIX_TOOLS)"
-    assert not {p for p in FIX_TOOLS.values() if p not in ship and p not in IN_BASE}, "a health fix needs a package the image does not ship"
+    unknown = {u for u in used if u not in prov}
+    assert not unknown, f"a health fix runs {sorted(unknown)}: say which package ships it (PROVIDERS in fixes.py)"
+    missing = {u: p for u, p in prov.items() if p not in ship and p not in IN_BASE and p not in OPTIONAL and not p.startswith("sunshine-")}
+    assert not missing, f"a health fix needs a package the image does not ship: {missing}"
+    missing = {u: p for u, p in prov.items() if p.startswith("sunshine-") and p not in ship}
+    assert not missing, f"a health fix runs a Sunshine tool whose package is in no shipped list: {missing}"

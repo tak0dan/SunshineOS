@@ -342,5 +342,15 @@
   "name": "Capas LUKS y LVM",
   "what": "que las asignaciones LUKS están activas y que los pools finos / instantáneas de LVM no están casi llenos",
   "why": "un pool fino de LVM lleno corrompe los sistemas de archivos que contiene; las capas bajo un sistema de archivos fallan primero"
+ },
+ "restart-needed": {
+  "name": "Servicios con bibliotecas reemplazadas",
+  "what": "cada proceso en ejecución cuya biblioteca compartida fue reemplazada por una actualización (/proc/PID/maps) y su servicio",
+  "why": "ese servicio sigue ejecutando código viejo (y fallos de seguridad viejos) hasta reiniciarlo; algunos no se pueden reiniciar sin cerrar la sesión"
+ },
+ "reboot-pending": {
+  "name": "Reinicio pendiente",
+  "what": "si desde el arranque se actualizó un paquete que solo es efectivo tras reiniciar (kernel, systemd, glibc, dbus, microcódigo, firmware)",
+  "why": "hasta reiniciar sigue funcionando el kernel o el gestor de sistema antiguo y las correcciones no están activas"
  }
 }

@@ -8,6 +8,7 @@ import sys
 import time
 
 from . import __version__
+from .fixes import FIX_IDS, describe, fixable
 from .core import ERROR, ISSUE, NA, OK, REGISTRY, SEVERITIES, Ctx, Step, run_checks
 
 WORKERS = 8
@@ -17,7 +18,7 @@ REBOOT = {"running-kernel", "initramfs"}
 
 
 def load_checks():
-    from . import checks_pkg, checks_sun, checks_sys, fs  # noqa: F401  (registering is the import's job)
+    from . import checks_pkg, checks_restart, checks_sun, checks_sys, fs  # noqa: F401  (registering is the import's job)
     return REGISTRY
 
 
@@ -53,8 +54,8 @@ class Report:
             r = self.results[ch.id]
             rows.append({"id": ch.id, "name": ch.name, "category": ch.category, "what": ch.what, "why": ch.why, "applies_when": ch.explain_applicability(),
                          "deep_only": ch.deep, "budget_seconds": ch.budget, "status": r.status, "reason": r.reason, "evidence": r.evidence,
-                         "severity": r.severity, "cause": r.cause, "fix": r.fix, "auto_fixable": bool(r.auto and r.status == ISSUE and ch.plan),
-                         "seconds": r.seconds})
+                         "severity": r.severity, "cause": r.cause, "fix": r.fix, "auto_fixable": bool(r.status == ISSUE and fixable(ch, r)),
+                         "fix_id": FIX_IDS.get(ch.id, ch.id), "ladder": describe(ch, r) if r.status == ISSUE else [], "seconds": r.seconds})
         slow = sorted(({"id": i, "seconds": r.seconds} for i, r in self.results.items()), key=lambda x: -x["seconds"])[:3]
         return {"schema": 1, "tool": "sunshine-health", "version": __version__, "created": int(time.time()), "seconds": round(self.seconds, 2),
                 "workers": len(self.checks), "deep": self.ctx.deep,
@@ -169,7 +170,7 @@ def still_issue(ctx, ch):
 def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
     """Walk each issue's ladder (fixes.py): try a rung, re-run the check, stop at the first that clears it; the last rung is manual and only prints.
     Returns [{id, result: fixed|failed|skipped|manual|dry-run, strategy, tried:[{strategy, result, why}], steps, manual_steps, why}]."""
-    from .fixes import automatic, ladder
+    from .fixes import automatic, fixable, ladder
     if ctx.fake and not ctx.stubbed:       # a fake root with the real PATH would run repairs on the real system
         raise SystemExit("sunshine-health: refusing to run repairs on a fake root without SUNSHINE_HEALTH_PATH (command stubs)")
     todo, out = [], []
@@ -178,8 +179,7 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
         if r.status != ISSUE:
             continue
         rungs = ladder(ch, r)
-        auto = bool(automatic(rungs)) and (r.auto or any(s.safe or s.id != "primary" for s in automatic(rungs)))
-        if auto:
+        if fixable(ch, r):
             todo.append((ch, r, rungs))
         else:
             out.append({"id": ch.id, "result": "manual", "why": "no automatic fix: " + r.fix, "steps": [], "manual_steps": rungs[-1].manual, "tried": []})
@@ -214,7 +214,8 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
             rec["steps"] += recs
             rec["tried"].append({"strategy": s.id, "result": state, "why": note})
             if state == "skipped":
-                rec["result"], rec["why"] = "skipped", note
+                if not rec["strategy"]:       # nothing ran yet: the issue is untouched. After a rung that ran, its outcome stands (verify decides)
+                    rec["result"], rec["why"] = "skipped", note
                 break
             if state == "failed":
                 rec["why"] = note

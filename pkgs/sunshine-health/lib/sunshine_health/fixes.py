@@ -45,6 +45,20 @@ class Strategy:
     needs: tuple = field(default_factory=tuple)   # extra commands beyond the steps' own
 
 
+FIX_IDS = {"initramfs": "boot-kernel-image", "bootloader-entries": "boot-loader-config"}   # the fix id of docs/FRAMEWORK-SPEC.md sec 4; default: the check id
+
+
+def kind_of(s):
+    """spec sec 2 ladder kinds, derived so the content stays one list"""
+    if s.manual:
+        return "manual"
+    if s.id.startswith(("reinstall", "boot-repair", "reboot", "rebuild", "install-")) or "full-upgrade" in s.id:
+        return "escalation"
+    if s.net or "cache" in s.id or "static" in s.id or "sync" in s.id:
+        return "alt-source"
+    return "strategy"
+
+
 def S(id, why, steps, **kw):
     return Strategy(id, why, steps, **kw)
 
@@ -166,7 +180,9 @@ def _vacuum(arg, why):
 
 
 LADDERS = {
-    "pacman-lock": [S("primary", "remove the stale lock", None, safe=True)],
+    "pacman-lock": [S("primary", "remove the stale lock", None, safe=True),
+                    S("remount-and-remove", "the root filesystem may be read-only: make it writable, then remove the lock",
+                      lambda c, r: [Step(["mount", "-o", "remount,rw", "/"], "make / writable", risky=True), Step(["rm", "-f", "/var/lib/pacman/db.lck"], "remove the stale lock")])],
     "pacman-db": [S("reinstall-from-cache", "move the broken entries aside and reinstall those packages (cache first)", _db_reinstall),
                   S("reinstall-after-sync", "refresh the package lists, then reinstall them from the mirrors", _db_reinstall_synced, net=True)],
     "pacman-deps": [S("install-missing", "install the missing dependencies",
@@ -284,3 +300,31 @@ def ladder(ch, r):
 
 def automatic(rungs):
     return [s for s in rungs if not s.manual]
+
+
+def fixable(ch, r):
+    """True when --fix has something to run for this issue (not only the manual rung)"""
+    rungs = automatic(ladder(ch, r))
+    return bool(rungs) and (bool(r.auto) or any(s.safe or s.id != "primary" for s in rungs))
+
+
+def describe(ch, r):
+    return [{"id": s.id, "kind": kind_of(s), "why": s.why, "safe": s.safe, "needs_net": s.net} for s in ladder(ch, r)]
+
+
+def export_toml(ch, rungs):
+    """fixes.d/<fix-id>.toml of docs/FRAMEWORK-SPEC.md sec 4, for the engine that reads the registry as data. `run` names the rung in this module's ladders."""
+    q = lambda t: '"' + str(t).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    risk = "none" if all(r["safe"] for r in rungs if r["kind"] != "manual") else "medium"
+    out = [f"id = {q(FIX_IDS.get(ch.id, ch.id))}", f"fixes = [{q(ch.id)}]", f"risk = {q(risk)}", "snapshot = " + ("true" if risk != "none" else "false"),
+           f"verify = {{ check = {q(ch.id)}, timeout_s = 60 }}", ""]
+    for r in rungs:
+        out += ["[[strategy]]", f"id = {q(r['id'])}", f"kind = {q(r['kind'])}", f"why = {q(r['why'])}"]
+        if r["kind"] == "manual":
+            out.append(f"steps = [{q('manual.' + ch.id)}]")
+        else:
+            out.append(f"run = {q('sunshine_health.fixes:' + ch.id + '/' + r['id'])}")
+            if r["needs_net"]:
+                out.append('when = "net"')
+        out.append("")
+    return "\n".join(out)

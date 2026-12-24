@@ -20,7 +20,8 @@ import signal
 import sys
 
 from . import __version__
-from .core import Ctx
+from .core import REGISTRY, Ctx
+from .fixes import DOMAINS, FIX_IDS, describe, export_toml, ladder
 from .engine import STATE, apply_fixes, compare, load_checks, render_compare, run, select, verify
 from .render import render, strip_ansi
 
@@ -29,7 +30,7 @@ SEV_LEVEL = {"critical": "bad", "high": "bad", "medium": "warn", "low": "warn", 
 
 def parser():
     p = argparse.ArgumentParser(prog="sunshine-health", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", nargs="?", default="check", choices=["check", "run", "list", "explain", "todo", "compare", "doctor-lines", "doctor-json", "fix"])
+    p.add_argument("command", nargs="?", default="check", choices=["check", "run", "list", "explain", "todo", "compare", "doctor-lines", "doctor-json", "fix", "ladders", "export-fixes"])
     p.add_argument("args", nargs="*")
     p.add_argument("--check", action="store_true", help="look only (default)")
     p.add_argument("--fix", action="store_true", help="repair what has a repair, verify each, report what is still open")
@@ -42,6 +43,7 @@ def parser():
     p.add_argument("--issues", action="store_true", help="show only checks with issues or that could not run")
     p.add_argument("--deep", action="store_true", help="also the deep filesystem checks (they read a lot; a Btrfs scrub is started in the background)")
     p.add_argument("--category", help="comma separated categories")
+    p.add_argument("--domain", help="a repair domain of the first-aid ladder: " + ", ".join(DOMAINS) + " (checks of that domain only)")
     p.add_argument("--only", help="comma separated check ids")
     p.add_argument("--skip", help="comma separated check ids")
     p.add_argument("--list-checks", action="store_true", help="same as the list command")
@@ -98,6 +100,23 @@ def main(argv=None):
                 print(f"{c.id:<22} {c.category:<12} {c.name}{'  (only with --deep)' if c.deep else ''}")
             print(f"{len(rows)} checks")
         return 0
+    if cmd in ("ladders", "export-fixes"):
+        load_checks()
+        from .core import Result
+        rows = {c.id: describe(c, Result("issue", "", severity="low", fix="see the report")) for c in select(category=csv(o.category))}
+        if cmd == "export-fixes":
+            out = o.args[0] if o.args else "fixes.d"
+            os.makedirs(out, exist_ok=True)
+            for c in select():
+                with open(os.path.join(out, f"{FIX_IDS.get(c.id, c.id)}.toml"), "w") as fh:
+                    fh.write(export_toml(c, rows[c.id]))
+            print(f"{len(rows)} fix files written to {out}")
+        elif o.json:
+            print(json.dumps({"schema": 1, "domains": DOMAINS, "ladders": rows}, indent=1))
+        else:
+            for cid, rungs in rows.items():
+                print(f"{cid}: " + " -> ".join(f"{r['id']}" for r in rungs))
+        return 0
     if cmd in ("todo", "compare", "doctor-lines", "doctor-json"):
         if not o.args:
             p.error(f"{cmd} needs a report file")
@@ -142,8 +161,16 @@ def main(argv=None):
             print(f"{c.id}  {c.name}  [{c.category}]\n  examines: {c.what}\n  why it matters: {c.why}\n  applies when: {c.explain_applicability()}"
                   f"\n  here: {'does not apply: ' + why_not if why_not else 'applies'}\n  time budget: {c.budget:g} s{'; deep only (needs --deep)' if c.deep else ''}"
                   f"\n  repair: {'yes, listed by --fix' if c.plan else 'none: the report says what to do'}")
+            from .core import Result
+            print("  ladder: " + " -> ".join(f"{r['id']} ({r['kind']})" for r in describe(c, Result("issue", "", severity="low", fix="see the report"))))
         return 0
     ids = csv(o.only) + (o.args if cmd == "run" else [])
+    if o.domain:
+        if o.domain not in DOMAINS:
+            p.error(f"--domain: one of {', '.join(DOMAINS)}")
+        load_checks()
+        have = {c.id for c in REGISTRY}
+        ids = [i for i in (ids or DOMAINS[o.domain]) if i in have]
     if cmd == "run" and not ids:
         p.error("run needs at least one check id")
     checks = select(ids, csv(o.skip), csv(o.category))
