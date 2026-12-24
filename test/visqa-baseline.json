@@ -1,8 +1,5 @@
 {
- "drawn_contrast": [
-  "error@dark #cd0000=2.81",
-  "fallback-ladder@dark #cd0000=2.81"
- ],
+ "drawn_contrast": [],
  "bypass_library": [
   "sunshine-health"
  ],
@@ -27,15 +24,10 @@
  ],
  "l10n_gui_buttons": [],
  "l10n_wrap": [
-  "error@es@40",
-  "error@fr@40",
   "long-labels@es@40",
   "long-labels@fr@40",
   "long-labels@fr@80",
-  "long-labels@uk@40",
-  "needs-reboot@es@40",
-  "needs-reboot@fr@40",
-  "needs-reboot@uk@40"
+  "long-labels@uk@40"
  ],
  "l10n_short_labels": [],
  "gui_clipped": [
