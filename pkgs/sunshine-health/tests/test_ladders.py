@@ -153,6 +153,74 @@ class Cli(unittest.TestCase):
             self.assertEqual(tomllib.loads((d / "boot-kernel-image.toml").read_text())["fixes"], ["initramfs"])
 
 
+class QaGaps(unittest.TestCase):
+    def test_changed_files_sees_a_missing_and_a_modified_file(self):
+        with Fake() as f:
+            f.says("pacman", "warning: sunshine-base: /usr/bin/sunshine-sanity (No such file or directory)\n"
+                             "warning: qa-app: /usr/lib/qa/app.so (SHA256 checksum mismatch)\nwarning: bash: /etc/bash.bashrc (Modified (mtime))")
+            r = f.run("changed-files", deep=True)
+            self.assertEqual(r.status, "issue")
+            self.assertEqual(r.data["pkgs"], ["qa-app", "sunshine-base"])
+            self.assertIn("1 changed", r.reason)
+
+    def test_fstab_ladder_backs_up_then_adds_nofail_then_comments_out_then_manual(self):
+        with Fake() as f:
+            f.put("/etc/fstab", "UUID=1234-ABCD /mnt/x ext4 defaults 0 2\n")
+            for t in ("cp", "sed"):
+                f.tool(t)
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["fstab"]))
+            lines = []
+            engine.apply_fixes(c, rep, {"dry_run": True}, lines.append)
+            text = "\n".join(lines)
+            self.assertIn("cp -a /etc/fstab /etc/fstab.sunshine-save", text)
+            self.assertIn(",nofail/", text)
+            self.assertIn("# sunshine-health: device not found", text)
+            self.assertLess(text.index("nofail"), text.index("comment-out"))
+            self.assertIn("by hand", text)
+
+    def test_a_full_cache_volume_is_found_and_pacman_sc_is_a_rung_without_paccache(self):
+        with Fake() as f:
+            f.says("df", "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x 40000 38000 2000 95% /var/cache/pacman/pkg")
+            f.tool("pacman", f'echo "$@" >> "{f.bin}/p.calls"')
+            f.put("/var/cache/pacman/pkg/a-1-1-x86_64.pkg.tar.zst", "x")
+            r = f.run("package-cache")
+            self.assertEqual(r.status, "issue")
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["package-cache"]))
+            os.environ["SUNSHINE_HEALTH_OFFLINE"] = "1"       # paccache is missing and cannot be installed: the next rung must take over
+            try:
+                out = engine.apply_fixes(c, rep, {"yes": True}, lambda *_: None)
+            finally:
+                del os.environ["SUNSHINE_HEALTH_OFFLINE"]
+            self.assertIn("-Sc --noconfirm", (f.bin / "p.calls").read_text())
+            self.assertEqual(out[0]["strategy"], "pacman-sc")
+
+    def test_initramfs_ladder_names_cache_before_mirror_and_failure_prints_the_manual_steps_and_journals(self):
+        with Fake() as f:
+            f.put("/usr/lib/modules/6.10.1-arch1/pkgbase", "linux\n")
+            f.put("/boot/vmlinuz-linux", "")
+            for t in ("sunshine-boot-rebuild", "mkinitcpio", "sunshine-boot-repair", "pacman"):
+                f.tool(t, "exit 1")
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["initramfs"]))
+            ids = [x["id"] for x in rep.to_json()["checks"][0]["ladder"]]
+            self.assertLess(ids.index("reinstall-kernel-cache"), ids.index("reinstall-kernel-mirror"))
+            lines = []
+            out = engine.apply_fixes(c, rep, {"yes": True}, lines.append)
+            self.assertEqual(out[0]["result"], "failed")
+            text = "\n".join(lines)
+            self.assertIn("do it by hand", text)
+            self.assertIn("sudo mkinitcpio -P", text)
+            self.assertIn("1 boot-rebuild failed", text)
+            j = list((f.root / "var/lib/sunshine/care/journal").glob("*.jsonl"))
+            self.assertEqual(len(j), 1)
+            types = [__import__("json").loads(l)["type"] for l in j[0].read_text().splitlines()]
+            self.assertEqual(types[0], "fix.start")
+            self.assertIn("strategy", types)
+            self.assertEqual(types[-1], "manual")
+
+
 class CareEntry(unittest.TestCase):
     def test_care_rung_runs_a_rung_and_the_runner_verifies_it(self):
         with Fake() as f:

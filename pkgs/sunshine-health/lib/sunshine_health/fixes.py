@@ -6,6 +6,7 @@ and stops at the first that makes the issue go away. The last rung is always a m
 A strategy is plain data: ``steps(ctx, result) -> [Step]`` (an empty list means "does not apply here"). The commands it needs are taken
 from the steps; one that is missing is installed from ``PROVIDERS`` when possible, otherwise the rung is skipped and says why.
 ``net`` rungs are skipped offline; ``safe`` rungs may run without a question, all others ask (or need --yes)."""
+import re
 import socket
 from dataclasses import dataclass, field
 
@@ -131,6 +132,35 @@ def _mirror_static(ctx, r):
     return keep + [Step(["tee", "/etc/pacman.d/mirrorlist"], "write the one static, always valid mirror", stdin=text)]
 
 
+def _fstab_edit(ctx, r, sed_tail, why):
+    safe = [x for x in _pkgs(r, "specs") if re.fullmatch(r"[A-Za-z]+=[\w.:-]+", x)]
+    if not safe:
+        return []
+    return [Step(["cp", "-a", "/etc/fstab", "/etc/fstab.sunshine-save"], "keep the current fstab")] + \
+           [Step(["sed", "-i", f"/^{x}[[:space:]]/ {sed_tail}", "/etc/fstab"], why.format(x)) for x in safe]
+
+
+def _fstab_nofail(ctx, r):
+    return _fstab_edit(ctx, r, r"s/^\(\S\+\s\+\S\+\s\+\S\+\s\+\)\(\S\+\)/\1\2,nofail/", "add nofail to {}: a missing disk no longer stops the boot")
+
+
+def _fstab_comment(ctx, r):
+    return _fstab_edit(ctx, r, r"s/^/# sunshine-health: device not found: /", "switch off the line of {} (the backup keeps it)")
+
+
+def _kernel_cache(ctx, r):
+    files = [_cached(ctx, p) for p in _pkgs(r, "pkgs")]
+    if not files or not all(files):
+        return []
+    return [Step(["pacman", "-U", "--noconfirm"] + files, "reinstall the kernel package(s) from the package cache (no download)", risky=True),
+            Step(["mkinitcpio", "-P"], "regenerate all initramfs images")]
+
+
+def _kernel_mirror(ctx, r):
+    pk = _pkgs(r, "pkgs")
+    return ([Step(["pacman", "-S", "--noconfirm"] + pk, "download and reinstall the kernel package(s)", risky=True)] if pk else []) + [Step(["mkinitcpio", "-P"], "regenerate all initramfs images")]
+
+
 def _units(ctx, r):
     return [Step(["systemctl", "restart", u], f"start {u} again") for u in _pkgs(r, "units") if not u.endswith((".mount", ".swap", ".device"))]
 
@@ -185,7 +215,8 @@ LADDERS = {
                       lambda c, r: [Step(["mount", "-o", "remount,rw", "/"], "make / writable", risky=True), Step(["rm", "-f", "/var/lib/pacman/db.lck"], "remove the stale lock")])],
     "pacman-db": [S("reinstall-from-cache", "move the broken entries aside and reinstall those packages (cache first)", _db_reinstall),
                   S("reinstall-after-sync", "refresh the package lists, then reinstall them from the mirrors", _db_reinstall_synced, net=True)],
-    "pacman-deps": [S("install-missing", "install the missing dependencies",
+    "pacman-deps": [S("full-upgrade", "complete the upgrade: a partly upgraded system is the usual cause", lambda c, r: [Step(["pacman", "-Syu", "--noconfirm"], "upgrade every package together", risky=True)], net=True),
+                    S("install-missing", "install the missing dependencies",
                       lambda c, r: [Step(["pacman", "-S", "--needed", "--noconfirm"] + _pkgs(r, "missing"), "install what is missing", risky=True)] if r.data.get("missing") else []),
                     S("reinstall-dependents", "reinstall the packages whose dependencies are broken",
                       lambda c, r: [Step(["pacman", "-S", "--noconfirm"] + _pkgs(r, "dependents"), "reinstall them", risky=True)] if r.data.get("dependents") else [], net=True)],
@@ -212,7 +243,9 @@ LADDERS = {
                           lambda c, r: [Step(["pacman", "-Syyu", "--noconfirm"], "force a fresh package list and upgrade", risky=True)], net=True)],
     "package-cache": [S("primary", "keep the two newest versions of each package", None, safe=True),
                       S("keep-one", "keep only the newest version", _paccache("-rk1", why="keep the newest version of each package"), safe=True),
-                      S("drop-uninstalled", "delete cached files of packages that are no longer installed", _paccache("-ruk0", why="delete cached files of removed packages"), safe=True)],
+                      S("drop-uninstalled", "delete cached files of packages that are no longer installed", _paccache("-ruk0", why="delete cached files of removed packages"), safe=True),
+                      S("pacman-sc", "pacman -Sc: remove cached files of uninstalled packages, keep every installed version (no pacman-contrib needed)",
+                        lambda c, r: [Step(["pacman", "-Sc", "--noconfirm"], "clean the package cache")], safe=True)],
     "changed-files": [S("primary", "reinstall the packages that lost files", None),
                       S("sync-and-reinstall", "refresh the lists, then reinstall them", lambda c, r: [Step(["pacman", "-Sy", "--noconfirm"], "refresh the lists")] +
                         ([Step(["pacman", "-S", "--noconfirm", "--overwrite", "*"] + _pkgs(r, "pkgs"), "reinstall them", risky=True)] if r.data.get("pkgs") else []), net=True)],
@@ -229,8 +262,9 @@ LADDERS = {
     "time-sync": [S("primary", "turn network time on", None, safe=True),
                   S("enable-timesyncd", "enable and start systemd-timesyncd", lambda c, r: [Step(["systemctl", "enable", "--now", "systemd-timesyncd.service"], "start the time service")], safe=True)],
     "initramfs": [S("boot-rebuild", "rebuild kernels and initramfs beside the old ones (swapped in only when complete)", _boot_rebuild, safe=True),
-                  S("primary", "reinstall the kernel package if its image is stale, then rebuild the initramfs", None),
                   S("mkinitcpio-only", "regenerate only the initramfs images", _mkinitcpio_all, safe=True),
+                  S("reinstall-kernel-cache", "reinstall the kernel package from the package cache, then rebuild the initramfs", _kernel_cache),
+                  S("reinstall-kernel-mirror", "download the kernel package again, then rebuild the initramfs", _kernel_mirror, net=True),
                   S("boot-repair", "reinstall the boot loader and rebuild everything (sunshine-boot-repair)", _boot_repair)],
     "bootloader-entries": [S("primary", "regenerate the GRUB menu", None, safe=True),
                            S("boot-rebuild", "rebuild the kernel files first, then the menu", lambda c, r: _boot_rebuild(c, r) + _grub_cfg(c, r), safe=True),
@@ -258,6 +292,8 @@ LADDERS = {
                                                                                       Step(["systemctl", "enable", "sddm.service"], "enable the login screen")], net=True)],
     "network": [S("restart-nm", "restart NetworkManager", lambda c, r: [Step(["systemctl", "restart", "NetworkManager.service"], "restart the network service")]),
                 S("restart-resolved", "restart the DNS resolver", lambda c, r: [Step(["systemctl", "restart", "systemd-resolved.service"], "restart the resolver")])],
+    "fstab": [S("nofail", "add nofail to the lines whose device is missing (a backup is kept)", _fstab_nofail),
+              S("comment-out", "switch the lines off (a backup is kept)", _fstab_comment)],
     "readonly-root": [S("remount-rw", "remount / read-write", lambda c, r: [Step(["mount", "-o", "remount,rw", "/"], "make the root filesystem writable again", risky=True)])],
     "gpu-driver": [S("detect-and-install", "install the right driver for this GPU", lambda c, r: [Step(["sunshine-drivers", "install"], "install the matching graphics driver", risky=True)], net=True)],
     "nvidia": [S("install-driver", "install the NVIDIA driver", lambda c, r: [Step(["sunshine-drivers", "install"], "install the NVIDIA driver", risky=True)], net=True),
@@ -274,6 +310,7 @@ MANUAL = {   # exact commands for the last rung; checks not listed here print th
     "keyring": "sudo pacman -U /var/cache/pacman/pkg/archlinux-keyring-*.pkg.tar.zst\nsudo pacman-key --init && sudo pacman-key --populate\n"
                "Live medium: boot it, run `sudo sunshine-rescue repair`; it carries a keyring of its own.",
     "mirrors": "sudo sunshine-mirrors refresh arch --now\nor edit /etc/pacman.d/mirrorlist and add: Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch",
+    "fstab": "sudo cp -a /etc/fstab /etc/fstab.save\nlsblk -f      # find the right UUID\nsudo nano /etc/fstab      # correct the UUID, or add nofail to the options\nsudo mount -a      # must print nothing",
     "initramfs": "sudo pacman -S linux linux-headers      # your kernel package(s)\nsudo mkinitcpio -P\nstill failing: choose another kernel in the boot menu, or boot the Sunshine live medium and run `sudo sunshine-rescue repair`",
     "bootloader-entries": "sudo grub-mkconfig -o /boot/grub/grub.cfg\nsudo grub-install --recheck <disk>      # EFI: add --efi-directory=/boot/efi\nlast resort: boot the live medium, `sudo sunshine-rescue repair`",
     "disk-space": "sudo du -xh / --max-depth=2 | sort -h | tail -20      # find what is big\nsudo paccache -rk1 ; sudo journalctl --vacuum-size=200M\nsunshine-snapshot list      # old restore points can be large",
@@ -291,7 +328,7 @@ def ladder(ch, r):
                 rungs.append(Strategy("primary", s.why if s.why != "primary" else "the standard repair", ch.plan, safe=s.safe, net=s.net))
         else:
             rungs.append(s)
-    if ch.plan and not any(s.id == "primary" for s in rungs):
+    if ch.plan and ch.id not in LADDERS:
         rungs.insert(0, Strategy("primary", "the standard repair", ch.plan, safe=bool(r.auto)))
     text = MANUAL.get(ch.id) or r.fix or "see the evidence above"
     rungs.append(Strategy("manual", "do it by hand", manual=text))
