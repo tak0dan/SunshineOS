@@ -10,6 +10,8 @@
   sunshine-health todo FILE        the to-solve list of a saved --json report
   sunshine-health compare B A      before/after of two saved --json reports
   sunshine-health doctor-json FILE the issues of a saved report in the severity groups sunshine-doctor --json merges
+  sunshine-health ladders [--json]  every check's ordered repair rungs; export-fixes DIR writes them as fixes.d TOML for sunshine-care
+The --fix executor here is the LEGACY path (the engine of sunshine-care replaces it); it prints the registry fix id it runs for each issue.
 Exit status: 0 healthy, 1 problems remain, 2 wrong usage or refused, 3 something could not be verified, 130 interrupted.
 """
 import argparse
