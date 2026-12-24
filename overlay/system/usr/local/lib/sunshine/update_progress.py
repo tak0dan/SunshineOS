@@ -2,11 +2,15 @@
 import os
 import re
 import shutil
+import time
+
+import care_model
 
 RUN = os.environ.get("SUNSHINE_UPDATE_RUN", "/usr/local/bin/sunshine-update-run")
 ANSI = re.compile(r"\x1b(\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)")
 COUNT = re.compile(r"^\((\d+)/(\d+)\) ", re.M)       # pacman: "(12/40) upgrading foo"
 NEWS_STOP = 3                                          # sunshine-update-run: Arch news that needs the user first
+RESTORE_MARK = "Restore point made"                     # the English line of sunshine-update-run (the log is not translated)
 DONE, FAILED, NEEDS_YOU = "done", "failed", "needs-you"
 
 
@@ -28,20 +32,38 @@ def reboot_needed():
 class Run:
     """Feed it the progress file and the output as they grow; read step, fraction, issues and outcome."""
 
-    def __init__(self):
+    def __init__(self, clock=time.monotonic):
         self.step, self.issues, self.result, self.fraction = "", [], None, None
+        self.steps, self.restore_point, self.clock, self._t0 = [], None, clock, None     # steps: the care_model.new_step shape (spec states)
+
+    def _close(self):
+        """The running step ends: failed when an issue was reported under it, else succeeded; its time is the monotonic clock's."""
+        if self.steps and self.steps[-1]["state"] == "running":
+            last = self.steps[-1]
+            last["seconds"] = round(self.clock() - self._t0, 1)
+            last["state"] = "failed" if last["evidence"] else "succeeded"
+
+    def finish(self):
+        self._close()
 
     def feed_progress(self, text):
         for line in text.splitlines():
             kind, _, value = line.partition("\t")
             if kind == "STEP":
-                self.step = value
+                self._close()
+                self.step, self._t0 = value, self.clock()
+                self.steps.append(care_model.new_step(f"step{len(self.steps) + 1}", value, "running"))
             elif kind == "ISSUE":
                 self.issues.append(value)
+                if self.steps:
+                    self.steps[-1]["evidence"].append(value)
+                    self.steps[-1]["why"] = self.steps[-1]["why"] or value
             elif kind == "RESULT" and value.strip().isdigit():
                 self.result = int(value)
 
     def feed_log(self, text):
+        if RESTORE_MARK in text:
+            self.restore_point = self.restore_point or {"kind": "snapshot"}
         found = COUNT.findall(clean(text))
         if found:
             n, total = map(int, found[-1])
