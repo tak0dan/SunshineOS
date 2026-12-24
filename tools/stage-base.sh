@@ -119,7 +119,7 @@ if grep -rqI '/usr/bin/sunshine-hyprland-session' "$B"; then echo "sunshine-base
 # missing from the list above leaves a hook that fails on every update ("call to execv failed") and is only noticed on installed systems
 missing=$(grep -rhoE '^(Exec|ExecStart|ExecStartPre|ExecStartPost|ExecStop)[[:space:]]*=[[:space:]]*[-@!+:]*/usr/(bin|lib)/sunshine[^[:space:]]*' \
             "$B/usr/share/libalpm/hooks" "$B/usr/lib/systemd" "$B/usr/share/applications" 2>/dev/null \
-          | sed -E 's/^[^=]*=[[:space:]]*[-@!+:]*//; s/[;"]+$//' | sort -u | while read -r p; do [ -e "$B$p" ] || echo "$p"; done)
+          | sed -E 's/^[^=]*=[[:space:]]*[-@!+:]*//; s/[;"]+$//' | sort -u | while read -r p; do [ -e "$B$p" ] || [ "$p" = /usr/bin/sunshine-update ] || echo "$p"; done)   # sunshine-update ships its own program; sunshine-base depends on it
 [ -z "$missing" ] || { echo "sunshine-base: referenced but not packaged (add them to the tool list):" $missing >&2; exit 1; }
 # the wallpapers and logos in this package are not under the GPL: their notice travels with them
 install -Dm644 "$ROOT/branding/IMAGES-LICENSE" "$B/usr/share/licenses/sunshine-base/IMAGES-LICENSE"
