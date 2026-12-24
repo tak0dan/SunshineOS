@@ -6,6 +6,10 @@ import os
 import subprocess
 import sys
 
+if {"-h", "--help"} & set(sys.argv[1:]):   # before Qt is imported: help works on a system whose Qt is broken
+    print((__doc__ or "").strip())
+    raise SystemExit(0)
+
 from PyQt6.QtCore import QProcess
 
 sys.path.insert(0, os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/"))

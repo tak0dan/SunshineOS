@@ -173,5 +173,6 @@ case $cmd in
   manual) do_manual;;
   auto) # timer/path entry: verify, and repair unless care.conf says "auto_selfheal = off" under [automation]
     if sed -n '/^\[automation\]/,/^\[/p' "$R/etc/sunshine/care.conf" 2>/dev/null | grep -Eq '^[[:space:]]*auto_selfheal[[:space:]]*=[[:space:]]*"?off'; then quiet=1 do_verify; else do_repair; fi;;
+  -h|--help|help) sed -n 2,10p "$0";;
   *) sed -n 2,10p "$0"; exit 2;;
 esac

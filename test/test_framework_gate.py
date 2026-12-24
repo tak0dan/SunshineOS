@@ -86,7 +86,6 @@ def test_every_sunshine_package_ships_an_integrity_manifest():
     assert not missing, missing
 
 
-@pytest.mark.xfail(strict=True, reason="spec 5.4: bootstrap.sh under 150 lines (AUTOMATION)")
 def test_bootstrap_exists_and_is_small():
     b = next(ROOT.glob("pkgs/*/lib/bootstrap.sh"), None) or next(ROOT.glob("overlay/system/usr/**/bootstrap.sh"), None)
     assert b and len(b.read_text().splitlines()) <= 150

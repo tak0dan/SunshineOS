@@ -6,6 +6,10 @@ import os
 import subprocess
 import sys
 
+if {"-h", "--help"} & set(sys.argv[1:]):   # before Qt is imported: help works on a system whose Qt is broken
+    print((__doc__ or "").strip())
+    raise SystemExit(0)
+
 from PyQt6.QtCore import QFileSystemWatcher, QTimer
 from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 
