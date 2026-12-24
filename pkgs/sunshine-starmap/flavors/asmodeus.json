@@ -1,0 +1,36 @@
+{
+ "id": "asmodeus",
+ "name": "Asmodeus",
+ "tagline": "Temple, recompiled: built on CursedC",
+ "available": true,
+ "stability": "beta",
+ "network_required": true,
+ "order": 12,
+ "color": "#b8196f",
+ "accent": "#5e218f",
+ "x": 0.93,
+ "y": 0.74,
+ "magnitude": 0.6,
+ "description": "Beta, first step. Asmodeus takes Temple's installer path as it is: the pinned TempleOS V5.03 is converted in place by the same step-checked script and hosted full-screen in QEMU, so it starts on UEFI and BIOS machines alike, under its own crimson-and-purple identity and its own disk image. It is the sun meant to be built on CursedC, the HolyC, C and C++ language of the project. Today CursedC is a prototype without a release, so it is not shipped and no component is recompiled yet: what runs is the Temple system. Each later step is claimed only when it passes the same QEMU suites as Temple. Needs an internet connection to install. Tested in QEMU; real hardware is not tested.",
+ "features": [
+  "Temple's converted TempleOS V5.03, hosted full-screen in QEMU: starts on UEFI and BIOS machines alike",
+  "Its own disk image and launcher (sunshine-asmodeus), so it can live next to Temple",
+  "Built to move to CursedC step by step; nothing is claimed before it passes the Temple suites",
+  "Crimson and purple artwork: five wallpapers and a logo (placeholders for now)"
+ ],
+ "desktop_selection": {
+  "primary": "desktop-plasma",
+  "additional": []
+ },
+ "sunshine": [],
+ "packages": [
+  "qemu-system-x86",
+  "qemu-ui-gtk"
+ ],
+ "connected_to": [
+  "sol",
+  "temple"
+ ],
+ "needs_network": "An internet connection is required to select and install Asmodeus: the installer fetches the pinned TempleOS image and builds the converted disk (about 15 minutes).",
+ "base": "templeos"
+}

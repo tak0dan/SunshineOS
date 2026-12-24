@@ -1,6 +1,6 @@
 {
   "_about": "Where each Sun's logo artwork and description come from. Read at every build by tools/make-fastfetch-logos.py; paths are relative to base, which is pinned to a commit.",
-  "base": "https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/bcb2f85e8050abf4da8f3fcae7e69b2c4c9d92a4/",
+  "base": "https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/5e5281ba576951bc7186edc9d48b34ff0c661e19/",
   "suns": {
     "sol": {
       "logo": "sol/logo.png",
@@ -45,6 +45,10 @@
     "temple": {
       "logo": "temple/logo-256.png",
       "description": "TempleOS, with components added from a CD"
+    },
+    "asmodeus": {
+      "logo": "asmodeus/logo-256.png",
+      "description": "Temple, recompiled: built on CursedC"
     }
   }
 }

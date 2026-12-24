@@ -112,6 +112,7 @@ The older 13.4.8.1.17 sizes above belong to the already published images; the ta
 | Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
 | Priorus | stable, online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image), then `-S` of Python/Meson and autotools programs (irssi, lynx), `-R`, `-Syu` and `sunshine-portage check` all fine with `pacman -Qkk` unchanged; btrfs and encryption were not run, and Gentoo's tree is newer than Arch's toolchain, so some packages may still fail to build (they fail without changing the system) |
 | Midra | beta, not selectable yet | installer written; selectable only after its install test passes |
+| Asmodeus | beta, online-only | the Temple installer path (same scripts, own disk image and launcher) under a crimson-and-purple identity; script tests with stubs pass; see the install evidence below. CursedC is a prototype without a release and no licence problem but no build to ship, so it is **not** included and no component is recompiled yet: today it runs the Temple system |
 
 The newer matrix (text installer, then a boot of the installed system) is described under **Known limits** below; no real Calamares click-through matrix exists yet. Treat everything except Sol and Priorus as testing software.
 
@@ -119,7 +120,7 @@ Sunshine OS is systemd-only; see [why](docs/SYSTEMD-ONLY.md).
 
 **Known limits.**
 
-- Only **Sol** and **Priorus** are `stable`; every other Sun is `beta` or `alpha` as in the table above. **Eirwen** is beta and is not in the install matrix, **Midra** is beta and cannot be selected yet, and **Temple** (a TempleOS conversion CD, not a Starmap Sun) is beta: its tiling window manager does not yet move or hide windows, it was not tried on real hardware, and the bundled TOOM stays off.
+- Only **Sol** and **Priorus** are `stable`; every other Sun is `beta` or `alpha` as in the table above. **Eirwen** is beta and is not in the install matrix, **Midra** is beta and cannot be selected yet, **Asmodeus** is beta and, like Temple, installs only through the graphical installer (the text installer refuses it without touching the disk), and **Temple** (a TempleOS conversion CD, not a Starmap Sun) is beta: its tiling window manager does not yet move or hide windows, it was not tried on real hardware, and the bundled TOOM stays off.
 - The install matrix is incomplete. It plans 300 cases for the eight Arch Suns; on the release-candidate ISO only 3 installs (Sol, Sirius, Betelgeuse) and 2 expected refusals had finished, the rest ran only on the previous, superseded image. Every failure seen there was traced to the test harness, and no installer defect has been found, but the matrix has to be rerun on the final ISO. No real-hardware or Calamares click-through matrix exists.
 - **Hyprland on low-memory machines has not been measured.** The installed Hyprland session on 2, 3 and 4 GiB of RAM was not booted under test; the low-spec mode in the repository is untested in a VM, and the live ISO has no Hyprland (it starts Plasma).
 - Secure Boot is not supported, WSL is untested, and the benchmark above is a single QEMU run per distribution.
