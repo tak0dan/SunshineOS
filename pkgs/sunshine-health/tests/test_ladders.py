@@ -163,6 +163,14 @@ class QaGaps(unittest.TestCase):
             self.assertEqual(r.data["pkgs"], ["qa-app", "sunshine-base"])
             self.assertIn("1 changed", r.reason)
 
+    def test_changed_files_ignores_what_noextract_leaves_out(self):
+        with Fake() as f:
+            f.tool("pacman-conf", 'echo "usr/share/doc/*"; echo "usr/share/locale/*"')
+            f.says("pacman", "warning: bash: /usr/share/doc/bash/README (No such file or directory)\nwarning: bash: /usr/share/locale/de/x.mo (No such file or directory)")
+            self.assertEqual(f.run("changed-files", deep=True).status, "ok")
+            f.says("pacman", "warning: bash: /usr/bin/bash (No such file or directory)")
+            self.assertEqual(f.run("changed-files", deep=True).status, "issue")
+
     def test_fstab_ladder_backs_up_then_adds_nofail_then_comments_out_then_manual(self):
         with Fake() as f:
             f.put("/etc/fstab", "UUID=1234-ABCD /mnt/x ext4 defaults 0 2\n")
