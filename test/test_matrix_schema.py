@@ -82,3 +82,13 @@ class MatrixSchemaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadyMatrix(unittest.TestCase):
+    def test_ready_matrix_is_valid_and_covers_both_firmwares_per_sun(self):
+        cases = load_cases(pathlib.Path(__file__).resolve().parent / "install-matrix-ready.jsonl")
+        by_sun = {}
+        for case in cases:
+            by_sun.setdefault(case["sun"], set()).add(case["firmware"])
+        self.assertEqual(set(by_sun), {"capella", "canopus", "sirius", "polaris", "priorus"})
+        self.assertTrue(all(fw == {"uefi", "bios"} for fw in by_sun.values()))
