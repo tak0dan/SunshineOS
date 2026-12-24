@@ -1,4 +1,4 @@
-Sunshine OS health report  (sunshine-health 2.0.0; no sun recorded; installed; quick run)
+Sunshine OS health report  (sunshine-health 2.1.0; no sun recorded; installed; quick run)
 
 ☀ PACKAGES
   ✘ pacman-lock  Package database lock  ISSUE (high)  0.01 s

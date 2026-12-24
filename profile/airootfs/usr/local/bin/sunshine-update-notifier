@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Runs from a user timer: tells the user when updates are available.
+ulimit -c 0 2>/dev/null
+case "${1:-}" in -h|--help) echo "sunshine-update-notifier [--dry-run]: tells you when updates, news or restarts are waiting (one notification). --dry-run prints it instead."; exit 0;; esac
 NOTICE=${SUNSHINE_ROOT:-}/var/lib/sunshine/rollback-notice
 # the notice belongs to root: each user keeps their own "already shown" mark
 SEEN=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/rollback-notice-seen

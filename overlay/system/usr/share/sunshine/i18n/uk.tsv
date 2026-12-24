@@ -149,7 +149,6 @@ User name: 	Ім’я користувача:
 Which one? number: 	Яку саме? номер: 
 mounted at	змонтовано в
 Package database	База даних пакунків
-Kernel and initramfs	Ядро та initramfs
 Boot loader	Завантажувач
 Sunshine doctor	Лікар Sunshine
 package database is consistent	база пакунків узгоджена
@@ -735,13 +734,11 @@ could not pull from the repository; applying the last saved component profiles	�
 /etc/shadow has unsafe permissions	/etc/shadow має небезпечні права доступу
 EFI system partition is not mounted	системний розділ EFI не змонтовано
 Everything is in order.	Усе гаразд.
-Packages	Пакети
 Repair with: sunshine-fix	Виправлення: sunshine-fix
 SSH accepts passwords (keys are safer)	SSH приймає паролі (ключі безпечніші)
 SSH allows root login	SSH дозволяє вхід root
 Security	Безпека
 Services	Служби
-Storage	Сховище
 a kernel is installed in /boot	у /boot встановлено ядро
 accounts without a password were not checked (needs root)	облікові записи без пароля не перевірено (потрібен root)
 an account has an empty password	в обліковому записі порожній пароль
@@ -909,7 +906,6 @@ EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)	Р
 Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma	Hyprland аварійно завершився, бо відеокарта не має 3D (віртуальна машина?): увімкніть 3D-прискорення в налаштуваннях ВМ або скористайтеся Plasma
 Hyprland is installed but missing from the login screen	Hyprland встановлено, але його немає на екрані входу
 Intel microcode installed	мікрокод Intel встановлено
-NetworkManager is not running	NetworkManager не запущено
 Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)	Secure Boot: ядро або GRUB не підписано, комп'ютер може не запуститися (sunshine-secureboot sign)
 Secure Boot: kernels and GRUB are signed	Secure Boot: ядра й GRUB підписано
 Snapper limits keep the boot menu short	Обмеження Snapper зберігають меню завантаження коротким
@@ -926,7 +922,6 @@ an update was applied since the last restart: restart to use it	з останн�
 btrfs reports no device errors	btrfs не повідомляє про помилки пристроїв
 btrfs scrub and balance timers are on	таймери btrfs scrub і balance увімкнено
 clock is not synchronised (certificates and updates can fail)	годинник не синхронізовано (сертифікати й оновлення можуть не працювати)
-clock is synchronised	годинник синхронізовано
 could not reinstall (see /tmp/sunshine-core.log)	не вдалося перевстановити (див. /tmp/sunshine-core.log)
 daily restore point timer is not enabled	таймер щоденної точки відновлення не ввімкнено
 initramfs can unlock the encrypted disk	initramfs може розблокувати зашифрований диск
@@ -1033,3 +1028,99 @@ the second sunshine-health run failed: whether the repairs worked is not verifie
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Що нового в Sunshine OS і примітки до кожного образу: виконайте sunshine-news
 Report a problem or ask (online)	Повідомити про проблему або запитати (онлайн)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	ключ підпису Sunshine прострочено або він спливає протягом 30 днів (sunshine-keyring-ensure отримає чинний)
+The repair engine is not installed; showing the basic health check only.	Рушій відновлення не встановлено; показано лише базову перевірку стану.
+The report is on the clipboard. It has no names, addresses or serial numbers.	Звіт у буфері обміну. У ньому немає імен, адрес і серійних номерів.
+No clipboard tool found; copy the text below by hand.	Інструмента буфера обміну не знайдено; скопіюйте текст нижче вручну.
+The repair engine is not installed. Install it with: sudo pacman -S --needed sunshine-base	Рушій відновлення не встановлено. Встановіть його: sudo pacman -S --needed sunshine-base
+failed	не вдалося
+worked	спрацювало
+not needed	не потрібно
+Why it matters:	Чому це важливо:
+Seen:	Помічено:
+What I tried:	Що я спробував:
+What you can do yourself:	Що можна зробити самостійно:
+Restart the computer to finish. Parts of the new system are not in use yet.	Перезапустіть комп'ютер, щоб завершити. Частини нової системи ще не використовуються.
+Log out and back in to finish.	Вийдіть із сеансу й увійдіть знову, щоб завершити.
+Some programs still use old files:	Деякі програми ще використовують старі файли:
+Restart them, or log out and back in.	Перезапустіть їх або вийдіть із сеансу й увійдіть знову.
+Everything looks healthy.	Усе виглядає справним.
+Restore point made:	Точку відновлення створено:
+you can go back to it with sunshine-care restore.	до неї можна повернутися командою sunshine-care restore.
+To ask for help, share the report: sunshine-care report	Щоб попросити допомоги, поділіться звітом: sunshine-care report
+trying:	пробую:
+Updating the system	Оновлення системи
+First aid	Перша допомога
+System status	Стан системи
+Nothing to show: the engine gave no result.	Нічого показувати: рушій не дав результату.
+worked and checked	спрацювало й перевірено
+took too long	тривало надто довго
+ran, but the problem is still there	виконано, але проблема лишилась
+needs you	потрібна ваша участь
+undone	скасовано
+needs your confirmation	потрібне ваше підтвердження
+needs a terminal	потрібен термінал
+does not apply here	тут не застосовується
+dry run, nothing changed	пробний запуск, нічого не змінено
+not allowed by your settings	заборонено вашими налаштуваннями
+Nothing is happening.	Нічого не відбувається.
+All done, with a few things worth a look.	Готово, але дещо варто переглянути.
+Some programs still use old files. Restart them, or log out and back in.	Деякі програми ще використовують старі файли. Перезапустіть їх або вийдіть із сеансу й увійдіть знову.
+One thing needs you. The steps are below.	Одне потребує вашої участі. Кроки нижче.
+Some things are still broken.	Дещо досі не працює.
+The change did not work and was undone.	Зміна не спрацювала й була скасована.
+No network. Only what works offline was done.	Немає мережі. Зроблено лише те, що працює офлайн.
+could not be checked	не вдалося перевірити
+To repair it:	Щоб це виправити:
+you can go back to it with sunshine-care rollback.	до неї можна повернутися командою sunshine-care rollback.
+To ask for help, share the report: sunshine-care report --share	Щоб попросити допомоги, поділіться звітом: sunshine-care report --share
+Repairing:	Виправлення:
+Checked again:	Повторна перевірка:
+not available, continuing without	недоступно, продовжую без цього
+Updating from the offline bundle	Оновлення з офлайн-пакета
+The offline update did not finish.	Офлайн-оновлення не завершилося.
+The earlier interrupted update could not be finished: the full update below tries again	Раніше перерване оновлення не вдалося завершити: повне оновлення нижче спробує ще раз
+The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.	Стан пакетів був неповним (бази новіші за останнє повне оновлення): повне оновлення нижче завершить його.
+The package databases could not be synced (every mirror and the built-in list were tried).	Не вдалося синхронізувати бази пакетів (спробовано всі дзеркала та вбудований список).
+Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR	Нічого не оновлено: перевірте мережу й запустіть оновлення знову. Без мережі? Скористайтеся пакетом оновлення: sunshine-update-run --offline DIR
+The keyring could not be refreshed; packages with new signing keys may fail to verify.	Не вдалося оновити ключі пакунків; пакети з новими ключами підпису можуть не пройти перевірку.
+The boot files are not complete. Do NOT restart before fixing this (commands above).	Файли завантаження неповні. НЕ перезапускайте, доки це не виправлено (команди вище).
+Restart recommended:	Рекомендовано перезапуск:
+Held back by you (sunshine-update-run --unhold PKG to release):	Утримано вами (sunshine-update-run --unhold PKG, щоб зняти):
+Packages left half-installed:	Пакети, що лишилися напівсталеними:
+Mirror problem: ranking the mirrors again	Проблема з дзеркалом: упорядковую дзеркала знову
+Using the last mirror list that worked	Використовую останній робочий список дзеркал
+Trying the next mirror	Пробую наступне дзеркало
+Using the built-in mirror list	Використовую вбудований список дзеркал
+The keyring could not be refreshed: re-populating the keys	Не вдалося оновити ключі пакунків: заповнюю ключі заново
+Refusing -Sy without -u: a database refresh followed by a single install is a partial upgrade.	Відмова від -Sy без -u: оновлення баз з одним встановленням — це часткове оновлення.
+Could not repair it automatically. Do not restart yet. Try, in this order:	Автоматично виправити не вдалося. Поки не перезапускайте. Спробуйте в такому порядку:
+The download failed	Не вдалося завантажити
+Bundle ready:	Пакет готовий:
+Not a bundle: SHA256SUMS is missing	Це не пакет: немає SHA256SUMS
+The bundle is damaged or was changed: nothing was installed	Пакет пошкоджено або змінено: нічого не встановлено
+Unattended update deferred:	Автоматичне оновлення відкладено:
+about	приблизно
+percent	відсотків
+Attempt	Спроба
+fixed in	виправлено за
+timed out	час очікування вичерпано
+verified	перевірено
+Step	Крок
+of	з
+now	зараз
+Detail:	Подробиці:
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	Вручну: завантажте живий носій Sunshine і виконайте: sudo sunshine-rescue repair; або: sudo pacman -S sunshine-health
+FAILED	НЕВДАЧА
+OK	ГАРАЗД
+Row	Рядок
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	Усе ще не так? 1) sunshine-fix reset  (типові налаштування Sun, ваші файли лишаються)   2) завантажте живий носій: sudo sunshine-rescue repair
+What is left	Що залишилося
+done	готово
+everything is healthy now: stopping here	тепер усе справне: зупиняюся
+going on without a restore point	продовжую без точки відновлення
+nothing to repair here	тут нічого ремонтувати
+skipped	пропущено
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman не завершився: скидання триває з тим, що працює
+sunshine-health is missing: restoring it	sunshine-health відсутній: відновлюю його
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	скидання не завершилося; точка відновлення, створена першою, поверне старий стан (sunshine-snapshot list)
+working	працює

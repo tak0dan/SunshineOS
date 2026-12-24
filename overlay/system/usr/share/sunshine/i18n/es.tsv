@@ -150,7 +150,6 @@ User name: 	Nombre de usuario:
 Which one? number: 	¿Cuál? número: 
 mounted at	montado en
 Package database	Base de datos de paquetes
-Kernel and initramfs	Kernel e initramfs
 Boot loader	Cargador de arranque
 Sunshine doctor	Doctor de Sunshine
 package database is consistent	la base de datos de paquetes es consistente
@@ -736,13 +735,11 @@ could not pull from the repository; applying the last saved component profiles	n
 /etc/shadow has unsafe permissions	/etc/shadow tiene permisos inseguros
 EFI system partition is not mounted	la partición del sistema EFI no está montada
 Everything is in order.	Todo está en orden.
-Packages	Paquetes
 Repair with: sunshine-fix	Reparar con: sunshine-fix
 SSH accepts passwords (keys are safer)	SSH acepta contraseñas (las claves son más seguras)
 SSH allows root login	SSH permite el acceso de root
 Security	Seguridad
 Services	Servicios
-Storage	Almacenamiento
 a kernel is installed in /boot	hay un kernel instalado en /boot
 accounts without a password were not checked (needs root)	no se comprobaron las cuentas sin contraseña (requiere root)
 an account has an empty password	una cuenta tiene la contraseña vacía
@@ -910,7 +907,6 @@ EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)	La
 Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma	Hyprland falló porque la tarjeta gráfica no tiene 3D (¿máquina virtual?): activa la aceleración 3D en los ajustes de la VM o usa Plasma
 Hyprland is installed but missing from the login screen	Hyprland está instalado pero no aparece en la pantalla de inicio de sesión
 Intel microcode installed	microcódigo de Intel instalado
-NetworkManager is not running	NetworkManager no se está ejecutando
 Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)	Secure Boot: un kernel o GRUB no está firmado, el equipo puede no arrancar (sunshine-secureboot sign)
 Secure Boot: kernels and GRUB are signed	Secure Boot: los kernels y GRUB están firmados
 Snapper limits keep the boot menu short	Los límites de Snapper mantienen corto el menú de arranque
@@ -927,7 +923,6 @@ an update was applied since the last restart: restart to use it	se aplicó una a
 btrfs reports no device errors	btrfs no informa de errores de dispositivo
 btrfs scrub and balance timers are on	los temporizadores de btrfs scrub y balance están activados
 clock is not synchronised (certificates and updates can fail)	el reloj no está sincronizado (los certificados y las actualizaciones pueden fallar)
-clock is synchronised	el reloj está sincronizado
 could not reinstall (see /tmp/sunshine-core.log)	no se pudo reinstalar (mira /tmp/sunshine-core.log)
 daily restore point timer is not enabled	el temporizador diario de puntos de restauración no está activado
 initramfs can unlock the encrypted disk	el initramfs puede desbloquear el disco cifrado
@@ -1034,3 +1029,99 @@ the second sunshine-health run failed: whether the repairs worked is not verifie
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Novedades de Sunshine OS y notas de versión de cada imagen: ejecuta sunshine-news
 Report a problem or ask (online)	Informar de un problema o preguntar (en línea)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	una clave de firma de Sunshine ha caducado o caduca en 30 días (sunshine-keyring-ensure obtiene la vigente)
+The repair engine is not installed; showing the basic health check only.	El motor de reparación no está instalado; se muestra solo la comprobación básica de salud.
+The report is on the clipboard. It has no names, addresses or serial numbers.	El informe está en el portapapeles. No contiene nombres, direcciones ni números de serie.
+No clipboard tool found; copy the text below by hand.	No se encontró ninguna herramienta de portapapeles; copia el texto de abajo a mano.
+The repair engine is not installed. Install it with: sudo pacman -S --needed sunshine-base	El motor de reparación no está instalado. Instálalo con: sudo pacman -S --needed sunshine-base
+failed	falló
+worked	funcionó
+not needed	no hizo falta
+Why it matters:	Por qué importa:
+Seen:	Observado:
+What I tried:	Lo que probé:
+What you can do yourself:	Lo que puedes hacer tú:
+Restart the computer to finish. Parts of the new system are not in use yet.	Reinicia el equipo para terminar. Algunas partes del sistema nuevo aún no están en uso.
+Log out and back in to finish.	Cierra la sesión y vuelve a entrar para terminar.
+Some programs still use old files:	Algunos programas aún usan archivos antiguos:
+Restart them, or log out and back in.	Reinícialos o cierra la sesión y vuelve a entrar.
+Everything looks healthy.	Todo se ve en buen estado.
+Restore point made:	Punto de restauración creado:
+you can go back to it with sunshine-care restore.	puedes volver a él con sunshine-care restore.
+To ask for help, share the report: sunshine-care report	Para pedir ayuda, comparte el informe: sunshine-care report
+trying:	probando:
+Updating the system	Actualizando el sistema
+First aid	Primeros auxilios
+System status	Estado del sistema
+Nothing to show: the engine gave no result.	Nada que mostrar: el motor no dio ningún resultado.
+worked and checked	funcionó y se comprobó
+took too long	tardó demasiado
+ran, but the problem is still there	se ejecutó, pero el problema sigue
+needs you	te necesita a ti
+undone	deshecho
+needs your confirmation	necesita tu confirmación
+needs a terminal	necesita una terminal
+does not apply here	no se aplica aquí
+dry run, nothing changed	simulacro, no se cambió nada
+not allowed by your settings	no lo permite tu configuración
+Nothing is happening.	No está ocurriendo nada.
+All done, with a few things worth a look.	Todo listo, con algunas cosas que conviene revisar.
+Some programs still use old files. Restart them, or log out and back in.	Algunos programas aún usan archivos antiguos. Reinícialos o cierra la sesión y vuelve a entrar.
+One thing needs you. The steps are below.	Una cosa te necesita. Los pasos están abajo.
+Some things are still broken.	Algunas cosas siguen rotas.
+The change did not work and was undone.	El cambio no funcionó y se deshizo.
+No network. Only what works offline was done.	Sin red. Solo se hizo lo que funciona sin conexión.
+could not be checked	no se pudo comprobar
+To repair it:	Para repararlo:
+you can go back to it with sunshine-care rollback.	puedes volver a él con sunshine-care rollback.
+To ask for help, share the report: sunshine-care report --share	Para pedir ayuda, comparte el informe: sunshine-care report --share
+Repairing:	Reparando:
+Checked again:	Comprobado de nuevo:
+not available, continuing without	no disponible, se continúa sin ello
+Updating from the offline bundle	Actualizando desde el paquete sin conexión
+The offline update did not finish.	La actualización sin conexión no terminó.
+The earlier interrupted update could not be finished: the full update below tries again	No se pudo terminar la actualización interrumpida anterior: la actualización completa de abajo lo intenta de nuevo
+The package state was incomplete (databases newer than the last full upgrade): the full update below completes it.	El estado de los paquetes estaba incompleto (bases de datos más nuevas que la última actualización completa): la actualización completa de abajo lo completa.
+The package databases could not be synced (every mirror and the built-in list were tried).	No se pudieron sincronizar las bases de datos de paquetes (se probaron todos los espejos y la lista integrada).
+Nothing was updated: check the network, then run the update again. Offline? Use an update bundle: sunshine-update-run --offline DIR	No se actualizó nada: revisa la red y ejecuta la actualización de nuevo. ¿Sin conexión? Usa un paquete de actualización: sunshine-update-run --offline DIR
+The keyring could not be refreshed; packages with new signing keys may fail to verify.	No se pudo actualizar el llavero; los paquetes con claves de firma nuevas pueden fallar al verificarse.
+The boot files are not complete. Do NOT restart before fixing this (commands above).	Los archivos de arranque no están completos. NO reinicies antes de arreglarlo (comandos arriba).
+Restart recommended:	Se recomienda reiniciar:
+Held back by you (sunshine-update-run --unhold PKG to release):	Retenido por ti (sunshine-update-run --unhold PKG para liberar):
+Packages left half-installed:	Paquetes que quedaron a medio instalar:
+Mirror problem: ranking the mirrors again	Problema con el espejo: se ordenan los espejos de nuevo
+Using the last mirror list that worked	Se usa la última lista de espejos que funcionó
+Trying the next mirror	Se prueba el siguiente espejo
+Using the built-in mirror list	Se usa la lista de espejos integrada
+The keyring could not be refreshed: re-populating the keys	No se pudo actualizar el llavero: se vuelven a cargar las claves
+Refusing -Sy without -u: a database refresh followed by a single install is a partial upgrade.	Se rechaza -Sy sin -u: actualizar las bases de datos y luego instalar un solo paquete es una actualización parcial.
+Could not repair it automatically. Do not restart yet. Try, in this order:	No se pudo reparar automáticamente. No reinicies todavía. Prueba, en este orden:
+The download failed	La descarga falló
+Bundle ready:	Paquete listo:
+Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
+The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
+Unattended update deferred:	Actualización desatendida aplazada:
+about	aprox.
+percent	por ciento
+Attempt	Intento
+fixed in	corregido en
+timed out	tiempo agotado
+verified	verificado
+Step	Paso
+of	de
+now	ahora
+Detail:	Detalle:
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	A mano: arranca el medio en vivo de Sunshine y ejecuta: sudo sunshine-rescue repair; o: sudo pacman -S sunshine-health
+FAILED	FALLO
+OK	OK
+Row	Fila
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	¿Sigue sin ir bien? 1) sunshine-fix reset  (valores de Sun, tus archivos se quedan)   2) arranca el medio en vivo: sudo sunshine-rescue repair
+What is left	Lo que queda
+done	listo
+everything is healthy now: stopping here	ahora todo está sano: me detengo aquí
+going on without a restore point	continúo sin punto de restauración
+nothing to repair here	aquí no hay nada que reparar
+skipped	omitido
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman no terminó: el restablecimiento sigue con lo que funciona
+sunshine-health is missing: restoring it	falta sunshine-health: lo restauro
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	el restablecimiento no terminó; el punto de restauración creado antes devuelve el estado anterior (sunshine-snapshot list)
+working	en curso

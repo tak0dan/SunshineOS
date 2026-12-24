@@ -1,6 +1,6 @@
 
 ☀ Sunshine OS health report
-  version        sunshine-health 2.0.0
+  version        sunshine-health 2.1.0
   system         no sun recorded; installed; quick run
 
 ☀ PACKAGES

@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "verb": "fix",
+ "status": "needs-reboot",
+ "exit": 5,
+ "counts": {
+  "ok": 30,
+  "fixed": 1
+ },
+ "transaction": {
+  "restore_point": {
+   "kind": "btrfs",
+   "id": "snap-42"
+  }
+ },
+ "restart": {
+  "services": [
+   {
+    "unit": "dbus-broker.service"
+   }
+  ]
+ },
+ "reboot": {
+  "needed": true
+ },
+ "checks": [
+  {
+   "id": "initramfs",
+   "name": "Kernel in /boot is old",
+   "result": "issue",
+   "severity": "high",
+   "why": "the system may not start",
+   "fix_id": "boot-kernel-image"
+  },
+  {
+   "id": "disk",
+   "name": "Disk is almost full",
+   "result": "issue",
+   "severity": "medium",
+   "fix_id": "disk-full"
+  },
+  {
+   "id": "x",
+   "name": "Fine",
+   "result": "ok"
+  }
+ ],
+ "fixes": [
+  {
+   "fix_id": "boot-kernel-image",
+   "state": "verified",
+   "ladder": [
+    {
+     "strategy": "mkinitcpio-all",
+     "label": "Rebuild the boot image",
+     "state": "failed",
+     "error": "no space left"
+    },
+    {
+     "strategy": "reinstall",
+     "label": "Reinstall the kernel",
+     "state": "verified",
+     "seconds": 4.2
+    },
+    {
+     "strategy": "grub-regen",
+     "label": "Regenerate the loader",
+     "state": "skipped",
+     "skipped_why": "earlier-strategy-worked"
+    }
+   ]
+  },
+  {
+   "fix_id": "disk-full",
+   "state": "manual",
+   "ladder": [
+    {
+     "strategy": "cache",
+     "label": "Clean the package cache",
+     "state": "failed",
+     "error": "permission"
+    }
+   ],
+   "manual": [
+    "sudo pacman -Sc"
+   ]
+  }
+ ]
+}
