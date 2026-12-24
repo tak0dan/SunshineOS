@@ -46,8 +46,8 @@ class FactoryReset(unittest.TestCase):
 class Update(unittest.TestCase):
     def test_a_failed_database_sync_stops_the_update(self):
         script = (BIN / "sunshine-update-run").read_text()
-        block = re.search(r"^if ! pacman -Sy .*?^fi$", script, re.M | re.S).group(0)
-        code = 'bad() { :; }; refresh_mirrors() { :; }; pacman() { return 1; }; finish() { exit "$1"; }\n' + block + "\necho continued"
+        block = re.search(r"^if ! ul_sync; then.*?^fi$", script, re.M | re.S).group(0)
+        code = 'bad() { :; }; refresh_mirrors() { :; }; ul_sync() { return 1; }; finish() { exit "$1"; }\n' + block + "\necho continued"
         run = subprocess.run(["bash", "-c", code], capture_output=True, text=True)
         self.assertEqual((run.returncode, run.stdout), (1, ""))
 

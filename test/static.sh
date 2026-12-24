@@ -71,7 +71,7 @@ d=0; while IFS= read -r f; do [ -e "profile/airootfs/$f" ] && ! cmp -s "overlay/
 # the Sirius files are tracked twice: the ISO takes overlay/sirius, the star map package its own copy (which also carries the logo)
 out=$(diff -r --no-dereference -x 'edition-logo.*' overlay/sirius pkgs/sunshine-starmap/flavors/sirius/root 2>&1) && ok "overlay/sirius and the star map's Sirius files are the same" || bad "Sirius copies drifted: $(printf '%s' "$out" | head -5 | tr '\n' ' ')"
 echo "== word list"
-awk -F'\t' 'NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit bad}' overlay/system/usr/share/sunshine/i18n/uk.tsv && ok "uk.tsv is two columns" || bad "uk.tsv malformed"
+awk -F'\t' '/^#/ {next} NF!=2 {print FILENAME": line "NR" has "NF" fields"; bad=1} END {exit bad}' overlay/system/usr/share/sunshine/i18n/uk.tsv && ok "uk.tsv is two columns" || bad "uk.tsv malformed"
 echo "== the live boot does not wait for the keyring"
 u=profile/airootfs/etc/systemd/system/pacman-init.service
 grep -qx 'DefaultDependencies=no' $u && grep -q '^After=.*time-sync\.target' $u && ok "pacman-init: outside multi-user.target's ordering, still after the clock sync" || bad "$u: needs DefaultDependencies=no (or multi-user.target waits for it) and After=time-sync.target"
