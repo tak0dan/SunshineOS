@@ -205,7 +205,7 @@ class ExtVfat(unittest.TestCase):
 
     def test_vfat_dirty_bit_read_from_the_boot_sector(self):
         with Fake() as f:
-            f.mounts("/dev/sdb1 /boot/efi vfat rw 0 0")
+            f.mounts("/dev/sdb1 /boot/efi vfat ro 0 0")
             sector = bytearray(512)
             sector[0x52:0x5A] = b"FAT32   "
             f.put("/dev/sdb1")
@@ -219,6 +219,8 @@ class ExtVfat(unittest.TestCase):
             steps = engine.select(only=["fs-vfat-dirty"])[0].plan(f.ctx(), r)
             self.assertEqual([s.argv[0] for s in steps], ["umount", "fsck.vfat", "mount"])
             self.assertEqual(steps[1].device, "/dev/sdb1")
+            f.mounts("/dev/sdb1 /boot/efi vfat rw 0 0")   # mounted read-write: the kernel's own flag, not a finding
+            self.assertEqual(f.run("fs-vfat-dirty").status, "ok")
 
     def test_xfs(self):
         with Fake() as f:

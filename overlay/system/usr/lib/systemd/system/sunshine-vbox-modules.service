@@ -1,0 +1,12 @@
+[Unit]
+Description=Sunshine OS: load the VirtualBox host modules when they are built
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+# nothing is printed and nothing fails when the modules are not built for this kernel
+ExecCondition=/bin/sh -c 'ls /usr/lib/modules/%v/updates/dkms/vboxdrv.ko* /usr/lib/modules/%v/extramodules/vboxdrv.ko* 2>/dev/null | grep -q .'
+ExecStart=/usr/bin/modprobe -a vboxdrv vboxnetadp vboxnetflt
+
+[Install]
+WantedBy=multi-user.target
