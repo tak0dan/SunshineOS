@@ -4,6 +4,7 @@
 # than 1.5 GB. Run after the databases are synced. Nothing to update needs nothing. It only reports: the caller asks.
 # Exit 0: enough (or it cannot be told); 2: probably not enough.
 set -uo pipefail
+case "${1:-}" in -h|--help) echo "sunshine-update-space [pacman -Su options]: is there enough disk space for the pending update? Exit 0 enough, 2 probably not."; exit 0;; esac
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || loc() { printf '%s' "$*"; }
 FLOOR=$((1500 * 1048576)); GIB=$((1024 * 1048576))
 
