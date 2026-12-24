@@ -1,0 +1,61 @@
+==> Partitioning /dev/vda (BIOS and UEFI)
+Creating new GPT entries in memory.
+The operation has completed successfully.
+==> Formatting
+Copying Sunshine OS to disk ...
+✔ ☕ Copying Sunshine OS to disk
+microcode images built: 2
+==> Removing live-session configuration
+==> Configuring installed system
+Preparing restore points ...
+✔ ☕ Preparing restore points
+Configuring the installed system ...
+✔ ☕ Configuring the installed system
+Created symlink '/etc/systemd/system/graphical.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/hibernate.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/hybrid-sleep.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/suspend-then-hibernate.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/boot-complete.target.requires/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/sysinit.target.wants/sunshine-bootguard-deadline.service' → '/etc/systemd/system/sunshine-bootguard-deadline.service'.
+boot guard: on. The next package transaction is protected.
+Getting packages from their sources ...
+✔ ☕ Getting packages from their sources
+Setting up the selected Sun and Moons ...
+✔ ☕ Setting up the selected Sun and Moons
+==> Done.
+SUNSHINE_INSTALL_OK
+==> Partitioning /dev/vda (BIOS and UEFI)
+Creating new GPT entries in memory.
+The operation has completed successfully.
+==> Formatting
+Copying Sunshine OS to disk ...
+✔ ☕ Copying Sunshine OS to disk
+microcode images built: 2
+==> Removing live-session configuration
+==> Configuring installed system
+Preparing restore points ...
+✔ ☕ Preparing restore points
+Configuring the installed system ...
+✔ ☕ Configuring the installed system
+Created symlink '/etc/systemd/system/graphical.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/hibernate.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/hybrid-sleep.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/suspend-then-hibernate.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/boot-complete.target.requires/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/sysinit.target.wants/sunshine-bootguard-deadline.service' → '/etc/systemd/system/sunshine-bootguard-deadline.service'.
+boot guard: on. The next package transaction is protected.
+Created symlink '/etc/systemd/system/graphical.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/hibernate.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/hybrid-sleep.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/suspend-then-hibernate.target.wants/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/boot-complete.target.requires/sunshine-bootguard.service' → '/etc/systemd/system/sunshine-bootguard.service'.
+Created symlink '/etc/systemd/system/sysinit.target.wants/sunshine-bootguard-deadline.service' → '/etc/systemd/system/sunshine-bootguard-deadline.service'.
+boot guard: on. The next package transaction is protected.
+Getting packages from their sources ...
+✔ ☕ Getting packages from their sources
+Setting up the selected Sun and Moons ...
+✔ ☕ Setting up the selected Sun and Moons
+==> Done.
+SUNSHINE_INSTALL_OK
+
+INSTALLED TARGET BOOT FAILED; evidence: /home/tak/shrimp-work/release/os/test/matrix-logs/rel-01-installed

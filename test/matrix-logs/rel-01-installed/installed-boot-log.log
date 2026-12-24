@@ -1,0 +1,250 @@
+Dec 24 04:14:18 matrix kernel: audit: type=1300 audit(1798085658.426:747): arch=c000003e syscall=1 success=yes exit=1 a0=6 a1=7ffe718f54e0 a2=1 a3=0 items=0 ppid=2511 pid=2638 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=8 comm="sshd-session" exe="/usr/lib/ssh/sshd-session" subj=unconfined key=(null)
+Dec 24 04:14:18 matrix audit: PROCTITLE proctitle=737368642D73657373696F6E3A20726F6F74205B706F7374617574685D
+Dec 24 04:14:18 matrix kernel: audit: type=1327 audit(1798085658.426:747): proctitle=737368642D73657373696F6E3A20726F6F74205B706F7374617574685D
+Dec 24 04:14:18 matrix systemd-logind[744]: New session '8' of user 'root' with class 'user' and type 'tty'.
+Dec 24 04:14:18 matrix systemd[1]: Started Session 8 of User root.
+Dec 24 04:14:18 matrix audit[2638]: USER_START pid=2638 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix kernel: audit: type=1105 audit(1798085658.646:748): pid=2638 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix audit[2641]: CRED_ACQ pid=2641 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix kernel: audit: type=1103 audit(1798085658.668:749): pid=2641 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix audit[2642]: CRED_ACQ pid=2642 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix kernel: audit: type=1103 audit(1798085658.680:750): pid=2642 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix sshd-session[2641]: Received disconnect from 10.0.2.2 port 50830:11: disconnected by user
+Dec 24 04:14:18 matrix sshd-session[2641]: Disconnected from user root 10.0.2.2 port 50830
+Dec 24 04:14:18 matrix sshd-session[2638]: pam_unix(sshd:session): session closed for user root
+Dec 24 04:14:18 matrix audit[2638]: USER_END pid=2638 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:session_close grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix audit[2638]: CRED_DISP pid=2638 uid=0 auid=0 ses=8 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:18 matrix systemd[1]: session-8.scope: Deactivated successfully.
+Dec 24 04:14:18 matrix systemd-logind[744]: Session 8 logged out. Waiting for processes to exit.
+Dec 24 04:14:18 matrix systemd-logind[744]: Removed session 8.
+Dec 24 04:14:19 matrix audit[2650]: USER_ACCT pid=2650 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:19 matrix sshd-session[2650]: Accepted publickey for root from 10.0.2.2 port 50842 ssh2: ED25519 SHA256:b2NmGGA5ZXjXTWcgr0Wvmi61y8BKhhbIAyAwbCdyUF0
+Dec 24 04:14:19 matrix audit[2650]: CRED_ACQ pid=2650 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:19 matrix audit[2650]: SYSCALL arch=c000003e syscall=1 success=yes exit=1 a0=6 a1=7ffd9ad3f860 a2=1 a3=0 items=0 ppid=2511 pid=2650 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=9 comm="sshd-session" exe="/usr/lib/ssh/sshd-session" subj=unconfined key=(null)
+Dec 24 04:14:19 matrix audit: PROCTITLE proctitle=737368642D73657373696F6E3A20726F6F74205B706F7374617574685D
+Dec 24 04:14:19 matrix sshd-session[2650]: pam_unix(sshd:session): session opened for user root(uid=0) by root(uid=0)
+Dec 24 04:14:19 matrix systemd-logind[744]: New session '9' of user 'root' with class 'user' and type 'tty'.
+Dec 24 04:14:19 matrix systemd[1]: Started Session 9 of User root.
+Dec 24 04:14:19 matrix audit[2650]: USER_START pid=2650 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:19 matrix audit[2653]: CRED_ACQ pid=2653 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:19 matrix audit[2654]: CRED_ACQ pid=2654 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:14:19 matrix audit[2654]: USER_ACCT pid=2654 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:accounting grantors=pam_unix,pam_permit,pam_time acct="root" exe="/usr/bin/sudo" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:19 matrix sudo[2654]:     root : PWD=/root ; USER=root ; COMMAND=/usr/bin/bash -c 'echo "== flavor"; cat /var/lib/sunshine/flavor; echo; cat /var/lib/sunshine/moons 2>/dev/null; sunshine-flavor current 2>&1#012echo "== os-release"; grep -E \'^(NAME|PRETTY_NAME|VERSION)=\' /etc/os-release; cat /etc/sunshine-release 2>/dev/null#012echo "== systemd"; systemctl is-system-running; systemctl --failed --no-legend --plain#012echo "== display-manager"; systemctl is-active display-manager sddm 2>&1; loginctl list-sessions --no-legend#012echo "== doctor"; timeout 300 sunshine-doctor 2>&1 | tail -40; echo "doctor rc=${PIPESTATUS[0]}"#012echo "== pacman -Dk"; pacman -Dk 2>&1 | tail -5; echo rc=$?#012echo "== pacman -Qkk (summary)"; pacman -Qkk 2>&1 | grep -v \' 0 altered files\' | grep -vE \'^$\' | head -40; echo "total_with_issues=$(pacman -Qkk 2>&1 | grep -c \'warning:\')"#012echo "== signatures"; pacman-key --list-keys 2>&1 | grep -cE \'^pub\'; grep -E \'^\\[\' /etc/pacman.conf |
+Dec 24 04:14:19 matrix audit[2654]: CRED_REFR pid=2654 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:setcred grantors=pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/bin/sudo" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:19 matrix sudo[2654]:     root : (command continued) tr \'\\n\' \' \'; echo#012echo "== features"; for f in /usr/share/sunshine/flavors/$(cat /var/lib/sunshine/flavor).json; do python3 - "$f" <<\'P\'#012import json,sys,subprocess#012d=json.load(open(sys.argv[1]))#012want=d.get(\'packages\',[])+d.get(\'sunshine\',[])#012miss=[p for p in want if subprocess.run([\'pacman\',\'-Qq\',p],capture_output=True).returncode and subprocess.run([\'pacman\',\'-Qqg\',p],capture_output=True).returncode]#012print(\'declared\',len(want),\'missing\',miss)#012P#012done#012for c in steam gamescope ufw nft docker git gcc nix emerge portage qemu-system-x86_64 hyprland Hyprland startplasma-wayland; do command -v $c >/dev/null && echo "has $c"; done#012systemctl is-active ufw nftables apparmor firewalld docker 2>&1 | paste -sd\' \'#012ls /var/lib/portage /etc/portage /usr/share/wayland-sessions 2>&1 | head -20#012echo "== update dry run (skipped)"#012echo "== tool errors"; journalctl -b
+Dec 24 04:14:19 matrix sudo[2654]:     root : (command continued) --no-pager 2>/dev/null | grep -iE "common.sh|No such file or directory" | grep -i sunshine | sort | uniq -c | head; journalctl -b -p err --no-pager 2>/dev/null | tail -25#012echo "== tools checksums"; sha256sum /usr/local/bin/sunshine-* 2>/dev/null | wc -l; pacman -Qo /usr/local/bin/sunshine-doctor 2>&1#012echo "== microcode"; ls -la /boot/*.img /boot/vmlinuz* 2>&1#012echo "== cmdline"; cat /proc/cmdline; grep -E "GRUB_CMDLINE" /etc/default/grub; cat /sys/kernel/security/lsm; echo; aa-status 2>&1 | head -3#012echo "== firewall"; systemctl is-enabled sunshine-firewall-firstboot ufw 2>&1 | paste -sd\' \'; sudo -n ufw status verbose 2>&1 | head -20; sudo -n ufw show added 2>&1 | head -20#012echo "== efi"; efibootmgr 2>&1 | head -6; ls /sys/firmware/efi 2>&1 | head -1#012echo "== btrfs timers"; systemctl list-timers --all --no-pager 2>&1 | grep -iE "btrfs|snapper|scrub" ; findmnt -no FSTYPE /#012echo "== boot time";
+Dec 24 04:14:19 matrix sudo[2654]:     root : (command continued) systemd-analyze 2>&1 | head -2; free -m | sed -n 2p#012echo "== help scan"; for t in sunshine-update sunshine-doctor sunshine-health sunshine-toolsync sunshine-drivers; do echo "-- $t"; timeout 20 $t --help 2>&1 | head -3; done#012'
+Dec 24 04:14:19 matrix sudo[2654]: pam_unix(sudo:session): session opened for user root(uid=0) by root(uid=0)
+Dec 24 04:14:19 matrix audit[2654]: USER_START pid=2654 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:session_open grantors=pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_systemd acct="root" exe="/usr/bin/sudo" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:23 matrix systemd[1]: Starting DBus interface for snapper...
+Dec 24 04:14:23 matrix audit: BPF prog-id=174 op=LOAD
+Dec 24 04:14:23 matrix audit: BPF prog-id=175 op=LOAD
+Dec 24 04:14:23 matrix audit: BPF prog-id=176 op=LOAD
+Dec 24 04:14:23 matrix systemd[1]: Starting Time & Date Service...
+Dec 24 04:14:23 matrix kernel: kauditd_printk_skb: 13 callbacks suppressed
+Dec 24 04:14:23 matrix kernel: audit: type=1334 audit(1798085663.552:762): prog-id=174 op=LOAD
+Dec 24 04:14:23 matrix kernel: audit: type=1334 audit(1798085663.552:763): prog-id=175 op=LOAD
+Dec 24 04:14:23 matrix kernel: audit: type=1334 audit(1798085663.552:764): prog-id=176 op=LOAD
+Dec 24 04:14:23 matrix systemd[1]: Started DBus interface for snapper.
+Dec 24 04:14:23 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:23 matrix kernel: audit: type=1130 audit(1798085663.733:765): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:24 matrix systemd[1]: Started Time & Date Service.
+Dec 24 04:14:24 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:24 matrix kernel: audit: type=1130 audit(1798085664.364:766): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:14:49 matrix systemd[1489]: Starting UNI catalog refresh (checks the 5 h active / 36 h total policy)...
+Dec 24 04:14:49 matrix systemd[1]: tmp-sunshine\x2dsnapper\x2df2hgepxb.mount: Deactivated successfully.
+Dec 24 04:14:51 matrix uni[3921]: uni: wrote default config to /home/tester/.config/uni/config.toml
+Dec 24 04:15:17 matrix systemd[1]: systemd-timedated.service: Deactivated successfully.
+Dec 24 04:15:17 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:15:17 matrix audit: BPF prog-id=174 op=UNLOAD
+Dec 24 04:15:17 matrix audit: BPF prog-id=176 op=UNLOAD
+Dec 24 04:15:17 matrix audit: BPF prog-id=175 op=UNLOAD
+Dec 24 04:15:17 matrix kernel: audit: type=1131 audit(1798085717.726:767): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:15:17 matrix kernel: audit: type=1334 audit(1798085717.741:768): prog-id=174 op=UNLOAD
+Dec 24 04:15:17 matrix kernel: audit: type=1334 audit(1798085717.751:769): prog-id=176 op=UNLOAD
+Dec 24 04:15:17 matrix kernel: audit: type=1334 audit(1798085717.751:770): prog-id=175 op=UNLOAD
+Dec 24 04:15:48 matrix systemd[1]: snapperd.service: Deactivated successfully.
+Dec 24 04:15:48 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:15:48 matrix kernel: audit: type=1131 audit(1798085748.541:771): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:16:46 matrix uni[3921]: Reading repositories…
+Dec 24 04:16:46 matrix uni[3921]: pacman: 19,195 packages ready to search
+Dec 24 04:16:46 matrix uni[3921]: Updating the AUR…
+Dec 24 04:16:46 matrix uni[3921]: aur: 131,337 packages ready to search
+Dec 24 04:16:46 matrix uni[3921]: Updating Flathub…
+Dec 24 04:16:46 matrix uni[3921]: flatpak: 3,431 packages ready to search
+Dec 24 04:16:46 matrix uni[3921]: Updating AppImages…
+Dec 24 04:16:46 matrix uni[3921]: appimage: 4,913 packages ready to search
+Dec 24 04:16:46 matrix uni[3921]: Resolving software identities…
+Dec 24 04:16:46 matrix uni[3921]: Catalogue ready
+Dec 24 04:16:46 matrix uni[3921]: {'built': True, 'packages': 158876, 'generation': 5, 'new': 0, 'last_refresh': 1798085805.9736948, 'active_hours': 0.0, 'due': False, 'running': True, 'sources': [{'source': 'pacman', 'state': 'available', 'count': 19195, 'last_success': 1798085705, 'age_hours': 0.0, 'error': ''}, {'source': 'aur', 'state': 'available', 'count': 131337, 'last_success': 1798085748, 'age_hours': 0.0, 'error': ''}, {'source': 'flatpak', 'state': 'available', 'count': 3431, 'last_success': 1798085763, 'age_hours': 0.0, 'error': ''}, {'source': 'appimage', 'state': 'available', 'count': 4913, 'last_success': 1798085768, 'age_hours': 0.0, 'error': ''}]}
+Dec 24 04:16:46 matrix systemd[1489]: Finished UNI catalog refresh (checks the 5 h active / 36 h total policy).
+Dec 24 04:16:46 matrix systemd[1489]: uni-catalog.service: Consumed 1min 37.559s CPU time over 1min 57.154s wall clock time, 752.3M memory peak.
+Dec 24 04:16:46 matrix systemd[2571]: Starting UNI catalog refresh (checks the 5 h active / 36 h total policy)...
+Dec 24 04:16:49 matrix uni[4077]: uni: wrote default config to /root/.config/uni/config.toml
+Dec 24 04:17:52 matrix kscreenlocker_greet[4097]: There are no outputs - creating placeholder screen
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property enabled for Qt::UserRole at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property iconName for Qt::ItemDataRole(258) at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property passwordField for Qt::ItemDataRole(259) at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property showPrompt for Qt::ItemDataRole(262) at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property type for Qt::ItemDataRole(257) at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property expectingPrompt for Qt::ItemDataRole(260) at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Property tooltip for Qt::ItemDataRole(261) at QModelIndex(0,0,0x0,PAMAuthenticatorModel(0x55ae514c0a10)) has no notify signal
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: PamAuthenticators: Authenticator changed to PamAuthenticators::Authenticator::Regular
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Worker not ready yet, cannot authenticate.
+Dec 24 04:17:53 matrix kscreenlocker_greet[4097]: Worker not ready yet, cannot authenticate.
+Dec 24 04:19:12 matrix uni[4077]: Reading repositories…
+Dec 24 04:19:12 matrix uni[4077]: pacman: 19,195 packages ready to search
+Dec 24 04:19:12 matrix uni[4077]: Updating the AUR…
+Dec 24 04:19:12 matrix uni[4077]: aur: 131,338 packages ready to search
+Dec 24 04:19:12 matrix uni[4077]: Updating Flathub…
+Dec 24 04:19:12 matrix uni[4077]: flatpak: 3,431 packages ready to search
+Dec 24 04:19:12 matrix uni[4077]: Updating AppImages…
+Dec 24 04:19:12 matrix uni[4077]: appimage: 4,913 packages ready to search
+Dec 24 04:19:12 matrix uni[4077]: Resolving software identities…
+Dec 24 04:19:12 matrix uni[4077]: Updating relationships…
+Dec 24 04:19:12 matrix uni[4077]: Catalogue ready
+Dec 24 04:19:12 matrix uni[4077]: {'built': True, 'packages': 158877, 'generation': 6, 'new': 0, 'last_refresh': 1798085952.3805223, 'active_hours': 0.0, 'due': False, 'running': True, 'sources': [{'source': 'pacman', 'state': 'available', 'count': 19195, 'last_success': 1798085819, 'age_hours': 0.0, 'error': ''}, {'source': 'aur', 'state': 'available', 'count': 131338, 'last_success': 1798085855, 'age_hours': 0.0, 'error': ''}, {'source': 'flatpak', 'state': 'available', 'count': 3431, 'last_success': 1798085872, 'age_hours': 0.0, 'error': ''}, {'source': 'appimage', 'state': 'available', 'count': 4913, 'last_success': 1798085879, 'age_hours': 0.0, 'error': ''}]}
+Dec 24 04:19:13 matrix systemd[2571]: Finished UNI catalog refresh (checks the 5 h active / 36 h total policy).
+Dec 24 04:19:13 matrix systemd[2571]: uni-catalog.service: Consumed 1min 49.942s CPU time over 2min 26.260s wall clock time, 654.4M memory peak.
+Dec 24 04:19:35 matrix systemd[1]: Reached target User and Group Name Lookups.
+Dec 24 04:19:35 matrix systemd[1]: Started Hourly Cleanup of Snapper Snapshots.
+Dec 24 04:19:35 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapper-cleanup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:19:35 matrix kernel: audit: type=1130 audit(1798085975.978:772): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapper-cleanup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:19:35 matrix systemd[1]: Starting Refresh the suspcheck threat lists...
+Dec 24 04:19:36 matrix systemd[1]: Starting DBus interface for snapper...
+Dec 24 04:19:36 matrix systemd[1]: Started DBus interface for snapper.
+Dec 24 04:19:36 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:19:36 matrix systemd-helper[4117]: Running cleanup for 'root'.
+Dec 24 04:19:36 matrix kernel: audit: type=1130 audit(1798085976.375:773): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:19:36 matrix systemd-helper[4117]: Running number cleanup for 'root'.
+Dec 24 04:19:36 matrix systemd-helper[4117]: Running timeline cleanup for 'root'.
+Dec 24 04:19:36 matrix systemd-helper[4117]: Running empty-pre-post cleanup for 'root'.
+Dec 24 04:19:44 matrix systemd[1]: snapper-cleanup.service: Deactivated successfully.
+Dec 24 04:19:44 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapper-cleanup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:19:44 matrix kernel: audit: type=1131 audit(1798085984.262:774): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapper-cleanup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:19:46 matrix systemd[1489]: Starting Check for Sunshine OS updates...
+Dec 24 04:19:47 matrix audit[4131]: AVC apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=4131 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:19:47 matrix audit[4131]: SYSCALL arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f32f87fdda0 a2=2a a3=0 items=0 ppid=4130 pid=4131 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:19:47 matrix audit: PROCTITLE proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:19:47 matrix kernel: audit: type=1400 audit(1798085987.295:775): apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=4131 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:19:47 matrix kernel: audit: type=1300 audit(1798085987.295:775): arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f32f87fdda0 a2=2a a3=0 items=0 ppid=4130 pid=4131 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:19:47 matrix kernel: audit: type=1327 audit(1798085987.295:775): proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:19:47 matrix audit[4131]: AVC apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=4131 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:19:47 matrix kernel: audit: type=1400 audit(1798085987.333:776): apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=4131 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:19:47 matrix audit[4131]: SYSCALL arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f32f7ffcd70 a2=2a a3=0 items=0 ppid=4130 pid=4131 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:19:47 matrix kernel: audit: type=1300 audit(1798085987.333:776): arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f32f7ffcd70 a2=2a a3=0 items=0 ppid=4130 pid=4131 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:19:47 matrix audit: PROCTITLE proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:19:47 matrix kernel: audit: type=1327 audit(1798085987.333:776): proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:20:16 matrix systemd[1489]: Finished Check for Sunshine OS updates.
+Dec 24 04:20:16 matrix systemd[1489]: sunshine-update-notifier.service: Consumed 21.513s CPU time over 30.096s wall clock time, 83.6M memory peak.
+Dec 24 04:20:26 matrix suspcheck[4118]:   malware-urlhaus: 21435 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   malware-hagezi: 283050 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   phishing: not updated (HTTP Error 404: Not Found)
+Dec 24 04:20:26 matrix suspcheck[4118]:   sanctions-ofac: 1668 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   sanctions-eu: 1908 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   sanctions-uk: 1629 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   sanctions-un: 17 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   aur-incidents: 1935 entries
+Dec 24 04:20:26 matrix suspcheck[4118]:   aur-meta: 131338 entries
+Dec 24 04:20:27 matrix systemd[1]: suspcheck-update.service: Deactivated successfully.
+Dec 24 04:20:27 matrix systemd[1]: Finished Refresh the suspcheck threat lists.
+Dec 24 04:20:27 matrix systemd[1]: suspcheck-update.service: Consumed 19.009s CPU time over 51.128s wall clock time, 477.7M memory peak.
+Dec 24 04:20:27 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=suspcheck-update comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:20:27 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=suspcheck-update comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:20:27 matrix kernel: audit: type=1130 audit(1798086027.126:777): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=suspcheck-update comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:20:27 matrix kernel: audit: type=1131 audit(1798086027.126:778): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=suspcheck-update comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:20:44 matrix systemd[1]: snapperd.service: Deactivated successfully.
+Dec 24 04:20:44 matrix systemd[1]: snapperd.service: Consumed 2.966s CPU time over 1min 8.018s wall clock time, 545.1M memory peak.
+Dec 24 04:20:44 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:20:44 matrix kernel: audit: type=1131 audit(1798086044.303:779): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:21:26 matrix systemd[1489]: Starting Sunshine OS system diagnosis...
+Dec 24 04:23:03 matrix sudo[4592]: pam_unix(sudo:auth): conversation failed
+Dec 24 04:23:03 matrix audit[4592]: USER_AUTH pid=4592 uid=1000 auid=1000 ses=3 subj=unconfined msg='op=PAM:authentication grantors=? acct="tester" exe="/usr/bin/sudo" hostname=? addr=? terminal=? res=failed'
+Dec 24 04:23:03 matrix kernel: audit: type=1100 audit(1798086183.393:780): pid=4592 uid=1000 auid=1000 ses=3 subj=unconfined msg='op=PAM:authentication grantors=? acct="tester" exe="/usr/bin/sudo" hostname=? addr=? terminal=? res=failed'
+Dec 24 04:23:03 matrix sudo[4592]: pam_unix(sudo:auth): auth could not identify password for [tester]
+Dec 24 04:23:05 matrix sunshine-diagnose[4339]: /home/tester/Sunshine-Diagnostics/diagnosis-2026-12-24_042127.log
+Dec 24 04:23:05 matrix systemd[1489]: Finished Sunshine OS system diagnosis.
+Dec 24 04:23:05 matrix systemd[1489]: sunshine-diagnose.service: Consumed 46.254s CPU time over 1min 38.316s wall clock time, 734.2M memory peak, 9.4M memory swap peak.
+Dec 24 04:24:31 matrix systemd[1]: Starting Cleanup of Temporary Directories...
+Dec 24 04:24:33 matrix systemd[1]: systemd-tmpfiles-clean.service: Deactivated successfully.
+Dec 24 04:24:33 matrix systemd[1]: Finished Cleanup of Temporary Directories.
+Dec 24 04:24:33 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-tmpfiles-clean comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:24:33 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-tmpfiles-clean comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:24:33 matrix kernel: audit: type=1130 audit(1798086273.050:781): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-tmpfiles-clean comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:24:33 matrix kernel: audit: type=1131 audit(1798086273.050:782): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-tmpfiles-clean comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:26:26 matrix systemd[1]: Starting Sunshine OS silent health check...
+Dec 24 04:26:30 matrix systemd[1]: Starting DBus interface for snapper...
+Dec 24 04:26:30 matrix audit: BPF prog-id=177 op=LOAD
+Dec 24 04:26:30 matrix audit: BPF prog-id=178 op=LOAD
+Dec 24 04:26:30 matrix kernel: audit: type=1334 audit(1798086390.188:783): prog-id=177 op=LOAD
+Dec 24 04:26:30 matrix kernel: audit: type=1334 audit(1798086390.189:784): prog-id=178 op=LOAD
+Dec 24 04:26:30 matrix audit: BPF prog-id=179 op=LOAD
+Dec 24 04:26:30 matrix kernel: audit: type=1334 audit(1798086390.189:785): prog-id=179 op=LOAD
+Dec 24 04:26:30 matrix systemd[1]: Starting Time & Date Service...
+Dec 24 04:26:30 matrix systemd[1]: Started DBus interface for snapper.
+Dec 24 04:26:30 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:26:30 matrix kernel: audit: type=1130 audit(1798086390.290:786): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:26:30 matrix systemd[1]: Started Time & Date Service.
+Dec 24 04:26:30 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:26:30 matrix kernel: audit: type=1130 audit(1798086390.592:787): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:26:59 matrix systemd[1489]: Starting Tell the user that Sunshine OS updates are waiting...
+Dec 24 04:26:59 matrix systemd[1]: tmp-sunshine\x2dsnapper\x2d4afxwgaq.mount: Deactivated successfully.
+Dec 24 04:26:59 matrix audit[5741]: AVC apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=5741 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:26:59 matrix audit[5741]: SYSCALL arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f1d421fcd70 a2=2a a3=0 items=0 ppid=5740 pid=5741 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:26:59 matrix kernel: audit: type=1400 audit(1798086419.816:788): apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=5741 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:26:59 matrix audit: PROCTITLE proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:26:59 matrix kernel: audit: type=1300 audit(1798086419.816:788): arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f1d421fcd70 a2=2a a3=0 items=0 ppid=5740 pid=5741 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:26:59 matrix kernel: audit: type=1327 audit(1798086419.816:788): proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:26:59 matrix audit[5741]: AVC apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=5741 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:26:59 matrix kernel: audit: type=1400 audit(1798086419.821:789): apparmor="DENIED" operation="connect" class="file" profile="curl" name="/run/systemd/resolve/io.systemd.Resolve" pid=5741 comm="curl" requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=982
+Dec 24 04:26:59 matrix audit[5741]: SYSCALL arch=c000003e syscall=42 success=no exit=-13 a0=6 a1=7f1d429fdda0 a2=2a a3=0 items=0 ppid=5740 pid=5741 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:26:59 matrix audit: PROCTITLE proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:26:59 matrix kernel: audit: type=1300 audit(1798086419.821:789): arch=c000003e syscall=42 success=no exit=-13 a0=6 a1=7f1d429fdda0 a2=2a a3=0 items=0 ppid=5740 pid=5741 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=3 comm="curl" exe="/usr/bin/curl" subj=curl key=(null)
+Dec 24 04:26:59 matrix kernel: audit: type=1327 audit(1798086419.821:789): proctitle=6375726C002D667353002D2D6D61782D74696D6500380068747470733A2F2F74616B3064616E2E6769746875622E696F2F73756E7368696E656F732D736974652F72656C656173652E6A736F6E
+Dec 24 04:27:00 matrix systemd[1]: sunshine-health.service: Deactivated successfully.
+Dec 24 04:27:00 matrix systemd[1]: Finished Sunshine OS silent health check.
+Dec 24 04:27:00 matrix systemd[1]: sunshine-health.service: Consumed 34.427s CPU time over 33.746s wall clock time, 217.3M memory peak.
+Dec 24 04:27:00 matrix audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=sunshine-health comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:00 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=sunshine-health comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:00 matrix kernel: audit: type=1130 audit(1798086420.628:790): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=sunshine-health comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:00 matrix kernel: audit: type=1131 audit(1798086420.628:791): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=sunshine-health comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:22 matrix systemd[1489]: Finished Tell the user that Sunshine OS updates are waiting.
+Dec 24 04:27:22 matrix systemd[1489]: sunshine-update-notify.service: Consumed 17.220s CPU time over 22.541s wall clock time, 84.6M memory peak.
+Dec 24 04:27:28 matrix systemd[1]: systemd-timedated.service: Deactivated successfully.
+Dec 24 04:27:28 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:28 matrix kernel: audit: type=1131 audit(1798086448.888:792): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=systemd-timedated comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:28 matrix audit: BPF prog-id=179 op=UNLOAD
+Dec 24 04:27:28 matrix audit: BPF prog-id=178 op=UNLOAD
+Dec 24 04:27:28 matrix kernel: audit: type=1334 audit(1798086448.923:793): prog-id=179 op=UNLOAD
+Dec 24 04:27:28 matrix audit: BPF prog-id=177 op=UNLOAD
+Dec 24 04:27:28 matrix kernel: audit: type=1334 audit(1798086448.923:794): prog-id=178 op=UNLOAD
+Dec 24 04:27:28 matrix kernel: audit: type=1334 audit(1798086448.923:795): prog-id=177 op=UNLOAD
+Dec 24 04:27:59 matrix systemd[1]: snapperd.service: Deactivated successfully.
+Dec 24 04:27:59 matrix audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:27:59 matrix kernel: audit: type=1131 audit(1798086479.225:796): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='unit=snapperd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 24 04:29:19 matrix sshd-session[2653]: Connection closed by 10.0.2.2 port 50842
+Dec 24 04:29:19 matrix sshd-session[2650]: pam_unix(sshd:session): session closed for user root
+Dec 24 04:29:19 matrix audit[2650]: USER_END pid=2650 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:session_close grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:19 matrix audit[2650]: CRED_DISP pid=2650 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:19 matrix kernel: audit: type=1106 audit(1798086559.159:797): pid=2650 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:session_close grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:19 matrix kernel: audit: type=1104 audit(1798086559.161:798): pid=2650 uid=0 auid=0 ses=9 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:19 matrix systemd-logind[744]: Session 9 logged out. Waiting for processes to exit.
+Dec 24 04:29:21 matrix audit[6041]: USER_ACCT pid=6041 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix sshd-session[6041]: Accepted publickey for root from 10.0.2.2 port 36432 ssh2: ED25519 SHA256:b2NmGGA5ZXjXTWcgr0Wvmi61y8BKhhbIAyAwbCdyUF0
+Dec 24 04:29:21 matrix kernel: audit: type=1101 audit(1798086561.304:799): pid=6041 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='op=PAM:accounting grantors=pam_access,pam_unix,pam_permit,pam_time acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix audit[6041]: CRED_ACQ pid=6041 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix kernel: audit: type=1103 audit(1798086561.323:800): pid=6041 uid=0 auid=4294967295 ses=4294967295 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix kernel: audit: type=1006 audit(1798086561.323:801): pid=6041 uid=0 subj=unconfined old-auid=4294967295 auid=0 tty=(none) old-ses=4294967295 ses=10 res=1
+Dec 24 04:29:21 matrix audit[6041]: SYSCALL arch=c000003e syscall=1 success=yes exit=1 a0=6 a1=7ffcd4f32250 a2=1 a3=0 items=0 ppid=2511 pid=6041 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=10 comm="sshd-session" exe="/usr/lib/ssh/sshd-session" subj=unconfined key=(null)
+Dec 24 04:29:21 matrix audit: PROCTITLE proctitle=737368642D73657373696F6E3A20726F6F74205B706F7374617574685D
+Dec 24 04:29:21 matrix kernel: audit: type=1300 audit(1798086561.323:801): arch=c000003e syscall=1 success=yes exit=1 a0=6 a1=7ffcd4f32250 a2=1 a3=0 items=0 ppid=2511 pid=6041 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=10 comm="sshd-session" exe="/usr/lib/ssh/sshd-session" subj=unconfined key=(null)
+Dec 24 04:29:21 matrix kernel: audit: type=1327 audit(1798086561.323:801): proctitle=737368642D73657373696F6E3A20726F6F74205B706F7374617574685D
+Dec 24 04:29:21 matrix sshd-session[6041]: pam_unix(sshd:session): session opened for user root(uid=0) by root(uid=0)
+Dec 24 04:29:21 matrix systemd-logind[744]: New session '10' of user 'root' with class 'user' and type 'tty'.
+Dec 24 04:29:21 matrix systemd[1]: Started Session 10 of User root.
+Dec 24 04:29:21 matrix audit[6041]: USER_START pid=6041 uid=0 auid=0 ses=10 subj=unconfined msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix audit[6044]: CRED_ACQ pid=6044 uid=0 auid=0 ses=10 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix kernel: audit: type=1105 audit(1798086561.579:802): pid=6041 uid=0 auid=0 ses=10 subj=unconfined msg='op=PAM:session_open grantors=pam_loginuid,pam_keyinit,pam_systemd_home,pam_limits,pam_unix,pam_permit,pam_lastlog2,pam_mail,pam_umask,pam_systemd,pam_env acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix kernel: audit: type=1103 audit(1798086561.597:803): pid=6044 uid=0 auid=0 ses=10 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix audit[6045]: CRED_ACQ pid=6045 uid=0 auid=0 ses=10 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+Dec 24 04:29:21 matrix kernel: audit: type=1103 audit(1798086561.616:804): pid=6045 uid=0 auid=0 ses=10 subj=unconfined msg='op=PAM:setcred grantors=pam_shells,pam_faillock,pam_permit,pam_env,pam_faillock acct="root" exe="/usr/lib/ssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'

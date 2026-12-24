@@ -117,8 +117,12 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         boot_metrics.save(qvm, env, artifact_dir / "installed-metrics.json")
         deep = os.environ.get("SUNSHINE_DEEP_SCRIPT")   # extra read-only checks (doctor, pacman -Qkk, features, update dry run)
         if deep:
-            out = qvm(["ssh", "sudo -n bash -c " + shlex.quote(pathlib.Path(deep).read_text())], env, timeout=900)
-            (artifact_dir / "deep.log").write_text(out.stdout + out.stderr)
+            try:
+                out = qvm(["ssh", "sudo -n bash -c " + shlex.quote(pathlib.Path(deep).read_text())], env, timeout=900)
+                (artifact_dir / "deep.log").write_text(out.stdout + out.stderr)
+            except subprocess.TimeoutExpired as exc:   # the extra checks are advisory: keep what they printed, do not fail the install
+                part = exc.stdout or b""
+                (artifact_dir / "deep.log").write_text((part.decode(errors="replace") if isinstance(part, bytes) else part) + "\n[deep checks timed out]\n")
             qvm(["shot", str(artifact_dir / "installed-final.png")], env, timeout=30)
         return True
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
