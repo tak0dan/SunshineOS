@@ -1105,6 +1105,7 @@ Bundle ready:	Paquete listo:
 Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
 Unattended update deferred:	Actualización desatendida aplazada:
+# --- update engine follow-up (sunshine-update-run --repair, offline, lock): one block, keep both sides on a merge conflict
 sunshine-repo is not installed: the repository list is used as it is.	sunshine-repo no está instalado: se usa la lista de repositorios tal como está.
 No internet connection: trying the local package source.	Sin conexión a internet: se prueba la fuente local de paquetes.
 A package manager still holds the lock; try again when it is done.	Un gestor de paquetes aún mantiene el bloqueo; inténtalo de nuevo cuando termine.

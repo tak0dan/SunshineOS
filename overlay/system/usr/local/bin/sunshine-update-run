@@ -386,7 +386,8 @@ if [ -e /var/lib/pacman/db.lck ]; then
 fi
 # several independent methods (HTTPS first, then mirror, connectivity-check pages, TCP, NetworkManager, ping last): never "no internet" just because ping is blocked
 # One update at a time: two runs (a menu click while a terminal one works) would fight over the package database and the restore points.
-exec 9>/run/sunshine-update.lock
+UPDATE_LOCK=/run/sunshine-update.lock; [ ! -d /run/sunshine ] || UPDATE_LOCK=/run/sunshine/update.lock   # the old path when the hook directory is absent
+exec 9>"$UPDATE_LOCK"
 flock -n 9 || { bad "Another Sunshine update is already running."; finish 1; }
 # Sleep and shutdown are held back while the update runs (a laptop lid must not interrupt a package transaction).
 # the probe: in a container or chroot there is no system bus, and exec of a failing inhibitor would end the whole update

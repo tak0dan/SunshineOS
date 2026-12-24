@@ -1104,6 +1104,7 @@ Bundle ready:	Пакет готовий:
 Not a bundle: SHA256SUMS is missing	Це не пакет: немає SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	Пакет пошкоджено або змінено: нічого не встановлено
 Unattended update deferred:	Автоматичне оновлення відкладено:
+# --- update engine follow-up (sunshine-update-run --repair, offline, lock): one block, keep both sides on a merge conflict
 sunshine-repo is not installed: the repository list is used as it is.	sunshine-repo не встановлено: список репозиторіїв використовується як є.
 No internet connection: trying the local package source.	Немає з'єднання з інтернетом: пробую локальне джерело пакетів.
 A package manager still holds the lock; try again when it is done.	Менеджер пакетів досі тримає блокування; спробуйте ще раз, коли він завершить роботу.

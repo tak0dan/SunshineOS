@@ -333,3 +333,12 @@ def test_runner_survives_missing_system_bus_and_network():
     text = RUN.read_text()
     assert "systemd-inhibit --what=sleep --who=probe" in text      # no exec of an inhibitor that cannot work (container, chroot)
     assert "file://" in text and "sun_repo()" in text              # offline with a local mirror goes on; a missing sunshine-repo is not fatal
+
+
+def test_care_conf_update_section_wins_over_update_conf(tmp_path):
+    (tmp_path / "update.conf").write_text("lock_wait=5\nunattended=off\n")
+    (tmp_path / "care.conf").write_text("[health]\nlock_wait=99\n[update]\nlock_wait = 7 # s\n")
+    env = {"UL_CARE_CONF": str(tmp_path / "care.conf")}
+    assert sh(tmp_path, "ul_conf lock_wait 1", env=env).stdout == "7"          # care.conf [update]
+    assert sh(tmp_path, "ul_conf unattended x", env=env).stdout == "off"       # not in care.conf: the fallback file
+    assert sh(tmp_path, "ul_conf lock_wait 1", env={"UL_CARE_CONF": "/nonexistent"}).stdout == "5"
