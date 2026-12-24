@@ -55,25 +55,40 @@ The 68 checks of `docs/health-spec.md` keep their ids; the engine reads them. A 
 ## 4. Fix registry: ordered strategies and verification
 
 ```toml
-# fixes.d/boot-kernel-image.toml
+# fixes.d/boot-kernel-image.toml  (valid TOML: one key per line; the skeleton in sunshine-care/fixes.d/example-demo.toml is linted)
 id       = "boot-kernel-image"
 fixes    = ["initramfs"]                 # check ids whose issue this repairs
 risk     = "medium"                      # none|low|medium|high ; high needs --yes or a typed word
 needs    = ["root", "network?"]          # "?" = optional (selects strategies)
 snapshot = true                          # open a transaction (restore point) first
 verify   = { check = "initramfs", timeout_s = 60 }     # default: re-run the triggering check
+
 [[strategy]]
-id = "mkinitcpio-all";           kind = "strategy";   run = "sc_boot.rebuild_initramfs"; args = { kernels = "installed" }
+id   = "mkinitcpio-all"
+kind = "strategy"
+run  = "sc_boot.rebuild_initramfs"
+args = { kernels = "installed" }
+undo = "sc_boot.restore_initramfs"
+
 [[strategy]]
-id = "reinstall-kernel-cache";   kind = "alt-source"; run = "sc_pkg.reinstall"; args = { pkgs = "$KERNELS", source = "cache" }
+id   = "reinstall-kernel-cache"
+kind = "alt-source"
+run  = "sc_pkg.reinstall"
+args = { pkgs = "$KERNELS", source = "cache" }
+undo = "none: reinstalling a package is its own undo"
+
 [[strategy]]
-id = "reinstall-kernel-mirror";  kind = "alt-source"; run = "sc_pkg.reinstall"; args = { source = "mirror" }; when = "net"
+id   = "reinstall-kernel-mirror"
+kind = "alt-source"
+run  = "sc_pkg.reinstall"
+args = { source = "mirror" }
+when = "net"
+undo = "none: reinstalling a package is its own undo"
+
 [[strategy]]
-id = "other-kernel-default";     kind = "escalation"; run = "sc_boot.set_default_kernel"; args = { prefer = "any-working" }
-[[strategy]]
-id = "grub-regen";               kind = "strategy";   run = "sc_boot.regen_loader"
-[[strategy]]
-id = "manual-live-iso";          kind = "manual";     steps = ["boot.chroot-repair"]          # i18n keys with exact commands
+id    = "manual-live-iso"
+kind  = "manual"
+steps = ["boot.chroot-repair"]           # i18n keys with exact commands
 ```
 
 **Execution contract (engine MUST):** for each strategy in order: check `when`/`needs`; skip with reason if unmet (recorded); run with timeout and capture
@@ -298,16 +313,19 @@ Restart modes (needrestart-style): `list` (default without a tty), `interactive`
 ### 13b. Backlog (not yet specified in detail; owners decide with the architect)
 ext4/xfs restore points with a visible retention rule (hourly 24 h, daily 30 d, weekly after; oldest deleted only when the disk is full); on-disk rescue entry on every install able to fetch the repair set;
 offline apply at boot via `system-update.target` (trigger symlink removed early to prevent reboot loops, `FailureAction=reboot`, snapshot first and revert on failure, hooked in by a `.wants/` symlink);
-opt-in signed fix feed from the Sunshine channel, no telemetry; local crash summary (coredump), never uploaded; refresh install keeping `/home`; disk "replace this disk" verdict. Parity matrix: `docs/FRAMEWORK-PARITY.md`.
+opt-in signed fix feed from the Sunshine channel, no telemetry; local crash summary (coredump), never uploaded; refresh install keeping `/home`; disk "replace this disk" verdict. Gap 10 (signed fix feed) is a **proposal only**: it needs the owner's decision and is not to be built. Parity matrix: `docs/FRAMEWORK-PARITY.md`.
 
-## 14. Status (architect keeps current)
+## 14. Status (architect keeps current; 2026-12-24)
+Code: engine skeleton in `tak0dan/sunshine-care` main (498585e): events, registry + lint, ladder executor, tests (`python3 -I -m unittest discover -s tests`, 17 pass). Primitives register in `sunshine_care/primitives.py`; fixes go in `fixes.d/`.
 | area | owner | state |
 |---|---|---|
-| spec v1 | ARCHITECT | published |
-| parity matrix + gap list | RESEARCH | not started |
-| update engine | UPDATE | starting (update-lib.sh) |
-| health/doctor/fix registry | REPAIR | not started |
-| selfheal, bootstrap, hooks, timers | AUTOMATION | not started |
-| fault-injection harness, gate | QA | not started |
-| UX/strings/docs | UX/L10N | building against provisional contract; align to section 7 |
-| visual design, CLI, GUI | VIS team | vocabulary in section 2 sent |
+| spec v1 (+13a/13b) | ARCHITECT | published |
+| engine skeleton (events, lint, ladder) | ARCHITECT | merged to sunshine-care main |
+| parity matrix + gap list | RESEARCH | merged (docs/FRAMEWORK-PARITY.md); gap 10 is a proposal only |
+| update engine | UPDATE | in progress (update-lib.sh), paths decided in sec 8/9 |
+| health/doctor/fix registry | REPAIR | in progress, builds on the skeleton |
+| selfheal, bootstrap, hooks, timers | AUTOMATION | in progress |
+| fault-injection harness, gate | QA | in progress |
+| UX/strings/docs | UX/L10N | align to sec 7 (told) |
+| visual design, CLI, GUI | VIS team | design system on branch shrimp/vis-lead, not on main yet |
+| migration step 1 (stop the bleeding) | RELEASE shrimp | told, separate from the team |
