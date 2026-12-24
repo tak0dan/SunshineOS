@@ -147,6 +147,11 @@ def render(ui, doc, title=None):
         if c.get("result") in ("issue", "could-not-run"):
             issue_card(ui, c, fixes.get(c.get("fix_id")))
             shown += 1
+    have = {c.get("fix_id") for c in doc.get("checks", [])}
+    for f in doc.get("fixes", []):      # a fix whose check is not in the document (e.g. `fix --id`): the card is built from the fix itself
+        if f.get("fix_id") not in have:
+            issue_card(ui, {"name": f.get("name") or f.get("fix_id"), "result": "issue", "severity": f.get("severity")}, f)
+            shown += 1
     st = doc.get("status")
     if not shown and st in (None, "success", "idle"):
         ui.lead_ok(HERO["success"]())

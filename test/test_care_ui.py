@@ -47,6 +47,12 @@ class Render(unittest.TestCase):
         self.assertEqual(cu.render(ui(), bad), 1)
         self.assertEqual(cu.counts(DOC), {"ok": 30, "warn": 1, "fail": 0, "fixed": 1})
 
+    def test_fix_without_check_still_shows_ladder(self):
+        u = ui()
+        cu.render(u, {"verb": "fix", "status": "needs-attention", "checks": [], "fixes": [DOC["fixes"][1]]})
+        self.assertIn("1. Clean the package cache - permission", u.out.getvalue())
+        self.assertIn("$ sudo pacman -Sc", u.out.getvalue())
+
     def test_logout_wording_and_healthy(self):
         u = ui()
         cu.render(u, {"checks": [], "restart": {"logout": True}})
