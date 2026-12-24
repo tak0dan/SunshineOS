@@ -326,20 +326,20 @@ ext4/xfs restore points with a visible retention rule (hourly 24 h, daily 30 d, 
 offline apply at boot via `system-update.target` (trigger symlink removed early to prevent reboot loops, `FailureAction=reboot`, snapshot first and revert on failure, hooked in by a `.wants/` symlink);
 opt-in signed fix feed from the Sunshine channel, no telemetry; local crash summary (coredump), never uploaded; refresh install keeping `/home`; disk "replace this disk" verdict. Gap 10 (signed fix feed) is a **proposal only**: it needs the owner's decision and is not to be built. Parity matrix: `docs/FRAMEWORK-PARITY.md`.
 
-## 14. Status (architect keeps current; 2026-12-24)
-Engine: tak0dan/sunshine-care main has the skeleton, the care_ui wiring (#1) and the `module:name` resolver (#2). Open: sunshine-care PR #3 (README). SunshineOS open PRs: #6 REPAIR, #7 VIS-QA, #8 VIS-CLI, #9 UX words, #10 QA, #11 VIS-GUI, #12 UPDATE, #13 READMEs.
-Merge order decided by the architect: #10 first (#6 and #12 contain its commits), then #6, #12 (then #8 is rebased: both change `sunshine-update-run`), then #9, #11 (i18n tables conflict: regenerate, keep both sets), #7, #13.
+## 14. Status (2026-12-24, checked against main)
+Merged in SunshineOS: design system v2 (#3), update engine ladders (#4, #12), first-aid timeline library (#5), health 2.1.0 with fix ladders (#6), visual QA (#7), CLI UI v2 (#8), UX words (#9), fault-injection harness (#10), Qt care windows (#11), selfheal, bootstrap, hook-run, generated hooks and timers (#14), QA ratchet updates (#15, #16), bootstrap through `sc_need` (#17).
+Engine: tak0dan/sunshine-care 0.1.0 (tag `v0.1.0`) has the engine skeleton, the `module:name` resolver, the care_ui wiring and the front door (`check`, `update`, `restore`, `selfheal`, `status`, `report`, `self-test`); `pkgs/sunshine-care` packages it and `sunshine-base` depends on it. Neither is in the published 13.4.8.1.18 image or the signed repository yet.
 Decisions: unattended policy lives in `/etc/sunshine/care.conf` section `[update]`; `update.conf` is read as a fallback only. The boot-attempt counter is owned by AUTOMATION (`sunshine-bootguard` state in the GRUB environment block); REPAIR and the engine read it, never write it.
 
-| area | owner | state |
-|---|---|---|
-| spec v1 | ARCHITECT | published, current |
-| engine (events, lint, ladder, resolver, care_ui wiring) | ARCHITECT | merged in sunshine-care |
-| front door verbs (status, check, update, restore, selfheal, report) + PKGBUILD | ARCHITECT | in progress (PR to sunshine-care) |
-| parity matrix + gap list | RESEARCH | merged |
-| update engine | UPDATE | PR #12 |
-| health/doctor/fix registry | REPAIR | PR #6 |
-| selfheal, bootstrap, hooks, timers | AUTOMATION | PR pending |
-| fault-injection harness, gate | QA | PR #10 |
-| UX/strings/docs | UX/L10N | PR #9 |
-| visual design, CLI, GUI, QA | VIS team | PRs #7, #8, #11 |
+| area | state |
+|---|---|
+| spec v1 | published |
+| engine (events, lint, ladder, resolver, care_ui wiring) and front door | merged in sunshine-care 0.1.0; no engine-native `plan`, `verify`, `history`; the real repair ladders live in `sunshine-health` |
+| parity matrix + gap list | merged (gap 10, the signed fix feed, is a proposal only) |
+| update engine | merged |
+| health/doctor/fix registry | merged (`sunshine-health` 2.1.0) |
+| selfheal, bootstrap, hooks, timers | merged; not yet: `kernel-keep`, `post-initramfs-verify`, `post-boot-entry`, user notification units, the Sunshine-channel restore source (see FRAMEWORK-AUTOMATION) |
+| fault-injection harness, gate | merged; scenarios that need a VM are not covered (see FRAMEWORK-TESTS) |
+| UX/strings/docs | merged |
+| visual design, CLI, GUI, QA | merged |
+| in the published release | none of it: all of the above is in main after 13.4.8.1.18 |
