@@ -1,0 +1,286 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 tak0dan
+"""The fix registry: every check has an ORDERED LADDER of strategies. The engine tries them in order, re-runs the check after each one
+and stops at the first that makes the issue go away. The last rung is always a manual one that prints the exact commands.
+
+A strategy is plain data: ``steps(ctx, result) -> [Step]`` (an empty list means "does not apply here"). The commands it needs are taken
+from the steps; one that is missing is installed from ``PROVIDERS`` when possible, otherwise the rung is skipped and says why.
+``net`` rungs are skipped offline; ``safe`` rungs may run without a question, all others ask (or need --yes)."""
+import socket
+from dataclasses import dataclass, field
+
+from .core import Step
+
+DOMAINS = {   # the first-aid ladder walks these in order (sunshine-fix first-aid); ids missing here are reached by "everything else"
+    "packages": ["pacman-lock", "pacman-db", "pacman-deps", "pacman-conf", "repo-order", "sunshine-repo", "partial-upgrade", "package-cache", "changed-files", "pacnew"],
+    "keyring": ["keyring"],
+    "mirrors": ["mirrors", "network"],
+    "boot": ["initramfs", "bootloader-entries", "grub-btrfs", "microcode", "running-kernel", "fstab", "esp", "bootguard"],
+    "filesystem": ["readonly-root", "disk-space", "inodes", "fs-ext-state", "fs-btrfs-devstats", "fs-btrfs-allocation", "fs-btrfs-scrub", "fs-xfs",
+                   "fs-vfat-dirty", "fs-btrfs-timers", "fs-trim", "restore-points"],
+    "services": ["failed-units", "restart-needed", "reboot-pending", "display-manager", "time-sync", "journal-size"],
+    "drivers": ["gpu-driver", "nvidia", "dkms", "hybrid-graphics"],
+}
+
+# command -> the package that ships it (used to install a missing tool, and to tell the user which package it was)
+PROVIDERS = {"paccache": "pacman-contrib", "btrfs": "btrfs-progs", "xfs_repair": "xfsprogs", "xfs_fsr": "xfsprogs", "fsck.vfat": "dosfstools",
+             "mkinitcpio": "mkinitcpio", "grub-mkconfig": "grub", "grub-install": "grub", "dkms": "dkms", "pacman-key": "pacman", "pacman": "pacman",
+             "systemctl": "systemd", "journalctl": "systemd", "timedatectl": "systemd", "rm": "coreutils", "mv": "coreutils", "cp": "coreutils",
+             "mkdir": "coreutils", "tee": "coreutils", "sed": "sed", "find": "findutils", "mount": "util-linux", "python3": "python",
+             "tune2fs": "e2fsprogs", "e2fsck": "e2fsprogs", "e4defrag": "e2fsprogs", "umount": "util-linux", "snapper": "snapper",
+             "sunshine-boot-rebuild": "sunshine-boot-rebuild", "sunshine-mirrors": "sunshine-mirrors", "sunshine-snapshot": "sunshine-snapshot",
+             "sunshine-fix-pacman": "sunshine-base", "sunshine-keyring-ensure": "sunshine-base", "sunshine-pacnew": "sunshine-base",
+             "sunshine-identity": "sunshine-base", "sunshine-boot-repair": "sunshine-base", "sunshine-drivers": "sunshine-base",
+             "sunshine-repo": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update"}
+
+
+@dataclass
+class Strategy:
+    id: str
+    why: str
+    steps: object = None            # callable(ctx, result) -> [Step]
+    net: bool = False               # needs the internet
+    safe: bool = False              # may run unattended (it removes nothing of the user's and changes no running service)
+    manual: str = ""                # a manual rung: the exact commands/steps to print; it is never run
+    needs: tuple = field(default_factory=tuple)   # extra commands beyond the steps' own
+
+
+def S(id, why, steps, **kw):
+    return Strategy(id, why, steps, **kw)
+
+
+def online(ctx):
+    """True when a package download can work. Fake roots (tests) say yes unless SUNSHINE_HEALTH_OFFLINE=1."""
+    import os
+    if os.environ.get("SUNSHINE_HEALTH_OFFLINE") == "1":
+        return False
+    if ctx.stubbed:
+        return True
+
+    def probe():
+        for host in ("geo.mirror.pkgbuild.com", "archlinux.org"):
+            try:
+                socket.create_connection((host, 443), 4).close()
+                return True
+            except OSError:
+                continue
+        return False
+    return ctx.fact("online", probe)
+
+
+def _pkgs(r, key):
+    return [p for p in r.data.get(key, []) if p]
+
+
+def _name(entry):      # "bash-5.2-1" -> "bash"
+    return entry.rsplit("-", 2)[0]
+
+
+def _cached(ctx, pkg):
+    d = ctx.p("/var/cache/pacman/pkg")
+    found = sorted(d.glob(f"{pkg}-[0-9]*.pkg.tar.*")) if d.is_dir() else []
+    found = [f for f in found if not f.name.endswith(".sig")]
+    return "/" + str(found[-1].relative_to(ctx.root)) if found else ""
+
+
+def _db_move(ctx, r):
+    out = [Step(["mkdir", "-p", "/var/lib/sunshine/health/db-backup"], "a place to keep the broken entries")]
+    out += [Step(["mv", f"/var/lib/pacman/local/{e}", f"/var/lib/sunshine/health/db-backup/{e}"], f"keep {e} aside (it has no desc file)") for e in _pkgs(r, "entries")]
+    return out if r.data.get("entries") else []
+
+
+def _db_reinstall(ctx, r):
+    names = sorted({_name(e) for e in _pkgs(r, "entries")})
+    return _db_move(ctx, r) + [Step(["pacman", "-S", "--noconfirm", "--overwrite", "*"] + names, "reinstall them (their files are already on disk: pacman takes them over)", risky=True)] if names else []
+
+
+def _db_reinstall_synced(ctx, r):
+    steps = _db_reinstall(ctx, r)
+    return ([Step(["pacman", "-Syy", "--noconfirm"], "download the package lists again")] + steps) if steps else []
+
+
+def _keyring_cache(ctx, r):
+    f = _cached(ctx, "archlinux-keyring")
+    return [Step(["pacman", "-U", "--noconfirm", f], "install the archlinux-keyring package kept in the cache"),
+            Step(["pacman-key", "--populate"], "load the distribution keys")] if f else []
+
+
+def _mirror_uncomment(ctx, r):
+    return [Step(["sed", "-i", "s/^#\\s*Server/Server/", "/etc/pacman.d/mirrorlist"], "switch on the mirrors that are only commented out")] \
+        if "#Server" in ctx.read("/etc/pacman.d/mirrorlist").replace("# Server", "#Server") else []
+
+
+def _mirror_static(ctx, r):
+    # the Arch Linux geo-DNS mirror: always resolves to a nearby, current mirror, so it is the safest single static choice
+    text = "Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n"
+    keep = [Step(["cp", "-f", "/etc/pacman.d/mirrorlist", "/etc/pacman.d/mirrorlist.sunshine-old"], "keep the current file")] if ctx.exists("/etc/pacman.d/mirrorlist") else []
+    return keep + [Step(["tee", "/etc/pacman.d/mirrorlist"], "write the one static, always valid mirror", stdin=text)]
+
+
+def _units(ctx, r):
+    return [Step(["systemctl", "restart", u], f"start {u} again") for u in _pkgs(r, "units") if not u.endswith((".mount", ".swap", ".device"))]
+
+
+def _reset_failed(ctx, r):
+    return [Step(["systemctl", "reset-failed"], "clear the failed state (a unit that still fails will fail again and show up)")]
+
+
+def _restart_safe(ctx, r):
+    return [Step(["systemctl", "restart", u], f"restart {u}: it still runs the old library", risky=r.data.get("desktop", True)) for u in _pkgs(r, "safe")]
+
+
+def _reboot(ctx, r):
+    return [Step(["systemctl", "reboot"], "restart the computer (closes every open program)", typed="reboot")]
+
+
+def _kernel_pkgs(ctx, r):
+    return [Step(["pacman", "-S", "--noconfirm"] + _pkgs(r, "pkgs"), "reinstall the kernel package(s)", risky=True)] if r.data.get("pkgs") else []
+
+
+def _mkinitcpio_all(ctx, r):
+    return [Step(["mkinitcpio", "-P"], "regenerate all initramfs images")]
+
+
+def _boot_rebuild(ctx, r):
+    return [Step(["sunshine-boot-rebuild"], "rebuild every kernel image and initramfs beside the old ones, swap in only when complete")]
+
+
+def _boot_repair(ctx, r):
+    return [Step(["sunshine-boot-repair", "--yes"], "reinstall GRUB and rebuild the kernel files and the boot menu", risky=True)]
+
+
+def _grub_cfg(ctx, r):
+    return [Step(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], "regenerate the GRUB menu")]
+
+
+def _install(*pkgs, why):
+    return lambda ctx, r: [Step(["pacman", "-S", "--needed", "--noconfirm", *pkgs], why)]
+
+
+def _paccache(*args, why):
+    return lambda ctx, r: [Step(["paccache", *args], why)]
+
+
+def _vacuum(arg, why):
+    return lambda ctx, r: [Step(["journalctl", arg], why)]
+
+
+LADDERS = {
+    "pacman-lock": [S("primary", "remove the stale lock", None, safe=True)],
+    "pacman-db": [S("reinstall-from-cache", "move the broken entries aside and reinstall those packages (cache first)", _db_reinstall),
+                  S("reinstall-after-sync", "refresh the package lists, then reinstall them from the mirrors", _db_reinstall_synced, net=True)],
+    "pacman-deps": [S("install-missing", "install the missing dependencies",
+                      lambda c, r: [Step(["pacman", "-S", "--needed", "--noconfirm"] + _pkgs(r, "missing"), "install what is missing", risky=True)] if r.data.get("missing") else []),
+                    S("reinstall-dependents", "reinstall the packages whose dependencies are broken",
+                      lambda c, r: [Step(["pacman", "-S", "--noconfirm"] + _pkgs(r, "dependents"), "reinstall them", risky=True)] if r.data.get("dependents") else [], net=True)],
+    "pacman-conf": [S("primary", "restore the shipped pacman configuration", None, safe=True),
+                    S("merge-pacnew", "merge the package's own configuration where nothing was edited",
+                      lambda c, r: [Step(["sunshine-pacnew", "auto"], "merge only the safe cases")], safe=True)],
+    "repo-order": [S("primary", "put the repositories in order", None, safe=True),
+                   S("restore-shipped-conf", "restore the shipped pacman configuration",
+                     lambda c, r: [Step(["sunshine-fix-pacman"], "restore the shipped pacman configuration")], safe=True)],
+    "sunshine-repo": [S("ensure-repo", "add the signed [sunshine] repository", lambda c, r: [Step(["sunshine-repo", "ensure"], "add or repair the [sunshine] section")], safe=True),
+                      S("restore-shipped-conf", "restore the shipped pacman configuration", lambda c, r: [Step(["sunshine-fix-pacman"], "restore the shipped pacman configuration")], safe=True)],
+    "keyring": [S("refresh-keyring-package", "update the keyring package from the mirrors, then load its keys",
+                  lambda c, r: [Step(["pacman", "-S", "--noconfirm", "archlinux-keyring"], "install the newest keyring package"),
+                                Step(["pacman-key", "--populate"], "load the distribution keys")], net=True, safe=True),
+                S("primary", "initialise and populate the keyring", None, safe=True),
+                S("keyring-from-cache", "install the keyring package kept in the package cache (offline)", _keyring_cache, safe=True),
+                S("rebuild-beside-old", "build a new keyring beside the old one and swap it in only when it works",
+                  lambda c, r: [Step(["sunshine-keyring-ensure", "--force"], "rebuild from the keyrings the installed packages ship")], safe=True)],
+    "mirrors": [S("rank-mirrors", "rank fresh mirrors and keep the old list as a backup", lambda c, r: [Step(["sunshine-mirrors", "refresh", "arch", "--now"], "refresh the mirror list")], net=True, safe=True),
+                S("enable-commented", "switch on the mirrors already listed but commented out", _mirror_uncomment, safe=True),
+                S("static-mirror", "write one static, always valid mirror (no ranking tool needed)", _mirror_static, safe=True)],
+    "partial-upgrade": [S("full-upgrade", "complete the upgrade: pacman -Syu", lambda c, r: [Step(["pacman", "-Syu", "--noconfirm"], "upgrade every package together", risky=True)], net=True),
+                        S("full-upgrade-force-sync", "refresh the lists twice (a stale list), then upgrade everything",
+                          lambda c, r: [Step(["pacman", "-Syyu", "--noconfirm"], "force a fresh package list and upgrade", risky=True)], net=True)],
+    "package-cache": [S("primary", "keep the two newest versions of each package", None, safe=True),
+                      S("keep-one", "keep only the newest version", _paccache("-rk1", why="keep the newest version of each package"), safe=True),
+                      S("drop-uninstalled", "delete cached files of packages that are no longer installed", _paccache("-ruk0", why="delete cached files of removed packages"), safe=True)],
+    "changed-files": [S("primary", "reinstall the packages that lost files", None),
+                      S("sync-and-reinstall", "refresh the lists, then reinstall them", lambda c, r: [Step(["pacman", "-Sy", "--noconfirm"], "refresh the lists")] +
+                        ([Step(["pacman", "-S", "--noconfirm", "--overwrite", "*"] + _pkgs(r, "pkgs"), "reinstall them", risky=True)] if r.data.get("pkgs") else []), net=True)],
+    "pacnew": [S("primary", "merge the safe cases", None, safe=True)],
+    "disk-space": [S("trim-package-cache", "keep one version of each cached package", _paccache("-rk1", why="keep the newest cached version only"), safe=True),
+                   S("drop-uninstalled-cache", "delete cached files of removed packages", _paccache("-ruk0", why="delete cached files of removed packages"), safe=True),
+                   S("trim-journal", "keep only the newest 200 MiB of the journal", _vacuum("--vacuum-size=200M", "trim the journal"), safe=True),
+                   S("drop-coredumps", "delete crash dumps", lambda c, r: [Step(["find", "/var/lib/systemd/coredump", "-type", "f", "-delete"], "delete crash dumps")], safe=True),
+                   S("clean-orphan-cache-all", "empty the package cache of everything not installed (pacman -Sc)",
+                     lambda c, r: [Step(["pacman", "-Sc", "--noconfirm"], "clean the package cache", risky=True)])],
+    "journal-size": [S("primary", "keep the newest 500 MiB", None, safe=True),
+                     S("by-age", "keep two weeks", _vacuum("--vacuum-time=2weeks", "keep the last two weeks of the journal"), safe=True),
+                     S("small", "keep the newest 100 MiB", _vacuum("--vacuum-size=100M", "trim the journal hard"), safe=True)],
+    "time-sync": [S("primary", "turn network time on", None, safe=True),
+                  S("enable-timesyncd", "enable and start systemd-timesyncd", lambda c, r: [Step(["systemctl", "enable", "--now", "systemd-timesyncd.service"], "start the time service")], safe=True)],
+    "initramfs": [S("boot-rebuild", "rebuild kernels and initramfs beside the old ones (swapped in only when complete)", _boot_rebuild, safe=True),
+                  S("primary", "reinstall the kernel package if its image is stale, then rebuild the initramfs", None),
+                  S("mkinitcpio-only", "regenerate only the initramfs images", _mkinitcpio_all, safe=True),
+                  S("boot-repair", "reinstall the boot loader and rebuild everything (sunshine-boot-repair)", _boot_repair)],
+    "bootloader-entries": [S("primary", "regenerate the GRUB menu", None, safe=True),
+                           S("boot-rebuild", "rebuild the kernel files first, then the menu", lambda c, r: _boot_rebuild(c, r) + _grub_cfg(c, r), safe=True),
+                           S("boot-repair", "reinstall the boot loader (sunshine-boot-repair)", _boot_repair)],
+    "grub-btrfs": [S("primary", "enable the snapshot watcher and generate its menu", None, safe=True),
+                   S("install-grub-btrfs", "install grub-btrfs, then generate the menu",
+                     lambda c, r: [Step(["pacman", "-S", "--needed", "--noconfirm", "grub-btrfs"], "install grub-btrfs"),
+                                   Step(["systemctl", "enable", "--now", "grub-btrfsd.service"], "watch for new snapshots"),
+                                   Step(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], "regenerate the menu")], net=True, safe=True)],
+    "microcode": [S("primary", "install the microcode package", None, safe=True),
+                  S("sync-and-install", "refresh the package lists, then install it",
+                    lambda c, r: [Step(["pacman", "-Sy", "--noconfirm"], "refresh the lists"), Step(["pacman", "-S", "--needed", "--noconfirm", r.data.get("pkg", "")], "install the microcode package"),
+                                  Step(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], "add it to the boot menu")] if r.data.get("pkg") else [], net=True, safe=True)],
+    "restore-points": [S("primary", "make a restore point now", None, safe=True),
+                       S("setup-and-create", "set restore points up, then make one",
+                         lambda c, r: [Step(["sunshine-snapshot", "setup", "/"], "set up restore points"), Step(["sunshine-snapshot", "create", "sunshine-health: first restore point"], "make one")], safe=True)],
+    "sun-identity": [S("primary", "rewrite os-release for this sun", None, safe=True),
+                     S("reinstall-base", "reinstall sunshine-base, which ships the identity files", lambda c, r: [Step(["pacman", "-S", "--noconfirm", "sunshine-base"], "reinstall sunshine-base", risky=True)], net=True)],
+    "dkms": [S("primary", "build the missing modules", None, safe=True),
+             S("rebuild-initramfs-after", "build them, then regenerate the initramfs", lambda c, r: [Step(["dkms", "autoinstall"], "build the modules"), Step(["mkinitcpio", "-P"], "regenerate the initramfs")])],
+    "failed-units": [S("restart-failed", "restart the failed services", _units),
+                     S("reset-failed", "clear the failed state", _reset_failed, safe=True)],
+    "display-manager": [S("enable-sddm", "enable SDDM (the Sunshine default)", lambda c, r: [Step(["systemctl", "enable", "sddm.service"], "enable the login screen")] if c.exists("/usr/lib/systemd/system/sddm.service") else []),
+                        S("install-sddm", "install SDDM, then enable it", lambda c, r: [Step(["pacman", "-S", "--needed", "--noconfirm", "sddm"], "install SDDM"),
+                                                                                      Step(["systemctl", "enable", "sddm.service"], "enable the login screen")], net=True)],
+    "network": [S("restart-nm", "restart NetworkManager", lambda c, r: [Step(["systemctl", "restart", "NetworkManager.service"], "restart the network service")]),
+                S("restart-resolved", "restart the DNS resolver", lambda c, r: [Step(["systemctl", "restart", "systemd-resolved.service"], "restart the resolver")])],
+    "readonly-root": [S("remount-rw", "remount / read-write", lambda c, r: [Step(["mount", "-o", "remount,rw", "/"], "make the root filesystem writable again", risky=True)])],
+    "gpu-driver": [S("detect-and-install", "install the right driver for this GPU", lambda c, r: [Step(["sunshine-drivers", "install"], "install the matching graphics driver", risky=True)], net=True)],
+    "nvidia": [S("install-driver", "install the NVIDIA driver", lambda c, r: [Step(["sunshine-drivers", "install"], "install the NVIDIA driver", risky=True)], net=True),
+               S("rebuild-modules", "rebuild the kernel modules", lambda c, r: [Step(["dkms", "autoinstall"], "build the modules"), Step(["mkinitcpio", "-P"], "regenerate the initramfs")])],
+    "restart-needed": [S("restart-safe-services", "restart the services that still run a replaced library (never the login, session or bus services)", _restart_safe, safe=False),
+                       S("reboot", "restart the computer: the only way to renew the login, session and bus services", _reboot)],
+    "reboot-pending": [S("reboot", "restart the computer", _reboot)],
+    "running-kernel": [S("reboot", "restart into the installed kernel", _reboot)],
+}
+
+MANUAL = {   # exact commands for the last rung; checks not listed here print their own `fix` text
+    "pacman-lock": "ps aux | grep -E 'pacman|paru|yay'      # make sure nothing runs\nsudo rm -f /var/lib/pacman/db.lck",
+    "pacman-db": "sudo pacman -Dk\nsudo pacman -S --overwrite '*' <package>      # for every package named above",
+    "keyring": "sudo pacman -U /var/cache/pacman/pkg/archlinux-keyring-*.pkg.tar.zst\nsudo pacman-key --init && sudo pacman-key --populate\n"
+               "Live medium: boot it, run `sudo sunshine-rescue repair`; it carries a keyring of its own.",
+    "mirrors": "sudo sunshine-mirrors refresh arch --now\nor edit /etc/pacman.d/mirrorlist and add: Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch",
+    "initramfs": "sudo pacman -S linux linux-headers      # your kernel package(s)\nsudo mkinitcpio -P\nstill failing: choose another kernel in the boot menu, or boot the Sunshine live medium and run `sudo sunshine-rescue repair`",
+    "bootloader-entries": "sudo grub-mkconfig -o /boot/grub/grub.cfg\nsudo grub-install --recheck <disk>      # EFI: add --efi-directory=/boot/efi\nlast resort: boot the live medium, `sudo sunshine-rescue repair`",
+    "disk-space": "sudo du -xh / --max-depth=2 | sort -h | tail -20      # find what is big\nsudo paccache -rk1 ; sudo journalctl --vacuum-size=200M\nsunshine-snapshot list      # old restore points can be large",
+    "restart-needed": "Restart the computer. The login, session and bus services cannot be restarted under a running desktop.",
+    "reboot-pending": "Save your work, then restart the computer.",
+}
+
+
+def ladder(ch, r):
+    """The ordered list of strategies for this check: the registry rungs (with the check's own plan standing in for "primary"), then a manual rung."""
+    rungs = []
+    for s in LADDERS.get(ch.id, []):
+        if s.id == "primary":
+            if ch.plan:
+                rungs.append(Strategy("primary", s.why if s.why != "primary" else "the standard repair", ch.plan, safe=s.safe, net=s.net))
+        else:
+            rungs.append(s)
+    if ch.plan and not any(s.id == "primary" for s in rungs):
+        rungs.insert(0, Strategy("primary", "the standard repair", ch.plan, safe=bool(r.auto)))
+    text = MANUAL.get(ch.id) or r.fix or "see the evidence above"
+    rungs.append(Strategy("manual", "do it by hand", manual=text))
+    return rungs
+
+
+def automatic(rungs):
+    return [s for s in rungs if not s.manual]

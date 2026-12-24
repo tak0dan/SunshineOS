@@ -377,7 +377,7 @@ def failed_units(ctx):
         return issue("low", f"systemctl --failed exited {r.rc}", "systemd not answering", "run systemctl --failed by hand", r.err.strip()[:200])
     units = [l.split()[0] for l in r.out.splitlines() if l.strip()]
     if units:
-        return issue("medium", f"{len(units)} unit(s) failed", "see journalctl -u <unit>", "systemctl status <unit>; restart it or disable it", *units[:10])
+        return issue("medium", f"{len(units)} unit(s) failed", "see journalctl -u <unit>", "systemctl status <unit>; restart it or disable it", *units[:10], units=units)
     return ok("no failed units")
 
 

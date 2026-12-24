@@ -3,11 +3,12 @@
 """Selecting and running checks, the report structure, repairs, and the before/after comparison."""
 import json
 import os
+from dataclasses import replace
 import sys
 import time
 
 from . import __version__
-from .core import ERROR, ISSUE, NA, OK, REGISTRY, SEVERITIES, Ctx, run_checks
+from .core import ERROR, ISSUE, NA, OK, REGISTRY, SEVERITIES, Ctx, Step, run_checks
 
 WORKERS = 8
 STATE = "/var/lib/sunshine/health"
@@ -103,63 +104,130 @@ def record_schedule(ctx, step):
     p.write_text(json.dumps(cur))
 
 
+def _needs(ctx, steps):
+    return list(dict.fromkeys(str(s.argv[0]) for s in steps if not str(s.argv[0]).startswith("/")))
+
+
+def prepare(ctx, strat, r, opts):
+    """The steps a rung would run, or (None, why it is skipped). A missing command is installed from its package when that can work."""
+    from .fixes import PROVIDERS, online
+    if strat.net and not online(ctx):
+        return None, "needs the internet and there is none"
+    steps = strat.steps(ctx, r) if strat.steps else []
+    if not steps:
+        return None, "does not apply to what was found"
+    pre = []
+    for cmd in _needs(ctx, steps) + list(strat.needs):
+        if ctx.have(cmd):
+            continue
+        pkg = PROVIDERS.get(cmd)
+        if pkg and cmd != "pacman" and ctx.have("pacman") and online(ctx):
+            pre.append(Step(["pacman", "-S", "--needed", "--noconfirm", pkg], f"install {pkg}, which provides {cmd}"))
+        else:
+            return None, f"{cmd} is not installed" + (f" (package {pkg})" if pkg else "") + (" and there is no internet to get it" if pkg else "")
+    # a rung that is not marked safe always asks: its steps are treated as risky
+    unattended = strat.safe if strat.id != "primary" else bool(r.auto)
+    steps = [replace(s, risky=True) if (s.risky or not unattended) and not s.typed else s for s in pre + steps]
+    return steps, ""
+
+
+def run_steps(ctx, check_id, steps, opts, ask, typed):
+    """Run the steps of one rung. Returns (state, records, note); state is ok | failed | skipped."""
+    recs = []
+    for s in steps:
+        argv = [str(a) for a in s.argv]
+        note = ""
+        if s.device and is_mounted(ctx, s.device):
+            note = f"refused: {s.device} is mounted; this repair only runs on an unmounted device (sunshine-rescue from the live medium)"
+        elif s.typed:
+            got = (typed or "").strip() if typed else (ask(f"type '{s.typed}' to run it") if ask else "")
+            if got != s.typed:
+                note = f"skipped: the confirmation text '{s.typed}' was not typed"
+        elif s.risky and not opts.get("yes") and not (ask and ask(f"run {' '.join(argv)}? [y/N]").lower() == "y"):
+            note = "skipped: needs confirmation (run in a terminal, or add --yes)"
+        elif opts.get("ask") and ask and ask(f"run {' '.join(argv)}? [y/N]").lower() != "y":
+            note = "skipped: declined"
+        if note:
+            recs.append({"argv": argv, "rc": None, "note": note})
+            log(ctx, f"{check_id} {' '.join(argv)}: {note}")
+            return "skipped", recs, note
+        c = ctx.run(argv, 900, s.stdin)
+        if c.rc == 0:
+            record_schedule(ctx, s)
+        recs.append({"argv": argv, "rc": c.rc, "note": (c.err or c.out).strip()[:200]})
+        log(ctx, f"{check_id} {' '.join(argv)} rc={c.rc} {(c.err or c.out).strip()[:200]!r}")
+        if c.rc != 0:
+            return "failed", recs, f"{' '.join(argv)} exited {c.rc}: {(c.err or c.out).strip()[:150]}"
+    return "ok", recs, ""
+
+
+def still_issue(ctx, ch):
+    from .core import _execute
+    return _execute(ctx, ch).status == ISSUE
+
+
 def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
-    """Run the repair steps of the issues found. Returns [{id, steps:[{argv, rc, note}], result: fixed|failed|skipped|manual, why}]."""
+    """Walk each issue's ladder (fixes.py): try a rung, re-run the check, stop at the first that clears it; the last rung is manual and only prints.
+    Returns [{id, result: fixed|failed|skipped|manual|dry-run, strategy, tried:[{strategy, result, why}], steps, manual_steps, why}]."""
+    from .fixes import automatic, ladder
     if ctx.fake and not ctx.stubbed:       # a fake root with the real PATH would run repairs on the real system
         raise SystemExit("sunshine-health: refusing to run repairs on a fake root without SUNSHINE_HEALTH_PATH (command stubs)")
-    todo = []
+    todo, out = [], []
     for ch in report.checks:
         r = report.results[ch.id]
-        if r.status == ISSUE and ch.plan and r.auto:
-            steps = ch.plan(ctx, r)
-            if steps:
-                todo.append((ch, r, steps))
-    out = []
-    manual = [ch for ch in report.checks if report.results[ch.id].status == ISSUE and not (ch.plan and report.results[ch.id].auto)]
-    for ch in manual:
-        out.append({"id": ch.id, "result": "manual", "why": "no automatic fix: " + report.results[ch.id].fix, "steps": []})
+        if r.status != ISSUE:
+            continue
+        rungs = ladder(ch, r)
+        auto = bool(automatic(rungs)) and (r.auto or any(s.safe or s.id != "primary" for s in automatic(rungs)))
+        if auto:
+            todo.append((ch, r, rungs))
+        else:
+            out.append({"id": ch.id, "result": "manual", "why": "no automatic fix: " + r.fix, "steps": [], "manual_steps": rungs[-1].manual, "tried": []})
     if not todo:
         return out
-    say("To repair:")
-    for ch, r, steps in todo:
+    say("To repair (each issue has an ordered ladder; the first rung that clears it wins):")
+    for ch, r, rungs in todo:
         say(f"  {ch.id} ({r.severity})")
-        for s in steps:
-            say(f"      {' '.join(map(str, s.argv))}   # {s.why}{'  [needs confirmation]' if s.risky or s.typed else ''}")
+        for n, s in enumerate(rungs, 1):
+            if s.manual:
+                say(f"      {n}. by hand: {s.manual.splitlines()[0]}")
+                continue
+            steps, why = prepare(ctx, s, r, opts)
+            say(f"      {n}. {s.id}: {s.why}" + ("" if steps else f"   [skipped here: {why}]"))
+            for st in steps or []:
+                say(f"           {' '.join(map(str, st.argv))}   # {st.why}{'  [needs confirmation]' if st.risky or st.typed else ''}")
     if opts.get("dry_run"):
         say("(dry run: nothing was changed)")
-        return out + [{"id": ch.id, "result": "dry-run", "why": "", "steps": [{"argv": [str(a) for a in s.argv], "rc": None, "note": "not run"} for s in steps]} for ch, r, steps in todo]
+        return out + [{"id": ch.id, "result": "dry-run", "why": "", "steps": [], "tried": [], "manual_steps": rungs[-1].manual} for ch, r, rungs in todo]
     if ctx.have("sunshine-snapshot") and not ctx.fake:
         rc = ctx.run(["sunshine-snapshot", "create", "sunshine-health: before repairs"], 120)
         say("restore point made" if rc.rc == 0 else "no restore point could be made (continuing with repairs that do not remove anything)")
         log(ctx, f"restore point rc={rc.rc}")
-    for ch, r, steps in todo:
-        rec = {"id": ch.id, "steps": [], "result": "fixed", "why": ""}
-        for s in steps:
-            argv = [str(a) for a in s.argv]
-            note = ""
-            if s.device and is_mounted(ctx, s.device):
-                note = f"refused: {s.device} is mounted; this repair only runs on an unmounted device (sunshine-rescue from the live medium)"
-            elif s.typed:
-                got = (typed or "").strip() if typed else (ask(f"type '{s.typed}' to run it") if ask else "")
-                if got != s.typed:
-                    note = f"skipped: the confirmation text '{s.typed}' was not typed"
-            elif s.risky and not opts.get("yes") and not (ask and ask(f"run {' '.join(argv)}? [y/N]").lower() == "y"):
-                note = "skipped: needs confirmation (run in a terminal, or add --yes)"
-            elif opts.get("ask") and ask and ask(f"run {' '.join(argv)}? [y/N]").lower() != "y":
-                note = "skipped: declined"
-            if note:
-                rec["steps"].append({"argv": argv, "rc": None, "note": note})
+    for ch, r, rungs in todo:
+        rec = {"id": ch.id, "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
+        for s in automatic(rungs):
+            steps, why = prepare(ctx, s, r, opts)
+            if steps is None:
+                rec["tried"].append({"strategy": s.id, "result": "not-applicable", "why": why})
+                continue
+            state, recs, note = run_steps(ctx, ch.id, steps, opts, ask, typed)
+            rec["steps"] += recs
+            rec["tried"].append({"strategy": s.id, "result": state, "why": note})
+            if state == "skipped":
                 rec["result"], rec["why"] = "skipped", note
-                log(ctx, f"{ch.id} {' '.join(argv)}: {note}")
                 break
-            c = ctx.run(argv, 900)
-            if c.rc == 0:
-                record_schedule(ctx, s)
-            rec["steps"].append({"argv": argv, "rc": c.rc, "note": (c.err or c.out).strip()[:200]})
-            log(ctx, f"{ch.id} {' '.join(argv)} rc={c.rc} {(c.err or c.out).strip()[:200]!r}")
-            if c.rc != 0:
-                rec["result"], rec["why"] = "failed", f"{' '.join(argv)} exited {c.rc}: {(c.err or c.out).strip()[:150]}"
+            if state == "failed":
+                rec["why"] = note
+                say(f"  {ch.id}: rung '{s.id}' failed ({note}); trying the next")
+                continue
+            rec["result"], rec["why"], rec["strategy"] = "fixed", "", s.id
+            if not still_issue(ctx, ch):
                 break
+            say(f"  {ch.id}: rung '{s.id}' ran but the check still finds the problem; trying the next")
+            rec["tried"][-1]["result"] = "did-not-clear"
+        else:
+            if rec["result"] == "failed" and not rec["why"]:
+                rec["why"] = "no rung could be used here: " + "; ".join(f"{t['strategy']}: {t['why']}" for t in rec["tried"])
         out.append(rec)
     return out
 

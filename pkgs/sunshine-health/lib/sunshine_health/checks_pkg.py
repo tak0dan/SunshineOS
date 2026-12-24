@@ -50,7 +50,7 @@ def pacman_db(ctx):
     bad = [d.name for d in dirs if not (d / "desc").is_file()]
     if bad:
         return issue("high", f"{len(bad)} of {len(dirs)} package entries have no desc file", "an interrupted transaction or a disk error",
-                     "remove the broken entries and reinstall those packages", *bad[:10])
+                     "remove the broken entries and reinstall those packages", *bad[:10], entries=bad)
     return ok(f"all {len(dirs)} package entries in /var/lib/pacman/local have a desc file")
 
 
@@ -64,7 +64,9 @@ def pacman_deps(ctx):
     lines = [l for l in (r.out + r.err).splitlines() if l.strip()]
     if r.rc != 0:                        # on success pacman -Dk prints "No database errors have been found!"
         return issue("medium", f"pacman -Dk reports {len(lines)} problem(s)", "packages installed with --nodeps or a removed dependency",
-                     "install the missing dependencies (pacman -S) or remove the package that needs them", *lines[:10])
+                     "install the missing dependencies (pacman -S) or remove the package that needs them", *lines[:10],
+                     missing=sorted({m for l in lines for m in re.findall(r"missing '([^'<>=]+)", l)}),
+                     dependents=sorted({m for l in lines for m in re.findall(r"dependency for '([^']+)'", l)}))
     return ok("pacman -Dk found no missing dependencies or conflicts")
 
 
