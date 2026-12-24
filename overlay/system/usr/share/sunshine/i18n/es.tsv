@@ -1034,3 +1034,13 @@ the second sunshine-health run failed: whether the repairs worked is not verifie
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Novedades de Sunshine OS y notas de versión de cada imagen: ejecuta sunshine-news
 Report a problem or ask (online)	Informar de un problema o preguntar (en línea)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	una clave de firma de Sunshine ha caducado o caduca en 30 días (sunshine-keyring-ensure obtiene la vigente)
+about	aprox.
+percent	por ciento
+Attempt	Intento
+fixed in	corregido en
+timed out	tiempo agotado
+verified	verificado
+Step	Paso
+of	de
+now	ahora
+Detail:	Detalle:
