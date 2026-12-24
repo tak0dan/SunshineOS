@@ -150,7 +150,6 @@ User name: 	Nombre de usuario:
 Which one? number: 	¿Cuál? número: 
 mounted at	montado en
 Package database	Base de datos de paquetes
-Kernel and initramfs	Kernel e initramfs
 Boot loader	Cargador de arranque
 Sunshine doctor	Doctor de Sunshine
 package database is consistent	la base de datos de paquetes es consistente
@@ -736,13 +735,11 @@ could not pull from the repository; applying the last saved component profiles	n
 /etc/shadow has unsafe permissions	/etc/shadow tiene permisos inseguros
 EFI system partition is not mounted	la partición del sistema EFI no está montada
 Everything is in order.	Todo está en orden.
-Packages	Paquetes
 Repair with: sunshine-fix	Reparar con: sunshine-fix
 SSH accepts passwords (keys are safer)	SSH acepta contraseñas (las claves son más seguras)
 SSH allows root login	SSH permite el acceso de root
 Security	Seguridad
 Services	Servicios
-Storage	Almacenamiento
 a kernel is installed in /boot	hay un kernel instalado en /boot
 accounts without a password were not checked (needs root)	no se comprobaron las cuentas sin contraseña (requiere root)
 an account has an empty password	una cuenta tiene la contraseña vacía
@@ -910,7 +907,6 @@ EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)	La
 Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma	Hyprland falló porque la tarjeta gráfica no tiene 3D (¿máquina virtual?): activa la aceleración 3D en los ajustes de la VM o usa Plasma
 Hyprland is installed but missing from the login screen	Hyprland está instalado pero no aparece en la pantalla de inicio de sesión
 Intel microcode installed	microcódigo de Intel instalado
-NetworkManager is not running	NetworkManager no se está ejecutando
 Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)	Secure Boot: un kernel o GRUB no está firmado, el equipo puede no arrancar (sunshine-secureboot sign)
 Secure Boot: kernels and GRUB are signed	Secure Boot: los kernels y GRUB están firmados
 Snapper limits keep the boot menu short	Los límites de Snapper mantienen corto el menú de arranque
@@ -927,7 +923,6 @@ an update was applied since the last restart: restart to use it	se aplicó una a
 btrfs reports no device errors	btrfs no informa de errores de dispositivo
 btrfs scrub and balance timers are on	los temporizadores de btrfs scrub y balance están activados
 clock is not synchronised (certificates and updates can fail)	el reloj no está sincronizado (los certificados y las actualizaciones pueden fallar)
-clock is synchronised	el reloj está sincronizado
 could not reinstall (see /tmp/sunshine-core.log)	no se pudo reinstalar (mira /tmp/sunshine-core.log)
 daily restore point timer is not enabled	el temporizador diario de puntos de restauración no está activado
 initramfs can unlock the encrypted disk	el initramfs puede desbloquear el disco cifrado
@@ -1105,3 +1100,13 @@ Bundle ready:	Paquete listo:
 Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
 Unattended update deferred:	Actualización desatendida aplazada:
+about	aprox.
+percent	por ciento
+Attempt	Intento
+fixed in	corregido en
+timed out	tiempo agotado
+verified	verificado
+Step	Paso
+of	de
+now	ahora
+Detail:	Detalle:

@@ -149,7 +149,6 @@ User name: 	Ім’я користувача:
 Which one? number: 	Яку саме? номер: 
 mounted at	змонтовано в
 Package database	База даних пакунків
-Kernel and initramfs	Ядро та initramfs
 Boot loader	Завантажувач
 Sunshine doctor	Лікар Sunshine
 package database is consistent	база пакунків узгоджена
@@ -735,13 +734,11 @@ could not pull from the repository; applying the last saved component profiles	�
 /etc/shadow has unsafe permissions	/etc/shadow має небезпечні права доступу
 EFI system partition is not mounted	системний розділ EFI не змонтовано
 Everything is in order.	Усе гаразд.
-Packages	Пакети
 Repair with: sunshine-fix	Виправлення: sunshine-fix
 SSH accepts passwords (keys are safer)	SSH приймає паролі (ключі безпечніші)
 SSH allows root login	SSH дозволяє вхід root
 Security	Безпека
 Services	Служби
-Storage	Сховище
 a kernel is installed in /boot	у /boot встановлено ядро
 accounts without a password were not checked (needs root)	облікові записи без пароля не перевірено (потрібен root)
 an account has an empty password	в обліковому записі порожній пароль
@@ -909,7 +906,6 @@ EFI partition not mounted at /boot/efi (kernel/GRUB updates may not reach it)	Р
 Hyprland crashed because the graphics card has no 3D (virtual machine?): enable 3D acceleration in the VM settings, or use Plasma	Hyprland аварійно завершився, бо відеокарта не має 3D (віртуальна машина?): увімкніть 3D-прискорення в налаштуваннях ВМ або скористайтеся Plasma
 Hyprland is installed but missing from the login screen	Hyprland встановлено, але його немає на екрані входу
 Intel microcode installed	мікрокод Intel встановлено
-NetworkManager is not running	NetworkManager не запущено
 Secure Boot: a kernel or GRUB is not signed, the computer may not start (sunshine-secureboot sign)	Secure Boot: ядро або GRUB не підписано, комп'ютер може не запуститися (sunshine-secureboot sign)
 Secure Boot: kernels and GRUB are signed	Secure Boot: ядра й GRUB підписано
 Snapper limits keep the boot menu short	Обмеження Snapper зберігають меню завантаження коротким
@@ -926,7 +922,6 @@ an update was applied since the last restart: restart to use it	з останн�
 btrfs reports no device errors	btrfs не повідомляє про помилки пристроїв
 btrfs scrub and balance timers are on	таймери btrfs scrub і balance увімкнено
 clock is not synchronised (certificates and updates can fail)	годинник не синхронізовано (сертифікати й оновлення можуть не працювати)
-clock is synchronised	годинник синхронізовано
 could not reinstall (see /tmp/sunshine-core.log)	не вдалося перевстановити (див. /tmp/sunshine-core.log)
 daily restore point timer is not enabled	таймер щоденної точки відновлення не ввімкнено
 initramfs can unlock the encrypted disk	initramfs може розблокувати зашифрований диск
@@ -1104,3 +1099,13 @@ Bundle ready:	Пакет готовий:
 Not a bundle: SHA256SUMS is missing	Це не пакет: немає SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	Пакет пошкоджено або змінено: нічого не встановлено
 Unattended update deferred:	Автоматичне оновлення відкладено:
+about	приблизно
+percent	відсотків
+Attempt	Спроба
+fixed in	виправлено за
+timed out	час очікування вичерпано
+verified	перевірено
+Step	Крок
+of	з
+now	зараз
+Detail:	Подробиці:
