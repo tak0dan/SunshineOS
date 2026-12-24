@@ -112,6 +112,75 @@
   "256": 414
  },
  "suns": {
+  "asmodeus": {
+   "seed": "#b8196f",
+   "light": {
+    "surface": "#fff6f9",
+    "surface_raised": "#f7e6ec",
+    "surface_overlay": "#ead9df",
+    "surface_inset": "#ddccd2",
+    "text": "#503640",
+    "text_muted": "#6e525c",
+    "ui": "#765a64",
+    "accent": "#b8196f",
+    "on_accent": "#ffffff",
+    "accent_ui": "#b8196f",
+    "danger": "#ffbcb6",
+    "on_danger": "#000000",
+    "warning": "#f6c968",
+    "on_warning": "#000000",
+    "success": "#9ae69c",
+    "on_success": "#000000",
+    "info": "#abd4ff",
+    "on_info": "#000000",
+    "danger_text": "#8b514d",
+    "warning_text": "#7d5c00",
+    "success_text": "#24702c",
+    "info_text": "#3f648a",
+    "ansi256": {
+     "accent_ui": 125,
+     "text": 237,
+     "text_muted": 240,
+     "success_text": 22,
+     "warning_text": 94,
+     "danger_text": 95,
+     "info_text": 60
+    }
+   },
+   "dark": {
+    "surface": "#160c10",
+    "surface_raised": "#201519",
+    "surface_overlay": "#2a1e22",
+    "surface_inset": "#34272c",
+    "text": "#ceaeb9",
+    "text_muted": "#a78994",
+    "ui": "#896c76",
+    "accent": "#b8196f",
+    "on_accent": "#ffffff",
+    "accent_ui": "#b8196f",
+    "danger": "#ffbcb6",
+    "on_danger": "#000000",
+    "warning": "#f6c968",
+    "on_warning": "#000000",
+    "success": "#9ae69c",
+    "on_success": "#000000",
+    "info": "#abd4ff",
+    "on_info": "#000000",
+    "danger_text": "#b67873",
+    "warning_text": "#a58337",
+    "success_text": "#4e9852",
+    "info_text": "#658bb3",
+    "ansi256": {
+     "accent_ui": 125,
+     "text": 181,
+     "text_muted": 138,
+     "success_text": 65,
+     "warning_text": 136,
+     "danger_text": 138,
+     "info_text": 67
+    }
+   }
+  },
   "betelgeuse": {
    "seed": "#4cc94c",
    "light": {

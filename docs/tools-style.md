@@ -64,8 +64,8 @@ Surfaces are the sun's hue at chroma `min(C_seed*0.15, 0.02)`; dark base L 0.17,
 | `*_text` | >= 4.5 on all three text surfaces | status words and icons on plain surfaces |
 
 Decision: status colours are derived once from Sol's seed and shared by every sun, because a sun with no chroma (Polaris, white) cannot carry
-meaning and "green means done" must hold everywhere. Only surfaces, text tint and accent change per sun. The 11 suns (sol, sirius, betelgeuse,
-capella, polaris, canopus, eirwen, eliz, midra, priorus, temple) x 2 modes = 506 role values, all checked by `tools/design-tokens.py --check`
+meaning and "green means done" must hold everywhere. Only surfaces, text tint and accent change per sun. The 12 suns (sol, sirius, betelgeuse,
+capella, polaris, canopus, eirwen, eliz, midra, priorus, temple, asmodeus) x 2 modes = 552 role values, all checked by `tools/design-tokens.py --check`
 (0 failures at this commit). **Never put colour alone on a state:** every state also has a glyph and a word.
 Terminal colours are the same roles: truecolor (`COLORTERM=truecolor`) uses the hex; 256-colour uses `ansi256` (nearest in OKLab, computed
 into the JSON); 8/16-colour maps `text` -> default, `accent`/`warning` -> yellow, `success` -> green, `danger` -> red, `info` -> cyan, muted -> dim.

@@ -89,10 +89,15 @@ class Flavors(unittest.TestCase):
         temple = flavors["temple"]
         self.assertTrue(temple["available"] and temple["network_required"] and temple["stability"] == "beta")
         self.assertIn("qemu-system-x86", temple["packages"])
+        asm = flavors["asmodeus"]   # beta until it passes the install matrix; same host packages as Temple
+        self.assertTrue(asm["available"] and asm["network_required"] and asm["stability"] == "beta" and asm["base"] == "templeos")
+        self.assertEqual(asm["connected_to"], ["sol", "temple"])
+        self.assertEqual((asm["color"], asm["accent"]), ("#b8196f", "#5e218f"))
+        self.assertEqual(asm["packages"], temple["packages"])
         self.assertTrue(flavors["midra"]["network_required"])
         priorus = flavors["priorus"]
         self.assertTrue(priorus["available"] and priorus["network_required"])
-        self.assertEqual(priorus["stability"], "beta")
+        self.assertEqual(priorus["stability"], "stable")
         self.assertEqual(priorus["connected_to"], ["sol", "midra"])
         self.assertEqual(priorus["desktop_selection"], {"primary": "desktop-plasma", "additional": ["desktop-hyprland"]})
         self.assertIn("sunshine-portage", priorus["sunshine"])
@@ -315,7 +320,7 @@ class Flavors(unittest.TestCase):
         self.assertTrue(midra["available"] and midra["stability"] == "beta")
         self.assertEqual(midra["connected_to"], ["priorus"])
         priorus = next(d for _, d in self.all_flavors() if d["id"] == "priorus")
-        self.assertEqual(priorus["stability"], "beta")
+        self.assertEqual(priorus["stability"], "stable")
         self.assertEqual(priorus["connected_to"], ["sol", "midra"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]

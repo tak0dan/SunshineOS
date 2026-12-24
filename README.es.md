@@ -112,6 +112,7 @@ Los tamaños 13.4.8.1.17 de arriba corresponden a las imágenes ya publicadas; l
 | Eirwen | beta | no está en la matriz; instalación en VM, BIOS+UEFI en un solo disco, reconstrucción y reversión superadas (research/510); el flujo gráfico de Calamares no está probado |
 | Priorus | stable, solo en línea | instalación con Calamares sobre la base Arch superada en una VM (UEFI, ext4; imagen del 2026-12-23), luego `-S` de programas de Python/Meson y autotools (irssi, lynx), `-R`, `-Syu` y `sunshine-portage check`, todo correcto con `pacman -Qkk` sin cambios; btrfs y el cifrado no se ejecutaron, y el árbol de Gentoo es más nuevo que la cadena de herramientas de Arch, por lo que algunos paquetes aún pueden fallar al compilar (fallan sin cambiar el sistema) |
 | Midra | beta, aún no seleccionable | instalador escrito; seleccionable solo después de superar su prueba de instalación |
+| Asmodeus | beta, solo en línea | el camino de instalación de Temple (mismos scripts, imagen de disco y lanzador propios) con identidad carmesí y púrpura; pruebas de scripts con simulaciones superadas; no se ha ejecutado ninguna instalación en VM. CursedC (GPL-3.0) es un prototipo sin versión publicada, así que no se distribuye y ningún componente se recompila aún: funciona el sistema Temple |
 
 La matriz más nueva (instalador de texto y luego arranque del sistema instalado) se describe más abajo en **Límites conocidos**; todavía no existe una matriz real de pruebas con clics en Calamares. Trata todo lo que no sea Sol y Priorus como software en pruebas.
 

@@ -112,7 +112,7 @@ The older 13.4.8.1.17 sizes above belong to the already published images; the ta
 | Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
 | Priorus | stable, online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image), then `-S` of Python/Meson and autotools programs (irssi, lynx), `-R`, `-Syu` and `sunshine-portage check` all fine with `pacman -Qkk` unchanged; btrfs and encryption were not run, and Gentoo's tree is newer than Arch's toolchain, so some packages may still fail to build (they fail without changing the system) |
 | Midra | beta, not selectable yet | installer written; selectable only after its install test passes |
-| Asmodeus | beta, online-only | the Temple installer path (same scripts, own disk image and launcher) under a crimson-and-purple identity; script tests with stubs pass; see the install evidence below. CursedC is a prototype without a release and no licence problem but no build to ship, so it is **not** included and no component is recompiled yet: today it runs the Temple system |
+| Asmodeus | beta, online-only | the Temple installer path (same scripts, own disk image and launcher) under a crimson-and-purple identity; installer-script tests with stubs pass; no VM install has been run. CursedC (GPL-3.0) is a prototype without a release, so it is **not** shipped and no component is recompiled yet: today it runs the Temple system |
 
 The newer matrix (text installer, then a boot of the installed system) is described under **Known limits** below; no real Calamares click-through matrix exists yet. Treat everything except Sol and Priorus as testing software.
 
