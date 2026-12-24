@@ -22,7 +22,7 @@ HFLAGS=(); [ $DEEP = 1 ] && HFLAGS+=(--deep)
 # an update is about to fix a partly upgraded system: that state must not stop it
 [ $BEFORE = 1 ] && HFLAGS+=(--skip partial-upgrade)
 # the look (colours, marks) is the library's; without it (a broken system is when this tool matters) the same shapes print plain
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { Y=; G=; R=; D=; B=; N=; loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { Y=; G=; R=; D=; B=; N=; sun_banner() { :; }; loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
 # an older library (half-updated system) or none: the same shapes in plain text, so this tool never dies on a missing function
 declare -F sun_sec >/dev/null || sun_sec() { printf '\n* %s\n' "$*"; }
 declare -F sun_item >/dev/null || sun_item() { local m; case $1 in ok) m=+;; bad) m=x;; warn) m='!';; fixed) m='~ fixed:';; *) m=i;; esac; shift; printf '  %s %s\n' "$m" "$*"; }
@@ -149,6 +149,7 @@ fi
 if [ $FIX = 1 ] && [ $LIVE = 0 ] && [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && command -v snapper >/dev/null && [ -e /etc/snapper/configs/root ]; then
   snapper -c root create -c number -d "before sunshine-doctor --fix" >/dev/null 2>&1 && printf '  %s\n' "$(loc "restore point made before repairing (undo from the boot menu or sunshine-snapshot)")"
 fi
+[ "$Q" = 1 ] || sun_banner "Doctor"
 sec "Identity"
 if /usr/local/bin/sunshine-identity check --quiet; then ok "this is Sunshine OS ($(. /etc/os-release; echo "$PRETTY_NAME"))"
 else bad "system identity was changed (an update replaced os-release/issue)"

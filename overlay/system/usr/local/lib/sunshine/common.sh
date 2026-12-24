@@ -16,6 +16,7 @@ else
   t() { printf '%s' "${2:-$1}"; }
   sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }
   cozy_done() { :; }
+  sun_banner() { :; }
   sun_success_anim() { :; }
   Y=; G=; R=; B=; N=
 fi

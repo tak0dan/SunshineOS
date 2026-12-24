@@ -4,7 +4,7 @@ set -uo pipefail
 ulimit -c 0 2>/dev/null   # no core dump file from this run or anything it starts
 SELF=$0; SELF_HASH=$(sha256sum < "$0" 2>/dev/null); SUN_ARGS=("$@")   # the running copy, to notice when it was replaced below
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; sun_banner() { :; }; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
 # --- the update engine's building blocks (update-lib.sh). If the library is missing, selfheal restores it; if that is not possible either the
 # update still runs with the basic behaviour below instead of dying with "No such file".
 for _ul in /usr/local/lib/sunshine/update-lib.sh /usr/lib/sunshine/update-lib.sh; do [ -r "$_ul" ] && { . "$_ul"; break; }; done
@@ -403,6 +403,7 @@ _sun_report_timings() {
 }
 trap '_rc=$?; _sun_report_timings; progress RESULT "$_rc"' EXIT   # replaces the guided trap above: it must still write the RESULT line
 if declare -f say >/dev/null; then eval "$(declare -f say | sed '1s/^say /_say_ui /')"; say() { _sun_stage "$*"; _say_ui "$@"; }; fi
+[ -z "${SUNSHINE_GUIDED:-}" ] && sun_banner "Update"
 if [ -n "$BUNDLE_APPLY" ]; then   # no network: the databases and packages come from the bundle, signatures are still checked
   say "$(loc "Updating from the offline bundle")"
   take_restore_point "Before an offline update" || finish 1
