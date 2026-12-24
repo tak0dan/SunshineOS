@@ -1104,7 +1104,6 @@ Bundle ready:	Пакет готовий:
 Not a bundle: SHA256SUMS is missing	Це не пакет: немає SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	Пакет пошкоджено або змінено: нічого не встановлено
 Unattended update deferred:	Автоматичне оновлення відкладено:
-# care windows (sunshine-update-gui, sunshine-health-gui, sunshine-update-tray; VIS-GUI)
 A new Sunshine OS release is out	Вийшов новий випуск Sunshine OS
 A restart is needed	Потрібне перезавантаження
 A restore point is made first, when the system supports it.	Спершу створюється точка відновлення, якщо система це підтримує.
