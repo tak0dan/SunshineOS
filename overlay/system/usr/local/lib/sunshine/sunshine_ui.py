@@ -567,13 +567,13 @@ class Ui(_V2):
 
     # -- colours and glyphs
     def sgr(self, name):
-        code = self.s.get("color." + name)
-        if self.light and "light.color." + name in self.s:
-            code = self.s["light.color." + name]
-        if name == "accent" and ("sun.%s.%s.accent" % (self.sun, "light" if self.light else "dark")) in self.s:
-            code = self.s["sun.%s.%s.accent" % (self.sun, "light" if self.light else "dark")]
-        if self.depth == 16 and "color16." + name in self.s:
-            code = self.s[("light." if self.light and "light.color16." + name in self.s else "") + "color16." + name]
+        mode = "light" if self.light else "dark"
+        if self.depth == 16:                       # basic colours only: the colour16 keys, else the v1 colour (basic codes)
+            code = self.s.get(("light." if self.light and "light.color16." + name in self.s else "") + "color16." + name) or self.s.get("color." + name)
+        else:
+            code = self.s.get(mode + ".color." + name) or self.s.get("color." + name)
+            if name == "accent":
+                code = self.s.get("sun.%s.%s.accent" % (self.sun, mode)) or code
         return "\033[%sm" % code if self.color and code else ""
 
     @property
@@ -605,19 +605,19 @@ class Ui(_V2):
         glyph = self.s["glyph.section"] if self.cozy else self.s["plain.section"]
         self._print("%s%s%s%s %s%s  %s(%s/%s)%s" % (self._nl(), self.sgr("title"), self.sgr("bold"), glyph, self.tr(title), self.reset, self.sgr("dim"), n, total, self.reset))
 
-    def _lead(self, color, text):
-        self._print("%s%s%s" % (self.sgr(color), text, self.reset))
+    def _lead(self, color, mark, text):
+        self._wrapped(self.sgr(color) + mark + " ", 2, text, self.sgr(color), self.reset)
 
     def lead_ok(self, text):
         if self.plain:
             return self._print("%s: %s" % (self.tr("OK"), self.tr(text)))
         mark = "%s %s" % (self.s["glyph.ok"], self.s.get("cozy.ok", "")) if self.cozy else self.s.get("plain.ok", self.s["glyph.ok"])
-        self._lead("pine" if self.night else "ok", "%s %s" % (mark, self.tr(text)))
+        self._lead("pine" if self.night else "ok", mark, self.tr(text))
 
     def lead_bad(self, text):
         if self.plain:
             return self._print("%s: %s" % (self.tr("FAILED"), self.tr(text)))
-        self._lead("bad", "%s %s %s" % (self.s["glyph.bad"], self.s.get("cozy.bad_night" if self.night else "cozy.bad", ""), self.tr(text)))
+        self._lead("bad", "%s %s" % (self.s["glyph.bad"], self.s.get("cozy.bad_night" if self.night else "cozy.bad", "")), self.tr(text))
 
     # -- indented status lines under a section (the shape sunshine-health-scan reads: "  ✘ text", "  ! text")
     def item(self, kind, text):
@@ -630,16 +630,18 @@ class Ui(_V2):
         mark = self.s[mark] + (" " + self.tr("fixed:") if kind == "fixed" else "")
         self._wrapped("%s%s%s%s " % (pad, self.sgr(color), mark, self.reset), vlen(pad) + vlen(mark) + 1, self.tr(text))
 
-    def _wrapped(self, head, hang, text):
+    def _wrapped(self, head, hang, text, color="", tail=""):
         """head + text; on a terminal a line wider than the screen wraps at spaces with a hanging indent (never cut, never wrapped by the terminal)."""
         room = self.width() - 1 - hang
         if not self.out.isatty() or room < 10 or vlen(text) <= room:
-            return self._print(head + text)
+            return self._print(head + text + tail)
         import textwrap
-        lines = textwrap.wrap(text, room, break_long_words=True) or [""]
-        self._print(head + lines[0])
+        extra = max(vlen(head) - hang, 0)                        # a head wider than the hang (emoji marks) takes room from the first line
+        lines = textwrap.wrap(text, room, initial_indent=" " * extra, break_long_words=True) or [""]
+        lines[0] = lines[0][extra:]
+        self._print(head + lines[0] + tail)
         for ln in lines[1:]:
-            self._print(" " * hang + ln)
+            self._print(" " * hang + color + ln + tail)
 
     def ok(self, text): self.item("ok", text)
     def warn(self, text): self.item("warn", text)
@@ -648,7 +650,8 @@ class Ui(_V2):
     def fixed(self, text): self.item("fixed", text)
 
     def bullet(self, text):
-        self._print("%s%s %s" % (" " * int(self.s.get("layout.item_indent", 2)), self.s.get("glyph.bullet", "-"), self.tr(text)))
+        pad = " " * int(self.s.get("layout.item_indent", 2))
+        self._wrapped("%s%s " % (pad, self.s.get("glyph.bullet", "-")), len(pad) + 2, self.tr(text))
 
     def kv(self, key, value, key_width=14):
         key = self.tr(key)

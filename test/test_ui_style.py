@@ -73,8 +73,8 @@ class Golden(unittest.TestCase):
 
     def test_colour_on_a_terminal(self):
         out = shell(scratch_env())
-        self.assertIn("\x1b[38;5;220m", out)        # heading yellow
-        self.assertIn("\x1b[31m", out)              # failure red
+        self.assertIn("\x1b[%sm" % sunshine_ui.load_style(STYLE)["dark.color.title"], out)        # heading: generated from the design tokens
+        self.assertIn("\x1b[%sm" % sunshine_ui.load_style(STYLE)["dark.color.bad"], out)        # failure colour from the tokens
         self.assertEqual(ANSI.sub("", re.sub(r"\x1b\[[0-9;]*m", "", out)), shell(scratch_env(), tty=False))
 
     def test_no_color_and_dumb_are_plain(self):
@@ -109,7 +109,7 @@ class Golden(unittest.TestCase):
         self.assertIn("\r", moving)                 # the graph is redrawn in place
         self.assertNotIn("\r", still)
         self.assertIn("Working ...", still)
-        self.assertIn("\x1b[32m", still)            # colour stays
+        self.assertIn("\x1b[%sm" % sunshine_ui.load_style(STYLE)["dark.color.ok"], still)            # colour stays
         s = Tty()
         u = sunshine_ui.Ui(stream=s, env=scratch_env({"SUNSHINE_REDUCE_MOTION": "1"}), night=False)
         with u.working("Working"):

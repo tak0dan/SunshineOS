@@ -70,7 +70,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
  SUN_SUN=${SUNSHINE_SUN:-$(sun_conf sun '')}; SUN_SUN=${SUN_SUN,,}
  if [ "$SUN_ASCII" = 1 ]; then for _k in "${!S[@]}"; do [[ $_k == ascii.* ]] && S[${_k#ascii.}]=${S[$_k]}; done; fi
  [ "$SUN_PLAIN" = 1 ] && SUN_ANIM=off
- _sgr() { local m=dark c=${S[color.$1]:-}; [ "$SUN_LIGHT" = 1 ] && m=light && [ -n "${S[light.color.$1]:-}" ] && c=${S[light.color.$1]}
+ _sgr() { local m=dark c=${S[color.$1]:-}; [ "$SUN_LIGHT" = 1 ] && m=light; [ -n "${S[$m.color.$1]:-}" ] && c=${S[$m.color.$1]}
    [ "$1" = accent ] && [ -n "${S[sun.$SUN_SUN.$m.accent]:-}" ] && c=${S[sun.$SUN_SUN.$m.accent]}
    if [ "$SUN_DEPTH" = 16 ] && [ -n "${S[color16.$1]:-}" ]; then c=${S[color16.$1]}; [ "$m" = light ] && [ -n "${S[light.color16.$1]:-}" ] && c=${S[light.color16.$1]}; fi
    [ -n "$c" ] && printf '\e[%sm' "$c"; }
@@ -86,8 +86,8 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
  sun_sec() { [ "$SUN_PLAIN" = 1 ] && { [ "$SUN_MODE" = compact ] || echo; loc "$*"; echo; return; }; _sun_night_notice; [ "$SUN_MODE" = compact ] || echo; printf '%s%s %s%s\n' "$Y$B" "$(_cozy "${S[glyph.section]}" "${S[plain.section]}")" "$(loc "$*")" "$N"; }
  sec() { sun_sec "$@"; }
  say() { sec "$@"; }
- ok()  { [ "$SUN_PLAIN" = 1 ] && { printf '%s: %s\n' "$(loc OK)" "$(loc "$*")"; return; }; printf '%s%s %s%s\n' "$OKC" "$(_cozy "${S[glyph.ok]} ${S[cozy.ok]}" "${S[plain.ok]}")" "$(loc "$*")" "$N"; }
- bad() { [ "$SUN_PLAIN" = 1 ] && { printf '%s: %s\n' "$(loc FAILED)" "$(loc "$*")"; return; }; printf '%s%s %s%s\n' "$R" "$BADI" "$(loc "$*")" "$N"; }
+ ok()  { [ "$SUN_PLAIN" = 1 ] && { printf '%s: %s\n' "$(loc OK)" "$(loc "$*")"; return; }; _sun_wrapped "$OKC$(_cozy "${S[glyph.ok]} ${S[cozy.ok]}" "${S[plain.ok]}") " 2 "$(loc "$*")" "$OKC" "$N"; }
+ bad() { [ "$SUN_PLAIN" = 1 ] && { printf '%s: %s\n' "$(loc FAILED)" "$(loc "$*")"; return; }; _sun_wrapped "$R$BADI " 2 "$(loc "$*")" "$R" "$N"; }
  cozy_done() { [ "$SUN_COZY" = on ] || return 0
    if [ "$SUN_NIGHT" = 1 ]; then printf '%s\n' "$IRIS$(t cozy_done_night 'You really should rest now. Take a good care of your health 🌙💤')$N"
    else printf '%s\n' "$Y$(t cozy_done 'All done. Have a warm cup of tea and enjoy the sunshine ☀️🍵')$N"; fi; }
@@ -95,9 +95,12 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
  # ---- the shared building blocks of a check/report tool (same shapes as sunshine_ui.py) ----
  # sun_item KIND text...: two spaces, the mark, the text. ok/bad/warn/info/fixed; fixed reads "↺ fixed: text".
  # _sun_wrapped HEAD HANG TEXT: on a terminal a line wider than the screen wraps at spaces with a hanging indent
- _sun_wrapped() { local head=$1 hang=$2 text=$3 room first rest; _sun_size; room=$((SUN_COLS - 1 - hang))
-   if ! [ -t 1 ] || [ "$room" -lt 10 ] || [ "${#text}" -le "$room" ]; then printf '%s%s\n' "$head" "$text"; return; fi
-   first=1; while IFS= read -r rest; do if [ $first = 1 ]; then printf '%s%s\n' "$head" "$rest"; first=0; else printf '%*s%s\n' "$hang" '' "$rest"; fi; done < <(printf '%s\n' "$text" | fold -s -w "$room" | sed 's/ *$//'); }
+ _sun_wrapped() { local head=$1 hang=$2 text=$3 col=${4-} tl=${5-} room first rest; _sun_size; room=$((SUN_COLS - 1 - hang))
+   if [ -t 1 ] && [ "${#text}" -gt "$room" ]; then   # a head wider than the hang (an emoji mark is 2 cells, ${#} counts 1) takes room from the first line
+     local vis; vis=$(printf '%s' "$head" | sed 's/\x1b\[[0-9;]*m//g'); [ "${#vis}" -gt "$hang" ] && room=$((room - (${#vis} - hang)))
+     printf '%s' "$vis" | LC_ALL=C.UTF-8 grep -qP '[\x{1F000}-\x{1FFFF}]' 2>/dev/null && room=$((room - 1)); fi
+   if ! [ -t 1 ] || [ "$room" -lt 10 ] || [ "${#text}" -le "$room" ]; then printf '%s%s%s\n' "$head" "$text" "$tl"; return; fi
+   first=1; while IFS= read -r rest; do if [ $first = 1 ]; then printf '%s%s%s\n' "$head" "$rest" "$tl"; first=0; else printf '%*s%s%s%s\n' "$hang" '' "$col" "$rest" "$tl"; fi; done < <(printf '%s\n' "$text" | fold -s -w "$room" | sed 's/ *$//'); }
  sun_item() { local kind=$1 c mark pad msg; shift
    pad=$(printf '%*s' "${S[layout.item_indent]:-2}" '')
    if [ "$SUN_PLAIN" = 1 ]; then case $kind in ok) mark=OK;; bad) mark=FAILED;; warn) mark=Warning;; fixed) mark=Fixed;; *) mark=Note;; esac
@@ -106,7 +109,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
      fixed) c=$G mark="${S[glyph.fixed]} $(loc 'fixed:')";; *) c=$D mark=${S[glyph.info]};; esac
    msg=$(loc "$*"); _sun_wrapped "$pad$c$mark$N " $(( ${#pad} + ${#mark} + 1 )) "$msg"; }
  sun_step() { local n=$1 total=$2; shift 2; [ "$SUN_PLAIN" = 1 ] && { [ "$SUN_MODE" = compact ] || echo; printf '%s %s %s %s: %s\n' "$(loc Step)" "$n" "$(loc of)" "$total" "$(loc "$*")"; return; }; _sun_night_notice; [ "$SUN_MODE" = compact ] || echo; printf '%s%s %s%s  %s(%s/%s)%s\n' "$Y$B" "$(_cozy "${S[glyph.section]}" "${S[plain.section]}")" "$(loc "$*")" "$N" "$D" "$n" "$total" "$N"; }
- sun_bullet() { printf '%*s%s %s\n' "${S[layout.item_indent]:-2}" '' "${S[glyph.bullet]}" "$(loc "$*")"; }
+ sun_bullet() { local p; p=$(printf '%*s' "${S[layout.item_indent]:-2}" ''); _sun_wrapped "$p${S[glyph.bullet]} " $(( ${#p} + 2 )) "$(loc "$*")"; }
  sun_kv() { local k; k=$(loc "$1"); _sun_wrapped "$(printf '  %s%-*s%s ' "$D" "${SUN_KV_W:-14}" "$k" "$N")" $((3 + ${SUN_KV_W:-14})) "$2"; }
  # sun_table: TSV on stdin, first line the headers; columns padded to their widest cell, the line clipped to the terminal (never wrapped)
  sun_table() { _sun_size; local gap; gap=$(printf '%*s' "${S[layout.table_gap]:-2}" '')

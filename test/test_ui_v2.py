@@ -160,23 +160,23 @@ class Modes(unittest.TestCase):
 
 class Theme(unittest.TestCase):
     def test_light_terminal_uses_token_colours(self):
-        import json
-        sol = json.loads((ROOT / "docs/tools-style-tokens.json").read_text())["suns"]["sol"]
         for extra in ({"SUNSHINE_THEME": "light"}, {"COLORFGBG": "0;15"}, {"COLORFGBG": "0;default;15"}):
             u, s = ui(extra=extra)
             u.sec("A"); u.lead_ok("fine"); u.bad("broken")
-            self.assertIn("\x1b[38;5;%dm" % sol["light"]["ansi256"]["warning_text"], s.getvalue(), extra)
+            self.assertIn("\x1b[%sm" % sunshine_ui.load_style(STYLE)["light.color.title"], s.getvalue(), extra)
             self.assertNotIn("\x1b[38;5;220m", s.getvalue())
             out = run_pty(["bash", "-c", '. "$1"; sec A; ok fine', "x", str(UI_SH)], scratch_env(extra))
-            self.assertIn("\x1b[38;5;%dm" % sol["light"]["ansi256"]["warning_text"], out, ("sh", extra))
+            self.assertIn("\x1b[%sm" % sunshine_ui.load_style(STYLE)["light.color.title"], out, ("sh", extra))
         u, s = ui(extra={"COLORFGBG": "15;0"}); u.sec("A")
-        self.assertIn("\x1b[38;5;220m", s.getvalue())            # dark background: the v1 palette
+        self.assertIn("\x1b[%sm" % sunshine_ui.load_style(STYLE)["dark.color.title"], s.getvalue())            # dark background: the dark token palette
 
     def test_sun_follows_the_accent(self):
+        want = sunshine_ui.load_style(STYLE)["sun.betelgeuse.dark.accent"]
+        self.assertNotEqual(want, sunshine_ui.load_style(STYLE)["sun.sol.dark.accent"])
         u, s = ui(extra={"SUNSHINE_SUN": "betelgeuse"}); u.header("X")
-        self.assertIn("\x1b[38;5;41m", s.getvalue())
+        self.assertIn("\x1b[%sm" % want, s.getvalue())
         out = run_pty(["bash", "-c", '. "$1"; sun_header X', "x", str(UI_SH)], scratch_env({"SUNSHINE_SUN": "betelgeuse"}))
-        self.assertIn("\x1b[38;5;41m", out)
+        self.assertIn("\x1b[%sm" % want, out)
 
     def test_generated_colours_are_current(self):
         subprocess.run([sys.executable, str(ROOT / "tools/gen-ui-colors.py"), "--check"], check=True)
@@ -184,6 +184,16 @@ class Theme(unittest.TestCase):
 
 class Wrap(unittest.TestCase):
     LONG = "Звільнити місце: старі завантаження, непотрібні пакунки, журнали та інші речі, яких більше ніхто не потребує"
+
+    def test_lead_and_bullet_lines_wrap_too(self):
+        u, s = ui(cols=40, extra={"NO_COLOR": "1"})
+        u.lead_bad(self.LONG); u.lead_ok(self.LONG); u.bullet(self.LONG)
+        lines = s.getvalue().splitlines()
+        self.assertTrue(all(sunshine_ui.vlen(l) <= 39 for l in lines), lines)
+        self.assertGreater(len(lines), 6)
+        code = '. "$1"; bad "$2"; ok "$2"; sun_bullet "$2"'
+        out = run_pty(["bash", "-c", code, "x", str(UI_SH), self.LONG], scratch_env({"NO_COLOR": "1"}), cols=40)
+        self.assertTrue(all(sunshine_ui.vlen(l) <= 39 for l in out.splitlines()), out)
 
     def test_items_wrap_with_hanging_indent_on_a_terminal(self):
         u, s = ui(cols=40, extra={"NO_COLOR": "1"})
