@@ -173,6 +173,9 @@ class CareEntry(unittest.TestCase):
                 self.assertEqual(info["plan"], [["rm", "-f", "/var/lib/pacman/db.lck"]])
                 self.assertFalse((f.bin / "gone").exists())                       # a dry run changes nothing
                 self.assertEqual(fixes.care_checks(["pacman-lock", "nope"], {"root": str(f.root)})[0]["status"], "issue")
+                row = fixes.care_checks(["pacman-lock"], {"root": str(f.root)})[0]
+                self.assertEqual(row["result"], "issue")
+                self.assertIn("lock file exists", row["reasoning"])
                 self.assertFalse(fixes.care_rung("pacman-lock/nope", {}, {"root": str(f.root)})[0])
                 self.assertEqual(fixes.care_rung("no-such/x", {}, {})[1]["exit"], 2)
             finally:

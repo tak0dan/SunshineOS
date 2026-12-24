@@ -380,4 +380,8 @@ def care_checks(ids, ctx=None):
     c = _care_ctx(ctx or {})
     have = {k.id for k in load_checks()}
     rep = run(c, select([i for i in ids if i in have]))
-    return rep.to_json()["checks"]
+    rows = rep.to_json()["checks"]
+    for row in rows:     # spec 7.2 names: result (= status) and reasoning (= the reason, with the cause for an issue)
+        row["result"] = row["status"]
+        row["reasoning"] = row["reason"] + (f" (cause: {row['cause']})" if row.get("cause") else "")
+    return rows
