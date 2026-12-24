@@ -16,13 +16,13 @@ La configuration NixOS d’Eirwen est maintenue dans `nixos/eirwen/` et install�
 | Sun | Rôle | État |
 |---|---|---|
 | **Sol** | L’édition principale | publiée |
-| **Sirius** | Sol plus la configuration déclarative (Nix, `sunshine-declare`) | construite avec `SUNSHINE_EDITION=Sirius` |
+| **Sirius** | Sol plus la configuration déclarative (Nix, `sunshine-declare`) | alpha ; choisie dans la Starmap de l’ISO commune (`SUNSHINE_EDITION=Sirius` sert aux tests isolés) ; 17 installations avec l’installateur texte réussies en VM |
 | **Betelgeuse** | Base façon SteamOS à l’apparence Sunshine (`/usr` en lecture seule, retour en arrière par instantanés, réinitialisation d’usine, session Steam Console), adaptable avec des Moons | installée avec les sept Moons en mode BIOS dans une VM et démarrée |
 | **Capella** | Un environnement de développement solide pour les utilisateurs : éditeurs avec extensions, automatisation, groupes d’applications, optimisation de compilation | construite : `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
 | **Polaris** | XFCE façon AthenaOS avec fonds d’écran ASCII et outils préchargés ; pare-feu en refus par défaut, trafic routé par Tor avec ponts, coupe-circuit | construite : `sunshine-edition-polaris` ; pare-feu, routage par Tor, coupe-circuit, mode laboratoire et retour en arrière testés contre un vrai Tor dans un conteneur ; les ponts avec de vrais transports et les réglages XFCE par défaut ne sont pas encore testés |
 | **Canopus** | L’image pour les développeurs de SunshineOS : bancs de test Docker, scripts de construction de l’ISO, la suite d’outils, un environnement de développement solide | disponible dans le menu de l’installateur |
 | **Eirwen · WISE J085510.83** | Une base NixOS réécrite avec un flux de configuration déclaratif et graphique ; illustrations bleu-cyan et cinq fonds d’écran | l’installateur nettoie désormais la cible Arch temporaire et garde la sélection d’applications d’Eirwen sur le backend NixOS ; les tests complets Calamares et ISO en VM sont en attente |
-| **Eliz(Y3l4Z-4V3T4)** | La Sun Plasma du quotidien la plus simple et la plus accueillante, avec réparation guidée, récupération après mise à jour et illustrations de tournesols rose et or | paquet d’édition et cinq fonds d’écran construits ; tests d’intégration avec l’ISO en attente |
+| **Eliz(Y3l4Z-4V3T4)** | La Sun Plasma du quotidien la plus simple et la plus accueillante, avec réparation guidée, récupération après mise à jour et illustrations de tournesols rose et or | beta ; l’installateur texte et le démarrage du système installé ont réussi dans une VM (build de test du 2026-12-24) ; le parcours avec clics dans Calamares n’est pas testé |
 
 Remarques : Polaris doit dire « à confidentialité renforcée » (privacy-hardened), pas « anonyme », et nécessite un mode laboratoire qui ouvre volontairement le pare-feu au réseau local
 (les outils de pentest ne peuvent pas scanner à travers Tor). Le tactile et la rotation automatique font partie de toutes les éditions (le système de base), ce n’est pas une édition.
@@ -51,6 +51,10 @@ Vega, Deneb et Arcturus de la première proposition sont aussi des Moons : les n
 - JSON du flavor : `id`, `name`, `tagline`, `description`, `available`, `order`, `color`, `x`, `y`, `magnitude`, `features`, `package_backend` facultatif (`arch` par défaut, `nixos` pour les Suns NixOS natives), `packages` (noms de paquets du backend), `sunshine` (métapaquets Sunshine), `apps` (ID du catalogue) et `moons` (chacune avec `id`, `name`, `description`, `packages`, `apps`, `sunshine`). Les sélections NixOS sont résolues via le manifeste natif d’applications Nix et n’entrent jamais dans la transaction Arch.
 - Règle d’empaquetage : un paquet `sunshine-*` ne contient que des fichiers propres à Sunshine et ne dépend que d’autres paquets `sunshine-*` ; les applications upstream sont listées dans le JSON.
 
-## Sun future
+## D’autres Suns sur la Starmap
 
-**Midra** apparaît sur la Starmap comme une entrée de feuille de route désactivée. Elle est prévue comme un système Gentoo Stage 3 avec un interpréteur de commandes de style pacman pour Portage et des illustrations de flammes frénétiques jaune-orange toxique néon. Elle n’est pas encore installable ni publiée.
+| Sun | Rôle | État |
+|---|---|---|
+| **Priorus** | Arch dessous, Portage dessus : la base du système reste à pacman, les autres logiciels viennent de Portage de Gentoo via un interpréteur de commandes de style pacman qui explique chaque différence ; connexion internet nécessaire | stable ; une installation Calamares sur la base Arch a réussi dans une VM (UEFI, ext4) ; btrfs et chiffrement non exécutés |
+| **Midra** | Gentoo depuis le stage 3 officiel (signature vérifiée) avec KDE Plasma de l’hôte binaire de Gentoo, SDDM et NetworkManager ; illustrations jaune-orange néon ; en ligne uniquement (environ 3 Go de téléchargements, 30 à 60 minutes) | beta, sélectionnable ; le système installé démarre jusqu’à l’écran de connexion Plasma dans une VM ; l’installation depuis l’ISO via Calamares et GRUB reste à vérifier |
+| **Temple** | TempleOS V5.03 converti sur place par un script qui vérifie chaque étape et écrit son propre retour en arrière, avec un gestionnaire de fenêtres en mosaïque facultatif en HolyC ; en ligne uniquement | beta ; son gestionnaire de fenêtres en mosaïque ne déplace ni ne masque encore les fenêtres, il n’a pas été essayé sur du matériel réel et le TOOM inclus reste désactivé |
