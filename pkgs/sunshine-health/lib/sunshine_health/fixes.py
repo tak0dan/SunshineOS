@@ -32,7 +32,7 @@ PROVIDERS = {"paccache": "pacman-contrib", "btrfs": "btrfs-progs", "xfs_repair":
              "sunshine-boot-rebuild": "sunshine-boot-rebuild", "sunshine-mirrors": "sunshine-mirrors", "sunshine-snapshot": "sunshine-snapshot",
              "sunshine-fix-pacman": "sunshine-base", "sunshine-keyring-ensure": "sunshine-base", "sunshine-pacnew": "sunshine-base",
              "sunshine-identity": "sunshine-base", "sunshine-boot-repair": "sunshine-base", "sunshine-drivers": "sunshine-base",
-             "sunshine-repo": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update"}
+             "sunshine-repo": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update", "sunshine-selfheal": "sunshine-base"}
 
 
 @dataclass
@@ -224,6 +224,12 @@ def _synced(ctx, names):
     return [n for n in names if n in have]
 
 
+def _selfheal(ctx, r):
+    """rung 0 for Sunshine packages: selfheal restores from the manifest, the cache and the fallback payload (it owns those files); other packages skip it"""
+    names = [n for n in _pkgs(r, "pkgs") if n.startswith("sunshine-")]
+    return [Step(["sunshine-selfheal", "repair", "--only", n, "--quiet"], f"restore the files of {n} from its integrity manifest") for n in names]
+
+
 def _reinstall_cached(ctx, r):
     files = []
     for n in _pkgs(r, "pkgs"):
@@ -326,7 +332,8 @@ LADDERS = {
                       S("drop-orphan-cache", "delete cached files that no installed package and no sync-database entry needs (installed versions are kept)", _cache_orphans, safe=True),
                       S("pacman-sc", "pacman -Sc: remove cached files of uninstalled packages, keep every installed version (no pacman-contrib needed)",
                         lambda c, r: [Step(["pacman", "-Sc", "--noconfirm"], "clean the package cache")], safe=True)],
-    "changed-files": [S("reinstall-from-cache", "put the damaged packages back from the package cache (the installed version, no download)", _reinstall_cached, safe=False),
+    "changed-files": [S("selfheal", "let sunshine-selfheal restore the Sunshine packages' files (manifest hashes, cache, fallback payload)", _selfheal, safe=True),
+                      S("reinstall-from-cache", "put the damaged packages back from the package cache (the installed version, no download)", _reinstall_cached, safe=False),
                       S("reinstall-from-mirror", "download the damaged packages again (only packages the sync databases know)", _reinstall_synced, net=True),
                       S("sync-and-reinstall", "refresh the package lists, then download them again", lambda c, r: [Step(["pacman", "-Sy", "--noconfirm"], "refresh the lists")] + _reinstall_synced(c, r), net=True)],
     "pacnew": [S("primary", "merge the safe cases", None, safe=True)],

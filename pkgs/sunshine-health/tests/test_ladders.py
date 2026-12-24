@@ -273,6 +273,17 @@ class ChangedFilesRungs(unittest.TestCase):
             self.assertEqual(fixes._reinstall_synced(c, Result("issue", "x", severity="low", data={"pkgs": ["aur-thing"]})), [])
 
 
+class SelfhealRung(unittest.TestCase):
+    def test_selfheal_is_rung_zero_for_sunshine_packages_only(self):
+        from sunshine_health.core import Result
+        with Fake() as f:
+            r = Result("issue", "x", severity="medium", data={"pkgs": ["sunshine-base", "bash"]})
+            steps = fixes._selfheal(f.ctx(), r)
+            self.assertEqual([s.argv for s in steps], [["sunshine-selfheal", "repair", "--only", "sunshine-base", "--quiet"]])
+            ch = next(c for c in engine.load_checks() if c.id == "changed-files")
+            self.assertEqual(fixes.ladder(ch, r)[0].id, "selfheal")
+
+
 class Online(unittest.TestCase):
     def test_a_local_file_repository_is_not_offline(self):
         from sunshine_health.core import Ctx
