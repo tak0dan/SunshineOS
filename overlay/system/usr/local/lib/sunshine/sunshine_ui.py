@@ -446,7 +446,8 @@ class _V2:
                 continue
             t0 = time.time()
             try:
-                with self.working("%s: %s" % (self.tr(label), self.tr(name))):
+                step_label = "%s: %s" % (self.tr(label), self.tr(name))        # already translated
+                with self.working(step_label):
                     value = fn()
                 found = name
                 attempts.append({"strategy": name, "kind": kind, "state": "ok", "seconds": time.time() - t0})

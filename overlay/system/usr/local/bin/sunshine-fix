@@ -149,7 +149,7 @@ preset_reset_snapper() {
 
 # --- first aid: one domain after the other, each repaired by sunshine-health's ladders and verified; stop when everything is healthy ---
 HC=${SUNSHINE_HEALTH:-sunshine-health}   # a test points this at a stub
-need_health() {   # the tool that does the work must exist: put it back from the package cache, then the mirrors, then say how to do it by hand
+need_health() {   # the tool that does the work must exist: put it back from the package cache, then the mirrors, then print how to do it by hand
   command -v "$HC" >/dev/null && return 0
   bad "sunshine-health is missing: restoring it"
   $SUDO sunshine-fix-pacman >/dev/null 2>&1 || true

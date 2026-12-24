@@ -563,3 +563,18 @@ Later	Später
 What is new in Sunshine OS and the release notes of each image: run sunshine-news	Neues in Sunshine OS und die Versionshinweise jedes Images: sunshine-news ausführen
 Report a problem or ask (online)	Problem melden oder fragen (online)
 a Sunshine signing key has expired or expires within 30 days (sunshine-keyring-ensure fetches the current one)	ein Sunshine-Signaturschlüssel ist abgelaufen oder läuft in 30 Tagen ab (sunshine-keyring-ensure holt den aktuellen)
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	Von Hand: Starte das Sunshine-Live-Medium und führe aus: sudo sunshine-rescue repair; oder: sudo pacman -S sunshine-health
+FAILED	FEHLGESCHLAGEN
+OK	OK
+Row	Zeile
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	Immer noch nicht in Ordnung? 1) sunshine-fix reset  (Sun-Standardwerte, deine Dateien bleiben)   2) Live-Medium starten: sudo sunshine-rescue repair
+What is left	Was übrig ist
+done	erledigt
+everything is healthy now: stopping here	jetzt ist alles gesund: ich höre hier auf
+going on without a restore point	ich mache ohne Wiederherstellungspunkt weiter
+nothing to repair here	hier gibt es nichts zu reparieren
+skipped	übersprungen
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman wurde nicht fertig: das Zurücksetzen läuft mit dem weiter, was funktioniert
+sunshine-health is missing: restoring it	sunshine-health fehlt: ich stelle es wieder her
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	das Zurücksetzen wurde nicht fertig; der zuvor angelegte Wiederherstellungspunkt bringt den alten Zustand zurück (sunshine-snapshot list)
+working	läuft

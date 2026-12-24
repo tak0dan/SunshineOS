@@ -1110,3 +1110,18 @@ Step	Étape
 of	sur
 now	maintenant
 Detail:	Détail :
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	À la main : démarre le support live Sunshine et lance : sudo sunshine-rescue repair ; ou : sudo pacman -S sunshine-health
+FAILED	ÉCHEC
+OK	OK
+Row	Ligne
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	Toujours pas bon ? 1) sunshine-fix reset  (réglages de Sun, tes fichiers restent)   2) démarre le support live : sudo sunshine-rescue repair
+What is left	Ce qui reste
+done	terminé
+everything is healthy now: stopping here	tout est sain maintenant : arrêt ici
+going on without a restore point	je continue sans point de restauration
+nothing to repair here	rien à réparer ici
+skipped	ignoré
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman n’a pas terminé : la réinitialisation continue avec ce qui fonctionne
+sunshine-health is missing: restoring it	sunshine-health est absent : je le rétablis
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	la réinitialisation n’a pas terminé ; le point de restauration créé au départ rétablit l’ancien état (sunshine-snapshot list)
+working	en cours

@@ -1109,3 +1109,18 @@ Step	Крок
 of	з
 now	зараз
 Detail:	Подробиці:
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	Вручну: завантажте живий носій Sunshine і виконайте: sudo sunshine-rescue repair; або: sudo pacman -S sunshine-health
+FAILED	НЕВДАЧА
+OK	ГАРАЗД
+Row	Рядок
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	Усе ще не так? 1) sunshine-fix reset  (типові налаштування Sun, ваші файли лишаються)   2) завантажте живий носій: sudo sunshine-rescue repair
+What is left	Що залишилося
+done	готово
+everything is healthy now: stopping here	тепер усе справне: зупиняюся
+going on without a restore point	продовжую без точки відновлення
+nothing to repair here	тут нічого ремонтувати
+skipped	пропущено
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman не завершився: скидання триває з тим, що працює
+sunshine-health is missing: restoring it	sunshine-health відсутній: відновлюю його
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	скидання не завершилося; точка відновлення, створена першою, поверне старий стан (sunshine-snapshot list)
+working	працює

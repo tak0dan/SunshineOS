@@ -1110,3 +1110,18 @@ Step	Paso
 of	de
 now	ahora
 Detail:	Detalle:
+By hand: boot the Sunshine live medium and run: sudo sunshine-rescue repair; or: sudo pacman -S sunshine-health	A mano: arranca el medio en vivo de Sunshine y ejecuta: sudo sunshine-rescue repair; o: sudo pacman -S sunshine-health
+FAILED	FALLO
+OK	OK
+Row	Fila
+Still not right? 1) sunshine-fix reset  (Sun defaults, your files stay)   2) boot the live medium: sudo sunshine-rescue repair	¿Sigue sin ir bien? 1) sunshine-fix reset  (valores de Sun, tus archivos se quedan)   2) arranca el medio en vivo: sudo sunshine-rescue repair
+What is left	Lo que queda
+done	listo
+everything is healthy now: stopping here	ahora todo está sano: me detengo aquí
+going on without a restore point	continúo sin punto de restauración
+nothing to repair here	aquí no hay nada que reparar
+skipped	omitido
+sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-fix-pacman no terminó: el restablecimiento sigue con lo que funciona
+sunshine-health is missing: restoring it	falta sunshine-health: lo restauro
+the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	el restablecimiento no terminó; el punto de restauración creado antes devuelve el estado anterior (sunshine-snapshot list)
+working	en curso

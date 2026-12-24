@@ -1,15 +1,7 @@
 {
  "drawn_contrast": [
   "error@dark #cd0000=2.81",
-  "error@light #ffd700=1.30",
-  "fallback-ladder@dark #cd0000=2.81",
-  "fallback-ladder@light #00cd00=2.00",
-  "fallback-ladder@light #ffd700=1.30",
-  "success@light #00cd00=2.00",
-  "success@light #ffd700=1.30",
-  "warning@light #00cd00=2.00",
-  "warning@light #ffd700=1.30",
-  "working@light #ffd700=1.30"
+  "fallback-ladder@dark #cd0000=2.81"
  ],
  "bypass_library": [
   "sunshine-health"
@@ -37,20 +29,13 @@
  "l10n_wrap": [
   "error@es@40",
   "error@fr@40",
-  "fallback-ladder@es@40",
-  "fallback-ladder@fr@40",
-  "fallback-ladder@uk@40",
   "long-labels@es@40",
   "long-labels@fr@40",
   "long-labels@fr@80",
   "long-labels@uk@40",
   "needs-reboot@es@40",
   "needs-reboot@fr@40",
-  "needs-reboot@uk@40",
-  "warning@es@40",
-  "warning@fr@40",
-  "warning@fr@80",
-  "warning@uk@40"
+  "needs-reboot@uk@40"
  ],
  "l10n_short_labels": [],
  "gui_clipped": [
