@@ -1131,3 +1131,56 @@ No internet connection: trying the local package source.	Pas de connexion intern
 A package manager still holds the lock; try again when it is done.	Un gestionnaire de paquets détient encore le verrou ; réessayez quand il aura fini.
 Nothing is left half-done.	Plus rien n'est laissé à moitié fait.
 Some problems remain: run sunshine-update-run to update fully, or see the commands above.	Des problèmes subsistent : lancez sunshine-update-run pour une mise à jour complète, ou voyez les commandes ci-dessus.
+A new Sunshine OS release is out	Une nouvelle version de Sunshine OS est disponible
+A restart is needed	Un redémarrage est nécessaire
+A restore point is made first, when the system supports it.	Un point de restauration est créé d'abord, si le système le permet.
+A restore point was made first	Un point de restauration a été créé d'abord
+All up to date	Tout est à jour
+Check again	Vérifier à nouveau
+Check for updates	Rechercher des mises à jour
+Checking your system…	Vérification du système…
+Commands to run	Commandes à exécuter
+Copy without personal data	Copier sans données personnelles
+Could not check	Vérification impossible
+Critical	Critique
+Done	Terminé
+Done, not verified	Terminé, non vérifié
+Done, with notes	Terminé, avec remarques
+Everything is up to date	Tout est à jour
+Everything looks good	Tout va bien
+Evidence	Preuves
+Failed	Échec
+Fix what is safe	Réparer ce qui est sûr
+High	Élevé
+If anything breaks, go back from the boot menu or from the restore points.	Si quelque chose se casse, reviens en arrière depuis le menu de démarrage ou les points de restauration.
+Info	Information
+Keep the computer on until this says it is done.	Garde l'ordinateur allumé jusqu'à ce que ce message indique que c'est terminé.
+Low	Faible
+Medium	Moyen
+Needs attention	Demande votre attention
+Needs you	Votre action est requise
+Needs your decision	Votre décision est requise
+Not applicable	Sans objet
+Nothing was changed. You can try again, or make a support report.	Rien n'a été modifié. Tu peux réessayer ou créer un rapport d'assistance.
+Output	Sortie
+Problem	Problème
+Repairing…	Réparation…
+Restart to finish	Redémarre pour terminer
+Rolled back	Annulé
+Skipped	Ignoré
+System health	État du système
+The health check did not run	La vérification n'a pas été exécutée
+This only reads; nothing is changed.	Cette étape ne fait que lire ; rien n'est modifié.
+Update now	Mettre à jour maintenant
+Update stopped	Mise à jour interrompue
+Updating Sunshine OS	Mise à jour de Sunshine OS
+Verified	Vérifié
+Waiting	En attente
+What I tried	Ce que j'ai essayé
+Why	Pourquoi
+Working	En cours
+%s of %s checks passed.	%s vérifications réussies sur %s.
+%s things to look at	%s points à examiner
+%s updates are waiting	%s mises à jour en attente
+%s updates are waiting (some of them matter)	%s mises à jour en attente (certaines comptent)
+Nothing to fix	Rien à réparer

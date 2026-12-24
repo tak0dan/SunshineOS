@@ -35,6 +35,11 @@ try:
 except ImportError:
     news = None
 
+try:
+    import sunshine_qt as sq
+except ImportError:          # a damaged library directory must not take the Welcome window down: plain native widgets then
+    sq = None
+
 LIVE = os.path.exists("/run/archiso")
 CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "sunshine")
 NOSHOW = os.path.join(CONF_DIR, "welcome-disabled")
@@ -67,17 +72,6 @@ SETTINGS = {"KDE": "systemsettings", "XFCE": "xfce4-settings-manager", "BUDGIE":
             "GNOME": "gnome-control-center", "COSMIC": "cosmic-settings", "X-CINNAMON": "cinnamon-settings",
             "MATE": "mate-control-center", "LXQT": "lxqt-config"}
 
-STYLE = """
-QWidget { background: #1e1b2e; color: #f3eefc; font-size: 14px; }
-QLabel#title { font-size: 26px; font-weight: bold; color: #ffc43d; }
-QLabel#sub { color: #c9c0e0; }
-QPushButton { background: #2d2942; border: 1px solid #443f63; border-radius: 10px; padding: 14px; text-align: left; }
-QPushButton:hover { background: #3a3558; border-color: #ffc43d; }
-QPushButton#primary { background: #ffc43d; color: #1e1b2e; font-weight: bold; border: none; }
-QPushButton#primary:hover { background: #ffd56b; }
-QCheckBox { color: #c9c0e0; }
-QFrame#line { background: #443f63; max-height: 1px; }
-"""
 
 
 def run(cmd):
@@ -256,7 +250,7 @@ class Welcome(QWidget):
             banner = QLabel(tr("The installation is not finished.") + " " + note)
             banner.setObjectName("notice")
             banner.setWordWrap(True)
-            banner.setStyleSheet("QLabel#notice { background: #3a2a14; color: #ffd9a0; border: 1px solid #ffb86b; border-radius: 8px; padding: 10px; }")
+            banner.setStyleSheet((sq.notice_qss("notice") if sq else ""))
             outer.addWidget(banner)
             fin = self.button(tr("Finish the installation now\nNeeds internet: downloads what is missing"),
                               lambda: terminal("sudo sunshine-doctor --fix; echo; read -rp 'Press Enter to close.'", "Finish the installation"))
@@ -267,7 +261,7 @@ class Welcome(QWidget):
             rb = QLabel(back + " " + tr("The system that did not start is kept as @sunshine-failed (it uses disk space): see sudo sunshine-bootguard status and /var/log/sunshine-bootguard.log for what happened; when you no longer need it, remove it to free the space: sudo mount -o subvolid=5 /dev/<root partition> /mnt && sudo btrfs subvolume delete /mnt/@sunshine-failed."))
             rb.setObjectName("rollback")
             rb.setWordWrap(True)
-            rb.setStyleSheet("QLabel#rollback { background: #3a2a14; color: #ffd9a0; border: 1px solid #ffb86b; border-radius: 8px; padding: 10px; }")
+            rb.setStyleSheet((sq.notice_qss("rollback") if sq else ""))
             outer.addWidget(rb)
         grid = QGridLayout()
         grid.setSpacing(12)
@@ -337,10 +331,11 @@ class Welcome(QWidget):
         self.access.show()
 
     def button(self, text, fn):
-        b = QPushButton(text)
-        b.setCursor(Qt.CursorShape.PointingHandCursor)
-        b.clicked.connect(lambda: fn())
-        return b
+        if sq is None:
+            b = QPushButton(text)
+            b.clicked.connect(lambda: fn())
+            return b
+        return sq.Tile(text, fn)
 
     def toggle(self, on):
         os.makedirs(CONF_DIR, exist_ok=True)
@@ -404,10 +399,11 @@ def main():
         return 0
     if not first_instance() and "--autostart" in sys.argv:
         return 0
-    app = QApplication(sys.argv)
-    app.setDesktopFileName("sunshine-welcome")
-    app.setStyleSheet(STYLE)
-    app.setFont(QFont("Noto Sans", 10))
+    if sq:
+        app = sq.make_app(sys.argv, "sunshine-welcome")
+    else:
+        app = QApplication(sys.argv)
+        app.setDesktopFileName("sunshine-welcome")
     w = Welcome()
     w.show()
     if "--news" in sys.argv:

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=System Health
+Comment=Check the system and repair what is safe to repair
+Exec=/usr/local/bin/sunshine-health-gui
+Icon=utilities-system-monitor
+Categories=System;
