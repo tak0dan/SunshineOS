@@ -5,6 +5,15 @@
 #   sunshine-update --window force the separate window even when started from a terminal
 # The migration engine's interface (design: sunshine-update --check | --plan | --apply | --verify | --repair | --history):
 case "${1:-}" in
+  -h|--help)
+    cat <<'HELP'
+sunshine-update: update Sunshine OS (system packages, AUR, Flatpak, migrations, health check).
+  sunshine-update            the full update, with questions
+  sunshine-update --yes      take the default answer to every question
+  sunshine-update --window   open the update in its own window
+Engine modes (for experts): --check, --plan, --verify, --history, --apply, --repair.
+HELP
+    exit 0 ;;
   --check|--plan|--verify|--history|--apply|--repair)
     command -v sunshine-evolve >/dev/null || { echo "The migration engine is not installed (sudo pacman -S sunshine-evolution)." >&2; exit 1; }
     mode=$1; shift
@@ -16,7 +25,7 @@ case "${1:-}" in
 esac
 run=/usr/local/bin/sunshine-update-run
 if [ "${1:-}" = --window ]; then shift
-elif [ -t 0 ] && [ -t 1 ]; then
+elif { [ -t 0 ] && [ -t 1 ]; } || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then   # a terminal, or no desktop to open a window on
   export SUNSHINE_UPDATE_HERE=1
   if [ "$(id -u)" -eq 0 ]; then exec "$run" "$@"; fi
   if command -v sudo >/dev/null 2>&1; then exec sudo SUNSHINE_UPDATE_HERE=1 "$run" "$@"; fi
