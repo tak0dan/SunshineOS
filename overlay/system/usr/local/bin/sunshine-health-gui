@@ -27,7 +27,7 @@ def detached(cmd):
 def words():
     return {"failed": tr("Problem"), "succeeded": tr("OK"), "skipped": tr("Not applicable"), "running": tr("Working"), "pending": tr("Waiting"),
             "manual": tr("Needs you"), "critical": tr("Critical"), "high": tr("High"), "medium": tr("Medium"), "low": tr("Low"),
-            "info": tr("Info"), "could-not-run": tr("Could not check")}
+            "info": tr("Info"), "no-issue": tr("Nothing to fix"), "could-not-run": tr("Could not check")}
 
 
 def labels():

@@ -79,6 +79,8 @@ class CareModel:
             row = {"strategy": ev.get("strategy"), "kind": ev.get("kind", "strategy"), "state": ev.get("state"),
                    "error": ev.get("stderr_tail") or ev.get("skipped_why") or "", "seconds": seconds(ev.get("duration_s"))}
             s["tried"] = [r for r in s["tried"] if r["strategy"] != row["strategy"]] + [row]
+            if ev.get("state") == "skipped" and ev.get("skipped_why") == "no-issue":
+                s["state"], s["kind"] = "skipped", "no-issue"      # nothing to repair: shown as "Nothing to fix", never as success
         elif t == "verify":
             self.at(ev.get("fix_id"))["state"] = ev.get("state", "verified")
         elif t == "ladder":

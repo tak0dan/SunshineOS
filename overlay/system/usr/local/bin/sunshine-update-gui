@@ -26,7 +26,7 @@ TERMINALS = (["konsole", "-e"], ["kgx", "-e"], ["gnome-terminal", "--"], ["xfce4
 def words():
     """The state words of docs/tools-style.md 7a (accessible names and the step list)."""
     return {"pending": tr("Waiting"), "running": tr("Working"), "succeeded": tr("Done"), "verified": tr("Verified"), "failed": tr("Failed"),
-            "skipped": tr("Skipped"), "unverified": tr("Done, not verified"), "manual": tr("Needs you"), "rolled-back": tr("Rolled back")}
+            "skipped": tr("Skipped"), "no-issue": tr("Nothing to fix"), "unverified": tr("Done, not verified"), "manual": tr("Needs you"), "rolled-back": tr("Rolled back")}
 
 
 def drawer_labels():

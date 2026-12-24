@@ -53,6 +53,11 @@ class Model(unittest.TestCase):
         self.assertTrue(m.reboot["needed"])
         self.assertEqual(m.fraction, 0.25)
 
+    def test_nothing_to_repair_is_skipped_not_success(self):
+        m = cm.CareModel()
+        m.apply_event({"type": "strategy", "fix_id": "f", "strategy": "reinstall", "state": "skipped", "skipped_why": "no-issue"})
+        self.assertEqual((m.steps[0]["state"], m.steps[0]["kind"]), ("skipped", "no-issue"))
+
     def test_impossible_duration_is_nothing(self):
         self.assertIsNone(cm.seconds(34228 * 3600))
         self.assertIsNone(cm.seconds(-1))

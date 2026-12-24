@@ -1105,6 +1105,7 @@ Bundle ready:	Paquete listo:
 Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
 Unattended update deferred:	Actualización desatendida aplazada:
+# care windows (sunshine-update-gui, sunshine-health-gui, sunshine-update-tray; VIS-GUI)
 A new Sunshine OS release is out	Hay una nueva versión de Sunshine OS
 A restart is needed	Hace falta reiniciar
 A restore point is made first, when the system supports it.	Primero se crea un punto de restauración, si el sistema lo admite.
@@ -1158,3 +1159,4 @@ Working	Trabajando
 %s things to look at	%s cosas que revisar
 %s updates are waiting	Hay %s actualizaciones pendientes
 %s updates are waiting (some of them matter)	Hay %s actualizaciones pendientes (algunas importan)
+Nothing to fix	Nada que reparar
