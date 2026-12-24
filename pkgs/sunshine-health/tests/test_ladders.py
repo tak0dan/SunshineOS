@@ -222,6 +222,49 @@ class QaGaps(unittest.TestCase):
             self.assertEqual(types[-1], "manual")
 
 
+class CacheOrphans(unittest.TestCase):
+    def test_only_files_nobody_needs_are_listed_and_dry_run_shows_the_plan(self):
+        with Fake() as f:
+            f.says("df", "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x 40000 38000 2000 95% /var/cache/pacman/pkg")
+            f.tool("pacman", 'case "$1" in -Q) echo "bash 5.2-1";; -Sl) echo "core bash 5.3-1"; echo "core zsh 5.9-1";; esac')
+            for n in ("bash-5.1-1-x86_64", "bash-5.2-1-x86_64", "bash-5.3-1-x86_64", "zsh-5.9-1-x86_64", "old-7-1.0-1-any", "gone-3-2-1-any"):
+                f.put(f"/var/cache/pacman/pkg/{n}.pkg.tar.zst", "x")
+            f.put("/var/cache/pacman/pkg/old-7-1.0-1-any.pkg.tar.zst.sig", "s")
+            steps = fixes._cache_orphans(f.ctx(), None)
+            argv = steps[0].argv
+            names = sorted(a.rsplit("/", 1)[1] for a in argv[2:])
+            self.assertEqual(names, ["bash-5.1-1-x86_64.pkg.tar.zst", "gone-3-2-1-any.pkg.tar.zst", "old-7-1.0-1-any.pkg.tar.zst", "old-7-1.0-1-any.pkg.tar.zst.sig"])
+            self.assertTrue((f.root / "var/cache/pacman/pkg/bash-5.2-1-x86_64.pkg.tar.zst").exists())      # nothing was deleted by listing
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["package-cache"]))
+            lines = []
+            engine.apply_fixes(c, rep, {"dry_run": True}, lines.append)
+            self.assertIn("drop-orphan-cache", "\n".join(lines))
+            self.assertIn("rm -f", "\n".join(lines))
+
+    def test_it_deletes_nothing_when_pacman_cannot_say_what_is_installed(self):
+        with Fake() as f:
+            f.tool("pacman", "exit 1")
+            f.put("/var/cache/pacman/pkg/a-1-1-any.pkg.tar.zst", "x")
+            self.assertEqual(fixes._cache_orphans(f.ctx(), None), [])
+
+
+class ChangedFilesRungs(unittest.TestCase):
+    def test_cache_rung_uses_the_installed_version_and_mirror_rung_only_synced_packages(self):
+        with Fake() as f:
+            f.tool("pacman", 'case "$1" in -Q) echo "sunshine-base 3.1-1";; -Sl) echo "sunshine sunshine-base 3.2-1";; esac')
+            f.put("/var/cache/pacman/pkg/sunshine-base-3.1-1-any.pkg.tar.zst", "x")
+            f.put("/var/cache/pacman/pkg/sunshine-base-3.0-1-any.pkg.tar.zst", "x")
+            from sunshine_health.core import Result
+            r = Result("issue", "x", severity="medium", data={"pkgs": ["sunshine-base", "aur-thing"]})
+            c = f.ctx()
+            steps = fixes._reinstall_cached(c, r)
+            self.assertEqual(steps[0].argv[-1], "/var/cache/pacman/pkg/sunshine-base-3.1-1-any.pkg.tar.zst")
+            steps = fixes._reinstall_synced(c, r)
+            self.assertEqual(steps[0].argv[-1], "sunshine-base")            # aur-thing is not in a sync database: not downloaded
+            self.assertEqual(fixes._reinstall_synced(c, Result("issue", "x", severity="low", data={"pkgs": ["aur-thing"]})), [])
+
+
 class Online(unittest.TestCase):
     def test_a_local_file_repository_is_not_offline(self):
         from sunshine_health.core import Ctx
