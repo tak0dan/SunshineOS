@@ -15,6 +15,7 @@ for s in "$HERE"/scn/*.sh; do
   n=$(basename "$s" .sh); [ $# -eq 0 ] || { m=0; for f in "$@"; do [[ $n == *$f* ]] && m=1; done; [ $m = 1 ] || continue; }
   c=fwqa-$n-$$
   extra=; [ -f "${s%.sh}.docker" ] && extra=$(cat "${s%.sh}.docker")
+  SC=${SUNSHINE_CARE_SRC:-$SRC/../sunshine-care}; [ -d "$SC/sunshine_care" ] && extra="$extra -v $(cd "$SC" && pwd):/sc:ro"
   docker run --rm $extra --name "$c" --memory 2g --network none -e SCN=$n -e QA_DEBUG=${QA_DEBUG:-} -v "$SRC":/work:ro -v "$STG":/stage:ro $IMG \
     bash -c 'set -e; bash /work/test/fault/setup.sh; cd /; set +e; . /work/test/fault/lib.sh; trap "[ -z \"\$QA_DEBUG\" ] || { echo \"--- log \$LOG\"; tail -n 25 \$LOG; }" EXIT; . /work/test/fault/scn/'$n'.sh' >"$OUT.$n" 2>&1
   grep '^RESULT' "$OUT.$n" >> "$OUT" || echo "RESULT $n harness FAIL scenario produced no result: $(tail -3 "$OUT.$n" | tr '\n' ' ')" >> "$OUT"
@@ -24,6 +25,7 @@ p=0 x=0 xp=0
 while read -r _ scn a st msg; do
   id=$scn/$a
   case $st in
+    SKIP) echo "SKIP  $id  $msg" ;;
     PASS) if [ -n "${X[$id]:-}" ]; then echo "XPASS $id (remove it from xfail.txt)"; xp=$((xp+1)); fails=$((fails+1)); else p=$((p+1)); echo "PASS  $id  $msg"; fi ;;
     FAIL) if [ -n "${X[$id]:-}" ]; then x=$((x+1)); echo "XFAIL $id  [${X[$id]}]  $msg"; else fails=$((fails+1)); echo "FAIL  $id  $msg"; fi ;;
   esac
