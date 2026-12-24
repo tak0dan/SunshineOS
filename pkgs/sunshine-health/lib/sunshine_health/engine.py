@@ -3,6 +3,7 @@
 """Selecting and running checks, the report structure, repairs, and the before/after comparison."""
 import json
 import os
+import uuid
 from dataclasses import replace
 import sys
 import time
@@ -167,6 +168,18 @@ def still_issue(ctx, ch):
     return _execute(ctx, ch).status == ISSUE
 
 
+def journal(ctx, run, event):
+    """one event line in /var/lib/sunshine/care/journal/<run>.jsonl (docs/FRAMEWORK-SPEC.md sec 8); a journal that cannot be written never stops a repair"""
+    try:
+        p = ctx.p(f"/var/lib/sunshine/care/journal/{run}.jsonl")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        ev = {"schema": 1, "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "run": run, **event}
+        with open(p, "a") as f:
+            f.write(json.dumps(ev) + "\n")
+    except OSError:
+        pass
+
+
 def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
     """Walk each issue's ladder (fixes.py): try a rung, re-run the check, stop at the first that clears it; the last rung is manual and only prints.
     Returns [{id, result: fixed|failed|skipped|manual|dry-run, strategy, tried:[{strategy, result, why}], steps, manual_steps, why}]."""
@@ -174,6 +187,7 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
     if ctx.fake and not ctx.stubbed:       # a fake root with the real PATH would run repairs on the real system
         raise SystemExit("sunshine-health: refusing to run repairs on a fake root without SUNSHINE_HEALTH_PATH (command stubs)")
     todo, out = [], []
+    run_id = uuid.uuid4().hex[:12]
     for ch in report.checks:
         r = report.results[ch.id]
         if r.status != ISSUE:
@@ -205,6 +219,7 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
         log(ctx, f"restore point rc={rc.rc}")
     for ch, r, rungs in todo:
         rec = {"id": ch.id, "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
+        journal(ctx, run_id, {"type": "fix.start", "fix_id": FIX_IDS.get(ch.id, ch.id), "check_ids": [ch.id], "strategies": [s.id for s in rungs]})
         for s in automatic(rungs):
             steps, why = prepare(ctx, s, r, opts)
             if steps is None:
@@ -213,6 +228,8 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
             state, recs, note = run_steps(ctx, ch.id, steps, opts, ask, typed)
             rec["steps"] += recs
             rec["tried"].append({"strategy": s.id, "result": state, "why": note})
+            journal(ctx, run_id, {"type": "strategy", "fix_id": FIX_IDS.get(ch.id, ch.id), "strategy": s.id, "n": len(rec["tried"]), "of": len(rungs),
+                                  "state": {"ok": "succeeded"}.get(state, state), "stderr_tail": note[-200:]})
             if state == "skipped":
                 if not rec["strategy"]:       # nothing ran yet: the issue is untouched. After a rung that ran, its outcome stands (verify decides)
                     rec["result"], rec["why"] = "skipped", note
@@ -222,13 +239,23 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
                 say(f"  {ch.id}: rung '{s.id}' failed ({note}); trying the next")
                 continue
             rec["result"], rec["why"], rec["strategy"] = "fixed", "", s.id
-            if not still_issue(ctx, ch):
+            cleared = not still_issue(ctx, ch)
+            journal(ctx, run_id, {"type": "verify", "fix_id": FIX_IDS.get(ch.id, ch.id), "check": ch.id, "state": "verified" if cleared else "unverified"})
+            if cleared:
                 break
             say(f"  {ch.id}: rung '{s.id}' ran but the check still finds the problem; trying the next")
             rec["tried"][-1]["result"] = "did-not-clear"
         else:
             if rec["result"] == "failed" and not rec["why"]:
                 rec["why"] = "no rung could be used here: " + "; ".join(f"{t['strategy']}: {t['why']}" for t in rec["tried"])
+        shown = " -> ".join(f"{i} {t['strategy']} {t['result']}" for i, t in enumerate(rec["tried"], 1))
+        say(f"  {ch.id}: {shown or 'no rung could run'}")
+        journal(ctx, run_id, {"type": "ladder", "fix_id": FIX_IDS.get(ch.id, ch.id), "outcome": [{"strategy": t["strategy"], "state": t["result"]} for t in rec["tried"]]})
+        if rec["result"] == "failed":      # every rung failed: the last one is the person's, with the exact commands
+            say(f"  {ch.id}: do it by hand:")
+            for l in rungs[-1].manual.splitlines():
+                say(f"      {l}")
+            journal(ctx, run_id, {"type": "manual", "fix_id": FIX_IDS.get(ch.id, ch.id), "steps": rungs[-1].manual.splitlines()})
         out.append(rec)
     return out
 

@@ -197,20 +197,22 @@ def orphans(ctx):
 
 
 @check("changed-files", "Missing package files", "packages",
-       "pacman -Qk: files that a package owns but that do not exist on disk",
+       "pacman -Qkk: files that a package owns but that do not exist on disk or whose size or checksum changed",
        "a deleted library or program file breaks whatever uses it; this finds it before it is needed (it reads every package's file list: about 30 s)", 90, pm,
        lambda c, r: [Step(["pacman", "-S", "--noconfirm", "--needed"] + r.data.get("pkgs", []), "reinstall the packages that lost files", risky=True)], deep=True)
 def changed_files(ctx):
-    r = ctx.run(["pacman", "-Qkq"], 90)
+    r = ctx.run(["pacman", "-Qkk"], 90)     # -Qkk: missing files AND files whose size or checksum changed; -q would hide the lines naming them
     if r.rc == 124:
-        return issue("low", "pacman -Qk did not finish in its time budget", "slow storage", "run pacman -Qk by hand")
-    bad = [l for l in (r.out + r.err).splitlines() if "No such file" in l]
-    real = [l for l in bad if not re.search(r"\s/(etc|var|home|root)/", l)]
+        return issue("low", "pacman -Qkk did not finish in its time budget", "slow storage", "run pacman -Qkk by hand")
+    lines = (r.out + r.err).splitlines()
+    named = [l for l in lines if re.search(r"No such file|checksum mismatch|Size mismatch|Modified \(.*(size|sha256|md5)", l, re.I)]
+    real = [l for l in named if not re.search(r"\s/(etc|var|home|root)/", l)]     # configuration and state files change on purpose
     if real:
         pk = sorted({re.sub(r"^warning:\s*", "", l).split(":")[0].strip() for l in real})
-        return issue("medium", f"{len(real)} file(s) of installed packages are missing", "deleted by hand or by a failed update",
+        gone = sum("No such file" in l for l in real)
+        return issue("medium", f"{gone} file(s) of installed packages are missing and {len(real) - gone} changed", "deleted or damaged by hand, a failed update or disk errors",
                      "reinstall the packages listed", *real[:8], auto=True, pkgs=pk)
-    return ok(f"every file owned by an installed package exists ({len(bad) - len(real)} configuration/state files under /etc, /var ignored)")
+    return ok(f"every file owned by an installed package exists and matches ({len(named) - len(real)} configuration/state files under /etc, /var ignored)")
 
 
 def _base_applies(ctx):
@@ -272,6 +274,11 @@ def cache(ctx):
             except OSError:
                 pass
     gib = total / 2**30
+    df = ctx.run(["df", "-P", str(ctx.p("/var/cache/pacman/pkg"))], 5).out.splitlines()
+    pct = int(df[-1].split()[4].rstrip("%")) if len(df) > 1 and len(df[-1].split()) > 4 and df[-1].split()[4].rstrip("%").isdigit() else 0
+    if pct >= 90:
+        return issue("medium", f"the volume holding the package cache is {pct}% full ({gib:.1f} GiB of packages)", "downloaded packages filled it; the next update cannot download",
+                     "pacman -Sc keeps the installed versions and removes the rest", f"df: {pct}% used", auto=False)
     if gib > 10:
         return issue("low", f"the package cache is {gib:.1f} GiB (limit 10 GiB)", "old versions accumulate", "paccache -rk2", auto=ctx.have("paccache"))
     return ok(f"the package cache is {gib:.1f} GiB (limit 10 GiB)")

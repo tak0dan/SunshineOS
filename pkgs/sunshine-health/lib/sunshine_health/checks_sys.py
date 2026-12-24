@@ -210,7 +210,7 @@ def microcode(ctx):
        "a missing device in fstab drops the boot into emergency mode", 5,
        lambda c: installed_system(c) or (None if c.read("/etc/fstab").strip() else "/etc/fstab is missing or empty"))
 def fstab(ctx):
-    bad = []
+    bad, specs = [], []
     for line in ctx.read("/etc/fstab").splitlines():
         f = line.split()
         if len(f) < 4 or f[0].startswith("#"):
@@ -220,9 +220,10 @@ def fstab(ctx):
             d = {"UUID": "by-uuid", "LABEL": "by-label", "PARTUUID": "by-partuuid", "PARTLABEL": "by-partlabel"}[m.group(1)]
             if not ctx.p(f"/dev/disk/{d}/{m.group(2).strip(chr(34))}").exists():
                 bad.append(f"{f[0]} (mount point {f[1]})")
+                specs.append(f[0])
     if bad:
         return issue("high", f"{len(bad)} fstab device(s) not found", "a disk was replaced, reformatted or is unplugged",
-                     "correct the UUID (blkid) or add nofail", *bad)
+                     "correct the UUID (blkid) or add nofail", *bad, specs=specs)
     return ok("every UUID/LABEL entry in /etc/fstab resolves to a present device")
 
 
