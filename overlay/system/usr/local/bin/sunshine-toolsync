@@ -10,7 +10,8 @@
 # The files it may touch are limited to the Sunshine paths listed in ALLOW below; it never touches your own files.
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when unused here
-. "$(dirname "$0")/../lib/sunshine/common.sh"   # ui.sh or plain fallbacks, and SUDO
+. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
 CHANNELS=${SUNSHINE_CHANNELS:-/usr/share/sunshine/channels.conf}
 channel() { sed -n "s/^$1=//p" "$CHANNELS" 2>/dev/null | tail -n 1; }
 BASE=${SUNSHINE_TOOLS_URL:-$(channel SUNSHINE_TOOLS_URL)}

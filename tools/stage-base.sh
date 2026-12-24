@@ -32,7 +32,7 @@ strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
 # ---- sunshine-base
 B=$T/base; mkdir -p "$B/usr/bin" "$B/usr/share" "$B/usr/lib/systemd/user" "$B/etc/grub.d"
 for s in doctor care-show identity info update-notifier update-run welcome pet pods term prompt session session-notice set-shell \
-         cleanup boot-repair grub-sync esp-fallback fix-pacman keyring-ensure hold-explicit hyprland-install plasma-setup nixos-grub eirwen-install crypt-setup repo repos apps webapp update-check update-gui news access rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew fastfetch-default reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals downgrade interventions conflicts theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4 reboot-recommended nvidia-initramfs clock update-space services; do
+         cleanup boot-repair grub-sync esp-fallback fix-pacman keyring-ensure hold-explicit hyprland-install plasma-setup nixos-grub eirwen-install crypt-setup repo repos apps webapp update-check update-gui news access rescue rescue-boot kernel performance gaming drivers desktops toolsync migrate pacnew fastfetch-default reset-plasma fix support backup state-hook health-scan game-run secureboot diagnose restore-visuals downgrade interventions conflicts theme-wallpapers sessions sources-install flavor-install sddm-theme repair-mode autorotate bootguard factory-reset readonly sanity session-select steam-session xfce-setup visuals visuals-gui end4 reboot-recommended nvidia-initramfs clock update-space services selfheal; do
   [ -f "$A/usr/local/bin/sunshine-$s" ] && install -m755 "$A/usr/local/bin/sunshine-$s" "$B/usr/bin/sunshine-$s" || echo "note: sunshine-$s not in the checkout"
 done
 mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
@@ -42,7 +42,7 @@ if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
-mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/bootstrap.sh" "$A/usr/local/lib/sunshine/hook-run" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
 cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$A/usr/local/lib/sunshine/care_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
 cp -a "$A/usr/local/lib/sunshine/repo_order.py" "$B/usr/lib/sunshine/"   # the one place that orders the repositories (sunshine-repo order)
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/sunshine_notices.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
@@ -126,6 +126,17 @@ install -Dm644 "$ROOT/docs/third-party/cachy-chroot.BSD-3-Clause.txt" "$B/usr/sh
 # 0019 reaches installed systems through the tools only: it clears the way for this very package on systems whose updater cannot adopt
 # files, and a package that owned it would conflict with its own tools copy.
 rm -f "$B/usr/share/sunshine/migrations/0019-release-base-files.sh" "$B/usr/share/sunshine/migrations/0020-tolerate-kept-wrappers.sh"   # 0020 likewise
+# framework self-repair (spec sections 5 and 10): hooks and units generated from automation.d, tool dependency lists, the minimal fallback payload
+# (what restores everything else), the integrity manifest and its root hash. The payload and manifest are made last, from the final files.
+mkdir -p "$B/usr/share/sunshine/tools.d" "$B/usr/share/sunshine/automation.d"; cp "$A"/usr/share/sunshine/tools.d/*.toml "$B/usr/share/sunshine/tools.d/"; cp "$A"/usr/share/sunshine/automation.d/*.toml "$B/usr/share/sunshine/automation.d/"
+python3 "$ROOT/tools/gen-automation.py" "$B/usr/share/sunshine/automation.d" "$B"
+chmod 755 "$B/usr/lib/sunshine/hook-run"
+normalise "$B"
+mkdir -p "$B/usr/share/sunshine/fallback"
+tar --zstd --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX -C "$B" -cf "$B/usr/share/sunshine/fallback/framework.tar.zst" \
+  usr/bin/sunshine-selfheal usr/lib/sunshine/bootstrap.sh usr/lib/sunshine/hook-run usr/lib/sunshine/common.sh usr/lib/sunshine/ui.sh
+"$ROOT/tools/make-manifest.sh" sunshine-base "$B" "$(sed -n 's/^pkgver=//p' "$ROOT/pkgs/sunshine-base/PKGBUILD")"
+"$ROOT/tools/make-manifest.sh" --root "$B"
 normalise "$B"; pack "$B" "$ROOT/pkgs/sunshine-base/sunshine-base-src.tar.zst"
 echo "sunshine-base source: $(du -h "$ROOT/pkgs/sunshine-base/sunshine-base-src.tar.zst" | cut -f1)"
 

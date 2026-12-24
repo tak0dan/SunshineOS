@@ -1,0 +1,85 @@
+# Hooks and units of the framework (spec section 10). tools/gen-automation.py turns this into pacman hooks and systemd units at package build.
+# Every command runs through /usr/lib/sunshine/hook-run ID, so it can never fail a transaction; ID is also the switch in care.conf [automation].
+
+[[hook]]
+id = "partial-upgrade-guard"
+order = "05"
+when = "PreTransaction"
+operations = ["Install", "Upgrade"]
+targets = ["*"]
+description = "Checking that this transaction does not leave a partial upgrade..."
+needs_targets = true
+builtin = "partial-upgrade-guard"
+
+[[hook]]
+id = "post-state"
+order = "90"
+when = "PostTransaction"
+operations = ["Install", "Upgrade", "Remove"]
+targets = ["*"]
+description = "Recording the transaction..."
+needs_targets = true
+builtin = "post-state"
+
+[[hook]]
+id = "post-restart-check"
+order = "91"
+when = "PostTransaction"
+operations = ["Install", "Upgrade"]
+targets = ["*"]
+description = "Checking whether a restart is needed..."
+needs_targets = true
+builtin = "post-restart-check"
+
+[[hook]]
+id = "post-selfheal"
+order = "93"
+when = "PostTransaction"
+operations = ["Install", "Upgrade"]
+targets = ["sunshine-*"]
+description = "Verifying the Sunshine framework files..."
+exec = "/bin/sh -c 'export SUN_OFFLINE=1; /usr/bin/sunshine-selfheal repair --quiet && /usr/bin/sunshine-selfheal refresh-fallback'"
+
+[[unit]]
+name = "sunshine-care-light"
+description = "Sunshine OS: daily light health check"
+kind = "timer"
+oncalendar = "daily"
+delay = "1h"
+condition = "ConditionACPower=true"
+id = "care-light"
+exec = ["/usr/bin/sunshine-health --issues --brief"]
+
+[[unit]]
+name = "sunshine-care-deep"
+description = "Sunshine OS: weekly deep check (scrub, SMART, framework files, journal rotation)"
+kind = "timer"
+oncalendar = "weekly"
+delay = "6h"
+condition = "ConditionACPower=true"
+id = "care-deep"
+exec = ["/usr/bin/sunshine-selfheal repair --quiet", "/usr/bin/sunshine-health --deep --issues --brief", "/usr/bin/find /var/lib/sunshine/care/journal -name '*.jsonl' -mtime +90 -delete"]
+
+[[unit]]
+name = "sunshine-care-selfheal"
+description = "Sunshine OS: verify the framework files when they change and at boot"
+kind = "path"
+paths = ["/usr/lib/sunshine", "/usr/share/sunshine", "/usr/bin"]
+id = "care-selfheal"
+exec = ["/usr/bin/sunshine-selfheal auto"]
+boot = true
+
+[[unit]]
+name = "sunshine-care-boot"
+description = "Sunshine OS: record the start of this boot"
+kind = "boot"
+id = "care-boot"
+builtin = "care-boot"
+before = "display-manager.service"
+
+[[unit]]
+name = "sunshine-care-boot-ok"
+description = "Sunshine OS: this boot reached the desktop"
+kind = "boot-ok"
+id = "care-boot-ok"
+builtin = "care-boot-ok"

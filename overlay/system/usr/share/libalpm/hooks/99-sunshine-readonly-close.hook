@@ -8,4 +8,4 @@ Target = usr/*
 [Action]
 Description = Protecting /usr again...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-readonly close
+Exec = /usr/local/lib/sunshine/hook-run --core readonly -- /usr/local/bin/sunshine-readonly close

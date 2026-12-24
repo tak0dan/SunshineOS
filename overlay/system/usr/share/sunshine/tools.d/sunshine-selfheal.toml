@@ -1,0 +1,3 @@
+commands = ["sha256sum=coreutils", "tar=tar", "install=coreutils"]
+files = ["usr/lib/sunshine/bootstrap.sh", "usr/lib/sunshine/hook-run"]
+works_offline = true

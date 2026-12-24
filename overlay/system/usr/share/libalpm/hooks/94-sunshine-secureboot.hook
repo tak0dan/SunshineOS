@@ -12,4 +12,4 @@ Target = grub
 [Action]
 Description = Signing the boot files for Secure Boot (only when it was set up)...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-secureboot sign --hook
+Exec = /usr/local/lib/sunshine/hook-run --timeout 300 secureboot -- /usr/local/bin/sunshine-secureboot sign --hook
