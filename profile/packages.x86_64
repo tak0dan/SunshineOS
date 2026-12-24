@@ -75,6 +75,7 @@ parted
 pcsclite
 ppp
 pv
+qemu-base
 qemu-guest-agent
 refind
 reflector
