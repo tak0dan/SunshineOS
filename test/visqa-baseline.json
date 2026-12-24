@@ -1,16 +1,8 @@
 {
  "drawn_contrast": [],
- "bypass_library": [
-  "sunshine-health"
- ],
- "raw_ansi": [
-  "pkgs/sunshine-fastfetch/has-sixel",
-  "pkgs/sunshine-starmap/flavors/sirius/root/usr/local/bin/sunshine-declare"
- ],
- "own_glyphs": [
-  "profile/airootfs/usr/local/bin/sunshine-doctor",
-  "profile/airootfs/usr/local/bin/sunshine-info"
- ],
+ "bypass_library": [],
+ "raw_ansi": [],
+ "own_glyphs": [],
  "gui_contrast": [],
  "style_contrast": [
   "color.accent@light=2.23",

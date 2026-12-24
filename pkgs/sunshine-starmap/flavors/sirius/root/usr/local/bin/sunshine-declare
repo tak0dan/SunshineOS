@@ -19,12 +19,30 @@ NIXPKGS_CHANNEL = os.environ.get("SUNSHINE_NIXPKGS_CHANNEL", "https://channels.n
 NIX_CHANNELS = os.environ.get("SUNSHINE_NIX_CHANNELS", "/root/.nix-defexpr/channels")
 QUIET = "--quiet" in sys.argv
 DRY = "--dry-run" in sys.argv
-Y, G, R, N = "\033[38;5;220m", "\033[32m", "\033[31m", "\033[0m"
+Y, G, R = "title", "ok", "bad"      # colour roles of the shared library (sunshine_ui.py), not escape codes
+
+
+def _ui():
+    """the shared library's Ui, or None (older or no library: plain text)"""
+    for d in (os.environ.get("SUNSHINE_UI_DIR"), "/usr/lib/sunshine", "/usr/local/lib/sunshine"):
+        if d and os.path.exists(os.path.join(d, "sunshine_ui.py")):
+            sys.path.insert(0, d)
+            try:
+                import sunshine_ui
+                return sunshine_ui.Ui()
+            except Exception:
+                return None
+            finally:
+                sys.path.remove(d)
+    return None
+
+
+UI = _ui()
 
 
 def say(msg, color=""):
     if not QUIET:
-        print(f"{color}{msg}{N if color else ''}")
+        print(UI.paint(color, msg) if UI and color else msg)
 
 
 def run(cmd, check=False):

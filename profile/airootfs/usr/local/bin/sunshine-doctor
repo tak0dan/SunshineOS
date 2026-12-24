@@ -132,7 +132,7 @@ health_lines() {   # what is left (or found, in check mode) becomes doctor findi
 }
 # with --fix everything found is shown before anything is changed: the doctor's own findings (a check-only pass of itself) and health's list
 if [ $FIX = 1 ] && [ $JSON = 0 ] && [ -z "${SUNSHINE_DOCTOR_PREPASS:-}" ]; then
-  pre=$(env -u SUNSHINE_DOCTOR_KEEP SUNSHINE_DOCTOR_PREPASS=1 SUNSHINE_HEALTH_CALLER=1 "$0" --quiet $( [ $DEEP = 1 ] && echo --deep ) 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^  (✘|!)')
+  pre=$(env -u SUNSHINE_DOCTOR_KEEP SUNSHINE_DOCTOR_PREPASS=1 SUNSHINE_HEALTH_CALLER=1 "$0" --quiet $( [ $DEEP = 1 ] && echo --deep ) 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "^  (${S[glyph.bad]:-x}|!)")   # the library's own mark, so ascii mode and the plain stand-in match too
   sec "Found before any change"
   if [ -n "$pre" ]; then printf '%s\n' "$pre"; else note "the doctor's own checks found nothing"; fi
 fi

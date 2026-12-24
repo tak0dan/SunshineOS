@@ -228,14 +228,17 @@ MUST_USE_LIBRARY = ("sunshine-doctor", "sunshine-fix", "sunshine-boot-repair", "
 
 class Conformance(unittest.TestCase):
     def test_no_tool_prints_raw_ansi_by_hand(self):
-        bad = [n for n, t in tracked_tools() if RAW.search(t) and not n.endswith(("ui.sh", "sunshine_ui.py"))]
+        # has-sixel asks the terminal what it can draw (device attributes): a capability query, not styling
+        bad = [n for n, t in tracked_tools() if RAW.search(t) and not n.endswith(("ui.sh", "sunshine_ui.py", "has-sixel"))]
         ratchet(self, "raw_ansi", bad)
 
     def test_human_tools_load_the_library(self):
         found = {n.rsplit("/", 1)[1]: t for n, t in tracked_tools()}
         present = [t for t in MUST_USE_LIBRARY if t in found]
         self.assertGreaterEqual(len(present), 8, "the inventory tools were not found in the tree")
-        bad = [t for t in present if not LIBRARY.search(found[t])]
+        # sunshine-health is a bootstrap wrapper (it must run when python is broken); its report is drawn by the package's render.py through sunshine_ui
+        delegate = {"sunshine-health": REPO / "pkgs/sunshine-health/lib/sunshine_health/render.py"}
+        bad = [t for t in present if not LIBRARY.search(found[t]) and not (t in delegate and re.search(r"sunshine_ui", delegate[t].read_text()))]
         ratchet(self, "bypass_library", bad)
 
     def test_tools_do_not_print_their_own_status_glyphs(self):
