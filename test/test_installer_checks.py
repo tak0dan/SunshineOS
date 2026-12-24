@@ -28,6 +28,12 @@ class Checks(unittest.TestCase):
         self.assertNotIn('sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" "${flavor_install_args[@]}" || true', installer)
         self.assertIn("set -euo pipefail", setup)
 
+    def test_non_arch_suns_are_refused_by_the_text_installer_before_partitioning(self):
+        installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
+        guard = installer.index("temple|midra) die")
+        self.assertIn("eirwen) die", installer[guard - 400:guard])
+        self.assertLess(guard, installer.index("# ---------- partition"))
+
 
 if __name__ == "__main__":
     unittest.main()
