@@ -167,7 +167,7 @@ def _kernel(tmp, base="linux", ver="6.1", initramfs=True, size=2_000_000):
 
 
 def test_boot_verify_detects_and_repairs(tmp_path):
-    env = {"UL_NO_LSINITCPIO": "1", "UL_NO_GRUB": "1"}
+    env = {"UL_NO_LSINITCPIO": "1", "UL_NO_GRUB": "1", "UL_FORCE_BOOT_CHECK": "1"}
     _kernel(tmp_path)
     assert sh(tmp_path, "ul_boot_problems", env=env).stdout == ""
     (tmp_path / "boot/initramfs-linux.img").unlink()
@@ -279,3 +279,57 @@ def test_run_help_works_without_the_library(tmp_path):
     sandbox.write_text(text.replace("/usr/local/lib/sunshine/update-lib.sh", "/nonexistent/x").replace("/usr/lib/sunshine/update-lib.sh", "/nonexistent/y"))
     r = subprocess.run(["bash", str(sandbox), "--help"], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0 and "sunshine-update-run" in r.stdout
+
+
+def _events(tmp, run):
+    return [json.loads(line) for line in (tmp / f"care/journal/{run}.jsonl").read_text().splitlines()]
+
+
+def test_lock_events_named_holder_and_stale(tmp_path):
+    lock = tmp_path / "db.lck"
+    lock.write_text("")
+    sh(tmp_path, "ul_wait_lock 1", env={"UL_RUN_ID": "st"})
+    assert not lock.exists() and "stale" in _events(tmp_path, "st")[-1]["detail"]
+    lock.write_text("")
+    r = sh(tmp_path, "ul_lock_holders() { echo $$; }; ul_wait_lock 2", env={"UL_RUN_ID": "live"})
+    ev = _events(tmp_path, "live")
+    assert r.returncode == 1 and lock.exists()
+    assert any("lock held by" in e.get("detail", "") for e in ev) and ev[-1]["state"] == "failed"
+
+
+def test_resume_cleans_part_files_and_reinstalls(tmp_path):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "app-1-1-any.pkg.tar.zst.part").write_text("x")
+    (cache / "keep-1-1-any.pkg.tar.zst").write_text("x")
+    (tmp_path / "db.lck").write_text("")
+    (tmp_path / "care").mkdir()
+    (tmp_path / "care/update.state").write_text(json.dumps({"run": "old", "stage": "install", "packages": ["qa-app"]}))
+    r = sh(tmp_path, "ul_resume; echo rc=$?", stubs={"pacman": f'echo "$*" >> {tmp_path}/pacman.calls'}, env={"UL_RUN_ID": "new"})
+    assert "rc=0" in r.stdout
+    assert not (cache / "app-1-1-any.pkg.tar.zst.part").exists() and (cache / "keep-1-1-any.pkg.tar.zst").exists()
+    assert not (tmp_path / "db.lck").exists()
+    assert "qa-app" in (tmp_path / "pacman.calls").read_text()
+    assert json.loads((tmp_path / "care/update.state").read_text())["stage"] == "done"
+    assert sh(tmp_path, "ul_interrupted", env={"UL_RUN_ID": "again"}).returncode == 1
+
+
+def test_repair_flag_goes_to_the_runner_not_the_engine():
+    text = WRAP.read_text()
+    assert '--repair) [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ -x "$RUNNER" ] && exec "$RUNNER"' in text
+    assert "--repair)" in RUN.read_text() and "ul_resume" in RUN.read_text()
+
+
+def test_unattended_units_are_off_by_default():
+    d = ROOT / "overlay/system/usr/lib/systemd/system"
+    svc = (d / "sunshine-update-unattended.service").read_text()
+    assert "ExecStart=/usr/bin/sunshine-update --unattended" in svc and "SuccessExitStatus=3" in svc and "ConditionACPower=true" in svc
+    assert (d / "sunshine-update-unattended.timer").exists()
+    # not enabled by a preset or a wants symlink anywhere in the overlay
+    assert not list((ROOT / "overlay/system").rglob("timers.target.wants/sunshine-update-unattended.timer"))
+
+
+def test_runner_survives_missing_system_bus_and_network():
+    text = RUN.read_text()
+    assert "systemd-inhibit --what=sleep --who=probe" in text      # no exec of an inhibitor that cannot work (container, chroot)
+    assert "file://" in text and "sun_repo()" in text              # offline with a local mirror goes on; a missing sunshine-repo is not fatal
