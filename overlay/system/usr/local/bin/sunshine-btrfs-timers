@@ -1,0 +1,5 @@
+#!/bin/bash
+# Sunshine OS: switch on the btrfs scrub and balance timers in a freshly installed system (btrfs root only; others: nothing to do).
+root=${1:?usage: sunshine-btrfs-timers ROOT}
+[ "$(findmnt -no FSTYPE -T "$root" 2>/dev/null)" = btrfs ] || exit 0
+exec systemctl --root "$root" enable btrfs-scrub@-.timer sunshine-btrfs-balance.timer

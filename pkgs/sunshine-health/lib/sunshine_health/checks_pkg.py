@@ -137,10 +137,11 @@ def keyring(ctx):
     r = ctx.run(["gpg", "--homedir", str(d), "--list-keys", "--with-colons"], 10)
     pubs = [l for l in r.out.splitlines() if l.startswith("pub:")]
     expired = [l for l in pubs if l.startswith("pub:e:")]
-    if expired:
+    # shortcut: retired packagers' keys expire in every current archlinux-keyring, so a few expired keys are normal; more than half means a stale keyring
+    if len(expired) * 2 > len(pubs):
         return issue("medium", f"{len(expired)} of {len(pubs)} keys are expired", "keyring not refreshed for a long time",
                      "pacman -Sy archlinux-keyring && pacman-key --populate")
-    return ok(f"keyring present with {len(pubs)} keys, none expired; archlinux-keyring installed")
+    return ok(f"keyring present with {len(pubs)} keys, {len(expired)} expired (retired keys are normal); archlinux-keyring installed")
 
 
 @check("mirrors", "Mirror list", "repositories",

@@ -612,6 +612,7 @@ else
 fi || die "Could not write the initramfs configuration."
 
 sun_run "Preparing restore points" /usr/bin/sunshine-snapshots-setup "$MNT" || true   # btrfs only: snapper, snapshot boot entries (after the initramfs config exists)
+/usr/local/bin/sunshine-btrfs-timers "$MNT" || echo "WARNING: the btrfs maintenance timers could not be enabled"
 # a virtual machine needs its guest service (clipboard, resolution, shutdown): the live-only symlinks were not copied
 case "$(systemd-detect-virt 2>/dev/null)" in
   oracle) GUEST_UNITS=vboxservice.service ;;

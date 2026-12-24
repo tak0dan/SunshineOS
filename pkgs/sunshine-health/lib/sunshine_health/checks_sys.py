@@ -85,7 +85,8 @@ def bootloader(ctx):
             refs += re.findall(r"^\s*(?:linux|initrd)\s+(\S+)", f.read_text(errors="replace"), re.M)
     refs = sorted({r for r in refs if r.startswith("/")})
     # grub paths are relative to the boot partition: /boot is the same place when /boot is not a separate partition
-    gone = [r for r in refs if not (ctx.p(r).exists() or ctx.p("/boot" + r).exists())]
+    # on Btrfs GRUB names the files from the top of the filesystem: /@/boot/vmlinuz-linux is /boot/vmlinuz-linux of the root subvolume
+    gone = [r for r in refs if not any(ctx.p(c).exists() for c in (r, "/boot" + r, re.sub(r"^/@[^/]*", "", r)))]
     if not refs:
         return issue("high", "the boot configuration names no kernel", "an empty or generic config", "regenerate it (grub-mkconfig -o /boot/grub/grub.cfg)")
     if gone:

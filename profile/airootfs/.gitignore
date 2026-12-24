@@ -31,6 +31,7 @@
 /usr/local/bin/sunshine-autorotate
 /usr/local/bin/sunshine-backup
 /usr/local/bin/sunshine-bootguard
+/usr/local/bin/sunshine-btrfs-timers
 /usr/local/bin/sunshine-clock
 /usr/local/bin/sunshine-conflicts
 /usr/local/bin/sunshine-desktops
@@ -77,6 +78,7 @@
 /usr/local/bin/sunshine-theme-wallpapers
 /usr/local/bin/sunshine-toolsync
 /usr/local/bin/sunshine-trust-repair
+/usr/local/bin/sunshine-ucode-images
 /usr/local/bin/sunshine-update-check
 /usr/local/bin/sunshine-update-gui
 /usr/local/bin/sunshine-update-run
@@ -84,9 +86,6 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
-/usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_news.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/update_progress.cpython-314.pyc
 /usr/local/lib/sunshine/common.sh
 /usr/local/lib/sunshine/eirwen_target.py
 /usr/local/lib/sunshine/i18n.py

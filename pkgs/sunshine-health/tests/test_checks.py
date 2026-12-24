@@ -249,3 +249,28 @@ class Sun(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BootloaderEntries(unittest.TestCase):
+    def test_btrfs_grub_paths_from_the_top_of_the_filesystem_exist(self):
+        with Fake() as f:
+            f.put("/boot/grub/grub.cfg", "linux /@/boot/vmlinuz-linux root=x\ninitrd /@/boot/amd-ucode.img /@/boot/initramfs-linux.img\n")
+            f.put("/boot/vmlinuz-linux")
+            f.put("/boot/amd-ucode.img")
+            f.put("/boot/initramfs-linux.img")
+            self.assertEqual(f.run("bootloader-entries").status, "ok")
+            (f.root / "boot/vmlinuz-linux").unlink()
+            self.assertEqual(f.run("bootloader-entries").status, "issue")
+
+
+class KeyringExpiry(unittest.TestCase):
+    def run_with(self, expired, total):
+        with Fake() as f:
+            f.tool("pacman", 'echo "archlinux-keyring 20260101-1"')
+            f.put("/etc/pacman.d/gnupg/pubring.gpg", "k")
+            f.tool("gpg", "printf '" + "pub:e:\\n" * expired + "pub:u:\\n" * (total - expired) + "'")
+            return f.run("keyring")
+
+    def test_a_few_retired_keys_are_fine_a_stale_ring_is_not(self):
+        self.assertEqual(self.run_with(17, 189).status, "ok")
+        self.assertEqual(self.run_with(120, 189).status, "issue")
