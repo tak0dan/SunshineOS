@@ -40,10 +40,6 @@ nohelp:sunshine-steam-session
 nohelp:sunshine-support
 nohelp:sunshine-theme-wallpapers
 nohelp:sunshine-toolsync
-nohelp:sunshine-update-check
-nohelp:sunshine-update-gui
-nohelp:sunshine-update-run
-nohelp:sunshine-update-space
 nohelp:sunshine-visuals
 nohelp:sunshine-visuals-gui
 nohelp:sunshine-xfce-setup
