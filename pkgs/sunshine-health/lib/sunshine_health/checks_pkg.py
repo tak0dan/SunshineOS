@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 tak0dan
 """Packages and repositories: the pacman database, lock, keyring, mirrors, repository order, leftovers."""
+import fnmatch
 import os
 import re
 
@@ -206,7 +207,12 @@ def changed_files(ctx):
         return issue("low", "pacman -Qkk did not finish in its time budget", "slow storage", "run pacman -Qkk by hand")
     lines = (r.out + r.err).splitlines()
     named = [l for l in lines if re.search(r"No such file|checksum mismatch|Size mismatch|Modified \(.*(size|sha256|md5)", l, re.I)]
-    real = [l for l in named if not re.search(r"\s/(etc|var|home|root)/", l)]     # configuration and state files change on purpose
+    skip = [x for x in ctx.run(["pacman-conf", "NoExtract"], 5).out.split() if x]    # files pacman was told never to extract (docs, locales ...)
+
+    def left_out(l):
+        m = re.search(r":\s(/\S+)\s\(", l)
+        return bool(m) and any(fnmatch.fnmatch(m.group(1).lstrip("/"), pat.lstrip("/")) for pat in skip)
+    real = [l for l in named if not re.search(r"\s/(etc|var|home|root)/", l) and not left_out(l)]     # configuration and state files change on purpose
     if real:
         pk = sorted({re.sub(r"^warning:\s*", "", l).split(":")[0].strip() for l in real})
         gone = sum("No such file" in l for l in real)

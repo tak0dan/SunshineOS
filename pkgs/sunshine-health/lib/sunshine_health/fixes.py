@@ -32,7 +32,7 @@ PROVIDERS = {"paccache": "pacman-contrib", "btrfs": "btrfs-progs", "xfs_repair":
              "sunshine-boot-rebuild": "sunshine-boot-rebuild", "sunshine-mirrors": "sunshine-mirrors", "sunshine-snapshot": "sunshine-snapshot",
              "sunshine-fix-pacman": "sunshine-base", "sunshine-keyring-ensure": "sunshine-base", "sunshine-pacnew": "sunshine-base",
              "sunshine-identity": "sunshine-base", "sunshine-boot-repair": "sunshine-base", "sunshine-drivers": "sunshine-base",
-             "sunshine-repo": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update"}
+             "sunshine-repo": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update", "sunshine-selfheal": "sunshine-base"}
 
 
 @dataclass
@@ -65,14 +65,44 @@ def S(id, why, steps, **kw):
 
 
 def online(ctx):
-    """True when a package download can work. Fake roots (tests) say yes unless SUNSHINE_HEALTH_OFFLINE=1."""
+    """True when pacman can get packages: a local file:// repository that exists, or a configured or well-known host that answers. Only an unreachable network is offline.
+    Stubbed contexts (tests) say yes unless SUNSHINE_HEALTH_OFFLINE=1."""
     import os
     if os.environ.get("SUNSHINE_HEALTH_OFFLINE") == "1":
         return False
     if ctx.stubbed:
         return True
 
+    def servers():
+        """the Server lines pacman will use: pacman.conf and the files it includes"""
+        out, todo, seen = [], ["/etc/pacman.conf"], set()
+        while todo and len(seen) < 12:
+            f = todo.pop(0)
+            if f in seen:
+                continue
+            seen.add(f)
+            for line in ctx.read(f).splitlines():
+                m = re.match(r"\s*(Server|Include)\s*=\s*(\S+)", line)
+                if m and m.group(1) == "Server":
+                    out.append(m.group(2))
+                elif m:
+                    todo.append(m.group(2))
+        return out
+
+    def reachable(url):
+        from urllib.parse import urlparse
+        u = urlparse(url)
+        if u.scheme == "file":     # a local repository (an offline mirror, the ISO payload) needs no network at all
+            return ctx.p(u.path.split("$")[0]).exists()
+        try:
+            socket.create_connection((u.hostname, u.port or (443 if u.scheme == "https" else 80)), 3).close()
+            return True
+        except (OSError, TypeError):
+            return False
+
     def probe():
+        if any(reachable(u) for u in servers()[:6]):
+            return True
         for host in ("geo.mirror.pkgbuild.com", "archlinux.org"):
             try:
                 socket.create_connection((host, 443), 4).close()
@@ -161,6 +191,61 @@ def _kernel_mirror(ctx, r):
     return ([Step(["pacman", "-S", "--noconfirm"] + pk, "download and reinstall the kernel package(s)", risky=True)] if pk else []) + [Step(["mkinitcpio", "-P"], "regenerate all initramfs images")]
 
 
+CACHE_FILE = re.compile(r"^(.+)-([^-]+-[^-]+)-[^-]+\.pkg\.tar\.\w+$")
+
+
+def _cache_orphans(ctx, r):
+    """cached package files that no installed package and no sync database entry needs: not the installed version (rollback keeps those), not the version
+    a reinstall would download. Lists nothing when pacman cannot say what is installed or what the databases hold (never guesses)."""
+    d = ctx.p("/var/cache/pacman/pkg")
+    if not d.is_dir():
+        return []
+    inst, sync = ctx.run(["pacman", "-Q"], 20), ctx.run(["pacman", "-Sl"], 20)
+    if inst.rc != 0 or not inst.out.strip():
+        return []
+    keep = {f"{n}-{v}" for n, v in (l.split()[:2] for l in inst.out.splitlines() if len(l.split()) >= 2)}
+    if sync.rc == 0:
+        keep |= {f"{f[1]}-{f[2]}" for f in (l.split() for l in sync.out.splitlines()) if len(f) >= 3}
+    gone = []
+    for f in sorted(d.iterdir()):
+        m = CACHE_FILE.match(f.name)
+        if m and f"{m.group(1)}-{m.group(2)}" not in keep:
+            gone.append("/" + str(f.relative_to(ctx.root)))
+            sig = f.with_name(f.name + ".sig")
+            if sig.exists():
+                gone.append("/" + str(sig.relative_to(ctx.root)))
+    return [Step(["rm", "-f"] + gone[i:i + 100], f"delete {len(gone[i:i + 100])} cached file(s) nothing installed or downloadable needs") for i in range(0, len(gone), 100)]
+
+
+def _synced(ctx, names):
+    """the names the sync databases hold (a package from the AUR or a local build cannot be downloaded again)"""
+    out = ctx.run(["pacman", "-Sl"], 20)
+    have = {l.split()[1] for l in out.out.splitlines() if len(l.split()) >= 2}
+    return [n for n in names if n in have]
+
+
+def _selfheal(ctx, r):
+    """rung 0 for Sunshine packages: selfheal restores from the manifest, the cache and the fallback payload (it owns those files); other packages skip it"""
+    names = [n for n in _pkgs(r, "pkgs") if n.startswith("sunshine-")]
+    return [Step(["sunshine-selfheal", "repair", "--only", n, "--quiet"], f"restore the files of {n} from its integrity manifest") for n in names]
+
+
+def _reinstall_cached(ctx, r):
+    files = []
+    for n in _pkgs(r, "pkgs"):
+        ver = ctx.pkg_version(n)
+        d = ctx.p("/var/cache/pacman/pkg")
+        hit = sorted(f for f in d.glob(f"{n}-{ver}-*.pkg.tar.*") if not f.name.endswith(".sig")) if ver and d.is_dir() else []
+        if hit:
+            files.append("/" + str(hit[-1].relative_to(ctx.root)))
+    return [Step(["pacman", "-U", "--noconfirm", "--overwrite", "*"] + files, "reinstall the installed version from the cache", risky=True)] if files else []
+
+
+def _reinstall_synced(ctx, r):
+    names = _synced(ctx, _pkgs(r, "pkgs"))
+    return [Step(["pacman", "-S", "--noconfirm", "--overwrite", "*"] + names, "download and reinstall them (files you changed under /etc stay: pacman keeps them as .pacnew)", risky=True)] if names else []
+
+
 def _units(ctx, r):
     return [Step(["systemctl", "restart", u], f"start {u} again") for u in _pkgs(r, "units") if not u.endswith((".mount", ".swap", ".device"))]
 
@@ -244,11 +329,13 @@ LADDERS = {
     "package-cache": [S("primary", "keep the two newest versions of each package", None, safe=True),
                       S("keep-one", "keep only the newest version", _paccache("-rk1", why="keep the newest version of each package"), safe=True),
                       S("drop-uninstalled", "delete cached files of packages that are no longer installed", _paccache("-ruk0", why="delete cached files of removed packages"), safe=True),
+                      S("drop-orphan-cache", "delete cached files that no installed package and no sync-database entry needs (installed versions are kept)", _cache_orphans, safe=True),
                       S("pacman-sc", "pacman -Sc: remove cached files of uninstalled packages, keep every installed version (no pacman-contrib needed)",
                         lambda c, r: [Step(["pacman", "-Sc", "--noconfirm"], "clean the package cache")], safe=True)],
-    "changed-files": [S("primary", "reinstall the packages that lost files", None),
-                      S("sync-and-reinstall", "refresh the lists, then reinstall them", lambda c, r: [Step(["pacman", "-Sy", "--noconfirm"], "refresh the lists")] +
-                        ([Step(["pacman", "-S", "--noconfirm", "--overwrite", "*"] + _pkgs(r, "pkgs"), "reinstall them", risky=True)] if r.data.get("pkgs") else []), net=True)],
+    "changed-files": [S("selfheal", "let sunshine-selfheal restore the Sunshine packages' files (manifest hashes, cache, fallback payload)", _selfheal, safe=True),
+                      S("reinstall-from-cache", "put the damaged packages back from the package cache (the installed version, no download)", _reinstall_cached, safe=False),
+                      S("reinstall-from-mirror", "download the damaged packages again (only packages the sync databases know)", _reinstall_synced, net=True),
+                      S("sync-and-reinstall", "refresh the package lists, then download them again", lambda c, r: [Step(["pacman", "-Sy", "--noconfirm"], "refresh the lists")] + _reinstall_synced(c, r), net=True)],
     "pacnew": [S("primary", "merge the safe cases", None, safe=True)],
     "disk-space": [S("trim-package-cache", "keep one version of each cached package", _paccache("-rk1", why="keep the newest cached version only"), safe=True),
                    S("drop-uninstalled-cache", "delete cached files of removed packages", _paccache("-ruk0", why="delete cached files of removed packages"), safe=True),

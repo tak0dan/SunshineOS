@@ -163,6 +163,14 @@ class QaGaps(unittest.TestCase):
             self.assertEqual(r.data["pkgs"], ["qa-app", "sunshine-base"])
             self.assertIn("1 changed", r.reason)
 
+    def test_changed_files_ignores_what_noextract_leaves_out(self):
+        with Fake() as f:
+            f.tool("pacman-conf", 'echo "usr/share/doc/*"; echo "usr/share/locale/*"')
+            f.says("pacman", "warning: bash: /usr/share/doc/bash/README (No such file or directory)\nwarning: bash: /usr/share/locale/de/x.mo (No such file or directory)")
+            self.assertEqual(f.run("changed-files", deep=True).status, "ok")
+            f.says("pacman", "warning: bash: /usr/bin/bash (No such file or directory)")
+            self.assertEqual(f.run("changed-files", deep=True).status, "issue")
+
     def test_fstab_ladder_backs_up_then_adds_nofail_then_comments_out_then_manual(self):
         with Fake() as f:
             f.put("/etc/fstab", "UUID=1234-ABCD /mnt/x ext4 defaults 0 2\n")
@@ -194,7 +202,8 @@ class QaGaps(unittest.TestCase):
             finally:
                 del os.environ["SUNSHINE_HEALTH_OFFLINE"]
             self.assertIn("-Sc --noconfirm", (f.bin / "p.calls").read_text())
-            self.assertEqual(out[0]["strategy"], "pacman-sc")
+            self.assertIn(("pacman-sc", "did-not-clear"), [(t["strategy"], t["result"]) for t in out[0]["tried"]])   # the stub freed nothing: not "fixed"
+            self.assertEqual(out[0]["result"], "failed")
 
     def test_initramfs_ladder_names_cache_before_mirror_and_failure_prints_the_manual_steps_and_journals(self):
         with Fake() as f:
@@ -219,6 +228,88 @@ class QaGaps(unittest.TestCase):
             self.assertEqual(types[0], "fix.start")
             self.assertIn("strategy", types)
             self.assertEqual(types[-1], "manual")
+
+
+class CacheOrphans(unittest.TestCase):
+    def test_only_files_nobody_needs_are_listed_and_dry_run_shows_the_plan(self):
+        with Fake() as f:
+            f.says("df", "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x 40000 38000 2000 95% /var/cache/pacman/pkg")
+            f.tool("pacman", 'case "$1" in -Q) echo "bash 5.2-1";; -Sl) echo "core bash 5.3-1"; echo "core zsh 5.9-1";; esac')
+            for n in ("bash-5.1-1-x86_64", "bash-5.2-1-x86_64", "bash-5.3-1-x86_64", "zsh-5.9-1-x86_64", "old-7-1.0-1-any", "gone-3-2-1-any"):
+                f.put(f"/var/cache/pacman/pkg/{n}.pkg.tar.zst", "x")
+            f.put("/var/cache/pacman/pkg/old-7-1.0-1-any.pkg.tar.zst.sig", "s")
+            steps = fixes._cache_orphans(f.ctx(), None)
+            argv = steps[0].argv
+            names = sorted(a.rsplit("/", 1)[1] for a in argv[2:])
+            self.assertEqual(names, ["bash-5.1-1-x86_64.pkg.tar.zst", "gone-3-2-1-any.pkg.tar.zst", "old-7-1.0-1-any.pkg.tar.zst", "old-7-1.0-1-any.pkg.tar.zst.sig"])
+            self.assertTrue((f.root / "var/cache/pacman/pkg/bash-5.2-1-x86_64.pkg.tar.zst").exists())      # nothing was deleted by listing
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["package-cache"]))
+            lines = []
+            engine.apply_fixes(c, rep, {"dry_run": True}, lines.append)
+            self.assertIn("drop-orphan-cache", "\n".join(lines))
+            self.assertIn("rm -f", "\n".join(lines))
+
+    def test_it_deletes_nothing_when_pacman_cannot_say_what_is_installed(self):
+        with Fake() as f:
+            f.tool("pacman", "exit 1")
+            f.put("/var/cache/pacman/pkg/a-1-1-any.pkg.tar.zst", "x")
+            self.assertEqual(fixes._cache_orphans(f.ctx(), None), [])
+
+
+class ChangedFilesRungs(unittest.TestCase):
+    def test_cache_rung_uses_the_installed_version_and_mirror_rung_only_synced_packages(self):
+        with Fake() as f:
+            f.tool("pacman", 'case "$1" in -Q) echo "sunshine-base 3.1-1";; -Sl) echo "sunshine sunshine-base 3.2-1";; esac')
+            f.put("/var/cache/pacman/pkg/sunshine-base-3.1-1-any.pkg.tar.zst", "x")
+            f.put("/var/cache/pacman/pkg/sunshine-base-3.0-1-any.pkg.tar.zst", "x")
+            from sunshine_health.core import Result
+            r = Result("issue", "x", severity="medium", data={"pkgs": ["sunshine-base", "aur-thing"]})
+            c = f.ctx()
+            steps = fixes._reinstall_cached(c, r)
+            self.assertEqual(steps[0].argv[-1], "/var/cache/pacman/pkg/sunshine-base-3.1-1-any.pkg.tar.zst")
+            steps = fixes._reinstall_synced(c, r)
+            self.assertEqual(steps[0].argv[-1], "sunshine-base")            # aur-thing is not in a sync database: not downloaded
+            self.assertEqual(fixes._reinstall_synced(c, Result("issue", "x", severity="low", data={"pkgs": ["aur-thing"]})), [])
+
+
+class SelfhealRung(unittest.TestCase):
+    def test_selfheal_is_rung_zero_for_sunshine_packages_only(self):
+        from sunshine_health.core import Result
+        with Fake() as f:
+            r = Result("issue", "x", severity="medium", data={"pkgs": ["sunshine-base", "bash"]})
+            steps = fixes._selfheal(f.ctx(), r)
+            self.assertEqual([s.argv for s in steps], [["sunshine-selfheal", "repair", "--only", "sunshine-base", "--quiet"]])
+            ch = next(c for c in engine.load_checks() if c.id == "changed-files")
+            self.assertEqual(fixes.ladder(ch, r)[0].id, "selfheal")
+
+
+class Online(unittest.TestCase):
+    def test_a_local_file_repository_is_not_offline(self):
+        from sunshine_health.core import Ctx
+        with Fake() as f:
+            f.put("/etc/pacman.conf", "[options]\n[qa]\nServer = file:///repo\n")
+            (f.root / "repo").mkdir()
+            self.assertTrue(fixes.online(Ctx(f.root)))                 # not stubbed: the real decision runs, and file:///repo exists
+
+
+class NeverFixedWithoutProof(unittest.TestCase):
+    def test_every_rung_runs_but_the_check_stays_red_is_failed_and_prints_the_manual_steps(self):
+        with Fake() as f:
+            f.put("/var/lib/pacman/db.lck")
+            f.tool("pgrep", "exit 1")
+            f.tool("rm", "exit 0")                  # "succeeds" and removes nothing
+            f.tool("mount", "exit 0")
+            f.tool("pacman")
+            c = f.ctx()
+            rep = engine.run(c, engine.select(only=["pacman-lock"]))
+            lines = []
+            out = engine.apply_fixes(c, rep, {"yes": True}, lines.append)
+            self.assertEqual(out[0]["result"], "failed")
+            self.assertNotEqual(out[0]["strategy"], "primary")
+            text = "\n".join(lines)
+            self.assertIn("do it by hand", text)
+            self.assertIn("sudo rm -f /var/lib/pacman/db.lck", text)
 
 
 class CareEntry(unittest.TestCase):

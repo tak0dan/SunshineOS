@@ -220,6 +220,7 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
     for ch, r, rungs in todo:
         rec = {"id": ch.id, "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
         journal(ctx, run_id, {"type": "fix.start", "fix_id": FIX_IDS.get(ch.id, ch.id), "check_ids": [ch.id], "strategies": [s.id for s in rungs]})
+        ran = False
         for s in automatic(rungs):
             steps, why = prepare(ctx, s, r, opts)
             if steps is None:
@@ -231,20 +232,22 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
             journal(ctx, run_id, {"type": "strategy", "fix_id": FIX_IDS.get(ch.id, ch.id), "strategy": s.id, "n": len(rec["tried"]), "of": len(rungs),
                                   "state": {"ok": "succeeded"}.get(state, state), "stderr_tail": note[-200:]})
             if state == "skipped":
-                if not rec["strategy"]:       # nothing ran yet: the issue is untouched. After a rung that ran, its outcome stands (verify decides)
+                if not ran:       # nothing ran yet: the issue is untouched. After a rung that ran, "not fixed" stands
                     rec["result"], rec["why"] = "skipped", note
                 break
             if state == "failed":
                 rec["why"] = note
                 say(f"  {ch.id}: rung '{s.id}' failed ({note}); trying the next")
                 continue
-            rec["result"], rec["why"], rec["strategy"] = "fixed", "", s.id
+            ran = True
             cleared = not still_issue(ctx, ch)
             journal(ctx, run_id, {"type": "verify", "fix_id": FIX_IDS.get(ch.id, ch.id), "check": ch.id, "state": "verified" if cleared else "unverified"})
-            if cleared:
+            if cleared:       # "fixed" is only ever said after the check itself says so
+                rec["result"], rec["why"], rec["strategy"] = "fixed", "", s.id
                 break
             say(f"  {ch.id}: rung '{s.id}' ran but the check still finds the problem; trying the next")
             rec["tried"][-1]["result"] = "did-not-clear"
+            rec["why"] = f"rung '{s.id}' ran, but the check still finds the problem"
         else:
             if rec["result"] == "failed" and not rec["why"]:
                 rec["why"] = "no rung could be used here: " + "; ".join(f"{t['strategy']}: {t['why']}" for t in rec["tried"])
