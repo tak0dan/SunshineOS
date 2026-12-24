@@ -181,7 +181,8 @@ def journal(ctx, run, event):
 
 
 def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
-    """Walk each issue's ladder (fixes.py): try a rung, re-run the check, stop at the first that clears it; the last rung is manual and only prints.
+    """LEGACY executor: sunshine-care's ladder executor replaces it (docs/FRAMEWORK-SPEC.md sec 4, migration step 4); the rungs themselves stay in fixes.py
+    and the engine calls them through care_rung. Walk each issue's ladder (fixes.py): try a rung, re-run the check, stop at the first that clears it; the last rung is manual and only prints.
     Returns [{id, result: fixed|failed|skipped|manual|dry-run, strategy, tried:[{strategy, result, why}], steps, manual_steps, why}]."""
     from .fixes import automatic, fixable, ladder
     if ctx.fake and not ctx.stubbed:       # a fake root with the real PATH would run repairs on the real system
@@ -201,7 +202,7 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
         return out
     say("To repair (each issue has an ordered ladder; the first rung that clears it wins):")
     for ch, r, rungs in todo:
-        say(f"  {ch.id} ({r.severity})")
+        say(f"  {ch.id} ({r.severity})  [registry fix: {FIX_IDS.get(ch.id, ch.id)}]")
         for n, s in enumerate(rungs, 1):
             if s.manual:
                 say(f"      {n}. by hand: {s.manual.splitlines()[0]}")
@@ -218,7 +219,7 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
         say("restore point made" if rc.rc == 0 else "no restore point could be made (continuing with repairs that do not remove anything)")
         log(ctx, f"restore point rc={rc.rc}")
     for ch, r, rungs in todo:
-        rec = {"id": ch.id, "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
+        rec = {"id": ch.id, "fix_id": FIX_IDS.get(ch.id, ch.id), "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
         journal(ctx, run_id, {"type": "fix.start", "fix_id": FIX_IDS.get(ch.id, ch.id), "check_ids": [ch.id], "strategies": [s.id for s in rungs]})
         ran = False
         for s in automatic(rungs):
