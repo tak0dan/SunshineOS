@@ -14,7 +14,7 @@ ROLE = {"title": "warning_text", "accent": "accent_ui", "ok": "success_text", "b
 def block():
     suns = json.loads(TOKENS.read_text())["suns"]
     out = [BEGIN]
-    for mode in ("light",):                      # the dark palette stays the v1 one (its golden tests); only light terminals switch
+    for mode in ("light",):
         a = suns["sol"][mode]["ansi256"]
         for name, role in ROLE.items():
             out.append("%s.color.%s=38;5;%d\n" % (mode, name, a[role]))

@@ -185,6 +185,16 @@ class Theme(unittest.TestCase):
 class Wrap(unittest.TestCase):
     LONG = "Звільнити місце: старі завантаження, непотрібні пакунки, журнали та інші речі, яких більше ніхто не потребує"
 
+    def test_lead_and_bullet_lines_wrap_too(self):
+        u, s = ui(cols=40, extra={"NO_COLOR": "1"})
+        u.lead_bad(self.LONG); u.lead_ok(self.LONG); u.bullet(self.LONG)
+        lines = s.getvalue().splitlines()
+        self.assertTrue(all(sunshine_ui.vlen(l) <= 39 for l in lines), lines)
+        self.assertGreater(len(lines), 6)
+        code = '. "$1"; bad "$2"; ok "$2"; sun_bullet "$2"'
+        out = run_pty(["bash", "-c", code, "x", str(UI_SH), self.LONG], scratch_env({"NO_COLOR": "1"}), cols=40)
+        self.assertTrue(all(sunshine_ui.vlen(l) <= 39 for l in out.splitlines()), out)
+
     def test_items_wrap_with_hanging_indent_on_a_terminal(self):
         u, s = ui(cols=40, extra={"NO_COLOR": "1"})
         u.warn(self.LONG); u.kv("key", self.LONG)
