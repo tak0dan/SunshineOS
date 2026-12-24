@@ -1104,3 +1104,56 @@ Bundle ready:	Пакет готовий:
 Not a bundle: SHA256SUMS is missing	Це не пакет: немає SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	Пакет пошкоджено або змінено: нічого не встановлено
 Unattended update deferred:	Автоматичне оновлення відкладено:
+A new Sunshine OS release is out	Вийшов новий випуск Sunshine OS
+A restart is needed	Потрібне перезавантаження
+A restore point is made first, when the system supports it.	Спершу створюється точка відновлення, якщо система це підтримує.
+A restore point was made first	Спершу створено точку відновлення
+All up to date	Усе оновлено
+Check again	Перевірити ще раз
+Check for updates	Перевірити оновлення
+Checking your system…	Перевірка системи…
+Commands to run	Команди для виконання
+Copy without personal data	Копіювати без особистих даних
+Could not check	Не вдалося перевірити
+Critical	Критично
+Done	Готово
+Done, not verified	Готово, не перевірено
+Done, with notes	Готово, є зауваження
+Everything is up to date	Усе актуально
+Everything looks good	Усе гаразд
+Evidence	Докази
+Failed	Не вдалося
+Fix what is safe	Виправити те, що безпечно
+High	Високий
+If anything breaks, go back from the boot menu or from the restore points.	Якщо щось зламається, поверніться з меню завантаження або з точок відновлення.
+Info	Інформація
+Keep the computer on until this says it is done.	Не вимикайте комп'ютер, доки тут не з'явиться «Готово».
+Low	Низький
+Medium	Середній
+Needs attention	Потрібна увага
+Needs you	Потрібні ви
+Needs your decision	Потрібне ваше рішення
+Not applicable	Не застосовується
+Nothing was changed. You can try again, or make a support report.	Нічого не змінено. Можна спробувати ще раз або створити звіт для підтримки.
+OK	Гаразд
+Output	Вивід
+Problem	Проблема
+Repairing…	Виправлення…
+Restart to finish	Перезавантажте, щоб завершити
+Rolled back	Відкочено
+Skipped	Пропущено
+System health	Стан системи
+The health check did not run	Перевірку стану не виконано
+This only reads; nothing is changed.	Це лише читання; нічого не змінюється.
+Update now	Оновити зараз
+Update stopped	Оновлення зупинено
+Updating Sunshine OS	Оновлення Sunshine OS
+Verified	Перевірено
+Waiting	Очікування
+What I tried	Що я пробував
+Why	Чому
+Working	Триває робота
+%s of %s checks passed.	Пройдено перевірок: %s з %s.
+%s things to look at	Варто глянути: %s
+%s updates are waiting	Очікують оновлень: %s
+%s updates are waiting (some of them matter)	Очікують оновлень: %s (деякі важливі)

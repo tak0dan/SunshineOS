@@ -97,10 +97,10 @@ class Window(sq.CareWindow):
         c = m.counts
         n = c["issue"] + c["could-not-run"]
         if not n:
-            self.set_state("success", tr("Everything looks good"), f"{c['ok']} / {c['total']} " + tr("checks passed."))
+            self.set_state("success", tr("Everything looks good"), tr("%s of %s checks passed.") % (c["ok"], c["total"]))
         else:
             self.set_state(m.status, tr("Needs attention") if m.status == "needs-attention" else tr("Done, with notes"),
-                           f"{n} " + tr("things to look at") + f" · {c['ok']} / {c['total']} " + tr("checks passed."))
+                           tr("%s things to look at") % n + " · " + tr("%s of %s checks passed.") % (c["ok"], c["total"]))
         can = any(s.get("auto") for s in m.steps)
         self.fix.setVisible(can)
         self.fix.setEnabled(True)

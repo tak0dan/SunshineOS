@@ -1105,3 +1105,56 @@ Bundle ready:	Paquete listo:
 Not a bundle: SHA256SUMS is missing	No es un paquete: falta SHA256SUMS
 The bundle is damaged or was changed: nothing was installed	El paquete está dañado o fue modificado: no se instaló nada
 Unattended update deferred:	Actualización desatendida aplazada:
+A new Sunshine OS release is out	Hay una nueva versión de Sunshine OS
+A restart is needed	Hace falta reiniciar
+A restore point is made first, when the system supports it.	Primero se crea un punto de restauración, si el sistema lo admite.
+A restore point was made first	Antes se creó un punto de restauración
+All up to date	Todo está al día
+Check again	Comprobar de nuevo
+Check for updates	Buscar actualizaciones
+Checking your system…	Comprobando el sistema…
+Commands to run	Comandos que ejecutar
+Copy without personal data	Copiar sin datos personales
+Could not check	No se pudo comprobar
+Critical	Crítico
+Done	Hecho
+Done, not verified	Hecho, sin verificar
+Done, with notes	Hecho, con notas
+Everything is up to date	Todo está actualizado
+Everything looks good	Todo está bien
+Evidence	Pruebas
+Failed	Falló
+Fix what is safe	Reparar lo que es seguro
+High	Alto
+If anything breaks, go back from the boot menu or from the restore points.	Si algo se rompe, vuelve atrás desde el menú de arranque o desde los puntos de restauración.
+Info	Información
+Keep the computer on until this says it is done.	Mantén el equipo encendido hasta que aquí diga que ha terminado.
+Low	Bajo
+Medium	Medio
+Needs attention	Necesita atención
+Needs you	Te necesita
+Needs your decision	Necesita tu decisión
+Not applicable	No aplicable
+Nothing was changed. You can try again, or make a support report.	No se cambió nada. Puedes intentarlo de nuevo o crear un informe de soporte.
+OK	Correcto
+Output	Salida
+Problem	Problema
+Repairing…	Reparando…
+Restart to finish	Reinicia para terminar
+Rolled back	Revertido
+Skipped	Omitido
+System health	Estado del sistema
+The health check did not run	La comprobación no se ejecutó
+This only reads; nothing is changed.	Esto solo lee; no se cambia nada.
+Update now	Actualizar ahora
+Update stopped	Actualización detenida
+Updating Sunshine OS	Actualizando Sunshine OS
+Verified	Verificado
+Waiting	En espera
+What I tried	Lo que probé
+Why	Por qué
+Working	Trabajando
+%s of %s checks passed.	%s de %s comprobaciones superadas.
+%s things to look at	%s cosas que revisar
+%s updates are waiting	Hay %s actualizaciones pendientes
+%s updates are waiting (some of them matter)	Hay %s actualizaciones pendientes (algunas importan)

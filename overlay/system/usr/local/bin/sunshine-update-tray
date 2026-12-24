@@ -25,9 +25,9 @@ def tray_state(doc):
     if new:
         return "needs-attention", tr("A new Sunshine OS release is out")
     if doc.get("state") == "arrow":
-        return "needs-attention", f"{n} " + tr("updates are waiting (some of them matter)")
+        return "needs-attention", tr("%s updates are waiting (some of them matter)") % n
     if n:
-        return "idle", f"{n} " + tr("updates are waiting")
+        return "idle", tr("%s updates are waiting") % n
     return "success", tr("Everything is up to date")
 
 

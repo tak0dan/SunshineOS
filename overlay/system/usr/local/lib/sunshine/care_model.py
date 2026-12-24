@@ -30,7 +30,7 @@ class CareModel:
         self.services, self.logout, self.restore_point, self.blocked_by = [], False, None, ""
         self.exit = None
 
-    def step(self, sid, title=None):
+    def at(self, sid, title=None):
         for s in self.steps:
             if s["id"] == sid:
                 return s
@@ -58,13 +58,13 @@ class CareModel:
                 self.status = ev["status"]
             self.progress.update({k: v for k, v in (ev.get("progress") or {}).items() if k in self.progress})
         elif t == "update.stage":
-            s = self.step(ev.get("stage"), ev.get("title") or ev.get("text") or ev.get("stage"))
+            s = self.at(ev.get("stage"), ev.get("title") or ev.get("text") or ev.get("stage"))
             s["state"] = ev.get("state", s["state"])
             s["seconds"] = seconds(ev.get("duration_s"))
             if ev.get("pkgs_total"):
                 self.progress.update(done=ev.get("pkgs_done", 0), total=ev["pkgs_total"], eta_s=ev.get("eta_s"))
         elif t == "check.result":
-            s = self.step(ev.get("id"), ev.get("name"))
+            s = self.at(ev.get("id"), ev.get("name"))
             res = ev.get("result")
             s["state"] = {"ok": "succeeded", "issue": "failed", "not-applicable": "skipped", "could-not-run": "failed"}.get(res, s["state"])
             s["kind"], s["seconds"] = ev.get("severity") or res or "", seconds(ev.get("duration_s"))
@@ -73,19 +73,19 @@ class CareModel:
             if res == "issue":
                 self.issues.append(s["why"] or s["title"])
         elif t == "fix.start":
-            self.step(ev.get("fix_id")).update(state="running")
+            self.at(ev.get("fix_id")).update(state="running")
         elif t == "strategy":
-            s = self.step(ev.get("fix_id"))
+            s = self.at(ev.get("fix_id"))
             row = {"strategy": ev.get("strategy"), "kind": ev.get("kind", "strategy"), "state": ev.get("state"),
                    "error": ev.get("stderr_tail") or ev.get("skipped_why") or "", "seconds": seconds(ev.get("duration_s"))}
             s["tried"] = [r for r in s["tried"] if r["strategy"] != row["strategy"]] + [row]
         elif t == "verify":
-            self.step(ev.get("fix_id"))["state"] = ev.get("state", "verified")
+            self.at(ev.get("fix_id"))["state"] = ev.get("state", "verified")
         elif t == "ladder":
-            self.step(ev.get("fix_id"))["tried"] = [{"strategy": o.get("strategy"), "kind": o.get("kind", "strategy"), "state": o.get("state"),
+            self.at(ev.get("fix_id"))["tried"] = [{"strategy": o.get("strategy"), "kind": o.get("kind", "strategy"), "state": o.get("state"),
                                                      "error": o.get("error", ""), "seconds": seconds(o.get("seconds"))} for o in ev.get("outcome") or []]
         elif t == "manual":
-            s = self.step(ev.get("fix_id"))
+            s = self.at(ev.get("fix_id"))
             s["state"], s["manual"] = "manual", [x.get("command", "") for x in ev.get("steps") or [] if x.get("command")]
         elif t == "txn" and ev.get("restore_point"):
             self.restore_point = dict(ev["restore_point"], txn=ev.get("id"))
@@ -112,8 +112,8 @@ def from_health(doc):
                        "reasoning": " ".join(x for x in (r.get("cause"), r.get("reason")) if x), "evidence": r.get("evidence") or [],
                        "duration_s": r.get("seconds"), "error": r.get("reason")})
         if not r.get("auto_fixable") and r.get("fix"):
-            m.step(r["id"])["manual"] = [r["fix"]]
-        m.step(r["id"])["auto"] = bool(r.get("auto_fixable"))
+            m.at(r["id"])["manual"] = [r["fix"]]
+        m.at(r["id"])["auto"] = bool(r.get("auto_fixable"))
     s = doc.get("summary", {})
     m.counts = {k: s.get(k, 0) for k in ("total", "ok", "issue", "not-applicable", "could-not-run")}
     m.exit = doc.get("exit_code")
