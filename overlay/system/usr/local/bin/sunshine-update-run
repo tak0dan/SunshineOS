@@ -3,7 +3,7 @@
 set -uo pipefail
 SELF=$0; SELF_HASH=$(sha256sum < "$0" 2>/dev/null); SUN_ARGS=("$@")   # the running copy, to notice when it was replaced below
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
-[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
+[ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh || { B=; Y=; G=; R=; N=; sun_banner() { :; }; say() { echo "* $*"; }; ok() { echo "+ $*"; }; bad() { echo "x $*"; }; loc() { printf '%s' "$*"; }; sun_wait() { local o=$2; shift 2; "$@" >"$o" 2>&1; }; t() { printf '%s' "${2:-$1}"; }; cozy_done() { :; }; sun_success_anim() { :; }; sun_exec_priv() { if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi; if [ -t 0 ] && [ -t 1 ]; then exec sudo "$@"; fi; exec pkexec "$@"; }; sun_conf() { printf '%s' "$2"; }; sun_online() { curl -fsI --max-time 6 https://archlinux.org >/dev/null 2>&1; }; sun_net_explain() { echo "No internet connection. Connect to Wi-Fi or a cable and try again."; }; SUN_NIGHT=0; SUN_NET_METHOD=; }
 finish() { echo; declare -f _sun_stage >/dev/null && _sun_stage ""; [ -n "${SUNSHINE_UPDATE_HERE:-}" ] || [ -n "${SUNSHINE_GUIDED:-}" ] || read -rp "Press Enter to close this window." _; exit "${1:-0}"; }
 # --- guided mode: the update window and the notification run this with SUNSHINE_GUIDED=1 (no question is ever asked: a blocker stops the run
 # and is told) and SUNSHINE_PROGRESS_FILE, a file of the user that gets one line per STEP (a heading), ISSUE (a failure) and RESULT (exit code).
@@ -349,6 +349,7 @@ _sun_report_timings() {
 }
 trap '_rc=$?; _sun_report_timings; progress RESULT "$_rc"' EXIT   # replaces the guided trap above: it must still write the RESULT line
 if declare -f say >/dev/null; then eval "$(declare -f say | sed '1s/^say /_say_ui /')"; say() { _sun_stage "$*"; _say_ui "$@"; }; fi
+[ -z "${SUNSHINE_GUIDED:-}" ] && sun_banner "Update"
 if ! sun_online; then bad "$(sun_net_explain)"; finish 1; fi
 [ -n "${SUN_NET_METHOD:-}" ] && ok "Internet reachable ($SUN_NET_METHOD)"
 # Pre-update hooks of packages (the repository key check of sunshine-keyring is the first): any failure stops the update

@@ -35,6 +35,7 @@ if [ "$(id -u)" -ne 0 ]; then
   root=0
   if command -v sudo >/dev/null && { [ -t 0 ] || sudo -n true 2>/dev/null; }; then exec sudo "$0" "$@"; fi
 fi
+sun_banner "Sanity check"
 sec "$(loc "Packages")"
 if pacman -Dk >/dev/null 2>&1; then pass "$(loc "package database is consistent")"; else fail "$(loc "package database has broken dependencies (pacman -Dk)")"; fi
 check_package_integrity || true
