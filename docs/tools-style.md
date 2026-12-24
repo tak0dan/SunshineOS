@@ -137,6 +137,31 @@ Ladder view data is `list of {strategy, kind, state, error, seconds}` (spec sec 
    width < 60: card rules shrink, the right-aligned column drops under the label; width < 30: v1 narrow graph. Localised strings (uk/es/fr run
    about 30 % longer than en) must be cut with `…` at the width; the QA overflow check enforces it. Works the same in tty, ssh, konsole, kitty, foot, alacritty (escape codes limited to SGR, `\r`, cursor hide/show).
 
+### 8a. API of the v2 primitives (added; no v1 name changed. Callers use `hasattr` / `declare -F` so older libraries keep working)
+
+| Python `ui.` | Shell | What it prints |
+|---|---|---|
+| `header(tool, version=None, sun=None)` | `sun_header TOOL [VERSION [SUN]]`, `sun_banner TOOL` (terminal only) | brand block, rule, blank row; compact: one line |
+| `progress(label, total=100)` -> `Progress.update(n, label=None)`, `.finish()` (also a context manager) | `sun_progress LABEL DONE TOTAL`, `sun_progress_end` | `label  ▕██▌░░▏ 42%  about 2 min`; moves only forward, 100% only after finish, ETA a range after 3 samples |
+| `bar(fraction, width)` | `sun_bar PERCENT [WIDTH]` | the bar cells (eighths of a cell) |
+| `timeline(steps)` -> `Timeline`: `with tl:`, `tl.step(name)` (context), `tl.start/done(name, verified=False)/fail(name, why)/skip(name, why)` | (shell tools use `sun_step` / `sun_run`) | `[2/5] Title` rows, duration right-aligned; one write per frame; no animation: one line per finished step |
+| `ladder(rungs)` rungs = dicts `strategy, kind, state, error, seconds` (state: failed, timed-out, ok, verified, skipped, pending) | `sun_ladder` (TSV on stdin: strategy, state, error, seconds, kind) | one row per strategy |
+| `ladder_run(label, [(name, fn[, kind])...])` -> `LadderResult(ok, name, value, attempts)` | | tries each rung behind the graph until one returns, prints the ladder |
+| `card(title, rows, kind="info")`, `before_after(title, [(label, before, after)])` | `sun_card TITLE [kind]`, `sun_before_after TITLE` (TSV on stdin) | rule, bold title, `key  value` rows, rule |
+| `grid(rows, title=None)` | (`sun_table`) | header, rule under it, columns shrunk widest first, record form when it cannot fit |
+| `detail(text)` | `sun_detail TEXT` | dim line, verbose mode only |
+
+**Modes (env, or `tools.conf`)**: `SUNSHINE_PLAIN=1` / `a11y=screenreader` (words, no colour, no redraw, no box drawing), `SUNSHINE_ASCII=1` / `ascii=on` or a
+non-UTF-8 locale (the `ascii.<key>` values of `ui-style.conf`), `SUNSHINE_UI_MODE=compact|verbose` / `ui_mode=`, `SUNSHINE_THEME=light|dark|auto` / `theme=`
+(auto reads `COLORFGBG`), `SUNSHINE_SUN=<sun>` / `sun=` (the accent follows the sun), `SUNSHINE_REDUCE_MOTION=1`. 16-colour terminals (TERM without `256`, no `COLORTERM`)
+use `color16.*` (nearest hue, checked by a test).
+
+**Colours are generated**: `tools/gen-ui-colors.py` writes `light.color.*`, `dark.color.*` and `sun.<sun>.<mode>.accent` from `docs/tools-style-tokens.json`
+(Sol's status roles, one meaning everywhere). The token's own ansi256 index is used when it reaches AA on the design surface and on the usual terminal background of the
+mode; otherwise the nearest xterm colour that does. A test fails when the file is stale. The `color.*` lines at the top of the file are the v1 palette, now only a fallback.
+
+On a terminal, `ok/bad/item/bullet/kv` lines wider than the screen wrap at spaces with a hanging indent; into a pipe they stay one line (logs and the health scanner read them).
+
 ## 9. GUI spec (Qt; one window style for update, health, fix, first-aid)
 
 - Window: width 640 base (min 480), padding step 1 (24), surfaces and shadow level 5 from the tokens; follows the Plasma/Hyprland palette for
