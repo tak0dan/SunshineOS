@@ -38,12 +38,13 @@ def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     assert any(row["password"] == "empty" for row in rows)
     assert any(row["firmware"] == "bios" and row["filesystem"] == "ext4" for row in rows)
     assert all(row["expected"] == ("failure" if row["password"] == "empty" or
+                                   row["sun"] in ("temple", "eirwen") or
                                    row["disk_size"] == "20" or
                                    (row["disk_size"] == "40" and row["filesystem"] == "ext4" and
                                     row["sun"] == "betelgeuse" and row["moons"] == GEN.MOONS[-1])
                                    else "success") for row in rows)
     assert {row["reason"] for row in rows if row["expected"] == "failure"} >= {
-        "empty-password", "disk-too-small", "selected-packages-too-large",
+        "empty-password", "disk-too-small", "selected-packages-too-large", "calamares-only",
     }
 
 
@@ -60,7 +61,7 @@ def test_each_sun_covers_every_pair_of_install_settings():
 
 @pytest.mark.parametrize("patch", [
     {"sun": "sirius", "moons": "luna"},
-    {"sun": "eirwen", "moons": "none"},
+    {"sun": "sol", "moons": "none", "swap": "nonsense"},
     {"sun": "sol", "moons": "unknown"},
     {"sun": "sol", "swap": "partition"},
     {"sun": "sol", "filesystem": "btrfs; touch /tmp/pwned"},
