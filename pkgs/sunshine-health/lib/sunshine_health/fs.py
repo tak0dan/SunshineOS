@@ -527,7 +527,8 @@ def xfs(ctx):
            Step(["mount", i["target"]], f"mount {i['target']} again"))])
 def vfat(ctx):
     lines, bad = [], []
-    for f in [f for f in mounted(ctx) if f["fstype"] == "vfat"]:
+    # the kernel sets the dirty bit itself while a FAT filesystem is mounted read-write and clears it at unmount: only a read-only mount shows the state it was left in
+    for f in [f for f in mounted(ctx) if f["fstype"] == "vfat" and f["ro"]]:
         try:
             boot = read_dev(ctx, f["dev"], 0, 0x5A)
         except OSError as e:
@@ -540,7 +541,7 @@ def vfat(ctx):
             bad.append(f)
     if bad:
         return issue("medium", f"dirty bit set on {', '.join(b['target'] for b in bad)}", "power loss or removal before the data was written out", "unmount, fsck.vfat -a, mount (offered by --fix; needs the partition not to be busy)", *lines, auto=True, items=bad)
-    return ok("the dirty bit is clear on every FAT filesystem", *lines)
+    return ok("the dirty bit is clear on every read-only FAT filesystem (a read-write one is always flagged by the kernel while mounted)", *lines)
 
 
 # ------------------------------------------------------------------ offline
