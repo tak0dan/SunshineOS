@@ -8,7 +8,7 @@ o = json.load(open(R + "/docs/tools-style-tokens.json"))
 h = ['<!doctype html><meta charset=utf-8><title>Sunshine tools: style preview</title><style>body{font:16px/28px system-ui;margin:32px;background:#fff7ed;color:#4b3b26}'
      'h2{margin-top:44px}.row{display:flex;flex-wrap:wrap;gap:16px}.card{border-radius:24px;padding:24px;min-width:300px;box-shadow:0 4px 8px #1309002f}'
      '.sw{display:inline-block;padding:4px 12px;margin:4px;border-radius:8px;font:12px/24px monospace}img{max-width:100%;border-radius:12px;margin:8px 0}code{font-size:12px}</style>',
-     "<h1>Design system v2: side-by-side preview</h1><p>Generated from docs/tools-style-tokens.json (design-math). Numbers are computed contrast ratios.</p>",
+     "<h1>Design system v2: side-by-side preview</h1><p>Generated from docs/tools-style-tokens.json (design-math). Numbers are computed contrast ratios. QA matrix: <a href=tools-style-qa.html>tools-style-qa.html</a>.</p>",
      "<h2>Type, space, radius</h2><div class=row><div class=card>"]
 for n, t in o["type"].items():
     h.append(f'<div style="font-size:{t["size"]}px;line-height:{t["line"]}px">Step {n}: {t["size"]}/{t["line"]} Update ready</div>')
