@@ -96,15 +96,21 @@ ul_unfinished_pkgs() {
 }
 # Reinstall what an interrupted transaction left half-done (from the cache first, then the mirrors); 0 = nothing to do or repaired
 ul_resume() {
-  local st pk; st=$(ul_interrupted) || return 0
+  local st pk f
+  st=$(ul_interrupted) || return 0
   ul_say "$(loc "The last update was interrupted (at: $st); finishing it first")"
   ul_journal install running "resume after: $st"
-  [ ! -e "$UL_PACMAN_LOG.sunshine-resume-skip" ] || return 0
-  mapfile -t pk < <(ul_unfinished_pkgs)
+  ul_wait_lock 0 || { ul_bad "$(loc "A package manager still holds the lock; try again when it is done.")"; return 1; }
+  for f in "$UL_CACHE"/*.part "$UL_CACHE"/download-*; do [ -e "$f" ] && rm -rf "$f" && ul_journal install running "removed partial download ${f##*/}"; done
+  mapfile -t pk < <( { ul_unfinished_pkgs; python3 -c 'import json,sys; print("\n".join((lambda d: d.get("packages") or d.get("pkgs") or [])(json.load(open(sys.argv[1])))))' "$UL_STATE/update.state" 2>/dev/null; } | awk 'NF' | sort -u)
   if [ "${#pk[@]}" -gt 0 ]; then
     ul_bad "$(loc "Packages left half-installed:") ${pk[*]}"
-    pacman -S --noconfirm "${pk[@]}" </dev/null || pacman -Sy --noconfirm "${pk[@]}" </dev/null || { ul_journal install failed "resume: ${pk[*]}"; return 1; }
+    # the cache first (already downloaded and signed), then the mirrors
+    pacman -S --noconfirm --needed "${pk[@]}" </dev/null >/dev/null 2>&1 || pacman -S --noconfirm "${pk[@]}" </dev/null >/dev/null 2>&1 \
+      || pacman -Sy --noconfirm "${pk[@]}" </dev/null >/dev/null 2>&1 || { ul_journal install failed "resume: ${pk[*]}"; return 1; }
   fi
+  pacman -Dk >/dev/null 2>&1 || ul_journal install failed "pacman -Dk reports database problems"
+  ul_state_set done
   ul_journal install succeeded "resume: ${pk[*]}"; return 0
 }
 
@@ -112,14 +118,17 @@ ul_resume() {
 ul_lock_holders() { find /proc/[0-9]*/fd -lname "${UL_LOCK:-/var/lib/pacman/db.lck}" 2>/dev/null | sed -n 's#^/proc/\([0-9]*\)/.*#\1#p' | sort -un; }
 # ul_wait_lock [SECONDS]: 0 = the lock is free (a leftover file is removed), 1 = still held after the wait
 ul_wait_lock() {
-  local lock=${UL_LOCK:-/var/lib/pacman/db.lck} max=${1:-$(ul_conf lock_wait 120)} n=0
+  local lock=${UL_LOCK:-/var/lib/pacman/db.lck} max=${1:-$(ul_conf lock_wait 120)} n=0 who
   [ -e "$lock" ] || return 0
   while [ -n "$(ul_lock_holders)" ]; do
-    [ "$n" -lt "$max" ] || return 1
-    [ "$n" -ne 0 ] || ul_say "$(loc "Another package manager is working: waiting for it to finish (up to ${max}s)")"
+    if [ "$n" -eq 0 ]; then
+      who=$(for p in $(ul_lock_holders); do printf '%s(%s) ' "$(cat /proc/$p/comm 2>/dev/null)" "$p"; done)
+      ul_say "$(loc "Another package manager is working: waiting for it to finish (up to ${max}s)")"; ul_journal preflight running "lock held by ${who% }, waiting up to ${max}s"
+    fi
+    [ "$n" -lt "$max" ] || { ul_journal preflight failed "lock still held after ${max}s"; return 1; }
     sleep "${UL_POLL:-2}"; n=$((n + ${UL_POLL:-2}))
   done
-  rm -f "$lock"; return 0
+  rm -f "$lock"; ul_journal preflight succeeded "stale db.lck removed (no process holds it)"; return 0
 }
 
 # --- held packages: names in update-hold.conf (and pacman's IgnorePkg) are never updated by this tool ---
@@ -246,6 +255,10 @@ ul_boot_problems() {
 # ul_verify_boot: check and repair down the ladder. 0 = good, 1 = still broken (the manual commands are printed)
 ul_verify_boot() {
   local probs base rc=0 step ok
+  # a container or chroot has no boot loader of its own: its kernel files are not this system's to repair
+  if [ -z "${UL_FORCE_BOOT_CHECK:-}" ] && { [ -e /.dockerenv ] || [ -e /run/.containerenv ] || systemd-detect-virt --container --quiet 2>/dev/null; }; then
+    ul_journal verify skipped "container"; return 0
+  fi
   probs=$(ul_boot_problems); [ -z "$probs" ] && { ul_journal verify succeeded boot-files; return 0; }
   while IFS=$'\t' read -r base _; do
     [ -n "$base" ] || continue

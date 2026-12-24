@@ -10,10 +10,6 @@
 03-boot-image/ladder_manual REPAIR
 04-keyring/strategy REPAIR
 04-keyring/journal AUTOMATION
-05-dead-mirror/repaired UPDATE
-05-dead-mirror/strategy UPDATE
-05-dead-mirror/journal AUTOMATION
-06-db-lock/journal AUTOMATION
 07-partial-upgrade/repaired REPAIR
 07-partial-upgrade/strategy REPAIR
 07-partial-upgrade/consistent REPAIR
@@ -25,9 +21,6 @@
 09-fstab/backup REPAIR
 09-fstab/strategy REPAIR
 09-fstab/journal AUTOMATION
-10-interrupted-update/repaired UPDATE
-10-interrupted-update/strategy UPDATE
-10-interrupted-update/journal AUTOMATION
 11-modified-files/repaired REPAIR
 11-modified-files/repaired_deleted REPAIR
 11-modified-files/strategy REPAIR

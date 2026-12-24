@@ -1124,3 +1124,8 @@ sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-f
 sunshine-health is missing: restoring it	sunshine-health відсутній: відновлюю його
 the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	скидання не завершилося; точка відновлення, створена першою, поверне старий стан (sunshine-snapshot list)
 working	працює
+sunshine-repo is not installed: the repository list is used as it is.	sunshine-repo не встановлено: список репозиторіїв використовується як є.
+No internet connection: trying the local package source.	Немає з'єднання з інтернетом: пробую локальне джерело пакетів.
+A package manager still holds the lock; try again when it is done.	Менеджер пакетів досі тримає блокування; спробуйте ще раз, коли він завершить роботу.
+Nothing is left half-done.	Нічого не залишилося недоробленим.
+Some problems remain: run sunshine-update-run to update fully, or see the commands above.	Залишилися проблеми: запустіть sunshine-update-run для повного оновлення або дивіться команди вище.

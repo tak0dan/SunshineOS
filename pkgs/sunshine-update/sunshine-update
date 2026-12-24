@@ -87,6 +87,7 @@ sunshine-update: update Sunshine OS (system packages, AUR, Flatpak, migrations, 
   sunshine-update --window   from a launcher: keep the terminal open at the end
   sunshine-update --unattended   no questions; runs only when the safe policy allows it (/etc/sunshine/update.conf), else exit 3
   sunshine-update --make-bundle DIR | --offline DIR   offline update: download on one machine, install on another
+  sunshine-update --repair   finish an interrupted update (stale lock, partial downloads, half-installed packages, boot files)
   sunshine-update --hold PKG | --unhold PKG | --holds        keep a package at its version
   sunshine-update --orphans | --foreign | --reboot-check     unused packages, AUR/local packages, is a restart needed
 Engine modes (for experts): --check, --plan, --apply, --verify, --repair, --history. The Evolution Engine's own usage follows.
@@ -100,6 +101,9 @@ rest=(); for a in "$@"; do case "$a" in --yes|-y) export SUNSHINE_ASSUME_YES=1 ;
 set -- "${rest[@]}"
 
 # These belong to the everyday updater, which asks for privileges itself.
+case "${1:-}" in
+  --repair) [ -z "${SUNSHINE_UPDATE_ENGINE:-}" ] && [ -x "$RUNNER" ] && exec "$RUNNER" "$@" ;;   # the update runner's ladders; the engine's repair needs SUNSHINE_UPDATE_ENGINE=1
+esac
 case "${1:-}" in
   --unattended|--make-bundle|--offline|--hold|--unhold|--holds|--orphans|--foreign|--reboot-check)
     [ -x "$RUNNER" ] && exec "$RUNNER" "$@"; die "$RUNNER is missing: run sunshine-selfheal repair, or reinstall sunshine-base" ;;

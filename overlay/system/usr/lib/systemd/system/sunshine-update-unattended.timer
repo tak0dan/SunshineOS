@@ -1,0 +1,11 @@
+[Unit]
+Description=Sunshine OS: daily unattended update (does nothing unless unattended=on in /etc/sunshine/update.conf)
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+# Not enabled by default: sunshine-automation (or: systemctl enable --now sunshine-update-unattended.timer) switches it on.
+WantedBy=timers.target
