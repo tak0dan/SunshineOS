@@ -341,6 +341,7 @@ spkg
 sunshine-preflight
 sunshine-mirrors
 sunshine-handoff
+sunshine-boot-rebuild
 sunshine-toolbox
 sunshine-evolution
 sunshine-plasma-theme

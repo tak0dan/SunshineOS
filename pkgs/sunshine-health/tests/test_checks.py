@@ -102,6 +102,21 @@ class Boot(unittest.TestCase):
             f.put("/boot/vmlinuz-linux", "k"); f.put("/boot/initramfs-linux.img", "i")
             self.assertEqual(f.run("initramfs").status, "ok")
 
+    def test_stale_kernel_image_is_reinstalled_then_initramfs_rebuilt(self):
+        from sunshine_health import engine
+        with Fake() as f:
+            f.put("/usr/lib/modules/6.10.1/pkgbase", "linux\n")
+            f.put("/boot/vmlinuz-linux", "k"); f.put("/boot/initramfs-linux.img", "i")
+            f.tool("pacman", 'echo "linux 6.10.1-1"')
+            f.tool("file", 'echo "Linux kernel x86 boot executable bzImage, version 6.9.0-arch1-1 (x) #1"')
+            r = f.run("initramfs")
+            self.assertEqual((r.status, r.severity), ("issue", "high"))
+            steps = engine.select(only=["initramfs"])[0].plan(f.ctx(), r)
+            self.assertEqual([s.argv[:3] for s in steps], [["pacman", "-S", "--noconfirm"], ["mkinitcpio", "-P"]])
+            self.assertEqual(steps[0].argv[3:], ["linux"])
+            f.tool("file", 'echo "Linux kernel x86 boot executable bzImage, version 6.10.1 (x) #1"')
+            self.assertEqual(f.run("initramfs").status, "ok")
+
     def test_fstab(self):
         with Fake() as f:
             f.put("/etc/fstab", "UUID=abc / ext4 defaults 0 1\nUUID=zzz /data ext4 nofail 0 2\n")

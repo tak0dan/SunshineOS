@@ -30,24 +30,41 @@ def _kernels(ctx):
     return sorted(p.name for p in ctx.p("/usr/lib/modules").glob("*") if (p / "pkgbase").is_file()) if ctx.p("/usr/lib/modules").is_dir() else []
 
 
+def _boot_version(ctx, path):
+    """the version string inside a kernel image ('file' reads it from the bzImage header), or '' when it cannot be told"""
+    m = re.search(r"version (\S+)", ctx.run(["file", "-bL", str(ctx.p(path))], 8).out)
+    return m.group(1) if m else ""
+
+
+def _kernel_fix(ctx, r):
+    steps = []
+    if r.data.get("pkgs"):   # a kernel image that is not the installed one: put the package's own back, then the initramfs
+        steps.append(Step(["pacman", "-S", "--noconfirm"] + r.data["pkgs"], "reinstall the kernel package(s): this puts the kernel image into /boot again", risky=True))
+    return steps + [Step(["mkinitcpio", "-P"], "regenerate all initramfs images")]
+
+
 @check("initramfs", "Kernel images and initramfs", "boot",
-       "for every installed kernel (a /usr/lib/modules/<version>/pkgbase), that /boot has its vmlinuz and initramfs",
-       "a kernel without an initramfs, or none at all, does not boot", 5, installed_system,
-       lambda c, r: [Step(["mkinitcpio", "-P"], "regenerate all initramfs images")])
+       "for every installed kernel (a /usr/lib/modules/<version>/pkgbase), that /boot has its vmlinuz and initramfs, and that the vmlinuz is the installed version",
+       "a kernel without an initramfs, or none at all, or an old image next to new modules, does not boot", 5, installed_system, _kernel_fix)
 def initramfs(ctx):
     bases = {}
     for ver in _kernels(ctx):
         bases[ctx.read(f"/usr/lib/modules/{ver}/pkgbase").strip()] = ver
     if not bases:
         return na("no kernel with a pkgbase file under /usr/lib/modules (kernel not packaged by pacman)")
-    missing = []
+    missing, stale = [], []
     for base, ver in bases.items():
         for f in (f"/boot/vmlinuz-{base}", f"/boot/initramfs-{base}.img"):
             if not ctx.p(f).is_file() or ctx.p(f).stat().st_size == 0:
                 missing.append(f)
-    if missing:
-        return issue("critical", f"{len(missing)} boot file(s) missing or empty", "an interrupted kernel update, or /boot not mounted",
-                     "mount /boot, then mkinitcpio -P (or reinstall the kernel package)", *missing, auto=True)
+        img = _boot_version(ctx, f"/boot/vmlinuz-{base}") if f"/boot/vmlinuz-{base}" not in missing else ""
+        if img and img != ver:
+            stale.append(f"/boot/vmlinuz-{base} is {img}, the installed modules are {ver}")
+    if missing or stale:
+        pkgs = sorted({b for b, v in bases.items() if any(b in x for x in missing + stale) and ctx.pkg_version(b)})
+        return issue("critical" if missing else "high", f"{len(missing) + len(stale)} boot file problem(s): kernel image or initramfs missing, or not the installed version",
+                     "an interrupted kernel update, or /boot not mounted", "mount /boot, then reinstall the kernel package and run mkinitcpio -P",
+                     *missing, *stale, auto=True, pkgs=pkgs)
     return ok(f"vmlinuz and initramfs exist for all {len(bases)} installed kernel(s): {', '.join(sorted(bases))}")
 
 
