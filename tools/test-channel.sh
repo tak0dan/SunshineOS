@@ -18,4 +18,9 @@ for f in "$src"/*.pkg.tar.zst; do
   case $n in sunshine-base|sunshine-update|sunshine-crypto-profile)
     cp -f "$f" "$PK/"; [ ! -f "$f.sig" ] || cp -f "$f.sig" "$PK/";; esac
 done
+for n in sunshine-base sunshine-update sunshine-crypto-profile; do   # sunshine-register-base needs exactly one of each
+  have=("$PK/$n"-[0-9]*.pkg.tar.zst); [ "${#have[@]}" -gt 0 ] && continue            # (nullglob: an empty match is an empty array)
+  c=("$ROOT/repo/$n"-[0-9]*.pkg.tar.zst); [ "${#c[@]}" -gt 0 ] || { echo "test-channel: no $n package in $src or repo/" >&2; exit 1; }
+  cp -f "${c[0]}" "$PK/"; [ ! -f "${c[0]}.sig" ] || cp -f "${c[0]}.sig" "$PK/"
+done
 echo "test-channel: $(ls "$ROOT"/repo/*.pkg.tar.zst | wc -l) packages in repo/ (UNSIGNED TEST CHANNEL, never publish an image built from it)"

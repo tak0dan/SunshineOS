@@ -85,7 +85,7 @@ class StagedBaseFiles(unittest.TestCase):
 
     def test_base_is_registered_before_text_installer_creates_first_user(self):
         script = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
-        register = script.index("/usr/local/bin/sunshine-register-base || true", script.index(".sunshine-chroot.sh"))
+        register = script.index("/usr/local/bin/sunshine-register-base || echo", script.index(".sunshine-chroot.sh"))
         create = script.index('useradd -m -G wheel,audio,video,storage,optical,lp,network,power,input,i2c')
         self.assertLess(register, create)
 
