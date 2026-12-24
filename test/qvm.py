@@ -148,6 +148,7 @@ def start(iso, bios):
     D.mkdir(parents=True, exist_ok=True)
     if not (D / "key").exists():
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "qvm", "-f", str(D / "key")], check=True)
+    os.chmod(D / "key", 0o600)   # a default ACL (shared work folders) leaves 0640 and ssh then ignores the key
     if iso:
         disk = D / "target.qcow2"
         if disk.exists():
