@@ -288,6 +288,18 @@ Compat: `sunshine-health --check|--fix|--json|--only|--skip|--deep|list|run|expl
 - Tests: every registry entry has a fixture test; QA fault injection covers the brief's list; the gate runs `lint`, `shellcheck`, the command/source gate, manifest generation and compat tests.
 - Style: output through `sunshine_ui`/`ui.sh` only; strings through i18n keys `care.<area>.<id>`; en/uk/es/fr complete before release.
 
+### 13a. Honest reports (binding)
+Every report and final document ends with a "Not fixed / not checked" block: unresolved issues, `not-applicable` checks with their reason, `could-not-run` checks, and the limits of the
+tool (repair is best effort). "All good" is never printed while anything is `could-not-run`. A fix that ran from a weaker source (cache older than the repo, offline) says so. Disk repair order
+is volume, then container, then device; when SMART reports failure the status is `needs-attention` with action "back up now and replace", never a repair. Boot guard: recover after 2 failed
+boots; a power loss is not a failed boot (the flag is set only after the loader started the kernel and cleared at the graphical target; an unclean shutdown flag alone does not count).
+Restart modes (needrestart-style): `list` (default without a tty), `interactive`, `auto` (`restart_policy` in care.conf).
+
+### 13b. Backlog (not yet specified in detail; owners decide with the architect)
+ext4/xfs restore points with a visible retention rule (hourly 24 h, daily 30 d, weekly after; oldest deleted only when the disk is full); on-disk rescue entry on every install able to fetch the repair set;
+offline apply at boot via `system-update.target` (trigger symlink removed early to prevent reboot loops, `FailureAction=reboot`, snapshot first and revert on failure, hooked in by a `.wants/` symlink);
+opt-in signed fix feed from the Sunshine channel, no telemetry; local crash summary (coredump), never uploaded; refresh install keeping `/home`; disk "replace this disk" verdict. Parity matrix: `docs/FRAMEWORK-PARITY.md`.
+
 ## 14. Status (architect keeps current)
 | area | owner | state |
 |---|---|---|
