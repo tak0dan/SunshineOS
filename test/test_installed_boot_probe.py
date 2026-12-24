@@ -46,9 +46,10 @@ def test_bios_boot_uses_user_ssh_and_verifies_installed_guest(tmp_path):
     assert calls[5] == ["key", "ret"]
     assert calls[6] == ["shot", str(tmp_path / "installed-submitted.png")]
     assert calls[7] == ["shot", str(tmp_path / "installed-after-login.png")]
-    assert calls[8] == ["user-ssh", "pass"]
+    assert calls[8:10] == [["key", "alt-f4"]] * 2
+    assert calls[10] == ["user-ssh", "pass"]
     assert not any(args == ["type", "tester"] for args in calls)
-    assert "pacman -Dk" in calls[9][1]
+    assert "pacman -Dk" in calls[11][1]
     assert (tmp_path / "installed-verify.log").read_text() == "verified"
 
 
@@ -70,7 +71,8 @@ def test_uefi_encrypted_boot_unlocks_before_user_login(tmp_path):
     assert calls[6] == ["key", "ret"]
     assert calls[7] == ["shot", str(tmp_path / "installed-submitted.png")]
     assert calls[8] == ["shot", str(tmp_path / "installed-after-login.png")]
-    assert calls[9] == ["user-ssh", "pass"]
+    assert calls[9:11] == [["key", "alt-f4"]] * 2
+    assert calls[11] == ["user-ssh", "pass"]
 
 
 def test_login_checkpoint_capture_failure_does_not_hide_ssh_failure(tmp_path):
