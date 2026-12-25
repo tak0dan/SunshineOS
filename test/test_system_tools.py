@@ -10,7 +10,7 @@ ISO = ROOT / "profile/airootfs/usr/local/bin"   # tools that exist only in the p
 def text(name, base=BIN):
     # a copy of a tool cannot find common.sh next to itself: source the repo one, with ui.sh missing (the tool's own fallbacks)
     common = pathlib.Path(__file__).resolve().parents[1] / "overlay/system/usr/local/lib/sunshine/common.sh"
-    stub = r'^\. "\$\(dirname "\$0"\)/\.\./lib/sunshine/bootstrap\.sh".*\nsc_need common\.sh.*$'   # the tools' bootstrap stub
+    stub = r'^\. "\$\(dirname "\$\(readlink -f "\$0"\)"\)/\.\./lib/sunshine/bootstrap\.sh".*\nsc_need common\.sh.*$'   # the tools' bootstrap stub
     return re.sub(stub, lambda m: f"SUN_UI=/nonexistent; . {common}", (base / f"sunshine-{name}").read_text(), flags=re.M).replace("/usr/local/lib/sunshine/ui.sh", "/nonexistent")
 
 

@@ -203,7 +203,7 @@ def test_auto_respects_care_conf(fake):
     assert (root / "usr/lib/sunshine/ui.sh").exists()
 
 
-TOOL = '#!/usr/bin/env bash\n. "$(dirname "$0")/../lib/sunshine/bootstrap.sh"\nsc_need common.sh\necho fine\n'
+TOOL = '#!/usr/bin/env bash\n. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh"\nsc_need common.sh\necho fine\n'
 
 
 def mktool(root):

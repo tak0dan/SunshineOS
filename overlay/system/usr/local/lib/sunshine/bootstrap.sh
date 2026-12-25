@@ -1,5 +1,5 @@
 # Sunshine bootstrap (L0): the first line of every shell tool. POSIX sh. A tool never dies on "No such file" from a failed source.
-#   . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" || exit 4; }
+#   . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" || exit 4; }
 #   sc_need common.sh          source a library of this directory; restored first when it is missing; exit 4 with the recovery commands when that fails
 #   sc_require CMD [PACKAGE]   0 when CMD exists; else installs the providing package (root, online) or prints it; returns 1
 # A missing library is restored by `sunshine-selfheal repair --path FILE`; when selfheal is missing too, by the embedded repair below, which takes the

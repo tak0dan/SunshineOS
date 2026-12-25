@@ -1,5 +1,5 @@
 # Shared start of the Sunshine shell tools (source it right after `set ...`):
-#   . "$(dirname "$0")/../lib/sunshine/common.sh"
+#   . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/common.sh"
 # 1. the look of the tools (ui.sh: sec / ok / bad / loc / t / colours ...). Without ui.sh (a minimal system, the test harness) plain
 #    fallbacks with the same names are defined, so a tool never needs its own copy of them.
 # 2. SUDO: empty for root, "sudo" for everyone else (use as `$SUDO command`).
