@@ -63,7 +63,7 @@ This repository is the hub for SunshineOS. The Store, UNI engine, system package
 
 Write the ISO to a USB stick and boot it. Nothing on your computer changes until you press **Install**.
 
-1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The current standard release is 13.4.8.1.19 (Zstd 15). Performance (Zstd 11) is an alternative; Compact (Zstd 22) and Alpha (Zstd 1, for testing) of this version are not published yet. The split release assets can be reassembled and SHA-256 checked by the website's in-page downloader.
+1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The current standard release is 13.4.8.1.19 (Zstd 15). Performance (Zstd 11) is an alternative; Alpha (Zstd 1, Testing channel, for testing) is published; Compact (Zstd 22) of this version is not published yet. The split release assets can be reassembled and SHA-256 checked by the website's in-page downloader.
 2. **Verify it** (optional, recommended): compare the SHA-256 shown on the website, or from the release's `.sha256` file.
 3. **Write it to a USB stick.** Any tool works. On Linux, with `dd`:
    ```sh
@@ -87,18 +87,18 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 ### What to expect from this release
 
-**Download size.** The published 13.4.8.1.19 images (2026-12-25) are 8.32 GB (Standard, Zstd 15) and 8.36 GB (Performance, Zstd 11). They carry the packages every Arch Sun needs to install offline, which is why they are about twice the size of 13.4.8.1.18 (3.88 GB Standard, 3.68 GB Compact, 3.89 GB Performance, 4.36 GB Alpha, published 2026-12-23). **An 8 GB USB stick is not enough: use 16 GB or more.**
+**Download size.** The published 13.4.8.1.19 images (2026-12-25) are 8.32 GB (Standard, Zstd 15) and 8.36 GB (Performance, Zstd 11); the Alpha (Testing, Zstd 1) is 9.41 GB. They carry the packages every Arch Sun needs to install offline, which is why they are about twice the size of 13.4.8.1.18 (3.88 GB Standard, 3.68 GB Compact, 3.89 GB Performance, 4.36 GB Alpha, published 2026-12-23). **An 8 GB USB stick is not enough: use 16 GB or more.**
 
-**Offline installation.** Since 13.4.8.1.19 every Arch Sun installs from the image, online first when the network works (`tools/offline-required.py` derives the package list the image must carry; `profile/packages.x86_64` grew to match). Compact (Zstd 22) and Alpha (Zstd 1) of 13.4.8.1.19 are not published yet; `tools/release-budget.json` holds the older estimate for them (about 8.6 GB and 10.1 GB) and an unpublished Alpha-profile test build of 2026-12-24 measured 9.41 GB.
+**Offline installation.** Since 13.4.8.1.19 every Arch Sun installs from the image, online first when the network works (`tools/offline-required.py` derives the package list the image must carry; `profile/packages.x86_64` grew to match). Compact (Zstd 22) of 13.4.8.1.19 is not published yet; `tools/release-budget.json` holds the older estimate for it (about 8.6 GB).
 
-**The four ISO compression profiles** (sizes of 13.4.8.1.19 as published; Compact and Alpha are not published yet, so they show the budget estimate and the measured test build. The build times are "about" values from a dry run of `tools/mkiso-profiles.sh` on the smaller 13.4.8.1.18 content, kept in `tools/release-budget.json`; the real ones are longer and were not measured):
+**The four ISO compression profiles** (sizes of 13.4.8.1.19 as published; Compact is not published yet, so it shows the budget estimate. The build times are "about" values from a dry run of `tools/mkiso-profiles.sh` on the smaller 13.4.8.1.18 content, kept in `tools/release-budget.json`; the real ones are longer and were not measured):
 
 | Profile | Compression | Size of the ISO | Build time (dry run) | Use |
 | --- | --- | --- | --- | --- |
 | Standard | Zstd 15 | 8.32 GB (7.75 GiB) | about 4 min | the default download |
 | Compact | Zstd 22 | not published yet (estimate about 8.6 GB) | about 11 min | smallest file, slowest to build |
 | Performance | Zstd 11 | 8.36 GB (7.78 GiB) | about 2 min | cheaper to unpack; not smaller than Standard |
-| Alpha | Zstd 1 | not published yet (test build 9.41 GB, 8.77 GiB) | about 4 min | for testing; the largest |
+| Alpha | Zstd 1 | 9.41 GB (8.77 GiB), Testing channel | about 4 min | for testing; the largest |
 
 **Secure Boot is not supported yet.** The boot files are not signed. Turn Secure Boot off in the firmware settings before installing, or the installed system will not start. The installer offers **GRUB only** (no systemd-boot, Limine or rEFInd). After installing, `sunshine-secureboot setup` can sign GRUB and the kernels with your own keys (sbctl); that is a preview and was tested in VMs only.
 
@@ -110,7 +110,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | Betelgeuse, Capella, Polaris, Canopus, Eliz | beta | text installer: 15-22 installs each passed on the 2026-12-16 image (installed systems were not booted in that matrix); Betelgeuse with all seven moons also booted once in BIOS mode; on the published 13.4.8.1.19 build (main d3747da2), Betelgeuse and Eliz passed (UEFI, btrfs, installed system booted); Polaris (BIOS, ext4) did not pass: it failed twice and errored on a retry, the guest never answered over SSH and the cause is not found |
 | Sirius | alpha | 17 text-installer installs passed; one case of the newer matrix passed, with the installed system booted (BIOS, btrfs) |
 | Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
-| Priorus | stable, online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image), then `-S` of Python/Meson and autotools programs (irssi, lynx), `-R`, `-Syu` and `sunshine-portage check` all fine with `pacman -Qkk` unchanged; btrfs and encryption were not run, and Gentoo's tree is newer than Arch's toolchain, so some packages may still fail to build (they fail without changing the system) |
+| Priorus | stable in the flavor file, no install evidence on file yet for 13.4.8.1.19; online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image), then `-S` of Python/Meson and autotools programs (irssi, lynx), `-R`, `-Syu` and `sunshine-portage check` all fine with `pacman -Qkk` unchanged; btrfs and encryption were not run, and Gentoo's tree is newer than Arch's toolchain, so some packages may still fail to build (they fail without changing the system) |
 | Midra | beta, online-only, selectable | the installed system boots to the Plasma login in a VM (QEMU); installing from the ISO through Calamares and GRUB is still being verified; measured: about 3 GB of downloads, 30 to 60 minutes, 9 GB on disk |
 
 The newer matrix (text installer, then a boot of the installed system) is described under **Known limits** below; no real Calamares click-through matrix exists yet. Treat everything except Sol and Priorus as testing software.
@@ -119,7 +119,7 @@ Sunshine OS is systemd-only; see [why](docs/SYSTEMD-ONLY.md).
 
 **Known limits.**
 
-- Only **Sol** and **Priorus** are `stable`; every other Sun is `beta` or `alpha` as in the table above. **Eirwen** is beta and is not in the install matrix, **Midra** is beta and online-only (its installation from the ISO is still being verified), and **Temple** (a TempleOS conversion, selectable on the Starmap) is beta: its tiling window manager does not yet move or hide windows, it was not tried on real hardware, and the bundled TOOM stays off.
+- Only **Sol** and **Priorus** are `stable` in the Starmap flavor files; for Priorus there is no install evidence on file yet for the 13.4.8.1.19 ISO (`docs/STABLE-CRITERIA.md`); every other Sun is `beta` or `alpha` as in the table above. **Eirwen** is beta and is not in the install matrix, **Midra** is beta and online-only (its installation from the ISO is still being verified), and **Temple** (a TempleOS conversion, selectable on the Starmap) is beta: its tiling window manager does not yet move or hide windows, it was not tried on real hardware, and the bundled TOOM stays off.
 - The install matrix is incomplete. It plans 300 cases for the eight Arch Suns (`test/install-matrix.jsonl`); on the 2026-12-23 candidate only 3 installs (Sol, Sirius, Betelgeuse) and 2 expected refusals had finished, the rest ran only on the previous, superseded image, and the failures seen there were traced to the test harness. The published 13.4.8.1.19 build (main d3747da2, 2026-12-25) has these results: Sol (UEFI, btrfs), Sol with encryption, Sol (BIOS, btrfs), Betelgeuse and Eliz (UEFI, btrfs) passed, each with the installed system booted (offline installs, QEMU); Polaris (BIOS, ext4) did not pass (failed twice, errored on a retry; the guest never answered over SSH, cause not found). Not run or not passed: Capella, Canopus, Sirius, Priorus, Polaris; online installs; ext4 (apart from the failed Polaris case). No real-hardware or Calamares click-through matrix exists.
 - **Hyprland on low-memory machines has not been measured.** The installed Hyprland session on 2, 3 and 4 GiB of RAM was not booted under test; the low-spec mode in the repository has unit tests but was not measured in a VM (`research/670-hypr-lowram.md`), and the live ISO has no Hyprland (it starts Plasma).
 - Secure Boot is not supported, WSL is untested, and the benchmark above is a single QEMU run per distribution.
