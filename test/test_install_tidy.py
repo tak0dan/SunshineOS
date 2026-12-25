@@ -16,6 +16,14 @@ SETTINGS = ROOT / "profile/airootfs/etc/calamares/settings.conf"
 
 
 class Tidy(unittest.TestCase):
+    def test_state_completes_shadow_files(self):
+        self.stub("pwconv", f'echo pwconv >> {self.calls}')
+        self.stub("grpconv", f'echo grpconv >> {self.calls}')
+        self.assertEqual(self.run_tidy("state").returncode, 0)
+        calls = self.calls.read_text()
+        self.assertIn("pwconv", calls)
+        self.assertIn("grpconv", calls)
+
     def setUp(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
