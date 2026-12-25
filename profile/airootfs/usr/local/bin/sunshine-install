@@ -66,6 +66,9 @@ searchbox_border_color = (YELLOW,BLACK,OFF)
 searchbox_border2_color = (YELLOW,BLACK,OFF)
 RC
 exec > >(tee -a "$LOG") 2>&1
+# dialog leaves its last box on the screen when it exits, so every later line (step output, the next menu) landed beside stale
+# borders and the shell prompt at the end under them. --clear wipes the box on exit; an infobox must stay up, so it is not cleared.
+dialog() { local a; for a; do [ "$a" = --infobox ] && { command dialog "$@"; return; }; done; command dialog --clear "$@"; }
 
 die()  { echo "ERROR: $*" >&2; command -v dialog >/dev/null && [ "$AUTO" != 1 ] && dialog --title "$TITLE" --msgbox "Installation failed:\n\n$*\n\nLog: $LOG" 12 70; cleanup; exit 1; }
 info() { echo "==> $*"; }
