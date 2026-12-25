@@ -623,6 +623,9 @@ case "$(systemd-detect-virt 2>/dev/null)" in
   kvm|qemu) GUEST_UNITS="qemu-guest-agent.service spice-vdagentd.service" ;;
   *) GUEST_UNITS= ;;
 esac
+# This is a Sunshine system from here on: the marker (the sun, as sunshine-flavor-install records it later) comes before the first package hook,
+# grub-mkconfig and grub.d script run, which sunshine-base only lets act where it exists
+install -d "$MNT/var/lib/sunshine" && { [ -s "$MNT/var/lib/sunshine/flavor" ] || printf '%s\n' "$FLAVOR" > "$MNT/var/lib/sunshine/flavor"; } || die "Cannot mark the system as Sunshine OS"
 cat > "$MNT/root/.sunshine-chroot.sh" <<EOS
 set -e
 locale-gen

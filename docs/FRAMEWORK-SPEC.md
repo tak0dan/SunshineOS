@@ -235,6 +235,13 @@ each has a switch in `/etc/sunshine/care.conf` (`[automation] <id> = on|off`).
 (c) turns every failure or missing file into a journal event and a `/run/sunshine/hook-failures` marker and exits 0 unless the hook is declared `abort_on_fail=true`
 (only `partial-upgrade-guard`, and `pre-snapshot` in strict policy), (d) never reads stdin, (e) skips with `SUNSHINE_NO_HOOKS=1` or in a chroot/container without systemd.
 
+**Where hooks act (binding): only on a Sunshine system.** `sunshine-base` can sit on a plain Arch system as a dependency, so installing it changes nothing there. The one marker is
+`/var/lib/sunshine/flavor` (the sun; written by both installers, by `sunshine-flavor`, and by `sunshine-identity apply`, which is what `sunshine-converge --convert` runs); the live medium counts
+through `/run/archiso`. Gate: `hook-run` checks it for every hook and unit it starts (also `--core`); a hook that does not use `hook-run` starts `/usr/lib/sunshine/if-sunshine CMD...`; grub.d scripts and
+the palette autostart carry the same one-line check. System-wide behaviour that a plain file drop would change (SDDM theme and session list, systemd watchdog) is not shipped into `/etc`: the package carries templates in
+`/usr/share/sunshine/adopt/` (same tree as `/`) and `sunshine-identity apply` installs them, on adoption and (by the identity hook) on every `sunshine-base` update. Systems installed before the marker existed
+are adopted by the package's upgrade scriptlet and by migration `0026` when their os-release says `ID=sunshineos`.
+
 | id | pacman hook | does |
 |---|---|---|
 | `pre-snapshot` | PreTransaction | restore point (txn); skipped if the update engine already made one |

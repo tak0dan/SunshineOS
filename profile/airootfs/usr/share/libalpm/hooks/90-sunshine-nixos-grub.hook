@@ -9,4 +9,4 @@ Target = linux-lts
 [Action]
 Description = Adding NixOS to the GRUB menu if it is installed...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-nixos-grub
+Exec = /usr/local/lib/sunshine/if-sunshine /usr/local/bin/sunshine-nixos-grub

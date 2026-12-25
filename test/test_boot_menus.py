@@ -22,6 +22,8 @@ class Base(unittest.TestCase):
         self.calls = self.t / "calls"
         self.calls.touch()
         self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", CALLS=str(self.calls), FIXT=str(self.t))
+        (self.t / "flavor").write_text("sol\n")
+        self.env["SUNSHINE_FLAVOR"] = str(self.t / "flavor")   # the grub.d scripts only act on a Sunshine system
 
     def record(self, name, body=""):
         stub(self.bin, name, f'echo "{name} $*" >> "$CALLS"\n{body}')
@@ -139,6 +141,12 @@ class PowerEntries(Base):
         (self.t / "30_uefi-firmware").write_text("#!/bin/sh\n")
         (self.t / "30_uefi-firmware").chmod(0o755)
         self.assertNotIn("fwsetup", self.run_("sh", mine).stdout)
+
+    def test_silent_on_a_system_that_is_not_sunshine(self):
+        (self.t / "flavor").unlink()
+        for script in (self.script, A / "etc/grub.d/11_sunshine_modes", A / "etc/grub.d/42_nixos"):
+            out = self.run_("sh", script)
+            self.assertEqual((out.returncode, out.stdout, out.stderr), (0, "", ""), script.name)
 
     def test_packaged_everywhere_the_other_grub_scripts_are(self):
         for f in ("pkgs/sunshine-base/PKGBUILD", "profile/profiledef.sh", "tools/stage-base.sh"):
