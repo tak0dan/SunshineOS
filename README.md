@@ -111,7 +111,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 | Sirius | alpha | 17 text-installer installs passed; one case of the newer matrix passed, with the installed system booted (BIOS, btrfs) |
 | Eirwen | beta | not in the matrix; VM install, BIOS+UEFI on one disk, rebuild and rollback passed (research/510); the Calamares GUI flow is untested |
 | Priorus | stable in the flavor file, no install evidence on file yet for 13.4.8.1.19; online-only | Calamares install on the Arch base passed in a VM (UEFI, ext4; 2026-12-23 image), then `-S` of Python/Meson and autotools programs (irssi, lynx), `-R`, `-Syu` and `sunshine-portage check` all fine with `pacman -Qkk` unchanged; btrfs and encryption were not run, and Gentoo's tree is newer than Arch's toolchain, so some packages may still fail to build (they fail without changing the system) |
-| Midra | beta, online-only, selectable | the installed system boots to the Plasma login in a VM (QEMU); installing from the ISO through Calamares and GRUB is still being verified; measured: about 3 GB of downloads, 30 to 60 minutes, 9 GB on disk |
+| Midra | beta, online-only, selectable | the installed system boots to the Plasma login in a VM (QEMU); installing from the ISO through Calamares and GRUB is still being verified (the text installer now also installs Midra, unencrypted; its two ready-matrix cases ready-11/12 are queued and have not run); measured: about 3 GB of downloads, 30 to 60 minutes, 9 GB on disk |
 
 The newer matrix (text installer, then a boot of the installed system) is described under **Known limits** below; no real Calamares click-through matrix exists yet. Treat everything except Sol and Priorus as testing software.
 

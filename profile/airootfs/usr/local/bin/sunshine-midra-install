@@ -2,12 +2,18 @@
 # Replace the temporary Arch install with Midra's Gentoo stage3 system (partitions, fstab, crypttab, user and boot disk come from Calamares).
 #   sunshine-midra-install [--dry-run] TARGET_ROOT
 # --dry-run: download and verify the stage3, resolve the package plan inside it, change nothing on the target.
+# SUNSHINE_DRY_RUN=1 is the same as --dry-run. Everything printed is also kept in $MIDRA_LIVE_LOG (default /var/log/sunshine-install/midra.log)
+# and copied to the new system (/var/log/sunshine-install/midra.log) at the end.
 # Rerunning after an interruption keeps what is finished: the verified download and the unpacked system are not repeated.
 set -euo pipefail
 dry=0; [ "${1:-}" = --dry-run ] && { dry=1; shift; }
+[ "${SUNSHINE_DRY_RUN:-0}" = 1 ] && dry=1   # same switch as the text installer: print and verify, change nothing
 T=${1:?usage: sunshine-midra-install [--dry-run] TARGET_ROOT}
 choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
 [ "$(head -n1 "$choice" 2>/dev/null || true)" = midra ] || exit 0
+LIVE_LOG=${MIDRA_LIVE_LOG:-/var/log/sunshine-install/midra.log}
+if mkdir -p "$(dirname "$LIVE_LOG")" 2>/dev/null; then exec > >(tee -a "$LIVE_LOG") 2>&1; fi
+echo "Midra installer started $(date -Is)$([ "$dry" = 1 ] && echo ' (dry run)')"
 . "${MIDRA_LIB:-/usr/local/lib/sunshine/midra-lib.sh}"
 CHROOT_SH=${MIDRA_CHROOT_SH:-/usr/local/lib/sunshine/midra-chroot.sh}
 # the wipe below must never reach the live system
@@ -68,7 +74,7 @@ install -m755 "$(dirname "$CHROOT_SH")/midra-update.sh" "$T/usr/local/lib/sunshi
 for pkg in sunshine-snapshot sunshine-welcome sunshine-plasma-theme sunshine-sddm-sunrise sunshine-icon-theme; do
   pacman -Qq "$pkg" >/dev/null 2>&1 || continue
   pacman -Ql "$pkg" | awk '{print $2}' | grep -E '^/(usr/share|usr/bin|usr/local/bin|etc/sunshine)/' | grep -v '/$' | while read -r p; do
-    [ -f "$p" ] && ! head -c4 "$p" | grep -q $'\x7fELF' && { install -d "$T$(dirname "$p")"; cp -a "$p" "$T$p"; }
+    [ -f "$p" ] && ! grep -q $'\x7fELF' <(head -c4 "$p") && { install -d "$T$(dirname "$p")"; cp -a "$p" "$T$p"; }
   done
 done
 echo "Midra [4/6]: preparing the chroot"
@@ -85,7 +91,7 @@ mode=bios; [ -d /sys/firmware/efi ] && mode=uefi
 src=$(findmnt -no SOURCE "$T" | sed 's/\[.*//')
 disk=$(lsblk -nslo NAME,TYPE "$src" 2>/dev/null | awk '$2=="disk"{print $1; exit}'); [ -n "$disk" ] && disk=/dev/$disk
 # the hybrid GPT layout of the installer (ESP + BIOS boot partition) boots in both firmware modes, as for the other Suns
-bios_also=0; [ -n "$disk" ] && lsblk -nrpo PARTTYPE "$disk" 2>/dev/null | grep -qi 21686148-6449-6e6f-744e-656564454649 && bios_also=1
+bios_also=0; [ -n "$disk" ] && grep -qi 21686148-6449-6e6f-744e-656564454649 <(lsblk -nrpo PARTTYPE "$disk" 2>/dev/null) && bios_also=1
 luks=0; [ -s "$T/etc/crypttab" ] && grep -qv '^#' "$T/etc/crypttab" && luks=1
 mk=$(midra_makeopts); jobs=${mk#-j}; [ "$jobs" -gt 2 ] && jobs=2
 umask 077
@@ -109,3 +115,4 @@ echo "Midra [6/6]: cleaning up"
 shred -u "$hashfile" 2>/dev/null || rm -f "$hashfile"
 rm -rf "$fetch"
 echo "Midra installation complete for $username"
+install -d -m700 "$T/var/log/sunshine-install" 2>/dev/null && { sleep 1; cp -f "$LIVE_LOG" "$T/var/log/sunshine-install/midra.log" 2>/dev/null; chmod 600 "$T/var/log/sunshine-install/midra.log" 2>/dev/null; } || true

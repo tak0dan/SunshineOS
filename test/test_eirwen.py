@@ -547,7 +547,7 @@ def test_calamares_preflights_eirwen_before_partition_and_installs_it_last():
 
 def test_text_installer_never_installs_eirwen_as_arch():
     installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
-    reject = installer.index('if [ "$FLAVOR" = eirwen ]; then')
+    reject = installer.index("eirwen) die")
     partition = installer.index("# ---------- partition ----------")
     assert reject < partition
     assert "no disk changes have been made" in installer[reject:partition]

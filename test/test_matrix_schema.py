@@ -90,5 +90,5 @@ class ReadyMatrix(unittest.TestCase):
         by_sun = {}
         for case in cases:
             by_sun.setdefault(case["sun"], set()).add(case["firmware"])
-        self.assertEqual(set(by_sun), {"capella", "canopus", "sirius", "polaris", "priorus"})
+        self.assertEqual(set(by_sun), {"capella", "canopus", "sirius", "polaris", "priorus", "midra"})
         self.assertTrue(all(fw == {"uefi", "bios"} for fw in by_sun.values()))
