@@ -25,7 +25,8 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 LISTS=$T/lists; mkdir -p "$LISTS"
 strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
 { echo "# Generated from profile/packages.x86_64 by tools/stage-base.sh."
-  strip "$ROOT/profile/packages.x86_64" | sed -n '/^plasma-desktop$/,$p' | grep -Ev '^(calamares|archinstall)$' | awk '!s[$0]++'; } > "$LISTS/desktop.txt"
+  # the "Offline completeness" block below its marker is for the offline installer only (pentest tools, Steam, Wine, VirtualBox...): never a converted system's list
+  sed '/^# --- Offline completeness/,$d' "$ROOT/profile/packages.x86_64" | sed 's/#.*//' | awk 'NF{print $1}' | sed -n '/^plasma-desktop$/,$p' | grep -Ev '^(calamares|archinstall)$' | awk '!s[$0]++'; } > "$LISTS/desktop.txt"
 { echo "# Generated from hyprland/packages.txt by tools/stage-base.sh."
   strip "$ROOT/hyprland/packages.txt" | awk '!s[$0]++'; } > "$LISTS/hyprland.txt"
 
