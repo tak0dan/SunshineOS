@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "tools/mkiso-profiles.sh"
 
-def run(tmp, profiles, parallel="2"):
+def run(tmp, profiles, parallel="2", **extra):
     bin_, work, prof, out = (tmp / n for n in ("bin", "work", "profile", "out"))
     for d in (bin_, work / "x86_64/airootfs/etc", prof / "airootfs", out):
         d.mkdir(parents=True, exist_ok=True)
@@ -26,7 +26,7 @@ def run(tmp, profiles, parallel="2"):
     binder = bin_ / "bind"; binder.write_text('#!/bin/sh\nrmdir "$2" && ln -s "$1" "$2"\n'); binder.chmod(0o755)
     unbinder = bin_ / "unbind"; unbinder.write_text('#!/bin/sh\nrm "$1"\n'); unbinder.chmod(0o755)
     env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", WORK=str(work), PROFILE_SRC=str(prof), OUTROOT=str(out),
-               BIND_CMD=str(binder), UNBIND_CMD=str(unbinder), PROFILES=profiles, PARALLEL=parallel, KEEP_WORK="1")
+               BIND_CMD=str(binder), UNBIND_CMD=str(unbinder), PROFILES=profiles, PARALLEL=parallel, KEEP_WORK="1", **extra)
     r = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
     return r, out / "profiles", log
 
@@ -50,3 +50,13 @@ def test_subset_and_unknown(tmp_path):
     assert r.returncode == 0 and len(list(out.glob("*-compact-*.iso"))) == 1
     r, _, _ = run(tmp_path / "u", "bogus")
     assert r.returncode == 2
+
+def test_one_profile_per_run_from_a_kept_pacstrap_tree(tmp_path):
+    r, out, log = run(tmp_path, "standard")                        # run 1: the full pass, work tree kept
+    assert r.returncode == 0 and len(list(out.glob("*-standard-*.iso"))) == 1
+    assert not (tmp_path / "work/iso").exists()                    # the finished image's iso tree is not kept
+    r, out, log = run(tmp_path, "compact", REUSE_WORK="1")         # run 2: derived from the same tree, standard stays
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert sorted(p.name.split("-")[2] for p in out.glob("*.iso")) == ["compact", "standard"]
+    calls = log.read_text().splitlines()
+    assert len(calls) == 2 and calls[1].split()[3] == "0" and calls[1].split()[2] == "22"

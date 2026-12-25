@@ -4,6 +4,8 @@
 # The sun of the installation (/var/lib/sunshine/flavor, written by the installer) is part of the identity: os-release says
 #   PRETTY_NAME="Sunshine OS x86_64 (Sirius)", VARIANT="Sirius", VARIANT_ID=sirius
 # so that fastfetch, hostnamectl and every other tool show it without any configuration of their own.
+# "apply" is also what adopts a system: it writes /var/lib/sunshine/flavor (the marker the hooks, grub.d scripts and units of sunshine-base wait for;
+# the pacman hook itself only runs where the marker exists) and installs the system-wide drop-ins of /usr/share/sunshine/adopt.
 # usage: sunshine-identity check [--fix] | apply   [--quiet] [--root DIR]     (check --fix repairs a changed identity)
 #        --root DIR works on an installed system mounted at DIR (the installer); SUNSHINE_IDENTITY_ROOT does the same
 [ -r /usr/local/lib/sunshine/ui.sh ] && . /usr/local/lib/sunshine/ui.sh 2>/dev/null || { loc() { printf "%s" "$*"; }; t() { printf "%s" "${2:-$1}"; }; }
@@ -15,6 +17,9 @@ for a in "$@"; do
 done
 SRC=$R/usr/share/sunshine/identity
 [ -d "$SRC" ] || SRC=/usr/share/sunshine/identity
+ADOPT=$R/usr/share/sunshine/adopt   # files that change system-wide behaviour (login theme, watchdog): templates, installed only on a Sunshine system
+[ -d "$ADOPT" ] || ADOPT=/usr/share/sunshine/adopt
+adopt_files() { [ -d "$ADOPT" ] || return 0; local f; while read -r f; do "$@" "$ADOPT/$f" "$R/$f" || return 1; done < <(cd "$ADOPT" && find . -type f | sed 's|^\./||'); }
 say() { [ "$quiet" = 1 ] || echo "$(loc "$*")"; }
 drift=0
 sun_id() { # the sun of this system: Sol unless the installer recorded another one
@@ -36,6 +41,7 @@ case "$mode" in
   check)
     render_os_release | cmp -s - "$R/usr/lib/os-release" || { drift=$((drift+1)); say "  differs: $R/usr/lib/os-release"; }
     [ "$(readlink -f "$R/etc/os-release")" = "$(readlink -f "$R/usr/lib/os-release")" ] || { drift=$((drift+1)); say "  $R/etc/os-release is not the link to /usr/lib/os-release"; }
+    adopt_files chk
     chk $SRC/lsb-release $R/etc/lsb-release; chk $SRC/issue $R/etc/issue; chk $SRC/motd $R/etc/motd
     if [ $drift -gt 0 ] && [ "$fix" = 1 ]; then
       [ "$(id -u)" -eq 0 ] || exec sudo "$0" check --fix $([ "$quiet" = 1 ] && echo --quiet) ${R:+--root "$R"}
@@ -50,7 +56,9 @@ case "$mode" in
     ln -sf ../usr/lib/os-release $R/etc/os-release &&
     install -Dm644 $SRC/lsb-release $R/etc/lsb-release &&
     install -Dm644 $SRC/issue $R/etc/issue &&
-    install -Dm644 $SRC/motd $R/etc/motd || { echo "$(loc "Identity could not be restored")" >&2; exit 1; }
+    install -Dm644 $SRC/motd $R/etc/motd &&
+    adopt_files install -Dm644 &&
+    { [ -s "$R/var/lib/sunshine/flavor" ] || { install -d "$R/var/lib/sunshine" && echo sol > "$R/var/lib/sunshine/flavor"; }; } || { echo "$(loc "Identity could not be restored")" >&2; exit 1; }
     say "Identity restored: Sunshine OS" ;;
   *) echo "usage: sunshine-identity check [--fix] | apply   [--quiet] [--root DIR]"; exit 2 ;;
 esac

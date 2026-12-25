@@ -5,8 +5,9 @@ Type = Package
 Target = filesystem
 Target = lsb-release
 Target = base
+Target = sunshine-base
 
 [Action]
 Description = Keeping the Sunshine OS identity...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-identity apply --quiet
+Exec = /usr/local/lib/sunshine/if-sunshine /usr/local/bin/sunshine-identity apply --quiet

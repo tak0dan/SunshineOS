@@ -65,7 +65,12 @@ searchbox_title_color = (YELLOW,BLACK,ON)
 searchbox_border_color = (YELLOW,BLACK,OFF)
 searchbox_border2_color = (YELLOW,BLACK,OFF)
 RC
+# the log pipe below hides the terminal from ui.sh (it draws animations only on a terminal): keep it on descriptor 7 for the graphs
+[ -t 1 ] && { exec 7>&1; SUN_TTY_FD=7; }
 exec > >(tee -a "$LOG") 2>&1
+# dialog leaves its last box on the screen when it exits, so every later line (step output, the next menu) landed beside stale
+# borders and the shell prompt at the end under them. --clear wipes the box on exit; an infobox must stay up, so it is not cleared.
+dialog() { local a; for a; do [ "$a" = --infobox ] && { command dialog "$@"; return; }; done; command dialog --clear "$@"; }
 
 die()  { echo "ERROR: $*" >&2; command -v dialog >/dev/null && [ "$AUTO" != 1 ] && dialog --title "$TITLE" --msgbox "Installation failed:\n\n$*\n\nLog: $LOG" 12 70; cleanup; exit 1; }
 info() { echo "==> $*"; }
@@ -339,12 +344,10 @@ if ! fits "$SWAP_GIB"; then
 fi
 fi
 
-if [ "$FLAVOR" = temple ] || [ "$FLAVOR" = asmodeus ]; then
-  die "${FLAVOR^} builds its TempleOS disk through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made."
-fi
-if [ "$FLAVOR" = eirwen ]; then
-  die "Eirwen installs NixOS through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made."
-fi
+case "$FLAVOR" in
+  eirwen) die "Eirwen installs NixOS through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made." ;;
+  temple|midra|asmodeus) die "${FLAVOR^} installs through the graphical Calamares installer only (it is not an Arch-based Sun). No disk changes have been made." ;;
+esac
 
 if [ "$PREPARED" = 1 ]; then
   [ "$ENCRYPT" = no ] || die "A prepared target cannot be encrypted here."
@@ -620,6 +623,9 @@ case "$(systemd-detect-virt 2>/dev/null)" in
   kvm|qemu) GUEST_UNITS="qemu-guest-agent.service spice-vdagentd.service" ;;
   *) GUEST_UNITS= ;;
 esac
+# This is a Sunshine system from here on: the marker (the sun, as sunshine-flavor-install records it later) comes before the first package hook,
+# grub-mkconfig and grub.d script run, which sunshine-base only lets act where it exists
+install -d "$MNT/var/lib/sunshine" && { [ -s "$MNT/var/lib/sunshine/flavor" ] || printf '%s\n' "$FLAVOR" > "$MNT/var/lib/sunshine/flavor"; } || die "Cannot mark the system as Sunshine OS"
 cat > "$MNT/root/.sunshine-chroot.sh" <<EOS
 set -e
 locale-gen
@@ -628,7 +634,7 @@ locale-gen
 userdel $([ "$PREPARED" = 1 ] || echo -r) sunshine 2>/dev/null || true
 getent group sunshine >/dev/null && groupdel sunshine 2>/dev/null || true
 # Register sunshine-base before creating the first user: its /etc/skel fastfetch link must be present for useradd.
-/usr/local/bin/sunshine-register-base || true
+/usr/local/bin/sunshine-register-base || echo "WARNING: the Sunshine tools could not be registered with the package manager; run sunshine-update after the first start"
 # live-session leftovers go before the initramfs is built; [chaotic-aur] is added as repos.conf says (the keyring was built above)
 /usr/local/bin/sunshine-install-tidy packages /
 /usr/local/bin/sunshine-install-tidy repos /

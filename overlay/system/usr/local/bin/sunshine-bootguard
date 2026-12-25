@@ -15,7 +15,7 @@
 #   any boot of @ that reaches the desktop sets: good
 # /home, /var/log, /var/cache and the other subvolumes are not touched. The replaced system is kept as @sunshine-failed.
 set -u
-. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
 R=${SUNSHINE_ROOT:-}                       # test seam: a fake root; empty on a real system
 SLOT=@sunshine-rollback; FAILED=@sunshine-failed
 ENV=$R/boot/efi/sunshine/bootstate

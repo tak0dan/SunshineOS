@@ -12,13 +12,12 @@ def changed(patch, sign):
 
 
 class Series(unittest.TestCase):
-    def test_every_patch_is_a_source_and_is_applied_in_order(self):
+    def test_patches_come_from_the_tagged_source_and_are_applied_in_order(self):
         text = (PKG / "PKGBUILD").read_text()
-        patches = sorted(p.name for p in PKG.glob("*.patch"))
-        self.assertEqual(re.findall(r'patch -Np1 -i "\$srcdir/(.*?)"', text), patches)
-        self.assertEqual(re.findall(r'source\+=\("(\d.*?\.patch)"\)', text), patches)
-        sums = re.search(r"sha256sums=\((.*?)\)", text).group(1).split()
-        self.assertEqual(len(sums), len(re.findall(r"(?m)^source\+?=\(", text)))
+        self.assertIn('for p in "$srcdir"/sunshine/patches/*.patch; do patch -Np1 -i "$p"; done', text)
+        self.assertIn("calamares-sunshine.git#tag=v$pkgver-$pkgrel", text)
+        self.assertEqual(len(re.findall(r"(?m)^source\+?=\(", text)), 3)
+        self.assertEqual(len(re.search(r"sha256sums=\((.*?)\)", text).group(1).split()), 3)
 
 
 class NextButton(unittest.TestCase):
@@ -44,8 +43,8 @@ class NoEraseWithoutChoice(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
         patch = (root / "0010-partition-no-erase-without-choice.patch").read_text()
         pkgbuild = (root / "PKGBUILD").read_text()
-        self.assertIn("0010-partition-no-erase-without-choice.patch", pkgbuild)
-        self.assertIn('patch -Np1 -i "$srcdir/0010-partition-no-erase-without-choice.patch"', pkgbuild)
+        self.assertTrue((root / "0010-partition-no-erase-without-choice.patch").exists())
+        self.assertIn('for p in "$srcdir"/sunshine/patches/*.patch; do patch -Np1 -i "$p"; done', pkgbuild)
         self.assertIn("choiceIsHidden( m_config->installChoice() )", patch)
         self.assertIn("InstallChoice::NoChoice", patch)
         self.assertIn("Lvm2_PV", patch)
@@ -56,8 +55,8 @@ class KeptEsp(unittest.TestCase):
     def test_0013_is_wired_and_uses_the_minimum_for_an_existing_partition(self):
         root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
         pkgbuild = (root / "PKGBUILD").read_text()
-        self.assertIn('source+=("0013-partition-kept-esp-minimum-size.patch")', pkgbuild)
-        self.assertIn('patch -Np1 -i "$srcdir/0013-partition-kept-esp-minimum-size.patch"', pkgbuild)
+        self.assertTrue((root / "0013-partition-kept-esp-minimum-size.patch").exists())
+        self.assertIn('for p in "$srcdir"/sunshine/patches/*.patch; do patch -Np1 -i "$p"; done', pkgbuild)
         patch = (root / "0013-partition-kept-esp-minimum-size.patch").read_text()
         self.assertIn("Partition::State::None", patch)
         self.assertIn("isEfiFilesystemMinimumSize", patch)
@@ -68,10 +67,7 @@ class LowPatches(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent / "pkgs/calamares"
         pkgbuild = (root / "PKGBUILD").read_text()
         for name in ("0011-users-select-suggestion-on-focus.patch", "0012-partition-summary-says-encrypted.patch"):
-            self.assertIn(f'source+=("{name}")', pkgbuild)
-            self.assertIn(f'patch -Np1 -i "$srcdir/{name}"', pkgbuild)
-        entries = re.findall(r'^source\+?=\(("[^"]+")', pkgbuild, re.M)
-        sums = re.search(r"^sha256sums=\((.*)\)", pkgbuild, re.M).group(1).split()
-        self.assertEqual(len(entries), len(sums), "one checksum for every source")
+            self.assertTrue((root / name).exists())
+        self.assertIn('for p in "$srcdir"/sunshine/patches/*.patch; do patch -Np1 -i "$p"; done', pkgbuild)
         self.assertIn("encrypted", (root / "0012-partition-summary-says-encrypted.patch").read_text())
         self.assertIn("selectAll", (root / "0011-users-select-suggestion-on-focus.patch").read_text())

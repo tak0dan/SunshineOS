@@ -8,7 +8,7 @@
 #   sunshine-performance scx status|list|set NAME|off   a sched_ext CPU scheduler (CachyOS ships these), only on a kernel that has sched_ext; always off until you set one
 ROOT=${SUNSHINE_PERF_ROOT:-}   # tests only: the files are written below it
 [ "$(id -u)" -eq 0 ] || [ -n "$ROOT" ] || exec sudo "$0" "$@"
-. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
 sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
 F_SYSCTL=$ROOT/etc/sysctl.d/99-sunshine-performance.conf
 F_UDEV=$ROOT/etc/udev/rules.d/60-sunshine-ioschedulers.rules

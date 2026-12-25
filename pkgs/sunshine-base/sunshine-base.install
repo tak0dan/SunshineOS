@@ -51,7 +51,16 @@ _drop_fastfetch_link() {
   case $(readlink /usr/local/bin/fastfetch) in */bin/sunshine-fastfetch) rm -f /usr/local/bin/fastfetch ;; esac
 }
 
-post_upgrade() { _drop_fastfetch_link; _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
+# Systems installed before the hooks, boot-menu scripts and login drop-ins of this package waited for a marker have none: a system whose
+# os-release says Sunshine OS (or that has the flavor file) is a Sunshine system, so the update never silently turns its identity, SDDM and GRUB off.
+# Runs before the package's hooks (the identity hook then puts the login drop-ins back, which this version no longer owns).
+_adopt_existing() {
+  [ -s /var/lib/sunshine/flavor ] && return 0
+  [ "$(sed -n 's/^ID=//p' /usr/lib/os-release 2>/dev/null | tr -d '"')" = sunshineos ] || return 0
+  mkdir -p /var/lib/sunshine && echo sol > /var/lib/sunshine/flavor
+}
+
+post_upgrade() { _adopt_existing; _drop_fastfetch_link; _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
 
 # also after an upgrade that was cut off and is installed again from scratch
-post_install() { _restore_rescue; _unshadow_tools; }
+post_install() { _adopt_existing; _restore_rescue; _unshadow_tools; }

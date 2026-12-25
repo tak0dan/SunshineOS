@@ -1,7 +1,7 @@
 # Prefer the edition PNG. Sol has no PNG; its text logo is the default fallback.
 # Repair only the broken stock PNG link from /etc/skel; preserve user-selected logos.
 set -gx FASTFETCH_LOGO_ALIAS_DIR /usr/share/sunshine/fastfetch/logos
-if status is-interactive; and test -n "$HOME"; and test -w "$HOME"
+if status is-interactive; and begin; test -s /var/lib/sunshine/flavor; or test -d /run/archiso; end; and test -n "$HOME"; and test -w "$HOME"
     set -l current "$HOME/.config/fastfetch/logo/current"
     set -l logo /etc/sunshine/edition-logo.png
     if not test -r "$logo"

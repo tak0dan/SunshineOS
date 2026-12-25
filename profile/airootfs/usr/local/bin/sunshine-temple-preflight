@@ -6,6 +6,11 @@ set -euo pipefail
 choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
 sun=$(head -n1 "$choice" 2>/dev/null || true)
 [[ $sun = temple || $sun = asmodeus ]] || exit 0   # Asmodeus takes the same path as Temple
+# Like Nix for Sirius and Eirwen, QEMU is fetched into the live session on demand: Temple and Asmodeus are online by design and the ISO stays lean.
+if ! command -v qemu-system-x86_64 >/dev/null || ! command -v qemu-img >/dev/null; then
+  pacman -Sy --needed --noconfirm qemu-base || {
+    echo "${sun^} could not download QEMU for this live session; the selected disk has not been changed." >&2; exit 1; }
+fi
 command -v qemu-system-x86_64 >/dev/null && command -v qemu-img >/dev/null || {
   echo "${sun^} needs QEMU in the live installer; the selected disk has not been changed." >&2; exit 1; }
 [[ -w /dev/kvm ]] || echo "${sun^}: /dev/kvm is not available; the image build and the installed Temple will be slow." >&2

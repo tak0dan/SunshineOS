@@ -9,4 +9,4 @@ Target = sunshine-keyring
 [Action]
 Description = Making sure the [sunshine] package repository is still in pacman.conf...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-repo ensure --quiet
+Exec = /usr/local/lib/sunshine/if-sunshine /usr/local/bin/sunshine-repo ensure --quiet

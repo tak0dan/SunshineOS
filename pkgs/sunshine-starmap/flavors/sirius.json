@@ -4,6 +4,7 @@
  "tagline": "Declared, not assembled",
  "available": true,
  "stability": "alpha",
+ "network_required": true,
  "order": 2,
  "color": "#4d8bff",
  "x": 0.42,

@@ -11,6 +11,9 @@ cp -a overlay/system/. profile/airootfs/
 install -d profile/airootfs/usr/share/sunshine/nixos/eirwen
 rm -rf profile/airootfs/usr/share/sunshine/nixos/eirwen/assets
 rsync -a --exclude=assets/ --exclude=__pycache__/ nixos/eirwen/ profile/airootfs/usr/share/sunshine/nixos/eirwen/
+# Temple builds its disk image in the live installer (sunshine-temple-install reads /usr/share/sunshine/temple).
+install -d profile/airootfs/usr/share/sunshine/temple
+rsync -a --delete --exclude=__pycache__/ --exclude=e2e.py temple/ profile/airootfs/usr/share/sunshine/temple/
 tools/stamp-version.sh
 # the first-aid sheets of docs/ travel with the system, so Help works without a network
 help=usr/share/sunshine/help

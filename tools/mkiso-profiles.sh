@@ -5,6 +5,8 @@
 #   PARALLEL=2                                    compressions at once (RAM: each mksquashfs -mem 1G; keep <= 2 on a 15 GB host)
 #   SQ_PROCS=6                                    mksquashfs threads per compression
 #   KEEP_WORK=1                                   keep /work afterwards (default: emptied, it is 15-20 GB)
+#   REUSE_WORK=1                                  /work already holds the pacstrap tree of an earlier KEEP_WORK=1 run: no full pass, every
+#                                                 listed profile is derived from it (one profile per run keeps the disk use low); earlier ISOs in OUT stay
 # Output: /out/profiles/sunshineos-<version>-<profile>-x86_64.iso (one volume label each) and /out/profiles/profiles.tsv (level, seconds, bytes).
 # The first listed profile with the lowest level does the full pass in /work; the others get a derived work dir: a copy of /work without the
 # airootfs tree (bind mount of the original) with the ISO/boot-loader stages reset, so mkarchiso skips everything that is shared.
@@ -16,8 +18,8 @@ BIND=${BIND_CMD:-mount --bind}; UNBIND=${UNBIND_CMD:-umount}
 PROFILES=${PROFILES:-standard,compact,performance,alpha}; PARALLEL=${PARALLEL:-2}; SQ_PROCS=${SQ_PROCS:-6}
 IFS=, read -ra WANT <<<"$PROFILES"
 for p in "${WANT[@]}"; do [[ -v LVL[$p] ]] || { echo "unknown profile '$p' (standard, compact, performance, alpha)"; exit 2; }; done
-OUT=$OUTROOT/profiles; mkdir -p "$OUT"; rm -f "$OUT"/*.iso "$OUT"/profiles.tsv
-stamp=$(date +%Y%m); ver=$(date +%Y.%m.%d)
+OUT=$OUTROOT/profiles; mkdir -p "$OUT"; [ -n "${REUSE_WORK:-}" ] || rm -f "$OUT"/*.iso "$OUT"/profiles.tsv
+stamp=${ISO_STAMP:-$(date +%Y%m)}; ver=${ISO_VERSION:-$(date +%Y.%m.%d)}   # a later run of the same release can pin both
 log() { printf '\n\033[1;36m[profiles] %s\033[0m\n' "$*"; }
 
 # a profile directory that is /profile with its own profiledef.sh (symlinks: the payload is not copied)
@@ -42,10 +44,15 @@ mk() { # name workdir outdir
 
 # base = cheapest profile requested: the full pass
 base=${WANT[0]}; for p in "${WANT[@]}"; do [ "${LVL[$p]}" -lt "${LVL[$base]}" ] && base=$p; done
-log "full pass with $base (zstd ${LVL[$base]}): pacstrap + customize + image"
-t0=$SECONDS; mk "$base" "$W" $W-out-$base || { echo "full pass failed"; exit 1; }
-finish "$base" "$W" $W-out-$base $((SECONDS - t0)) || exit 1
-rm -rf "$W-out-$base"
+[ -n "${REUSE_WORK:-}" ] || log "full pass with $base (zstd ${LVL[$base]}): pacstrap + customize + image"
+if [ -z "${REUSE_WORK:-}" ]; then
+  t0=$SECONDS; mk "$base" "$W" $W-out-$base || { echo "full pass failed"; exit 1; }
+  finish "$base" "$W" $W-out-$base $((SECONDS - t0)) || exit 1
+  rm -rf "$W-out-$base" "$W/iso"   # the finished image is in OUT; derived passes build their own iso tree
+else
+  [ -d "$W/x86_64/airootfs" ] || { echo "REUSE_WORK: $W has no pacstrap tree (run once with KEEP_WORK=1 first)"; exit 1; }
+  base=
+fi
 
 derive() { # name: own work dir, same airootfs
   local p=$1 w=$W-d-$1 t0=$SECONDS

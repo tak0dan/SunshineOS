@@ -1,15 +1,15 @@
 # SunshineOS task hub
 
-Every open task, with its owner decision, where the work lives in this repository and what "done" means. Updated 2026-12-22. Partial work that is not in the repository is noted as such.
+Every open task, with its owner decision, where the work lives in this repository and what "done" means. Updated 2026-12-24: rows 01 to 04 and 06 were checked against the evidence in the README; the other rows were not re-checked. Partial work that is not in the repository is noted as such.
 
 | # | Task | State |
 |---|------|-------|
-| 01 | [Priorus: new sun (Arch base, Portage packages)](01-priorus.md) | WIP branch only; hostile audit found unsafe failure handling and no real install evidence. Not in main or ready for the shared ISO. |
-| 02 | [Midra: Gentoo stage3 sun, KDE Plasma, online-only](02-midra.md) | Prototype only; it cannot yet install a bootable system. Starmap entry stays disabled. |
-| 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Logo and five collection roles are published; theme/package/Starmap/site integration remains open. |
-| 04 | [Midra art: wire what exists](04-midra-art.md) | Five wallpapers, logo, and collection are published; package/installer/site integration remains open. |
+| 01 | [Priorus: new sun (Arch base, Portage packages)](01-priorus.md) | In main and selectable as `stable` (online-only). A Calamares install on the Arch base passed in a VM (UEFI, ext4); btrfs and encryption were not run. |
+| 02 | [Midra: Gentoo stage3 sun, KDE Plasma, online-only](02-midra.md) | In main and selectable as `beta`. The installed system boots to the Plasma login in a VM; installing from the ISO through Calamares and GRUB is still being verified. |
+| 03 | [Priorus art in yellow and purple](03-priorus-art.md) | Logo and five collection roles are published; the art package `pkgs/sunshine-art-priorus` is in main. Site integration was not re-checked. |
+| 04 | [Midra art: wire what exists](04-midra-art.md) | Five wallpapers, logo and collection are published; the art package `pkgs/sunshine-art-midra` is in main. Site integration was not re-checked. |
 | 05 | [Betelgeuse: Fedora-level immutability](05-betelgeuse-immutability.md) | Research and design started; nothing merged. |
-| 06 | [Test all suns](06-suns-test.md) | Calamares 3.4.2-29 source is published and its package is built locally; AUR adoption is pending. Starmap 1.1.14-8 source and signed Sunshine-repo package are published; source checks pass. The install matrix has 36 results (33 pass, 3 special-password installed-login failures still under diagnosis); the 65,535 desktop dependency combinations are running with zero failures so far. Eirwen's dual-firmware source fix still needs a fresh ISO install and same-disk BIOS/UEFI boots. Midra and Priorus still block the shared ISO. |
+| 06 | [Test all suns](06-suns-test.md) | Current evidence is in the README of this repository (Release readiness of the Suns, Known limits); the task file keeps the dated log. Install matrix: 300 cases planned (`test/install-matrix.jsonl`), far from complete. |
 | 07 | [After the new ISO: site, READMEs, screenshots](07-after-iso-site.md) | Suns page and editions already list all suns (Priorus and Midra marked as not yet tested); screenshots missing. |
 | 08 | [Finish testing the features shipped untested in 1.9](08-release-tests.md) | Default install, boot menu, repair mode, safe graphics and hibernation with resume were tried in a VM. |
 | 09 | [WSL root filesystem and Docker builder](09-wsl-docker.md) | Static checks pass; builds not rerun since the earlier fixes. |

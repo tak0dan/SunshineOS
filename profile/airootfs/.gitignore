@@ -30,7 +30,6 @@
 /usr/lib/systemd/system/sysinit.target.wants/sunshine-readonly.service
 /usr/lib/systemd/user/sunshine-diagnose.service
 /usr/lib/systemd/user/sunshine-diagnose.timer
-/usr/local/bin/__pycache__/sunshine-update-guicpython-314.pyc
 /usr/local/bin/grub-install
 /usr/local/bin/sunshine-access
 /usr/local/bin/sunshine-autorotate
@@ -95,13 +94,6 @@
 /usr/local/bin/sunshine-visuals
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
-/usr/local/lib/sunshine/__pycache__/care_model.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/care_ui.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_news.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_qt.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_ui.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/update_progress.cpython-314.pyc
 /usr/local/lib/sunshine/bootstrap.sh
 /usr/local/lib/sunshine/care_model.py
 /usr/local/lib/sunshine/care_ui.py
@@ -109,6 +101,7 @@
 /usr/local/lib/sunshine/eirwen_target.py
 /usr/local/lib/sunshine/hook-run
 /usr/local/lib/sunshine/i18n.py
+/usr/local/lib/sunshine/if-sunshine
 /usr/local/lib/sunshine/initcpio-dropins.sh
 /usr/local/lib/sunshine/nvidia.sh
 /usr/local/lib/sunshine/repo_order.py
@@ -381,6 +374,7 @@
 /usr/share/sunshine/migrations/0023-nvidia-leftovers.sh
 /usr/share/sunshine/migrations/0024-hold-boot-packages.sh
 /usr/share/sunshine/migrations/0025-vbox-modules-quiet.sh
+/usr/share/sunshine/migrations/0026-sunshine-marker.sh
 /usr/share/sunshine/news.json
 /usr/share/sunshine/pacman-replaces.tsv
 /usr/share/sunshine/repos.toml

@@ -18,7 +18,7 @@
 #                                   whole system is healthy. Every repair has several ways (rungs); the first that VERIFIES wins; the last prints the exact commands.
 #   sunshine-fix reset [settings|system|all] [--yes]   "reset to Sun defaults, keep my files": restore point, then sunshine-factory-reset (files in /home are never deleted)
 # Nothing is deleted except caches that are rebuilt automatically; every repair says what it did.
-. "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$0")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
 sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
 warn() { sun_item warn "$*"; }
 fixed=0; fx() { fixed=$((fixed+1)); sun_item fixed "$*"; }
