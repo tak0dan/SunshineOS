@@ -30,7 +30,7 @@ class Checks(unittest.TestCase):
 
     def test_non_arch_suns_are_refused_by_the_text_installer_before_partitioning(self):
         installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
-        guard = installer.index("temple|midra) die")
+        guard = installer.index("temple|midra|asmodeus) die")
         self.assertIn("eirwen) die", installer[guard - 400:guard])
         self.assertLess(guard, installer.index("# ---------- partition"))
 

@@ -199,7 +199,7 @@ def test_every_temple_script_is_executable():
 def test_preflight_applies_to_asmodeus(tmp_path):
     choice = tmp_path / "c"; choice.write_text("asmodeus\n")
     r = run("sunshine-temple-preflight", tmp_path, tools(tmp_path), SUNSHINE_FLAVOR_FILE=str(choice))
-    assert r.returncode != 0 and "Asmodeus needs QEMU" in r.stderr
+    assert r.returncode != 0 and "Asmodeus could not download QEMU" in r.stderr and "has not been changed" in r.stderr
 
 
 def test_asmodeus_install_has_its_own_image_autostart_and_assets(tmp_path):
@@ -233,4 +233,4 @@ def test_asset_fetch_pins_each_sun_and_refuses_others(tmp_path):
 
 def test_text_installer_refuses_asmodeus_like_temple():
     s = (BIN / "sunshine-install").read_text()
-    assert '[ "$FLAVOR" = temple ] || [ "$FLAVOR" = asmodeus ]' in s and "graphical Calamares installer" in s
+    assert "temple|midra|asmodeus) die" in s and "graphical Calamares installer" in s
