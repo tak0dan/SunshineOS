@@ -15,4 +15,4 @@ Target = usr/lib/modules/*/vmlinuz
 [Action]
 Description = Recording the update state for sunshine-doctor...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-state-hook
+Exec = /usr/local/lib/sunshine/if-sunshine /usr/local/bin/sunshine-state-hook

@@ -1,4 +1,6 @@
 #!/bin/sh
+# Only on a Sunshine system (the package may be installed on a plain Arch box): no menu entries there. Same gate as if-sunshine.
+[ -s "${SUNSHINE_FLAVOR:-/var/lib/sunshine/flavor}" ] || [ -d /run/archiso ] || exit 0
 # Safe graphics, repair mode and NVIDIA entries for the installed system. Each is the first entry of 10_linux (same kernel, root, encryption,
 # btrfs and microcode handling) with its own title and kernel parameters.
 # GRUB_GFXPAYLOAD_LINUX=auto: with nomodeset (safe graphics, repair) the kernel's video mode is final, so it must not inherit the menu's.

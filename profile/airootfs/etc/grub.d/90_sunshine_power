@@ -1,4 +1,6 @@
 #!/bin/sh
+# Only on a Sunshine system (the package may be installed on a plain Arch box): no menu entries there. Same gate as if-sunshine.
+[ -s "${SUNSHINE_FLAVOR:-/var/lib/sunshine/flavor}" ] || [ -d /run/archiso ] || exit 0
 # Power off, Reboot and (where the firmware allows it) UEFI Firmware Settings at the end of the installed system's boot menu, the same
 # entries the live ISO menu has. Last on purpose (after 10_linux, 11_sunshine_modes, os-prober, 41_snapshots-btrfs, 42_nixos): it never
 # becomes the default entry and the btrfs snapshot submenu stays above it. None of the entries calls load_video, so sunshine-bootguard

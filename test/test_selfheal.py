@@ -35,6 +35,8 @@ def fake(tmp_path):
     cache.mkdir(parents=True)
     r = subprocess.run(["tar", "--zstd", "-C", str(tree), "-cf", str(cache / "sunshine-base-1-1-any.pkg.tar.zst"), "usr", "etc"], capture_output=True)
     assert r.returncode == 0, r.stderr
+    (root / "var/lib/sunshine").mkdir(parents=True)
+    (root / "var/lib/sunshine/flavor").write_text("sol\n")   # hook-run only acts on a Sunshine system
     env = {"SUN_ROOT": str(root), "SUN_OFFLINE": "1", "SUN_PAYLOAD": str(tmp_path / "payload")}
     return root, env, tmp_path
 
@@ -411,3 +413,10 @@ def test_make_manifest_refuses_odd_paths(tmp_path):
     (tmp_path / "usr").mkdir()
     (tmp_path / "usr/a b").write_text("x")
     assert sh(ROOT / "tools/make-manifest.sh", "p", tmp_path).returncode == 1
+
+
+def test_hook_run_does_nothing_without_the_sunshine_marker(fake):
+    root, env, _ = fake
+    (root / "var/lib/sunshine/flavor").unlink()
+    r = hook(env, "--core", "readonly", "--", "sh", "-c", f"echo ran > {root}/ran")
+    assert r.returncode == 0 and not (root / "ran").exists()

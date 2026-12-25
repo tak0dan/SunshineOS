@@ -1,0 +1,7 @@
+#!/bin/sh
+# if-sunshine CMD [ARG...]: runs CMD only on a Sunshine system, else does nothing (exit 0). The one gate of every pacman hook, grub.d script
+# and autostart entry that sunshine-base ships: the package may be installed as a plain dependency on an Arch system that is not (yet)
+# Sunshine OS. A Sunshine system has /var/lib/sunshine/flavor (written by the installers, sunshine-flavor and "sunshine-identity apply");
+# the live medium has /run/archiso. Test seam: SUN_ROOT is a fake root.
+[ -s "${SUN_ROOT:-}/var/lib/sunshine/flavor" ] || [ -d /run/archiso ] || exit 0
+exec "$@"

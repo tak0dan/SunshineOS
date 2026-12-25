@@ -20,7 +20,7 @@ mapfile -d '' files < <(find usr etc -type f ! -path 'usr/share/sunshine/integri
     i=$((i+1))
     case $f in *[\"\\\ ]*) echo "make-manifest: refused path '$f'" >&2; exit 1;; esac
     case $f in etc/*) kind=config rep=ignore;; usr/share/libalpm/hooks/*) kind=hook rep=restore;; usr/lib/systemd/*) kind=unit rep=restore;;
-      usr/bin/*|usr/lib/sunshine/*.sh|usr/lib/sunshine/hook-run|*.py) kind=code rep=restore;; *) kind=data rep=restore;; esac
+      usr/bin/*|usr/lib/sunshine/*.sh|usr/lib/sunshine/hook-run|usr/lib/sunshine/if-sunshine|*.py) kind=code rep=restore;; *) kind=data rep=restore;; esac
     printf '{"path":"%s","sha256":"%s","size":%s,"mode":"%s","kind":"%s","repair":"%s"}%s\n' "$f" "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c %s "$f")" "$(stat -c %a "$f")" "$kind" "$rep" "$([ $i -lt "$n" ] && echo ,)"
   done
   echo ']}'
