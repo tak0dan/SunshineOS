@@ -88,7 +88,8 @@ if [ ! -d "$WORK/.git" ]; then rm -rf "$WORK"; mkdir -p "$(dirname "$WORK")"; gi
 git -C "$WORK" fetch -q origin 2>/dev/null && git -C "$WORK" reset -q --hard origin/main   # the clone is a cache: others push to the tools repository
 (cd "$WORK" && git ls-files -z | xargs -0 -r rm -f; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +)
 cp -a "$S/files/." "$WORK/"; cp "$dir/manifest.json" "$WORK/manifest.json"
-[ -f docs/TOOLS-README.md ] && cp docs/TOOLS-README.md "$WORK/README.md"
+# the four-language README of the tools repository: docs/TOOLS-README[.uk|.es|.fr].md -> README[.uk|.es|.fr].md (the wipe above would delete the translations)
+for l in "" .uk .es .fr; do [ -f "docs/TOOLS-README$l.md" ] && cp "docs/TOOLS-README$l.md" "$WORK/README$l.md"; done
 (cd "$WORK" && git add -A && { git diff --cached --quiet || git commit -q -m "tools $VERSION" ; } && git push -q -u origin HEAD:main 2>&1 | tail -1)
 gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "Sunshine tools ($TAG)" --notes "Signed tool release pulled by sunshine-toolsync. Replaced on every publish." --latest=false
 # replaced in place, the manifest last: sunshine-toolsync refuses any mix of old and new and tries again at the next update

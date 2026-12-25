@@ -60,6 +60,8 @@ Linux and Windows package sources
 | [sunshine-handoff](https://github.com/tak0dan/sunshine-handoff) | Installed-package handoff and variant resolution. |
 | [sunshine-toolbox-qt](https://github.com/tak0dan/sunshine-toolbox-qt) | Desktop utility interface. |
 | [sunshine-evolution](https://github.com/tak0dan/sunshine-evolution) | Update and migration engine. |
+| [sunshine-migration](https://github.com/tak0dan/sunshine-migration) | Moves a system between Suns, builds a custom Sun from add-ons, changes the look (journal, undo). Packaged as `pkgs/sunshine-migration`. |
+| [sunshine-care](https://github.com/tak0dan/sunshine-care) | Engine of the care framework (update, health, repair, self-repair): a skeleton, not packaged yet. Specification: `docs/FRAMEWORK-SPEC.md`. |
 | [sunshine-plasma-theme](https://github.com/tak0dan/sunshine-plasma-theme) | Standalone Plasma theme. |
 | [sunshine-upgrade](https://github.com/tak0dan/sunshine-upgrade) | Installed-system upgrade workflow. |
 | [sunshine-unison](https://github.com/tak0dan/sunshine-unison) | Shared desktop integration. |
@@ -74,6 +76,7 @@ Linux and Windows package sources
 4. Keep test builds separate from the stable ISO and signed repository channels. A merged code change is not a release until its required checks and build evidence are recorded.
 5. Use one GitHub Projects board for shared work across these repositories, with fields for component, source repository, release gate, and verification state.
 6. Keep unrelated and private projects outside this public project map and its board.
+7. Pull request policy, template and contributing guide for every repository live in [tak0dan/.github](https://github.com/tak0dan/.github); a repository may add stricter rules.
 
 ## Reference layouts
 

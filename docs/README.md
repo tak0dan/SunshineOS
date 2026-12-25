@@ -20,6 +20,7 @@ The same pages are published as a static site from this folder (GitHub Pages: Se
 ## For developers
 
 - [Architecture](ARCHITECTURE.md) · [Canopus developer guide](CANOPUS.md) · [Development VM](DEVVM.md) · [Migration between suns](SUNSHINE-MIGRATION.md) · [Health specification](health-spec.md) · [Localisation](localisation.md) · [Work reports](WORK_REPORTS.md)
+- Care framework (specification and work in progress): [Framework specification](FRAMEWORK-SPEC.md) · [Selfheal, bootstrap and hooks](FRAMEWORK-AUTOMATION.md) · [Framework tests](FRAMEWORK-TESTS.md) · [Parity with other systems](FRAMEWORK-PARITY.md) · [Care UX: words and first-aid timeline](CARE-UX.md) · [Design system v2 of the tools](tools-style.md) ([preview](tools-style-preview.html))
 
 ## Українська
 Ці самі сторінки публікуються як статичний сайт із цієї теки. Почніть із [першої допомоги](FIRST-AID.uk.md) та [видань](uk/EDITIONS.md); допомога — [SUPPORT.md](../SUPPORT.md); безпека — [SECURITY.md](../SECURITY.md); політика випусків — [RELEASE-POLICY.md](RELEASE-POLICY.md).

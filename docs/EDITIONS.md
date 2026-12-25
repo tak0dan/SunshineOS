@@ -16,13 +16,13 @@ Eirwen's NixOS configuration is maintained in `nixos/eirwen/` and installed by i
 | Sun | Purpose | State |
 |---|---|---|
 | **Sol** | The main edition | released |
-| **Sirius** | Sol plus the declarative setup (Nix, `sunshine-declare`) | built with `SUNSHINE_EDITION=Sirius` |
+| **Sirius** | Sol plus the declarative setup (Nix, `sunshine-declare`) | alpha; selected from the Starmap of the shared ISO (`SUNSHINE_EDITION=Sirius` is for isolated tests); 17 text-installer installs passed in VMs |
 | **Betelgeuse** | SteamOS-style base in the Sunshine look (read-only `/usr`, snapshot rollback, factory reset, Steam Console session), tailored with moons | installed with all seven moons in BIOS mode in a VM and booted |
 | **Capella** | A strong developer setup for users: editors with plugins, automation, app clusters, build optimisation | built: `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
 | **Polaris** | AthenaOS-style XFCE with the ASCII wallpapers and preloaded tools; default-deny firewall, Tor-routed traffic with bridges, kill switch | built: `sunshine-edition-polaris`; firewall, Tor routing, kill switch, lab mode and rollback tested against a real Tor in a container; bridges with real transports and the XFCE defaults not yet tested |
 | **Canopus** | The image for SunshineOS developers: Docker test rigs, ISO building scripts, the tool suite, a strong development setup | available in the installer menu |
 | **Eirwen · WISE J085510.83** | A rewritten NixOS base with a declarative, graphical configuration workflow; blue-cyan art and five wallpapers | installer now clears the temporary Arch target and keeps Eirwen app selection on the NixOS backend; full Calamares and ISO VM tests pending |
-| **Eliz(Y3l4Z-4V3T4)** | The easiest, most welcoming everyday Plasma Sun, with guided repair, update recovery and pink-gold sunflower art | edition package and five wallpapers built; ISO integration tests pending |
+| **Eliz(Y3l4Z-4V3T4)** | The easiest, most welcoming everyday Plasma Sun, with guided repair, update recovery and pink-gold sunflower art | beta; the text installer and a boot of the installed system passed in a VM (2026-12-24 test build); the Calamares click-through is not tested |
 
 Notes: Polaris must say "privacy-hardened", not "anonymous", and needs a lab mode that opens the firewall to the local network on purpose
 (pentest tools cannot scan through Tor). Touch and auto-rotation are part of every edition (the base system), not an edition.
@@ -52,6 +52,10 @@ Vega, Deneb and Arcturus from the first proposal are moons too: the names above 
 - Packaging rule: a `sunshine-*` package ships only Sunshine-specific files and depends only on other `sunshine-*` packages; upstream applications are listed in the JSON.
 
 
-## Future Sun
+## More Suns on the Starmap
 
-**Midra** is shown on the Starmap as a disabled roadmap entry. It is planned as a Gentoo Stage 3 system with a pacman-style command interpreter for Portage and neon toxic yellow-orange frenzy-flame artwork. It is not installable or released yet.
+| Sun | Purpose | State |
+|---|---|---|
+| **Priorus** | Arch underneath, Portage on top: the system base stays with pacman, other software comes from Gentoo's Portage through a pacman-style command interpreter that explains every difference; needs an internet connection | stable; a Calamares install on the Arch base passed in a VM (UEFI, ext4); btrfs and encryption not run |
+| **Midra** | Gentoo from the official stage 3 (signature-verified) with KDE Plasma from Gentoo's binary host, SDDM and NetworkManager; neon yellow-orange artwork; online-only (about 3 GB of downloads, 30 to 60 minutes) | beta, selectable; the installed system boots to the Plasma login in a VM; installing from the ISO through Calamares and GRUB is still being verified |
+| **Temple** | TempleOS V5.03 converted in place by a step-checked script that writes its own undo, with an optional HolyC tiling window manager; online-only | beta; its tiling window manager does not yet move or hide windows, it was not tried on real hardware, and the bundled TOOM stays off |
