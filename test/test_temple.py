@@ -426,3 +426,24 @@ class PkgRepo(unittest.TestCase):
             (d / "src/p/1.0/tree/a.Z").write_bytes(b"x")
             with self.assertRaises(ValueError):
                 pkgrepo.build(d / "src", d / "out")
+
+
+class LiveImage(unittest.TestCase):
+    """sunshine-temple-install and its preflight run in the live installer: the files and QEMU must be in the image."""
+
+    def test_image_carries_temple_sources_and_qemu(self):
+        self.assertIn("usr/share/sunshine/temple", (ROOT / "tools/sync-overlay.sh").read_text())
+        # QEMU is pulled in by the preflight (online by design, like Nix for Eirwen), not carried on every ISO
+        preflight = (ROOT / "profile/airootfs/usr/local/bin/sunshine-temple-preflight").read_text()
+        self.assertIn("pacman -Sy --needed --noconfirm qemu-base", preflight)
+        self.assertLess(preflight.index("qemu-base"), preflight.index("templeos.org"))
+        install = (ROOT / "profile/airootfs/usr/local/bin/sunshine-temple-install").read_text()
+        self.assertIn("/usr/share/sunshine/temple", install)
+        self.assertIn('image.py', install)
+
+    def test_sync_copies_what_image_py_imports(self):
+        import re
+        text = (ROOT / "temple/image.py").read_text()
+        for mod in re.findall(r"^\s*import (build_cd, fetch, vm)", text, re.M)[0].split(", "):
+            self.assertTrue((ROOT / "temple" / f"{mod}.py").exists(), mod)
+        self.assertTrue((ROOT / "temple/components.json").exists())

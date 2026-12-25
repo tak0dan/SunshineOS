@@ -344,12 +344,10 @@ if ! fits "$SWAP_GIB"; then
 fi
 fi
 
-if [ "$FLAVOR" = temple ]; then
-  die "Temple builds its TempleOS disk through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made."
-fi
-if [ "$FLAVOR" = eirwen ]; then
-  die "Eirwen installs NixOS through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made."
-fi
+case "$FLAVOR" in
+  eirwen) die "Eirwen installs NixOS through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made." ;;
+  temple|midra) die "${FLAVOR^} installs through the graphical Calamares installer only (it is not an Arch-based Sun). No disk changes have been made." ;;
+esac
 
 if [ "$PREPARED" = 1 ]; then
   [ "$ENCRYPT" = no ] || die "A prepared target cannot be encrypted here."
