@@ -50,8 +50,15 @@ def session(script, cols, rows, term, keys, tmp):
     shots = []
     for k in keys:
         os.write(fd, k)
-        pump(0.5 if len(k) > 4 else 0.25)
-        shots.append("\n".join(screen.display))
+        shot, stable = None, 0
+        for _ in range(40):   # a loaded machine redraws late: read the screen once it has stopped changing
+            pump(0.15)
+            now = "\n".join(screen.display)
+            stable = stable + 1 if now == shot else 0
+            shot = now
+            if stable >= 2:
+                break
+        shots.append(shot)
     pump(1.6)
     shots.append("\n".join(screen.display))
     try:

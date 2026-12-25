@@ -65,6 +65,8 @@ searchbox_title_color = (YELLOW,BLACK,ON)
 searchbox_border_color = (YELLOW,BLACK,OFF)
 searchbox_border2_color = (YELLOW,BLACK,OFF)
 RC
+# the log pipe below hides the terminal from ui.sh (it draws animations only on a terminal): keep it on descriptor 7 for the graphs
+[ -t 1 ] && { exec 7>&1; SUN_TTY_FD=7; }
 exec > >(tee -a "$LOG") 2>&1
 # dialog leaves its last box on the screen when it exits, so every later line (step output, the next menu) landed beside stale
 # borders and the shell prompt at the end under them. --clear wipes the box on exit; an infobox must stay up, so it is not cleared.

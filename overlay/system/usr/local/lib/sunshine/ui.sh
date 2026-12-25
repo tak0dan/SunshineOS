@@ -144,9 +144,12 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
    printf '%s' "$g"
  }
  # ---- animations as on the website: a moving graph while a step works, the logo animation after success ----
- _sun_fancy() { [ "$SUN_ANIM" = on ] && [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ -z "${SUNSHINE_REDUCE_MOTION:-}" ] && [ "$SUN_MOTION" != reduced ] || return 1
+ # SUN_TTY_FD: a tool that pipes its own stdout into a log (sunshine-install) keeps the terminal on this descriptor, so the animations
+ # still draw on it while the log stays free of frames.
+ _sun_tty() { [ -t 1 ] || { [ -n "${SUN_TTY_FD:-}" ] && [ -t "$SUN_TTY_FD" ]; }; }
+ _sun_fancy() { [ "$SUN_ANIM" = on ] && _sun_tty && [ -z "${NO_COLOR:-}" ] && [ -z "${SUNSHINE_REDUCE_MOTION:-}" ] && [ "$SUN_MOTION" != reduced ] || return 1
    case ${TERM:-dumb} in dumb|linux) return 1 ;; esac; }          # the Linux console font lacks these characters
- _sun_size() { local s; { s=$(stty size <&3 2>/dev/null) || s=; } 3>&1; SUN_ROWS=${s% *}; SUN_COLS=${s#* }
+ _sun_size() { local s; { s=$(stty size <&3 2>/dev/null) || s=; } 3>&"${SUN_TTY_FD:-1}"; SUN_ROWS=${s% *}; SUN_COLS=${s#* }
    [ "${SUN_ROWS:-0}" -gt 0 ] 2>/dev/null || SUN_ROWS=24; [ "${SUN_COLS:-0}" -gt 0 ] 2>/dev/null || SUN_COLS=80; }
  # Cursor hidden between guard and unguard; Ctrl+C, TERM or HUP stop the child, show the cursor and then act as they would have.
  _sun_guard() { local s; _SUN_CHILD=${1:-}; _SUN_SAVED=$(trap -p INT TERM HUP); for s in INT TERM HUP; do trap "_sun_interrupted $s" "$s"; done; printf '\e[?25l'; }
@@ -159,6 +162,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
    _sun_fancy || { "$@" >"$log" 2>&1; return; }
    [ "$SUN_NIGHT" = 1 ] && c=$IRIS
    { trap - INT QUIT; "$@"; } >"$log" 2>&1 & pid=$!        # without the trap a background step would ignore Ctrl+C and keep running
+   {
    _sun_guard "$pid"; local _fd; exec {_fd}<> <(:)       # read -t on a held descriptor waits without forking sleep every frame
    while kill -0 "$pid" 2>/dev/null; do
      [ $((i % 14)) -eq 0 ] && _sun_size
@@ -172,6 +176,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
    done
    wait "$pid" && rc=0 || rc=$?
    exec {_fd}>&-; printf '\r\e[K'; _sun_unguard
+   } >&"${SUN_TTY_FD:-1}"
    return "$rc"
  }
 
@@ -193,11 +198,11 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
  # draws below the earlier output and leaves the cursor under the whole picture, so nothing printed later can land inside it.
  SUN_LOGO_DIR=/usr/share/sunshine/logo-anim      # set here, never taken from the environment: the tools run it as root
  sun_success_anim() {
-   [ "$SUN_ANIM" = on ] && [ -t 1 ] || return 0
+   [ "$SUN_ANIM" = on ] && _sun_tty || return 0
    local msg=${1:-${SUN_SUCCESS_MSG:-}} c=$Y when=--day
    [ -n "$msg" ] || msg=$(_tool_message)
    msg=$(loc "$msg"); [ "$SUN_NIGHT" = 1 ] && { c=$IRIS; when=--night; }
-   _sun_fancy && python3 -I "$SUN_LOGO_DIR/sunshine_anim.py" --success "$msg" "$when" 2>/dev/null && return 0
+   _sun_fancy && python3 -I "$SUN_LOGO_DIR/sunshine_anim.py" --success "$msg" "$when" >&"${SUN_TTY_FD:-1}" 2>/dev/null && return 0
    printf '%s%s  %s%s\n' "$c" "$(_cozy "${S[glyph.section]}" "${S[plain.section]}")" "$msg" "$N"           # plain terminal, too small, or no python
  }
 
