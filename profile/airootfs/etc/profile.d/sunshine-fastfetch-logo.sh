@@ -2,7 +2,7 @@
 # Repair only the broken stock PNG link from /etc/skel; preserve user-selected logos.
 export FASTFETCH_LOGO_ALIAS_DIR=/usr/share/sunshine/fastfetch/logos
 case $- in *i*)
-  if [ -n "${HOME:-}" ] && [ -w "$HOME" ]; then
+  if { [ -s /var/lib/sunshine/flavor ] || [ -d /run/archiso ]; } && [ -n "${HOME:-}" ] && [ -w "$HOME" ]; then
     current=$HOME/.config/fastfetch/logo/current
     logo=/etc/sunshine/edition-logo.png
     [ -r "$logo" ] || logo=/usr/share/sunshine/logos/fastfetch/sol.txt

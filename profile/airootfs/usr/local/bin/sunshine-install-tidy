@@ -5,7 +5,7 @@
 #   sunshine-install-tidy fstab [ROOT]      every btrfs subvolume the installer mounted is in /etc/fstab (without it /home is an empty directory)
 #   sunshine-install-tidy osprober [ROOT]   other systems on the disk get a GRUB menu entry (GRUB_DISABLE_OS_PROBER=false)
 #   sunshine-install-tidy vconsole [ROOT]   a console keymap that does not exist is replaced by "us" (systemd-vconsole-setup would fail at every boot)
-#   sunshine-install-tidy state [ROOT]      forget the "partial upgrade" mark: the installer's own pacman -U after a database sync is not one
+#   sunshine-install-tidy state [ROOT]      pwconv/grpconv (complete /etc/shadow and /etc/gshadow), then forget the "partial upgrade" mark: the installer's own pacman -U after a database sync is not one
 #   sunshine-install-tidy launchers [ROOT]  the Btrfs Assistant launcher is hidden unless the system is on btrfs (it cannot do anything on ext4)
 # ROOT is the installed system (default /: already inside it). "state" runs after the last pacman transaction of the installation.
 root=${2:-/}
@@ -69,6 +69,10 @@ case "$mode" in
     fi ;;
   state)
     rm -f "$root/var/lib/sunshine/partial_upgrade"
+    # the live image's /etc/gshadow lacks most system groups: shadow.service (pwck/grpck, daily) would fail on the new system
+    run pwconv || true; run grpconv || true
+    # registering sunshine-base over the copied live files leaves a .pacnew for each of its config files: the live copy is the intended one
+    for f in $(run pacman -Qii sunshine-base 2>/dev/null | awk '/^(UN)?MODIFIED/ {print $2}'); do rm -f "$root$f.pacnew"; done
     # the very last step of the installation: sunshine-upgrade and the rescue tool tell a finished system from one that stopped half way
     mkdir -p "$root/var/lib/sunshine" && : > "$root/var/lib/sunshine/install-complete"
     # sunshine-health also reads pacman.log: a database sync followed by installs counts as partial until a full upgrade, unless this line follows

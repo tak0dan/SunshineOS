@@ -7,4 +7,4 @@ Target = sunshine-base
 [Action]
 Description = Applying Sunshine OS migrations...
 When = PostTransaction
-Exec = /usr/local/bin/sunshine-migrate
+Exec = /usr/local/lib/sunshine/if-sunshine /usr/local/bin/sunshine-migrate

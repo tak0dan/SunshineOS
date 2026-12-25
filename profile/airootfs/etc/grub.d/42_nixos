@@ -1,4 +1,6 @@
 #!/bin/sh
+# Only on a Sunshine system (the package may be installed on a plain Arch box): no menu entries there. Same gate as if-sunshine.
+[ -s "${SUNSHINE_FLAVOR:-/var/lib/sunshine/flavor}" ] || [ -d /run/archiso ] || exit 0
 # Adds a boot entry for NixOS when another disk holds one, so nobody has to write it by hand.
 # Derived from the manual 40_custom entry: same chainload order, but the EFI partition is found by looking
 # for a NixOS bootloader on every FAT partition, not by a fixed UUID. Runs on every grub-mkconfig.

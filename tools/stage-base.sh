@@ -25,7 +25,8 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 LISTS=$T/lists; mkdir -p "$LISTS"
 strip() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
 { echo "# Generated from profile/packages.x86_64 by tools/stage-base.sh."
-  strip "$ROOT/profile/packages.x86_64" | sed -n '/^plasma-desktop$/,$p' | grep -Ev '^(calamares|archinstall)$' | awk '!s[$0]++'; } > "$LISTS/desktop.txt"
+  # the "Offline completeness" block below its marker is for the offline installer only (pentest tools, Steam, Wine, VirtualBox...): never a converted system's list
+  sed '/^# --- Offline completeness/,$d' "$ROOT/profile/packages.x86_64" | sed 's/#.*//' | awk 'NF{print $1}' | sed -n '/^plasma-desktop$/,$p' | grep -Ev '^(calamares|archinstall)$' | awk '!s[$0]++'; } > "$LISTS/desktop.txt"
 { echo "# Generated from hyprland/packages.txt by tools/stage-base.sh."
   strip "$ROOT/hyprland/packages.txt" | awk '!s[$0]++'; } > "$LISTS/hyprland.txt"
 
@@ -38,11 +39,15 @@ done
 mkdir -p "$B/usr/lib/systemd/system" "$B/etc/sunshine"; cp -a "$A"/usr/lib/systemd/system/sunshine-*.service "$A"/usr/lib/systemd/system/sunshine-*.timer "$B/usr/lib/systemd/system/" 2>/dev/null; cp -a "$A"/etc/sunshine/snapshots.conf "$B/etc/sunshine/"
 cp -a "$A/etc/sunshine/edition-logo.png" "$B/etc/sunshine/edition-logo.png"
 install -Dm644 "$A/etc/modules-load.d/virtualbox-host-dkms.conf" "$B/etc/modules-load.d/virtualbox-host-dkms.conf"   # quiet when the VirtualBox modules are not built (sunshine-vbox-modules.service loads them)
-if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install -Dm644 "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" "$B/etc/systemd/system.conf.d/50-sunshine-watchdog.conf"; fi
+# System-wide behaviour (watchdog, SDDM login theme and session list) is never installed into /etc by the package: it would act on a plain Arch
+# system that only has sunshine-base as a dependency. The files are templates under usr/share/sunshine/adopt (the same tree as /); "sunshine-identity apply"
+# copies them where they belong on a Sunshine system (the identity hook does it on every sunshine-base update there).
+adopt=$B/usr/share/sunshine/adopt
+if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install -Dm644 "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" "$adopt/etc/systemd/system.conf.d/50-sunshine-watchdog.conf"; fi
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
-mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/bootstrap.sh" "$A/usr/local/lib/sunshine/hook-run" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/bootstrap.sh" "$A/usr/local/lib/sunshine/hook-run" "$A/usr/local/lib/sunshine/if-sunshine" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
 cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$A/usr/local/lib/sunshine/care_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
 cp -a "$A/usr/local/lib/sunshine/repo_order.py" "$B/usr/lib/sunshine/"   # the one place that orders the repositories (sunshine-repo order)
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/sunshine_notices.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
@@ -59,8 +64,10 @@ for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.
          etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
          etc/sddm.conf.d/20-sunshine-sessions.conf; do
   [ -f "$A/$f" ] || { echo "sunshine-base: required installed-system file is missing: $f" >&2; exit 1; }
-  install -Dm644 "$A/$f" "$B/$f"
+  case $f in etc/sddm.conf.d/*) install -Dm644 "$A/$f" "$adopt/$f";; *) install -Dm644 "$A/$f" "$B/$f";; esac
 done
+# the palette autostart runs at every login of every user: only on a Sunshine system
+sed -i 's#^Exec=#Exec=/usr/local/lib/sunshine/if-sunshine #' "$B/etc/xdg/autostart/sunshine-user-palette.desktop"
 skel_logo=$ROOT/overlay/skel/.config/fastfetch/logo/current
 [ -L "$skel_logo" ] || { echo "sunshine-base: required fastfetch skeleton link is missing: $skel_logo" >&2; exit 1; }
 mkdir -p "$B/etc/skel/.config/fastfetch/logo"
@@ -69,6 +76,7 @@ cp -a "$skel_logo" "$B/etc/skel/.config/fastfetch/logo/current"
 install -m755 "$A/etc/grub.d/42_nixos" "$B/etc/grub.d/42_nixos"
 for d in libalpm aurorae color-schemes icons pixmaps plasma sddm wallpapers; do [ -d "$A/usr/share/$d" ] && cp -a "$A/usr/share/$d" "$B/usr/share/"; done
 install -m755 "$A/etc/grub.d/11_sunshine_modes" "$B/etc/grub.d/11_sunshine_modes"
+install -m755 "$A/etc/grub.d/90_sunshine_power" "$B/etc/grub.d/90_sunshine_power"
 # repair mode: the first console login of the "repair mode" boot entry opens the menu
 install -Dm644 "$A/etc/profile.d/sunshine-repair.sh" "$B/etc/profile.d/sunshine-repair.sh"
 install -Dm644 "$A/etc/fish/conf.d/sunshine-repair.fish" "$B/etc/fish/conf.d/sunshine-repair.fish"
@@ -104,6 +112,8 @@ install -m755 "$REPO_SRC"/overlay/usr/bin/sunshine-converge "$REPO_SRC"/overlay/
 install -Dm755 "$REPO_SRC/overlay/usr/lib/sunshine/migrate-wrappers" "$B/usr/lib/sunshine/migrate-wrappers"
 install -Dm755 "$REPO_SRC/overlay/usr/lib/sunshine/pre-update.d/20-migrate-wrappers" "$B/usr/lib/sunshine/pre-update.d/20-migrate-wrappers"
 install -Dm644 "$REPO_SRC/overlay/usr/share/libalpm/hooks/96-sunshine-wrappers.hook" "$B/usr/share/libalpm/hooks/96-sunshine-wrappers.hook"
+# the wrapper-migration hook comes from sunshineos-repo: it queues work only on a Sunshine system
+sed -i 's#^Exec = #Exec = /usr/local/lib/sunshine/if-sunshine #' "$B/usr/share/libalpm/hooks/96-sunshine-wrappers.hook"
 install -Dm644 "$REPO_SRC/overlay/usr/lib/systemd/system/sunshine-wrapper-migration.service" "$B/usr/lib/systemd/system/sunshine-wrapper-migration.service"
 mkdir -p "$B/usr/lib/systemd/system/multi-user.target.wants"
 ln -sf ../sunshine-wrapper-migration.service "$B/usr/lib/systemd/system/multi-user.target.wants/sunshine-wrapper-migration.service"

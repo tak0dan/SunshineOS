@@ -115,3 +115,70 @@ class Animated(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LogPipe(unittest.TestCase):
+    """sunshine-install pipes stdout into tee for its log: SUN_TTY_FD keeps the animations on the terminal and out of the log."""
+    PIPE = "exec 7>&1; SUN_TTY_FD=7; exec > >(tee -a {log}) 2>&1; "
+
+    def run_it(self, script, **kw):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "log"
+            rc, out = in_pty(self.PIPE.format(log=log) + script + "; sleep 0.3", **kw)
+            return rc, out, log.read_text()
+
+    def test_graph_and_logo_draw_on_the_terminal_not_in_the_log(self):
+        rc, out, log = self.run_it("echo BEFORE; sun_run 'Copying' sleep 1; sun_success_anim 'Installed'; echo AFTER")
+        self.assertEqual(rc, 0)
+        self.assertIn("\x1b[?25l", out)                    # the moving graph ran
+        self.assertRegex(out, r"\x1b\[\d+A")               # and the logo player
+        self.assertNotIn("\x1b[?25l", log)
+        self.assertNotRegex(log, "[⠀-⣿▁▂▃▀▄█]")
+        self.assertRegex(log, r"BEFORE\n(.*\n)*.*Copying.*\n(.*\n)*AFTER")
+
+    def test_without_the_descriptor_a_pipe_stays_plain(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            rc, out = in_pty(f"exec > >(tee -a {d}/log) 2>&1; sun_run 'Copying' sleep 0.5; sleep 0.3")
+            self.assertNotIn("\x1b[?25l", out)
+
+    def test_failure_output_and_status_still_reach_the_log(self):
+        rc, out, log = self.run_it("sun_run Step sh -c 'echo why-it-broke; exit 7'; echo rc=$?")
+        self.assertIn("why-it-broke", log)
+        self.assertIn("rc=7", log)
+
+    def test_resize_during_a_step_is_followed(self):
+        import fcntl, pty, select, struct, termios
+        pid, fd = pty.fork()
+        if pid == 0:
+            time.sleep(0.1)
+            os.execvpe("bash", ["bash", "-c", f". '{UI}'; exec 7>&1; SUN_TTY_FD=7; exec > >(cat >/dev/null) 2>&1; sun_wait '{LONG}' /dev/null sleep 3"], BASE)
+        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 100, 0, 0))
+        out, start, resized = b"", time.time(), None
+        while time.time() - start < 10:
+            if select.select([fd], [], [], 0.05)[0]:
+                try: data = os.read(fd, 4096)
+                except OSError: break
+                if not data: break
+                out += data
+                if resized is None and out.count(b"\r") > 6:
+                    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 30, 0, 0)); resized = len(out)
+        os.waitpid(pid, 0)
+        self.assertIsNotNone(resized)
+        later = [CSI.sub("", f) for f in out[resized:].decode().split("\r") if f][-5:]
+        self.assertTrue(later)
+        self.assertLess(max(len(f) for f in later), 30, later)      # the frames after the resize fit the new width
+
+    def test_wide_icons_never_overflow_a_narrow_terminal(self):
+        try:
+            from wcwidth import wcswidth
+        except ImportError:
+            self.skipTest("wcwidth missing")
+        text = "☀️ the sunshine installer needs a rather long sentence to fold at a narrow width 🌙💤 " * 2
+        for cols in (40, 60):
+            rc, out = in_pty(f"sun_item ok '{text}'; sun_bullet '{text}'", cols=cols)
+            lines = [CSI.sub("", l).replace("\r", "") for l in out.split("\n") if l.strip()]
+            self.assertGreater(len(lines), 2)
+            for l in lines:
+                self.assertLessEqual(wcswidth(l), cols - 1, l)

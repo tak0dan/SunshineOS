@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-base
 pkgver=0.9
-pkgrel=98
+pkgrel=99
 pkgdesc="Sunshine OS tools, hooks, identity, store and package lists for an Arch based system"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
@@ -16,5 +16,5 @@ noextract=(sunshine-base-src.tar.zst)
 
 package() {
   tar --zstd -xf "$srcdir/sunshine-base-src.tar.zst" -C "$pkgdir" --no-same-owner
-  chmod 755 "$pkgdir"/usr/bin/sunshine-* "$pkgdir"/etc/grub.d/{11_sunshine_modes,42_nixos}
+  chmod 755 "$pkgdir"/usr/bin/sunshine-* "$pkgdir"/etc/grub.d/{11_sunshine_modes,42_nixos,90_sunshine_power}
 }
