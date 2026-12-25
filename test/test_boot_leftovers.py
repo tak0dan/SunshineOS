@@ -141,7 +141,7 @@ def test_stub_finds_its_library_through_a_symlink_and_when_copied_to_usr_local()
         script.write_text("#!/bin/bash\n" + line.replace("/usr/lib/sunshine/bootstrap.sh", f"{root}/usr/lib/sunshine/bootstrap.sh") + "\necho BOOT=${BOOT:-none}\n")
         script.chmod(0o755)
         shutil.copy(script, path) if not path.is_symlink() else None
-        return subprocess.run(["bash", str(path)], capture_output=True, text=True)
+        return subprocess.run(["bash", str(path)], capture_output=True, text=True, env={**os.environ, "SUNSHINE_LIB": f"{root}/usr/lib/sunshine"})
     # 1. a copy in /usr/local/bin (looks in usr/local/lib/sunshine, which has no bootstrap.sh) falls back to /usr/lib/sunshine
     copy = root / "usr/local/bin/probe"; p = run(copy)
     assert "BOOT=1" in p.stdout and "missing" not in p.stderr, p.stderr
@@ -157,7 +157,7 @@ def test_every_stub_has_the_fallback_to_usr_lib():
     for f in (OV / "usr/local/bin").iterdir():
         t = f.read_text(errors="ignore")
         if "bootstrap.sh is missing" in t:
-            assert ". /usr/lib/sunshine/bootstrap.sh" in t and "readlink -f" in t, f.name
+            assert "SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" in t and "readlink -f" in t, f.name
 
 
 def test_bootguard_snippet_never_fails_even_when_the_tool_fails():

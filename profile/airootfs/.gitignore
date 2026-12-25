@@ -375,6 +375,7 @@
 /usr/share/sunshine/migrations/0024-hold-boot-packages.sh
 /usr/share/sunshine/migrations/0025-vbox-modules-quiet.sh
 /usr/share/sunshine/migrations/0026-sunshine-marker.sh
+/usr/share/sunshine/migrations/0027-stale-boot-leftovers.sh
 /usr/share/sunshine/news.json
 /usr/share/sunshine/pacman-replaces.tsv
 /usr/share/sunshine/repos.toml
