@@ -16,6 +16,15 @@ SETTINGS = ROOT / "profile/airootfs/etc/calamares/settings.conf"
 
 
 class Tidy(unittest.TestCase):
+    def test_state_drops_pacnew_of_base_config(self):
+        self.stub("pacman", 'case " $* " in *" -Qii "*) printf "Backup Files : \\nMODIFIED\\t/etc/sunshine/snapshots.conf\\nUNMODIFIED\\t/etc/x.conf\\n";; esac')
+        (self.target / "etc/sunshine").mkdir(parents=True)
+        mine, other = self.target / "etc/sunshine/snapshots.conf.pacnew", self.target / "etc/sunshine/other.conf.pacnew"
+        mine.write_text("x"); other.write_text("y")
+        self.assertEqual(self.run_tidy("state").returncode, 0)
+        self.assertFalse(mine.exists())
+        self.assertTrue(other.exists())
+
     def test_state_completes_shadow_files(self):
         self.stub("pwconv", f'echo pwconv >> {self.calls}')
         self.stub("grpconv", f'echo grpconv >> {self.calls}')

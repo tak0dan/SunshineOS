@@ -71,6 +71,8 @@ case "$mode" in
     rm -f "$root/var/lib/sunshine/partial_upgrade"
     # the live image's /etc/gshadow lacks most system groups: shadow.service (pwck/grpck, daily) would fail on the new system
     run pwconv || true; run grpconv || true
+    # registering sunshine-base over the copied live files leaves a .pacnew for each of its config files: the live copy is the intended one
+    for f in $(run pacman -Qii sunshine-base 2>/dev/null | awk '/^(UN)?MODIFIED/ {print $2}'); do rm -f "$root$f.pacnew"; done
     # the very last step of the installation: sunshine-upgrade and the rescue tool tell a finished system from one that stopped half way
     mkdir -p "$root/var/lib/sunshine" && : > "$root/var/lib/sunshine/install-complete"
     # sunshine-health also reads pacman.log: a database sync followed by installs counts as partial until a full upgrade, unless this line follows
