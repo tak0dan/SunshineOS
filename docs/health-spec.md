@@ -127,7 +127,7 @@ devices - when everything is mounted the check says it is not applicable and how
 | `sun-moons` | sun | Moons (add-on sets) | installed Sunshine system | no |
 | `sirius-nix` | sun | Nix (Sirius) | installed Sunshine system whose sun is sirius | no |
 | `portage` | sun | Portage (Priorus, Midra) | installed Sunshine system whose sun is priorus or midra | no |
-| `temple` | sun | Temple image | installed Sunshine system whose sun is temple | no |
+| `temple` | sun | Temple image | installed Sunshine system whose sun is temple or asmodeus | no |
 
 ## Rendering
 The report is drawn through the shared `sunshine_ui` library (look of sunshine-update) when it is installed (`/usr/lib/sunshine`), otherwise by a small built-in renderer with the same content.

@@ -82,10 +82,10 @@ def portage(ctx):
 
 @check("temple", "Temple image", "sun",
        "that a Temple disk image is present for the Temple sun",
-       "the Temple sun boots a TempleOS image; without it the entry shows nothing", 4, sun_applies("temple"))
+       "the Temple sun boots a TempleOS image; without it the entry shows nothing", 4, sun_applies("temple", "asmodeus"))   # Asmodeus hosts the same kind of image
 def temple(ctx):
     imgs = [p for pat in ("/var/lib/sunshine/temple/*.img", "/var/lib/sunshine/temple/*.qcow2", "/boot/temple/*.img") for p in glob.glob(str(ctx.p(pat)))]
     if not imgs:
-        return issue("high", "no Temple image found", "the image was not installed", "reinstall the Temple sun's package",
+        return issue("high", f"no {(ctx.sun() or 'Temple').capitalize()} image found", "the image was not installed", "reinstall the Temple sun's package",
                      "looked in /var/lib/sunshine/temple/ and /boot/temple/")
     return ok(f"Temple image present: {imgs[0].replace(str(ctx.root), '') if ctx.fake else imgs[0]}")

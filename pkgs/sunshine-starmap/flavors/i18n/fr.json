@@ -142,5 +142,16 @@
    "Réseau issu du code donneur de Shrine, désactivé par défaut",
    "Hébergé dans QEMU en plein écran : démarre aussi bien sur les machines UEFI que BIOS"
   ]
+ },
+ "asmodeus": {
+  "tagline": "Temple, recompilé : construit sur CursedC",
+  "description": "Bêta, premier pas. Asmodeus reprend tel quel le chemin d'installation de Temple : le TempleOS V5.03 épinglé est converti sur place par le même script vérifié pas à pas et hébergé en plein écran dans QEMU, il démarre donc aussi bien sur les machines UEFI que BIOS, mais avec sa propre identité cramoisi et violet et sa propre image de disque. C'est le Sun destiné à être construit sur CursedC, le langage du projet pour HolyC, C et C++. Aujourd'hui CursedC est un prototype sans version publiée : il n'est donc pas distribué et aucun composant n'est encore recompilé, c'est le système Temple qui tourne. Chaque étape suivante ne sera annoncée qu'après avoir passé les mêmes suites QEMU que Temple. Une connexion internet est nécessaire pour l'installer. Testé dans QEMU ; le matériel réel n'est pas testé.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Asmodeus : l'installateur récupère l'image TempleOS épinglée et construit le disque converti (environ 15 minutes).",
+  "features": [
+   "TempleOS V5.03 converti comme pour Temple, hébergé en plein écran dans QEMU : démarre aussi bien sur les machines UEFI que BIOS",
+   "Image de disque et lanceur propres (sunshine-asmodeus), pour cohabiter avec Temple",
+   "Conçu pour passer à CursedC pas à pas ; rien n'est annoncé avant d'avoir passé les suites de Temple",
+   "Illustrations cramoisi et violet : cinq fonds d'écran et un logo (provisoires pour l'instant)"
+  ]
  }
 }

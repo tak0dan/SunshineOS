@@ -191,5 +191,46 @@ def test_live_image_carries_what_the_installer_runs():
 
 
 def test_every_temple_script_is_executable():
-    for n in ("sunshine-temple", "sunshine-temple-install", "sunshine-temple-preflight", "sunshine-fetch-temple-assets"):
+    for n in ("sunshine-temple", "sunshine-asmodeus", "sunshine-temple-install", "sunshine-temple-preflight", "sunshine-fetch-temple-assets"):
         assert (BIN / n).stat().st_mode & stat.S_IXUSR, n
+
+
+# Asmodeus takes the Temple path (no new installer code): same scripts, its own image name, launcher link and asset set.
+def test_preflight_applies_to_asmodeus(tmp_path):
+    choice = tmp_path / "c"; choice.write_text("asmodeus\n")
+    r = run("sunshine-temple-preflight", tmp_path, tools(tmp_path), SUNSHINE_FLAVOR_FILE=str(choice))
+    assert r.returncode != 0 and "Asmodeus could not download QEMU" in r.stderr and "has not been changed" in r.stderr
+
+
+def test_asmodeus_install_has_its_own_image_autostart_and_assets(tmp_path):
+    fake, target, env = install_env(tmp_path, GOOD, sun="asmodeus")
+    r = run("sunshine-temple-install", tmp_path, fake, args=[str(target)], **env)
+    assert r.returncode == 0, r.stderr
+    assert (target / "var/lib/sunshine/temple/asmodeus.img").read_bytes() == b"disk"
+    assert not (target / "var/lib/sunshine/temple/temple.img").exists()
+    desktop = (target / "etc/xdg/autostart/sunshine-asmodeus.desktop").read_text()
+    assert "Exec=sunshine-asmodeus" in desktop and "Name=Asmodeus" in desktop
+    assert (tmp_path / "assets-seen").read_text().strip() == f"{target}/usr/share/sunshine/asmodeus/assets"
+
+
+def test_asmodeus_launcher_is_a_link_with_its_own_disk_and_name(tmp_path):
+    assert os.readlink(BIN / "sunshine-asmodeus") == "sunshine-temple"
+    base = tmp_path / "x/asmodeus.img"; base.parent.mkdir(); base.write_bytes(b"d")
+    out = run("sunshine-asmodeus", tmp_path, tools(tmp_path), args=["--dry-run"], SUNSHINE_TEMPLE_IMAGE=str(base),
+              SUNSHINE_TEMPLE_HOME=str(tmp_path / "home")).stdout
+    assert "-name Asmodeus" in out and f"file={tmp_path}/home/asmodeus.img" in out
+    r = run("sunshine-asmodeus", tmp_path, tools(tmp_path), SUNSHINE_TEMPLE_IMAGE=str(tmp_path / "none"))
+    assert "no Asmodeus disk image" in r.stderr
+
+
+def test_asset_fetch_pins_each_sun_and_refuses_others(tmp_path):
+    f = (BIN / "sunshine-fetch-temple-assets").read_text()
+    assert "asmodeus) ASSET_COMMIT=5e5281ba576951bc7186edc9d48b34ff0c661e19" in f and "temple) ASSET_COMMIT=7bf7906" in f
+    r = subprocess.run([str(BIN / "sunshine-fetch-temple-assets")], capture_output=True, text=True,
+                       env=dict(PATH=os.environ["PATH"], SUNSHINE_TEMPLE_SUN="nope", SUNSHINE_TEMPLE_ASSET_ROOT=str(tmp_path)))
+    assert r.returncode == 2 and "unknown sun" in r.stderr
+
+
+def test_text_installer_refuses_asmodeus_like_temple():
+    s = (BIN / "sunshine-install").read_text()
+    assert "temple|midra|asmodeus) die" in s and "graphical Calamares installer" in s

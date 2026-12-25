@@ -8,9 +8,9 @@ import random
 import sys
 
 
-# Eirwen and Temple install through Calamares only: the text installer must refuse them without touching the disk (reason "calamares-only").
+# Eirwen, Temple and Asmodeus install through Calamares only: the text installer must refuse them without touching the disk (reason "calamares-only").
 OPTIONS = {
-    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz", "priorus", "midra", "temple", "eirwen"],
+    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz", "priorus", "midra", "temple", "asmodeus", "eirwen"],
     "filesystem": ["btrfs", "ext4"],
     "firmware": ["uefi", "bios"],
     "encryption": ["off", "on"],
@@ -36,7 +36,7 @@ def validate(row):
     if row["sun"] != "betelgeuse" and moons != "none":
         raise ValueError(f"{row['sun']} has no moons: {moons}")
     expected, reason = "success", None
-    if row["sun"] in ("temple", "eirwen"):
+    if row["sun"] in ("temple", "asmodeus", "eirwen"):
         expected, reason = "failure", "calamares-only"
     elif row["password"] == "empty":
         expected, reason = "failure", "empty-password"

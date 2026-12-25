@@ -1,0 +1,49 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-art-asmodeus
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Sunshine OS Asmodeus edition logo and five crimson-and-purple placeholder wallpapers'
+arch=('any')
+url='https://github.com/tak0dan/sunshine-art-asmodeus'
+license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
+_wallpapers_commit=5e5281ba576951bc7186edc9d48b34ff0c661e19
+source=(
+  "logo.png::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/asmodeus/logo.png"
+  "logo-256.png::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/asmodeus/logo-256.png"
+  "logo-mono.png::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/asmodeus/logo-mono.png"
+)
+for n in 1 2 3 4 5; do
+  source+=("wallpaper-$n-1920x1080.jpg::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/asmodeus/wallpaper-$n-1920x1080.jpg")
+  source+=("wallpaper-$n-3840x2160.jpg::https://raw.githubusercontent.com/tak0dan/sunshineos-wallpapers/${_wallpapers_commit}/asmodeus/wallpaper-$n-3840x2160.jpg")
+done
+sha256sums=(
+  f924e87f492906aeceb2d9fc95bef1eede25e8f344d39970327acc45a0188242
+  fe6c18660dee9a7fa78bc666b14489b97b3fc24b260fd532f4eba15d6d84d4b4
+  c75b1546e987b5794378e28359e764ba484ebe29438ddc55a0970375f8cfc4ee
+  3bf1ce64e875f58de3320529051b38555367ca2f796c0dc5da5200bd84f3eff6
+  43ff92911384baf0211fa24bbe14bd5ad1674ad7bcac61a934e6ec98061961d1
+  56583d48dedd44e43db81290f75b2eadf4a25dbce1496b69876b485ce239ea3f
+  03379f1b97130408a369dece2747a32607704b5fc79f00135de6dc3c0af1b4f8
+  23e9052ddab80a43bf3af561b137b3ca02bdfea78347ac8b3221f6faf1d3987a
+  97109ec344c5cf7efe6a4b83ebc4a493682bb4b3d3115c375c486f3b4046e02c
+  f01a9c5c195d8af659291a8efbe4dc4a2aefd62b843832924399c040c7675c7e
+  4e8f246df4ff539d8ab4a8660b2a11ff74a785ca1fbbe52d3ca17c7d3b75b18d
+  11a65abc4e9d57eb6df4578846a5f1b5a32cd5ca5a1881ed5b529bf7eb717891
+  3a33e6945a8b2c4fea46039ee6cffa8373f2dfc1092fce6cf422ce4883bf3681
+)
+
+package() {
+  local sun=asmodeus Sun=Asmodeus n ext=jpg d
+  install -Dm644 -t "$pkgdir/usr/share/sunshine/editions/$sun" "$srcdir/logo.png" "$srcdir/logo-256.png" "$srcdir/logo-mono.png"
+  for n in 1 2 3 4 5; do
+    d="$pkgdir/usr/share/wallpapers/Sunshine-$Sun-$n"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$d/contents/images/3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/images/1920x1080.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/screenshot.$ext"
+    printf '{ "KPlugin": { "Id": "Sunshine-%s-%s", "Name": "Sunshine %s %s", "Authors": [ { "Name": "SunshineOS" } ], "License": "LicenseRef-SunshineOS-Images" } }\n' "$Sun" "$n" "$Sun" "$n" > "$d/metadata.json"
+    chmod 644 "$d/metadata.json"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-1920x1080.$ext"
+  done
+  install -Dm644 "$startdir/IMAGES-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
+}

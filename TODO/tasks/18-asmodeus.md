@@ -1,4 +1,4 @@
-# Asmodeus: the sun fully built on CursedC (plan only; no Starmap entry, no art in this round)
+# Asmodeus: the sun fully built on CursedC (Starmap entry, installer path and placeholder art done 2026-12-24 as beta; components are still Temple's, A0 not reached)
 
 ## What it is
 A new sun: a Temple whose components are recompiled with CursedC, and whose OS is built with CursedC as far as each milestone allows. It shares Temple's art language (pixel-art tribute) with its own red-and-purple identity. Temple is not changed: it stays the TempleOS conversion in HolyC, with CursedC only as its integration layer for modern tools (task 17).

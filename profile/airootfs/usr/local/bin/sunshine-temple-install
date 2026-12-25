@@ -5,19 +5,20 @@
 set -euo pipefail
 T=${1:?usage: sunshine-temple-install TARGET_ROOT}
 choice=${SUNSHINE_FLAVOR_FILE:-/run/sunshine-flavor}
-[ "$(head -n1 "$choice" 2>/dev/null || true)" = temple ] || exit 0   # Calamares runs this step for every Sun
+sun=$(head -n1 "$choice" 2>/dev/null || true)
+[[ $sun = temple || $sun = asmodeus ]] || exit 0   # Calamares runs this step for every Sun; Asmodeus takes the same path, with its own image name
 src=${SUNSHINE_TEMPLE_SRC:-/usr/share/sunshine/temple}
 [[ -d "$T/etc" ]] || { echo "sunshine-temple-install: target root is not available: $T" >&2; exit 1; }
 dest=$T/var/lib/sunshine/temple
 cache=$T/var/cache/sunshine-temple
 install -d -m755 "$dest" "$cache"
-trap 'rm -rf -- "$cache" "$dest/temple.img.part"*' EXIT
+trap 'rm -rf -- "$cache" "$dest/$sun.img.part"*' EXIT
 args=()
 [[ -e ${SUNSHINE_TEMPLE_TOOM_FLAG:-/run/sunshine-installer/temple-toom} ]] && args+=(--with-toom)
-TEMPLE_CACHE=$cache python3 "$src/temple/image.py" "$dest/temple.img.part" "${args[@]}"
-[[ -s "$dest/temple.img.part" ]] || { echo "sunshine-temple-install: the image builder produced no disk" >&2; exit 1; }
-mv "$dest/temple.img.part" "$dest/temple.img"
+TEMPLE_CACHE=$cache python3 "$src/temple/image.py" "$dest/$sun.img.part" "${args[@]}"
+[[ -s "$dest/$sun.img.part" ]] || { echo "sunshine-temple-install: the image builder produced no disk" >&2; exit 1; }
+mv "$dest/$sun.img.part" "$dest/$sun.img"
 install -d "$T/etc/xdg/autostart"
-printf '[Desktop Entry]\nType=Application\nName=Temple\nExec=sunshine-temple\nX-GNOME-Autostart-enabled=true\n' > "$T/etc/xdg/autostart/sunshine-temple.desktop"
-SUNSHINE_TEMPLE_ASSET_ROOT="$T/usr/share/sunshine/temple/assets" "${SUNSHINE_TEMPLE_ASSETS_CMD:-/usr/local/bin/sunshine-fetch-temple-assets}"
-echo "Temple image installed in $dest"
+printf '[Desktop Entry]\nType=Application\nName=%s\nExec=sunshine-%s\nX-GNOME-Autostart-enabled=true\n' "${sun^}" "$sun" > "$T/etc/xdg/autostart/sunshine-$sun.desktop"
+SUNSHINE_TEMPLE_ASSET_ROOT="$T/usr/share/sunshine/$sun/assets" SUNSHINE_TEMPLE_SUN=$sun "${SUNSHINE_TEMPLE_ASSETS_CMD:-/usr/local/bin/sunshine-fetch-temple-assets}"
+echo "${sun^} image installed in $dest"
