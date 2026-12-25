@@ -35,10 +35,18 @@ pair() {   # directory version pkgbase: the old kernel and image stay until both
 
 n=0
 unified=$(ls "$BOOT"/EFI/Linux/*.efi "$R"/efi/EFI/Linux/*.efi 2>/dev/null | head -1)
-for pkgbase in "$R"/usr/lib/modules/*/pkgbase; do
-  [ -f "$pkgbase" ] && [ -f "${pkgbase%/pkgbase}/vmlinuz" ] || continue
+# one directory per kernel package, the one pacman owns (else the newest): a leftover /usr/lib/modules/<old version> must not put an old kernel
+# next to the new initramfs (2026-12-25). Same rule as kernel-dirs.sh of sunshine-base, which this package does not depend on.
+declare -A first=() pick=()
+order=(); pm=(pacman); [ -z "$R" ] || pm+=(-r "$R")
+while read -r d; do
+  [ -f "$d/vmlinuz" ] && [ -f "$d/pkgbase" ] || continue
+  b=$(cat "$d/pkgbase"); [ -n "${first[$b]:-}" ] || { first[$b]=$d; order+=("$b"); }
+  [ -z "${pick[$b]:-}" ] && "${pm[@]}" -Qqo "$d/vmlinuz" >/dev/null 2>&1 && pick[$b]=$d
+done < <(printf '%s\n' "$R"/usr/lib/modules/*/ | sed 's|/$||' | sort -rV)
+for base in "${order[@]}"; do
+  dir=${pick[$base]:-${first[$base]}}; version=${dir##*/}
   n=$((n+1))
-  dir=${pkgbase%/pkgbase}; version=${dir##*/}; base=$(cat "$pkgbase")
   if [ -n "$unified" ] && [ ! -e "$BOOT/vmlinuz-$base" ]; then
     # unified kernel images: the preset knows where they go
     mkinitcpio -p "$base" && say "$base: unified image rebuilt" || bad "$base: mkinitcpio -p $base"

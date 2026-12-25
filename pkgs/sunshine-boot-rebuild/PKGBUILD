@@ -2,7 +2,7 @@
 # Takes the place of dracut-rebuild from garuda-dracut-support, Copyright (C) the Garuda Linux developers.
 pkgname=sunshine-boot-rebuild
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Put every kernel back into /boot and rebuild its initramfs'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'

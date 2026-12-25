@@ -81,11 +81,11 @@ EOF
     systemctl enable --now earlyoom.service >/dev/null 2>&1 && ok "$(loc "earlyoom keeps the desktop alive when memory runs out")"
   else echo "$(loc "earlyoom could not be installed (offline?): skipped")"; fi
   sec "Disk"
-  # NVMe needs no scheduler; SSDs mq-deadline; spinning disks BFQ (fair for desktops)
+  # NVMe needs no scheduler; SSDs mq-deadline; spinning disks BFQ (fair for desktops). DEVTYPE disk: a partition (nvme0n1p1, sda1) has no queue/ at all.
   cat > "$F_UDEV" <<'EOF'
-ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
-ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
-ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
 EOF
   udevadm control --reload >/dev/null 2>&1; udevadm trigger --subsystem-match=block >/dev/null 2>&1
   systemctl enable --now fstrim.timer >/dev/null 2>&1 && ok "$(loc "weekly TRIM for SSDs")"

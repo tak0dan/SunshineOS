@@ -285,11 +285,8 @@ class VMFixes(unittest.TestCase):
 
     def test_doctor_rejects_a_corrupt_initramfs(self):
         script = tool("doctor", PROFILE)
-        start = script.index("for kd in /usr/lib/modules/*/; do")
-        end = script.index("[ $nk = 0 ]", start)
-        block = script[start:end]
-        modules = self.d / "usr/lib/modules"
-        kernel = modules / "test-kernel"
+        block = re.search(r"^boot_kernels\(\) \{.*?^\}$", script, re.M | re.S).group(0)
+        kernel = self.d / "usr/lib/modules/test-kernel"
         kernel.mkdir(parents=True)
         (kernel / "vmlinuz").write_text("kernel")
         (kernel / "pkgbase").write_text("linux\n")
@@ -298,11 +295,12 @@ class VMFixes(unittest.TestCase):
         (boot / "vmlinuz-linux").write_text("kernel")
         (boot / "initramfs-linux.img").write_text("truncated")
         self.stub("lsinitcpio", "exit 1")
-        block = block.replace("/usr/lib/modules", str(modules))
-        block = block.replace("/boot", str(boot))
+        self.stub("pacman", "exit 1")   # nothing owned: the newest directory stands in
+        lib = REPO / "overlay/system/usr/local/lib/sunshine/kernel-dirs.sh"
         run = self.sh(
-            'FIX=0; ok() { echo OK "$*"; }; bad() { echo BAD "$*"; }; '
-            + block
+            f'. {lib}; FIX=0; nk=0; ok() {{ echo OK "$*"; }}; bad() {{ echo BAD "$*"; }}; '
+            + block + "; boot_kernels",
+            SUNSHINE_ROOT=str(self.d),
         )
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("BAD", run.stdout)

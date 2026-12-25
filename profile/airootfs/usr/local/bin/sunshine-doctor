@@ -254,32 +254,43 @@ if { command -v start-hyprland >/dev/null || command -v Hyprland >/dev/null; } &
   [ $FIX = 1 ] && /usr/local/bin/sunshine-sessions sync && fx "login screen updated"
 elif [ $FIX = 1 ] && [ -x /usr/local/bin/sunshine-sessions ]; then /usr/local/bin/sunshine-sessions sync >/dev/null 2>&1; fi
 
+# One kernel directory per package (the one pacman owns, see kernel-dirs.sh): an orphaned /usr/lib/modules/<old version> must never
+# overwrite /boot (2026-12-25: a leftover 7.3.9 directory put a 7.3.9 kernel next to a 7.3.10 initramfs: no disks at boot).
+for sk_d in "$(dirname "$(readlink -f "$0")")/../lib/sunshine" /usr/lib/sunshine /usr/local/lib/sunshine; do [ -r "$sk_d/kernel-dirs.sh" ] && { . "$sk_d/kernel-dirs.sh"; break; }; done
+boot_kernels() {
+  local kv base kd img f kr=${SUNSHINE_ROOT:-}   # kr: a fake root for tests (R is the colour red here)
+  declare -F sk_dirs >/dev/null || { bad "kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)"; return; }
+  while IFS=$'\t' read -r kv base; do
+    kd=$kr/usr/lib/modules/$kv; nk=$((nk+1))
+    if [ -f "$kr/boot/vmlinuz-$base" ] && ! cmp -s "$kd/vmlinuz" "$kr/boot/vmlinuz-$base"; then bad "$kr/boot/vmlinuz-$base differs from the installed kernel $kv (damaged, half-copied or another version)"; [ $FIX = 1 ] && sk_fix "$kv" "$base" kernel "$kr" && fx "vmlinuz-$base rewritten"; fi
+    [ -f "$kr/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "$kr/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && sk_fix "$kv" "$base" kernel "$kr" && fx "vmlinuz-$base restored"; }
+    # listing the image decompresses all of it: a corrupt or half-written one fails (unreadable without root: not judged)
+    img=$kr/boot/initramfs-$base.img
+    if [ -s "$img" ] && { [ ! -r "$img" ] || ! command -v lsinitcpio >/dev/null || lsinitcpio "$img" >/dev/null 2>&1; }; then ok "initramfs present: $base"
+    else bad "$img missing, empty or damaged"
+      if [ $FIX = 1 ]; then sk_fix "$kv" "$base" initramfs "$kr" && fx "initramfs rebuilt: $base" || bad "mkinitcpio failed (kept nothing half-written)"; fi
+    fi
+  done < <(sk_dirs "$kr")
+  # the boot files must belong together: the kernel and the initramfs of one entry are for the same version
+  while IFS=$'\t' read -r base f found kv; do
+    [ "$f" = kernel ] && continue   # reported (and rewritten) above
+    bad "/boot/initramfs-$base$([ "$f" = fallback ] && echo -fallback).img was built for $found, the installed kernel is $kv: the disks would not be found at boot"
+    [ $FIX = 1 ] && sk_fix "$kv" "$base" "$f" "$kr" && fx "initramfs rebuilt: $base ($f)"
+  done < <(sk_verify "$kr")
+}
+
 sec "Boot"
 if [ $WSL = 1 ]; then ok "WSL: Windows provides the kernel and boot"
 elif [ $LIVE = 1 ]; then ok "live session: boot files are checked on the installed system"
 else
-# every installed kernel (linux, linux-lts, linux-zen ...) needs its image and its initramfs
+# every installed kernel (linux, linux-lts, linux-zen ...) needs its image and an initramfs built for that same version
 nk=0
-for kd in /usr/lib/modules/*/; do
-  [ -f "$kd/vmlinuz" ] || continue; nk=$((nk+1))
-  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
-  if [ -f "/boot/vmlinuz-$base" ] && ! cmp -s "$kd/vmlinuz" "/boot/vmlinuz-$base"; then bad "/boot/vmlinuz-$base differs from the installed kernel (damaged or half-copied)"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base rewritten"; fi
-  [ -f "/boot/vmlinuz-$base" ] && ok "kernel image present: $base" || { bad "/boot/vmlinuz-$base missing"; [ $FIX = 1 ] && cp --sparse=never --reflink=never "$kd/vmlinuz" "/boot/vmlinuz-$base" && chmod 644 "/boot/vmlinuz-$base" && fx "vmlinuz-$base restored"; }
-  # listing the image decompresses all of it: a corrupt or half-written one fails (unreadable without root: not judged)
-  img=/boot/initramfs-$base.img
-  if [ -s "$img" ] && { [ ! -r "$img" ] || ! command -v lsinitcpio >/dev/null || lsinitcpio "$img" >/dev/null 2>&1; }; then ok "initramfs present: $base"
-  else bad "$img missing, empty or damaged"
-    if [ $FIX = 1 ]; then
-      kv=$(basename "$kd"); tmp=$(mktemp /boot/.initramfs.XXXXXX)
-      if mkinitcpio -k "$kv" -g "$tmp" >/tmp/sunshine-mkinitcpio.log 2>&1 && [ -s "$tmp" ]; then mv -f "$tmp" "/boot/initramfs-$base.img" && chmod 600 "/boot/initramfs-$base.img" && fx "initramfs rebuilt: $base"
-      else rm -f "$tmp"; bad "mkinitcpio failed (kept nothing half-written); see /tmp/sunshine-mkinitcpio.log"; tail -3 /tmp/sunshine-mkinitcpio.log; fi
-    fi
-  fi
-done
+boot_kernels
 [ $nk = 0 ] && bad "no kernel is installed (pacman -S linux)"
 # a marker left by the installer (written before the first initramfs existed) or by a transaction that has since been repaired: look again before reporting
-if [ -e /var/lib/sunshine/initramfs_error ]; then
-  allok=1; for kd in /usr/lib/modules/*/; do [ -f "$kd/vmlinuz" ] || continue; b=linux; [ -f "$kd/pkgbase" ] && b=$(cat "$kd/pkgbase"); [ -f "/boot/vmlinuz-$b" ] && [ -s "/boot/initramfs-$b.img" ] || allok=0; done
+if [ -e /var/lib/sunshine/initramfs_error ] && declare -F sk_dirs >/dev/null; then
+  allok=1; while IFS=$'\t' read -r _ b; do [ -f "/boot/vmlinuz-$b" ] && [ -s "/boot/initramfs-$b.img" ] || allok=0; done < <(sk_dirs)
+  [ -z "$(sk_verify)" ] || allok=0
   [ $allok = 1 ] && rm -f /var/lib/sunshine/initramfs_error
 fi
 if [ -e /var/lib/sunshine/initramfs_error ] && pgrep -x pacman >/dev/null; then warn "a package transaction is running right now: the boot files are checked after it"

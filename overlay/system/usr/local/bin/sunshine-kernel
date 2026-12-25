@@ -6,6 +6,7 @@
 #   sunshine-kernel remove NAME        remove a kernel (never the running one, never the last one)
 #   sunshine-kernel default NAME       boot this kernel by default
 #   sunshine-kernel rebuild            rebuild every initramfs and the boot menu
+#   sunshine-kernel verify [--fix]     every /boot kernel and initramfs must belong to the same installed version; --fix rewrites the wrong ones
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 # shellcheck disable=SC2034 # fallback colour names mirror ui.sh even when some are unused here
 . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || . "${SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || . "${SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
@@ -116,7 +117,7 @@ case "$cmd" in
     ask=(--noconfirm)
     [ "$replaces" = 1 ] && { ask=(); echo "$(loc "The prebuilt driver has no module for this kernel: pacman will ask to replace it with the DKMS driver. Answer y to both questions.")"; }
     pacman -S "${ask[@]}" --needed "$k" $hdr "${add[@]}" || { bad "$(loc "installation failed; nothing was changed in the boot menu")"; exit 1; }
-    [ -f "/boot/vmlinuz-${k}" ] || { [ -f "/usr/lib/modules/$(ls -t /usr/lib/modules | head -1)/vmlinuz" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"; }
+    [ -f "/boot/vmlinuz-${k}" ] || bad "/boot/vmlinuz-$k $(loc "is missing")"
     regen_menu
     missing_module "$k" && { bad "$k: $(loc "was installed but has no NVIDIA module; do not start it (see: dkms status)")"; exit 1; }
     ok "$k $(loc "installed; choose it in the boot menu, or make it the default with: sunshine-kernel default") $k" ;;
@@ -145,5 +146,13 @@ case "$cmd" in
     grep -q '^GRUB_SAVEDEFAULT' /etc/default/grub && sed -i 's/^GRUB_SAVEDEFAULT=.*/GRUB_SAVEDEFAULT=false/' /etc/default/grub || echo 'GRUB_SAVEDEFAULT=false' >> /etc/default/grub
     grub-set-default "$title" && regen_menu && ok "$(loc "default boot entry"): $title" ;;
   rebuild) mkinitcpio -P >/tmp/sunshine-kernel-mk.log 2>&1 && ok "$(loc "initramfs rebuilt")" || { bad "mkinitcpio: $(tail -2 /tmp/sunshine-kernel-mk.log | tr '\n' ' ')"; exit 1; }; regen_menu ;;
-  *) sed -n 2,9p "$0"; exit 2 ;;
+  verify)
+    sc_need kernel-dirs.sh; . "$SC_DIR/kernel-dirs.sh"; n=0
+    while IFS=$'\t' read -r base what found want; do
+      n=$((n+1)); bad "/boot $what of $base is for $found, the installed kernel is $want"
+      [ "$k" = --fix ] && sk_fix "$want" "$base" "$what" && ok "$base $what: $(loc "kernel image rewritten")"
+    done < <(sk_verify)
+    [ "$n" = 0 ] && ok "every kernel and initramfs in /boot belong together"
+    [ "$n" = 0 ] || [ "$k" = --fix ] || { echo "repair with: sudo sunshine-kernel verify --fix"; exit 1; } ;;
+  *) sed -n 2,10p "$0"; exit 2 ;;
 esac

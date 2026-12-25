@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs before 10_linux lists the kernels. Every /boot kernel and initramfs must be for the installed version of its kernel package
+# (kernel-dirs.sh): a mismatching pair boots with "disks not found" (2026-12-25). A wrong file is rewritten; one that cannot be repaired
+# is never left as the default: the default becomes a kernel whose files agree.
+# RULES for a grub.d script: stdout is pasted into grub.cfg (only menu commands there); messages go to stderr; it must never exit non-zero.
+[ -s "${SUNSHINE_FLAVOR:-/var/lib/sunshine/flavor}" ] || [ -d /run/archiso ] || exit 0
+R=${SUNSHINE_ROOT:-}
+for d in "${SUNSHINE_LIB:-/nonexistent}" /usr/lib/sunshine /usr/local/lib/sunshine; do [ -r "$d/kernel-dirs.sh" ] && { . "$d/kernel-dirs.sh"; break; }; done
+declare -F sk_verify >/dev/null || exit 0
+declare -A broken=()
+while IFS=$'\t' read -r base what found want; do
+  echo "sunshine: /boot $what of $base is for $found, the installed kernel is $want: rewriting it" >&2
+  timeout 300 bash -c '. "$1"; sk_fix "$2" "$3" "$4" "$5"' _ "$d/kernel-dirs.sh" "$want" "$base" "$what" "$R" 2>/dev/null || broken[$base]=$want
+done < <(sk_verify "$R")
+[ ${#broken[@]} -gt 0 ] || exit 0
+echo "sunshine: could not repair the boot files of: ${!broken[*]}. Run: sudo sunshine-doctor --fix" >&2
+# the newest kernel with consistent files; the running one first
+run=$(cat "$R/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null)
+good=
+while IFS=$'\t' read -r v b; do
+  [ -z "${broken[$b]:-}" ] && [ -s "$R/boot/vmlinuz-$b" ] && [ -s "$R/boot/initramfs-$b.img" ] || continue
+  [ -n "$good" ] && [ "$b" != "$run" ] && continue
+  good=$v; [ "$b" = "$run" ] && break
+done < <(sk_dirs "$R")
+[ -n "$good" ] && [ -n "${GRUB_DEVICE_UUID:-}" ] || exit 0
+id=gnulinux-$good-advanced-$GRUB_DEVICE_UUID
+[ "${GRUB_DISABLE_SUBMENU:-}" = y ] || id=gnulinux-advanced-$GRUB_DEVICE_UUID\>$id
+echo "# sunshine-kernelcheck: the files of ${!broken[*]} do not match: boot $good by default"
+echo "set default=\"$id\""
+exit 0

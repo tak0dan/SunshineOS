@@ -30,6 +30,24 @@ def _kernels(ctx):
     return sorted(p.name for p in ctx.p("/usr/lib/modules").glob("*") if (p / "pkgbase").is_file()) if ctx.p("/usr/lib/modules").is_dir() else []
 
 
+def _owned_kernels(ctx):
+    """{pkgbase: version}: the module directory the kernel package owns (pacman -Qo), never "the newest" or "the last one listed".
+    A leftover directory of a removed or downgraded kernel is no kernel. A kernel no package owns keeps its newest version."""
+    key = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", v)]
+    owned, newest = {}, {}
+    for ver in sorted(_kernels(ctx), key=key, reverse=True):
+        base = ctx.read(f"/usr/lib/modules/{ver}/pkgbase").strip()
+        newest.setdefault(base, ver)
+        if base not in owned and ctx.run(["pacman", "-Qqo", ctx.p(f"/usr/lib/modules/{ver}/vmlinuz")], 8).rc == 0:
+            owned[base] = ver
+    return {base: owned.get(base, ver) for base, ver in newest.items()}
+
+
+def _initramfs_version(ctx, path):
+    m = re.search(r"Kernel: (\S+)", ctx.run(["lsinitcpio", "-a", str(ctx.p(path))], 15).out)
+    return m.group(1) if m and m.group(1) != "unknown" else ""
+
+
 def _boot_version(ctx, path):
     """the version string inside a kernel image ('file' reads it from the bzImage header), or '' when it cannot be told"""
     m = re.search(r"version (\S+)", ctx.run(["file", "-bL", str(ctx.p(path))], 8).out)
@@ -47,9 +65,7 @@ def _kernel_fix(ctx, r):
        "for every installed kernel (a /usr/lib/modules/<version>/pkgbase), that /boot has its vmlinuz and initramfs, and that the vmlinuz is the installed version",
        "a kernel without an initramfs, or none at all, or an old image next to new modules, does not boot", 5, installed_system, _kernel_fix)
 def initramfs(ctx):
-    bases = {}
-    for ver in _kernels(ctx):
-        bases[ctx.read(f"/usr/lib/modules/{ver}/pkgbase").strip()] = ver
+    bases = _owned_kernels(ctx)
     if not bases:
         return na("no kernel with a pkgbase file under /usr/lib/modules (kernel not packaged by pacman)")
     missing, stale = [], []
@@ -60,6 +76,9 @@ def initramfs(ctx):
         img = _boot_version(ctx, f"/boot/vmlinuz-{base}") if f"/boot/vmlinuz-{base}" not in missing else ""
         if img and img != ver:
             stale.append(f"/boot/vmlinuz-{base} is {img}, the installed modules are {ver}")
+        ird = _initramfs_version(ctx, f"/boot/initramfs-{base}.img") if f"/boot/initramfs-{base}.img" not in missing else ""
+        if ird and ird != ver:
+            stale.append(f"/boot/initramfs-{base}.img was built for {ird}, the installed kernel is {ver}: the disks would not be found at boot")
     if missing or stale:
         pkgs = sorted({b for b, v in bases.items() if any(b in x for x in missing + stale) and ctx.pkg_version(b)})
         return issue("critical" if missing else "high", f"{len(missing) + len(stale)} boot file problem(s): kernel image or initramfs missing, or not the installed version",

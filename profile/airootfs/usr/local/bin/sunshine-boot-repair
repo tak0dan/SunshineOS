@@ -29,13 +29,10 @@ copy_kernel() {   # source image: like build_image, the old kernel stays unless 
 sun_banner "Boot repair"
 sec "Kernel and initramfs"
 n=0
-declare -A done_base=()
-# newest version first: only the first directory of a kernel package counts (a plain sort puts 6.9 after 6.10)
-while read -r k; do
-  [ -f "$k/vmlinuz" ] || continue
-  kv=$(basename "$k"); base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
-  [ -z "${done_base[$base]:-}" ] || continue
-  done_base[$base]=1
+. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/kernel-dirs.sh" 2>/dev/null || . /usr/local/lib/sunshine/kernel-dirs.sh || fail "kernel-dirs.sh is missing (reinstall sunshine-base)"
+# one directory per kernel package: the one pacman owns (never "the newest by date", never a leftover of an old version)
+while IFS=$'\t' read -r kv base; do
+  k=$S/usr/lib/modules/$kv
   fallback=$S/boot/initramfs-$base-fallback.img
   # the images first, the kernel after them: a failure leaves the old, matching set in /boot
   build_image "$kv" "$S/boot/initramfs-$base.img" || fail "mkinitcpio failed (nothing in /boot was changed): initramfs-$base.img"
@@ -48,7 +45,7 @@ while read -r k; do
   mv -f "$main" "$S/boot/initramfs-$base.img" && echo "initramfs rebuilt: initramfs-$base.img"
   [ -z "$fb" ] || { mv -f "$fb" "$fallback" && echo "initramfs rebuilt: ${fallback##*/}"; }
   n=$((n+1))
-done < <(printf '%s\n' "$S"/usr/lib/modules/*/ | sed 's|/$||' | sort -rV)
+done < <(sk_dirs "$S")
 [ $n -gt 0 ] || fail "no installed kernel found in /usr/lib/modules"
 sec "GRUB"
 if [ -d "$S/sys/firmware/efi" ]; then

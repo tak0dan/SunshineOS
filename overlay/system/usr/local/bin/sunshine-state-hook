@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # pacman hook helper : after every transaction, record what sunshine-doctor needs to know without guessing later.
 #   /var/lib/sunshine/last_update       touched when packages were installed or upgraded (its date = last update; newer than the boot = restart pending)
-#   /var/lib/sunshine/initramfs_error   exists when a kernel has no usable initramfs (an interrupted or failed mkinitcpio): the system may not boot
-mkdir -p /var/lib/sunshine
-touch /var/lib/sunshine/last_update
+#   /var/lib/sunshine/initramfs_error   exists when a kernel has no usable initramfs (an interrupted or failed mkinitcpio) or boot files of two versions: the system may not boot
+R=${SUNSHINE_ROOT:-}   # tests: a fake root
+mkdir -p "$R/var/lib/sunshine"
+touch "$R/var/lib/sunshine/last_update"
 bad=
-for kd in /usr/lib/modules/*/; do
-  [ -f "$kd/vmlinuz" ] || continue
-  base=linux; [ -f "$kd/pkgbase" ] && base=$(cat "$kd/pkgbase")
-  [ -f "/boot/vmlinuz-$base" ] || bad="$bad vmlinuz-$base"
-  [ -s "/boot/initramfs-$base.img" ] || bad="$bad initramfs-$base.img"
-done
-if [ -n "$bad" ]; then printf 'missing:%s\n' "$bad" > /var/lib/sunshine/initramfs_error; echo "sunshine: the boot files are incomplete:$bad (run: sudo sunshine-doctor --fix)" >&2
-else rm -f /var/lib/sunshine/initramfs_error; fi
+for d in "$(dirname "$(readlink -f "$0")")/../lib/sunshine" /usr/lib/sunshine /usr/local/lib/sunshine; do [ -r "$d/kernel-dirs.sh" ] && { . "$d/kernel-dirs.sh"; break; }; done
+if declare -F sk_dirs >/dev/null; then
+  while IFS=$'\t' read -r _ base; do
+    [ -f "$R/boot/vmlinuz-$base" ] || bad="$bad vmlinuz-$base"
+    [ -s "$R/boot/initramfs-$base.img" ] || bad="$bad initramfs-$base.img"
+  done < <(sk_dirs "$R")
+  # a kernel and an initramfs of two versions in one entry: no modules load, no disks are found (2026-12-25)
+  while IFS=$'\t' read -r base what found want; do bad="$bad $what-$base($found,want:$want)"; done < <(sk_verify "$R")
+fi
+if [ -n "$bad" ]; then printf 'missing:%s\n' "$bad" > "$R/var/lib/sunshine/initramfs_error"; echo "sunshine: the boot files are incomplete:$bad (run: sudo sunshine-doctor --fix)" >&2
+else rm -f "$R/var/lib/sunshine/initramfs_error"; fi
 exit 0
