@@ -70,3 +70,31 @@ Per installed case also collect: `systemctl --failed`, `sunshine-doctor`, `sunsh
 - Eirwen needs the network for the pinned channel and closure (several GB): run it with the user-mode network of QEMU and a free-space check.
 
 Not run by this round: every item above. This document and the case files are the plan only.
+
+## Evidence update 2026-12-25 (ISO built from main d3747da2, `sunshineos-2026.12.25`)
+
+Files: `shrimp-work/release/results-final.jsonl`, `results-again.jsonl`, logs in `shrimp-work/release/os/test/matrix-logs/rel-0N*` (the elephant reports doctor clean except a pacnew note, no failed units, selfheal verify 0, graphical boot).
+
+| Sun | Install result | Criteria met | Verdict today |
+|---|---|---|---|
+| Sol | UEFI btrfs offline PASS (rel-01, 39 min); encrypted UEFI btrfs PASS (rel-05, 64 min) | 1 (UEFI only), 2, 3 | keeps `stable` only if one BIOS install passes; firewall/AppArmor (5), strings (9), migration (8) have no run on file |
+| Betelgeuse | UEFI btrfs PASS (rel-02, 48 min) | 1 (UEFI only), 2, 3 | stays `beta` |
+| Eliz | UEFI btrfs PASS (rel-04, 41 min) | 1 (UEFI only), 2, 3 | stays `beta` |
+| Polaris | BIOS ext4 **FAIL** (rel-03, 44 min, results-final.jsonl; log is only `ssh ... Connection refused`) | none | stays `beta`; this is a failed run, not "not run" |
+| Capella, Canopus, Sirius | none | none | unchanged |
+| Priorus | none | none | main shows `stable` without any install on file: set it back to `beta` or produce evidence |
+
+No flag change is justified by this evidence: every stable item 1 requires UEFI **and** BIOS, and no Sun has a BIOS pass. No separate flag PR is opened.
+
+## Cases that would let the Arch Suns reach stable (priority order, release shrimp runs them)
+
+Line format: `test/install-matrix-ready.jsonl` (ids ready-01..10). Minutes are from the runs above (about 40 to 65, Sirius/Priorus online and Polaris longer).
+
+1. Sol BIOS ext4 offline (new line, about 40 min): lets Sol keep stable. `{"disk_size":"80","encryption":"off","expected":"success","filesystem":"ext4","firmware":"bios","id":"ready-11","moons":"none","password":"long","sun":"sol","swap":"none"}`
+2. Polaris BIOS ext4 (ready-08 is Polaris BIOS ext4; rel-03 is the same case): first read the guest console of the failure (about 45 min). The BIOS boot probe is the open question, not the installer.
+3. Betelgeuse BIOS ext4 and Eliz BIOS ext4 (new lines like ready-11 with those suns, about 45 min each): with the UEFI passes these meet item 1.
+4. ready-01 Capella UEFI, ready-03 Canopus UEFI (about 40 min each), then ready-02 and ready-04 BIOS (40 each).
+5. ready-05 and ready-06 Sirius, ready-09 and ready-10 Priorus (online, about 60 min each).
+6. Polaris UEFI (ready-07, about 45 min).
+
+Items 5 to 9 of the stable list (firewall/AppArmor, identity, tools scan, strings, migration) are separate checks per Sun, not install cases; the `deep-rel.sh` run can collect 5 and 6 in the same VM.
