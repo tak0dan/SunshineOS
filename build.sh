@@ -32,7 +32,7 @@ python3 tools/catalogue.py app-data profile/airootfs/usr/share/sunshine/apps.jso
 mkdir -p profile/airootfs/var/lib/sunshine
 printf '%s.%s\n' "$(date +%Y.%m.%d)" "$(git rev-list --count HEAD 2>/dev/null || echo 0)" > profile/airootfs/var/lib/sunshine/tools-version
 
-docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e EXPORT_ROOTFS="${EXPORT_ROOTFS:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e PROFILES="${PROFILES:-}" -e PARALLEL="${PARALLEL:-2}" -e SQ_PROCS="${SQ_PROCS:-6}" -e KEEP_WORK="${KEEP_WORK:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
+docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e FAST="${FAST:-}" -e EXPORT_ROOTFS="${EXPORT_ROOTFS:-}" -e ZSTD_LEVEL="${ZSTD_LEVEL:-}" -e PROFILES="${PROFILES:-}" -e REUSE_WORK="${REUSE_WORK:-}" -e KEEP_WORK="${KEEP_WORK:-}" -e ISO_VERSION="${ISO_VERSION:-}" -e ISO_STAMP="${ISO_STAMP:-}" -e PARALLEL="${PARALLEL:-2}" -e SQ_PROCS="${SQ_PROCS:-6}" -e KEEP_WORK="${KEEP_WORK:-}" -e SUNSHINE_EDITION="${SUNSHINE_EDITION:-Sol}" \
   -v "$PWD/profile:/profile-src:ro" -v "$PWD/repo:/repo:ro" -v "$PWD/out:/out" -v "${SUNSHINE_WORK_VOLUME:-sunshineos-work}":/work \
   -v "$CACHE/pacman:/var/cache/pacman/pkg" -v "$PWD/tools:/tools:ro" -v "$PWD/overlay/sirius:/sirius:ro" -v "$PWD/temple:/temple-src:ro" \
   sunshineos-builder bash -c '
@@ -83,7 +83,7 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
       sed -i -E "s/(ersion: *)\"[0-9.]+\"/\1\"0.3\"/I; s/Sunshine OS [0-9.]+/Sunshine OS Sirius 0.3/; s/Sunshine [0-9.]+/Sunshine Sirius 0.3/" /profile/airootfs/etc/calamares/branding/sunshine/branding.desc
       echo "edition: Sirius (declarative: Nix and sunshine-declare included)"
     fi
-    rm -rf /work/* /work/.[!.]*
+    [ -n "${REUSE_WORK:-}" ] || rm -rf /work/* /work/.[!.]*   # REUSE_WORK=1: the pacstrap tree of an earlier KEEP_WORK=1 run stays (tools/mkiso-profiles.sh)
     out=/out
     if [ -n "$FAST" ]; then   # test build: light compression (minutes, not an hour), bigger image, written to out/fast/
       sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=(\x27-comp\x27 \x27zstd\x27 \x27-Xcompression-level\x27 \x271\x27 \x27-b\x27 \x271M\x27 \x27-processors\x27 \x276\x27)|" /profile/profiledef.sh
