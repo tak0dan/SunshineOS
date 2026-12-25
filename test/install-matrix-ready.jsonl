@@ -8,3 +8,5 @@
 {"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "ready-08", "moons": "none", "password": "long", "sun": "polaris", "swap": "none"}
 {"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "ready-09", "moons": "none", "password": "long", "sun": "priorus", "swap": "none"}
 {"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "ready-10", "moons": "none", "password": "long", "sun": "priorus", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "btrfs", "firmware": "uefi", "id": "ready-11", "moons": "none", "password": "long", "sun": "midra", "swap": "none"}
+{"disk_size": "80", "encryption": "off", "expected": "success", "filesystem": "ext4", "firmware": "bios", "id": "ready-12", "moons": "none", "password": "long", "sun": "midra", "swap": "none"}

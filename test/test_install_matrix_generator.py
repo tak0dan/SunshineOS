@@ -39,12 +39,13 @@ def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     assert any(row["firmware"] == "bios" and row["filesystem"] == "ext4" for row in rows)
     assert all(row["expected"] == ("failure" if row["password"] == "empty" or
                                    row["sun"] in ("temple", "asmodeus", "eirwen") or
+                                   (row["sun"] == "midra" and row["encryption"] == "on") or
                                    row["disk_size"] == "20" or
                                    (row["disk_size"] == "40" and row["filesystem"] == "ext4" and
                                     row["sun"] == "betelgeuse" and row["moons"] == GEN.MOONS[-1])
                                    else "success") for row in rows)
     assert {row["reason"] for row in rows if row["expected"] == "failure"} >= {
-        "empty-password", "disk-too-small", "selected-packages-too-large", "calamares-only",
+        "empty-password", "disk-too-small", "selected-packages-too-large", "calamares-only", "midra-encryption",
     }
 
 

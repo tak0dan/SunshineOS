@@ -233,4 +233,4 @@ def test_asset_fetch_pins_each_sun_and_refuses_others(tmp_path):
 
 def test_text_installer_refuses_asmodeus_like_temple():
     s = (BIN / "sunshine-install").read_text()
-    assert "temple|midra|asmodeus) die" in s and "graphical Calamares installer" in s
+    assert "temple|asmodeus) die" in s and "graphical Calamares installer" in s

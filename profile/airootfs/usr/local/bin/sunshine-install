@@ -346,8 +346,27 @@ fi
 
 case "$FLAVOR" in
   eirwen) die "Eirwen installs NixOS through the graphical Calamares installer. The text installer installs Arch-based Suns only; no disk changes have been made." ;;
-  temple|midra|asmodeus) die "${FLAVOR^} installs through the graphical Calamares installer only (it is not an Arch-based Sun). No disk changes have been made." ;;
+  temple|asmodeus) die "${FLAVOR^} installs through the graphical Calamares installer only (it is not an Arch-based Sun). No disk changes have been made." ;;
+  midra)
+    # Midra (Gentoo) is online-only: Arch is unpacked first as for every Sun, then sunshine-midra-install replaces it with the verified stage3.
+    # Every refusal below comes before the first disk change.
+    [ "$PREPARED" != 1 ] || die "Midra cannot be installed over a prepared target (upgrade). No disk changes have been made."
+    [ "$ENCRYPT" != yes ] || die "Midra's encrypted root is only available in the graphical Calamares installer for now. No disk changes have been made."
+    [ "${CLOCK_BAD:-0}" != 1 ] || die "Midra needs the internet and a correct clock (signatures and TLS); set the time and retry. No disk changes have been made."
+    MIDRA_NEED_GIB=$(( 24 + 2 + 1 + SWAP_GIB ))   # root filesystem minimum (see midra-lib.sh), ESP, working room, swap
+    disk_sizes "$SWAP_GIB"
+    [ "$have" -ge $(( MIDRA_NEED_GIB * 1073741824 )) ] || die "$DISK holds $(( have / 1073741824 )) GiB, Midra needs about $MIDRA_NEED_GIB GiB (Gentoo with Plasma, 9 GB of packages plus room for updates). No disk changes have been made."
+    MIDRA_CHOICE=$(mktemp /run/sunshine-midra-flavor.XXXXXX) && printf 'midra\n' > "$MIDRA_CHOICE" || die "Cannot record the Midra choice. No disk changes have been made."
+    export SUNSHINE_FLAVOR_FILE=$MIDRA_CHOICE
+    /usr/local/bin/sunshine-midra-preflight || die "Midra cannot be installed now (see the message above). No disk changes have been made." ;;
 esac
+
+# SUNSHINE_DRY_RUN=1: every check above has run (including Midra's network and signature preflight); stop before the first disk change.
+if [ "${SUNSHINE_DRY_RUN:-0}" = 1 ]; then
+  info "Dry run: $FLAVOR on $DISK ($BOOT, $FS, swap $SWAP): all checks passed; nothing was partitioned, formatted or written."
+  echo "SUNSHINE_DRY_RUN_OK"
+  cleanup; trap - EXIT; exit 0
+fi
 
 if [ "$PREPARED" = 1 ]; then
   [ "$ENCRYPT" = no ] || die "A prepared target cannot be encrypted here."
@@ -709,6 +728,11 @@ if [ "$AUTOROTATE" = yes ]; then   # the daemon runs only where this file exists
 fi
 SUN_SUCCESS_MSG=
 rm -f "$MNT/root/.sunshine-chroot.sh"
+if [ "$FLAVOR" = midra ]; then
+  # the Arch copy is replaced by the Gentoo stage3; the account, fstab, locale, time zone and hostname are carried over by the hook
+  sun_run "Installing Midra (Gentoo stage3 and KDE Plasma from the binary host: 30 to 90 minutes)" /usr/local/bin/sunshine-midra-install "$MNT" ||
+    die "Midra could not be installed (see /var/log/sunshine-install/midra.log). The disk now holds an incomplete system; run the installer again, finished steps are kept."
+else
 # with the internet, the preinstalled packages come straight from their own sources (offline: at the first update)
 [ "$CLOCK_BAD" = 1 ] ||
   sun_run "Getting packages from their sources" /usr/local/bin/sunshine-sources-install "$MNT" || true
@@ -721,10 +745,12 @@ sun_run "Setting up the selected Sun and Moons" /usr/local/bin/sunshine-flavor-i
 /usr/local/bin/sunshine-install-tidy vconsole "$MNT"
 /usr/local/bin/sunshine-install-tidy launchers "$MNT"
 /usr/local/bin/sunshine-install-tidy state "$MNT"
+fi
 
 # sanity checks before declaring success
 [ -f "$MNT/boot/grub/grub.cfg" ] && grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/boot/grub/grub.cfg" || die "grub.cfg does not reference the root filesystem."
-[ -s "$MNT/boot/initramfs-linux.img" ] || die "initramfs missing or empty."
+if [ "$FLAVOR" = midra ]; then compgen -G "$MNT/boot/initramfs-*.img" >/dev/null || die "initramfs missing."
+else [ -s "$MNT/boot/initramfs-linux.img" ] || die "initramfs missing or empty."; fi
 [ "$DUAL_BOOT" != 1 ] && [ "$BOOT" != uefi ] || [ -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ] || die "UEFI fallback loader missing."
 
 if [ -n "${SUNSHINE_POST_HOOK:-}" ]; then

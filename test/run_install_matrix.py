@@ -36,6 +36,7 @@ PASS = {
 FAILURE_TEXT = {
     "empty-password": ("Empty password.", "Empty secret file:"),
     "calamares-only": "graphical Calamares installer",
+    "midra-encryption": "Midra's encrypted root",
     "disk-too-small": "is too small:",
     "selected-packages-too-large": "selected Sun and Moon packages need",
 }
@@ -52,6 +53,11 @@ def guest(env, command, timeout=1800):
     return qvm(["ssh", command], env, timeout=timeout)
 
 
+def install_timeout(case):
+    """Midra downloads and installs Plasma from the binary host (30 to 90 minutes measured): 4 hours unless set higher."""
+    return max(INSTALL_TIMEOUT, 14400) if case["sun"] == "midra" else INSTALL_TIMEOUT
+
+
 def install_command(case):
     password = PASS[case["password"]]
     pass_path = "/tmp/matrix-password"
@@ -64,7 +70,7 @@ def install_command(case):
         "SUNSHINE_AUTO=1 SUNSHINE_DISK=/dev/vda SUNSHINE_USER=tester SUNSHINE_HOSTNAME=matrix "
         f"{env_args} SUNSHINE_FLAVOR={case['sun']} SUNSHINE_MOONS='{moons}' "
         f"SUNSHINE_FS={case['filesystem']} SUNSHINE_SWAP={swap} "
-        f"timeout {INSTALL_TIMEOUT}s sunshine-install >/tmp/matrix-install.log 2>&1"
+        f"timeout {install_timeout(case)}s sunshine-install >/tmp/matrix-install.log 2>&1"
     )
     return password, command
 
@@ -213,7 +219,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         if case["encryption"] == "on":
             guest(env, "printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
         try:
-            result = guest(env, command, timeout=INSTALL_SSH_TIMEOUT)
+            result = guest(env, command, timeout=install_timeout(case) + 120)
         except subprocess.TimeoutExpired as error:
             transcript = ""
             try:
@@ -225,7 +231,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
             transcript += timeout_text(error.stdout) + timeout_text(error.stderr)
             case_log = LOG_ROOT / f"{case['id']}.log"
             case_log.write_text(transcript)
-            print(f"FAIL {case['id']} expected={case.get('expected', 'success').upper()} timeout>{INSTALL_SSH_TIMEOUT}s {case_log}", flush=True)
+            print(f"FAIL {case['id']} expected={case.get('expected', 'success').upper()} timeout>{install_timeout(case) + 120}s {case_log}", flush=True)
             return False
         transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
         log = transcript.stdout + transcript.stderr

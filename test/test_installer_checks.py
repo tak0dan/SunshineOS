@@ -28,11 +28,22 @@ class Checks(unittest.TestCase):
         self.assertNotIn('sunshine-flavor-install "$MNT" "$FLAVOR" "$MOONS" "${flavor_install_args[@]}" || true', installer)
         self.assertIn("set -euo pipefail", setup)
 
-    def test_non_arch_suns_are_refused_by_the_text_installer_before_partitioning(self):
+    def test_calamares_only_suns_are_refused_by_the_text_installer_before_partitioning(self):
         installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
-        guard = installer.index("temple|midra|asmodeus) die")
+        guard = installer.index("temple|asmodeus) die")
         self.assertIn("eirwen) die", installer[guard - 400:guard])
         self.assertLess(guard, installer.index("# ---------- partition"))
+
+    def test_midra_text_install_checks_come_before_partitioning_and_use_the_hook(self):
+        installer = (ROOT / "profile/airootfs/usr/local/bin/sunshine-install").read_text()
+        part = installer.index("# ---------- partition")
+        self.assertNotIn("temple|midra) die", installer)
+        for needle in ("sunshine-midra-preflight", "MIDRA_NEED_GIB", "Midra's encrypted root", "SUNSHINE_DRY_RUN"):
+            self.assertLess(installer.index(needle), part, needle)
+        # the dry run exits before any disk change, the hook replaces the Arch-only finishing steps
+        self.assertLess(installer.index('"${SUNSHINE_DRY_RUN:-0}" = 1'), installer.index("wipefs -af"))
+        self.assertIn('/usr/local/bin/sunshine-midra-install "$MNT"', installer)
+        self.assertIn('initramfs-*.img', installer)
 
 
 if __name__ == "__main__":

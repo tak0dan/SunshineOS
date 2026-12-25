@@ -38,6 +38,9 @@ def validate(row):
     expected, reason = "success", None
     if row["sun"] in ("temple", "asmodeus", "eirwen"):
         expected, reason = "failure", "calamares-only"
+    elif row["sun"] == "midra" and row["encryption"] == "on":
+        # the text installer carries no crypttab; Midra's encrypted root exists only in Calamares (tools/midra-e2e/guest-install.sh luks)
+        expected, reason = "failure", "midra-encryption"
     elif row["password"] == "empty":
         expected, reason = "failure", "empty-password"
     elif row["disk_size"] == "20":
