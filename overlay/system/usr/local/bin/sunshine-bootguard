@@ -157,7 +157,7 @@ confirm() {
     if [ "$state" = rollback ]; then commit; else say "you are running the kept copy; to stay on it: sudo sunshine-bootguard rollback"; fi
     return 0
   fi
-  [ "$(fsroot)" = /@ ] || return 0                    # a Snapper snapshot from the boot menu proves nothing about the update
+  [ "$(fsroot)" = /@ ] || { say "booted from a snapshot (read-only): this start proves nothing about the update, nothing to do"; return 0; }   # a Snapper snapshot from the boot menu
   if [ -e "$MARK" ]; then
     [ "$state" = swapping ] && { mount_top; finish_swap; return 0; }
     rm -f "$MARK"
@@ -185,7 +185,8 @@ force_reboot() {
 deadline() { # started early in every boot: a try that never reaches the desktop (a stuck service, a hung system) is restarted, so GRUB counts the next one
   local limit=${SUNSHINE_BOOTGUARD_DEADLINE:-900} step=${SUNSHINE_BOOTGUARD_STEP:-5} waited=0
   case "$(get sun_state)" in try[123]) ;; *) return 0 ;; esac
-  [ "$(fsroot)" = /@ ] && [ "$(get sun_bootid)" != "$(boot_id)" ] || return 0
+  [ "$(fsroot)" = /@ ] || { say "booted from a snapshot or the kept copy: no restart watch"; return 0; }
+  [ "$(get sun_bootid)" != "$(boot_id)" ] || return 0
   while [ ! -e "$REACHED" ] && [ "$waited" -lt "$limit" ]; do sleep "$step"; waited=$((waited + step)); done
   [ ! -e "$REACHED" ] || return 0
   case "$(get sun_state)" in try[123]) ;; *) return 0 ;; esac

@@ -195,15 +195,15 @@ step_core() {
 }
 step_kernel() {
   sec "Kernel and initramfs"
-  local k base any=0
-  for k in "$M"/usr/lib/modules/*/; do
-    [ -f "$k/vmlinuz" ] || continue; any=1     # a directory left behind by a removed kernel (dkms modules) has none
-    base=linux; [ -f "$k/pkgbase" ] && base=$(cat "$k/pkgbase")
+  local k base any=0 kv
+  sc_need kernel-dirs.sh; . "$SC_DIR/kernel-dirs.sh"   # restored first when missing
+  while IFS=$'\t' read -r kv base; do   # one directory per kernel package: the one pacman owns, never an old leftover
+    k=$M/usr/lib/modules/$kv; any=1
     if [ ! -f "$M/boot/vmlinuz-$base" ]; then
       if [ -s "$k/vmlinuz" ] && cp --sparse=never "$k/vmlinuz" "$M/boot/vmlinuz-$base" 2>>"$LOG" && chmod 644 "$M/boot/vmlinuz-$base"; then ok "vmlinuz-$base $(loc "restored")"
       else rm -f "$M/boot/vmlinuz-$base"; fail "vmlinuz-$base $(loc "could not be restored")"; fi    # a partial copy would pass for a kernel next time
     fi
-  done
+  done < <(sk_dirs "$M")
   if [ $any = 0 ]; then
     echo "$(loc "No kernel is installed in that system: installing linux")"
     if inchroot pacman -S --noconfirm linux linux-firmware >>"$LOG" 2>&1; then ok "$(loc "kernel installed")"; else fail "$(loc "the kernel could not be installed (no network?)")"; return; fi

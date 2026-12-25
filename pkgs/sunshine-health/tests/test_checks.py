@@ -117,6 +117,31 @@ class Boot(unittest.TestCase):
             f.tool("file", 'echo "Linux kernel x86 boot executable bzImage, version 6.10.1 (x) #1"')
             self.assertEqual(f.run("initramfs").status, "ok")
 
+    def test_orphaned_module_directory_does_not_decide_which_kernel_is_installed(self):
+        """2026-12-25: 7.3.9 (no package owns it) sorted after 7.3.10, so it won and a stale /boot kernel looked healthy"""
+        with Fake() as f:
+            for v in ("7.3.10-zen1-1-zen", "7.3.9-zen1-1-zen"):
+                f.put(f"/usr/lib/modules/{v}/pkgbase", "linux-zen\n")
+                f.put(f"/usr/lib/modules/{v}/vmlinuz", "k")
+            f.put("/boot/vmlinuz-linux-zen", "k"); f.put("/boot/initramfs-linux-zen.img", "i")
+            f.tool("pacman", '[ "$1" = -Qqo ] && case "$2" in *7.3.10*) echo linux-zen;; *) exit 1;; esac')
+            f.tool("file", 'echo "Linux kernel x86 boot executable bzImage, version 7.3.9-zen1-1-zen (x) #1"')
+            r = f.run("initramfs")
+            self.assertEqual((r.status, r.severity), ("issue", "high"))
+            self.assertTrue(any("7.3.10-zen1-1-zen" in e for e in r.evidence), r.evidence)
+
+    def test_initramfs_built_for_another_kernel_version_is_an_issue(self):
+        with Fake() as f:
+            f.put("/usr/lib/modules/7.3.10-zen1-1-zen/pkgbase", "linux-zen\n")
+            f.put("/boot/vmlinuz-linux-zen", "k"); f.put("/boot/initramfs-linux-zen.img", "i")
+            f.tool("file", 'echo "Linux kernel x86 boot executable bzImage, version 7.3.10-zen1-1-zen (x) #1"')
+            f.tool("lsinitcpio", 'echo "==> Kernel: 7.3.9-zen1-1-zen"')
+            r = f.run("initramfs")
+            self.assertEqual(r.status, "issue")
+            self.assertTrue(any("built for 7.3.9-zen1-1-zen" in e for e in r.evidence), r.evidence)
+            f.tool("lsinitcpio", 'echo "==> Kernel: 7.3.10-zen1-1-zen"')
+            self.assertEqual(f.run("initramfs").status, "ok")
+
     def test_fstab(self):
         with Fake() as f:
             f.put("/etc/fstab", "UUID=abc / ext4 defaults 0 1\nUUID=zzz /data ext4 nofail 0 2\n")

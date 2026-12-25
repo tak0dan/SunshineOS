@@ -73,6 +73,10 @@ known "$id" || { event hook-failed "unknown hook id '$id'"; exit 0; }
 # only on a Sunshine system (flavor file) or the live medium: sunshine-base may be on a plain Arch system as a dependency; see if-sunshine. Covers --core too.
 [ -s "$R/var/lib/sunshine/flavor" ] || [ -d /run/archiso ] || exit 0
 [ "$core" = 1 ] || [ "$(sw "$id")" != off ] || exit 0
+# booted from a snapshot of the boot menu: / is read-only, so no hook can record anything. Say so once instead of failing every unit.
+if [ "$core" = 0 ] && printf '%s' "${SUN_ROOT_OPTIONS:-$(findmnt -no OPTIONS / 2>/dev/null)}" | grep -Eq '(^|,)ro(,|$)'; then
+  echo "sunshine: $id skipped: the system is read-only (a snapshot booted from the boot menu); restart into the normal system" >&2; exit 0
+fi
 if [ "$stdin" = 1 ]; then PKGS=$(cat 2>/dev/null | tr '\n' ' '); else PKGS=; exec < /dev/null; fi
 if [ -n "${b:-}" ]; then builtin "$b"; rc=$?
 elif command -v timeout >/dev/null 2>&1; then timeout "$tmo" "$@"; rc=$?

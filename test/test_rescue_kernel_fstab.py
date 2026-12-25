@@ -20,6 +20,7 @@ class Rescue(StubCase):
     def run_functions(self, names, body):
         script = (f'set -u\nM={self.d}/m STATE={self.d} LOG={self.d}/log fails=0 CLEANED=0\n'
                   'sec() { :; }; ok() { echo "ok $*"; }; bad() { echo "bad $*"; }; fail() { echo "FAIL $*"; }; die() { echo "DIE $*"; exit 1; }\n'
+                  f'sc_need() {{ :; }}; SC_DIR={ROOT}/overlay/system/usr/local/lib/sunshine\n'
                   'loc() { printf "%s" "$*"; }; inchroot() { echo "$*" >> ' + f'{self.d}/calls.log; "$@"; }}\n'
                   + functions(*names) + "\n" + body)
         r = self.bash("-c", script)

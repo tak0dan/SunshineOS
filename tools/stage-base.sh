@@ -47,7 +47,7 @@ if [ -f "$A/etc/systemd/system.conf.d/50-sunshine-watchdog.conf" ]; then install
 if [ -d "$A/usr/share/libalpm/hooks" ]; then mkdir -p "$B/usr/share/libalpm/hooks"; cp -a "$A/usr/share/libalpm/hooks/." "$B/usr/share/libalpm/hooks/"; fi
 cp -a "$A"/etc/systemd/user/sunshine-update-notifier.* "$B/usr/lib/systemd/user/"
 cp -a "$A"/usr/lib/systemd/user/sunshine-diagnose.* "$B/usr/lib/systemd/user/" 2>/dev/null || true
-mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/bootstrap.sh" "$A/usr/local/lib/sunshine/hook-run" "$A/usr/local/lib/sunshine/if-sunshine" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
+mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/local/lib/sunshine/common.sh" "$A/usr/local/lib/sunshine/nvidia.sh" "$A/usr/local/lib/sunshine/initcpio-dropins.sh" "$A/usr/local/lib/sunshine/kernel-dirs.sh" "$A/usr/local/lib/sunshine/update-lib.sh" "$A/usr/local/lib/sunshine/bootstrap.sh" "$A/usr/local/lib/sunshine/hook-run" "$A/usr/local/lib/sunshine/if-sunshine" "$A/usr/local/lib/sunshine/i18n.py" "$B/usr/lib/sunshine/"
 cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$A/usr/local/lib/sunshine/care_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
 cp -a "$A/usr/local/lib/sunshine/repo_order.py" "$B/usr/lib/sunshine/"   # the one place that orders the repositories (sunshine-repo order)
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/sunshine_notices.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
@@ -75,6 +75,7 @@ cp -a "$skel_logo" "$B/etc/skel/.config/fastfetch/logo/current"
 # keys, pins, channel addresses and the key check are the sunshine-keyring package, never part of sunshine-base
 install -m755 "$A/etc/grub.d/42_nixos" "$B/etc/grub.d/42_nixos"
 for d in libalpm aurorae color-schemes icons pixmaps plasma sddm wallpapers; do [ -d "$A/usr/share/$d" ] && cp -a "$A/usr/share/$d" "$B/usr/share/"; done
+install -m755 "$A/etc/grub.d/09_sunshine_kernelcheck" "$B/etc/grub.d/09_sunshine_kernelcheck"
 install -m755 "$A/etc/grub.d/11_sunshine_modes" "$B/etc/grub.d/11_sunshine_modes"
 install -m755 "$A/etc/grub.d/90_sunshine_power" "$B/etc/grub.d/90_sunshine_power"
 # repair mode: the first console login of the "repair mode" boot entry opens the menu
