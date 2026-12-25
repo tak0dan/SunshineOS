@@ -328,7 +328,7 @@ opt-in signed fix feed from the Sunshine channel, no telemetry; local crash summ
 
 ## 14. Status (2026-12-24, checked against main)
 Merged in SunshineOS: design system v2 (#3), update engine ladders (#4, #12), first-aid timeline library (#5), health 2.1.0 with fix ladders (#6), visual QA (#7), CLI UI v2 (#8), UX words (#9), fault-injection harness (#10), Qt care windows (#11), selfheal, bootstrap, hook-run, generated hooks and timers (#14), QA ratchet updates (#15, #16), bootstrap through `sc_need` (#17).
-Engine: tak0dan/sunshine-care 0.1.0 (tag `v0.1.0`) has the engine skeleton, the `module:name` resolver, the care_ui wiring and the front door (`check`, `update`, `restore`, `selfheal`, `status`, `report`, `self-test`); `pkgs/sunshine-care` packages it and `sunshine-base` depends on it. Neither is in the published 13.4.8.1.18 image or the signed repository yet.
+Engine: tak0dan/sunshine-care 0.1.0 (tag `v0.1.0`) has the engine skeleton, the `module:name` resolver, the care_ui wiring and the front door (`check`, `update`, `restore`, `selfheal`, `status`, `report`, `self-test`); `pkgs/sunshine-care` packages it and `sunshine-base` depends on it. Both are published since 2026-12-25 (`repo-2026d`, sunshine-care 0.1.0; installed systems get them with `sunshine-update`); the 13.4.8.1.18 ISO does not carry them.
 Decisions: unattended policy lives in `/etc/sunshine/care.conf` section `[update]`; `update.conf` is read as a fallback only. The boot-attempt counter is owned by AUTOMATION (`sunshine-bootguard` state in the GRUB environment block); REPAIR and the engine read it, never write it.
 
 | area | state |
@@ -342,4 +342,4 @@ Decisions: unattended policy lives in `/etc/sunshine/care.conf` section `[update
 | fault-injection harness, gate | merged; scenarios that need a VM are not covered (see FRAMEWORK-TESTS) |
 | UX/strings/docs | merged |
 | visual design, CLI, GUI, QA | merged |
-| in the published release | none of it: all of the above is in main after 13.4.8.1.18 |
+| published | the tools and packages above went to `repo-2026d` and `tools-2026d` on 2026-12-25 (installed systems via `sunshine-update`); the ISO that carries them is not published yet (13.4.8.1.18 does not) |
