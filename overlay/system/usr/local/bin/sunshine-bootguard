@@ -15,7 +15,7 @@
 #   any boot of @ that reaches the desktop sets: good
 # /home, /var/log, /var/cache and the other subvolumes are not touched. The replaced system is kept as @sunshine-failed.
 set -u
-. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
+. "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || . "${SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || . "${SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
 R=${SUNSHINE_ROOT:-}                       # test seam: a fake root; empty on a real system
 SLOT=@sunshine-rollback; FAILED=@sunshine-failed
 ENV=$R/boot/efi/sunshine/bootstate
@@ -343,7 +343,7 @@ enable() {
     exit 3
   }
   mkdir -p "$(dirname "$SNIPPET")" "$(dirname "$UNIT")" "$(dirname "$ENV")"
-  printf '#!/bin/sh\n[ -x /usr/local/bin/sunshine-bootguard ] || exit 0\nexec /usr/local/bin/sunshine-bootguard grub-snippet\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
+  printf '#!/bin/sh\n# grub-mkconfig stops at the first grub.d script that fails: this one never does\n[ -x /usr/bin/sunshine-bootguard ] || exit 0\n/usr/bin/sunshine-bootguard grub-snippet 2>/dev/null\nexit 0\n' > "$SNIPPET" && chmod 755 "$SNIPPET" || die "cannot write $SNIPPET"
   rm -f "$OLD_SNIPPET"
   cat > "$UNIT" <<'UNITFILE'
 [Unit]

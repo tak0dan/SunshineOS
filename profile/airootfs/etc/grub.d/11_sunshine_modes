@@ -34,7 +34,7 @@ nvidia_module() {   # is the driver installed for the kernel the entry boots?
   return 1
 }
 
-cmdline=$GRUB_CMDLINE_LINUX_DEFAULT
+cmdline=${GRUB_CMDLINE_LINUX_DEFAULT:-}
 entry sunshine-safe-graphics "Sunshine OS: safe graphics (nomodeset)" "$cmdline nomodeset"
 entry sunshine-repair "Sunshine OS: repair mode (text console)" "quiet loglevel=3 audit=0 nomodeset systemd.unit=multi-user.target sunshine.repair systemd.wants=sunshine-repair-hint.service"
 nvidia_card || exit 0
@@ -54,3 +54,4 @@ fi
 if [ "${sunshine_nvidia}" != no ]; then
 EOF
 printf '%s\nfi\n' "$nv"
+exit 0   # grub-mkconfig runs with set -e: a grub.d script must never end non-zero

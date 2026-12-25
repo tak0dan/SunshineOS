@@ -264,7 +264,7 @@ def test_every_tool_with_the_stub_exits_4_not_no_such_file(tool, tmp_path):
         pytest.skip("escalates before it sources; the stub is checked by test_existing_hooks_are_wrapped (not run: it would call sudo)")
     (tmp_path / "bin").mkdir()
     shutil.copy(BIN / tool, tmp_path / "bin" / tool)
-    r = sh("bash", tmp_path / "bin" / tool, "--help", env={"PATH": "/usr/bin:/bin"})
+    r = sh("bash", tmp_path / "bin" / tool, "--help", env={"PATH": "/usr/bin:/bin", "SUNSHINE_LIB": str(tmp_path / "no-lib")})   # the fallback dir must not find the host's own
     assert "No such file" not in r.stderr
     assert r.returncode == (0 if tool == "sunshine-nvidia-initramfs" else 4) and "pacman -S sunshine-base" in r.stderr   # that one is a hook: it never fails a transaction
 

@@ -10,4 +10,4 @@ Target = sunshine-base
 [Action]
 Description = Keeping the Sunshine OS identity...
 When = PostTransaction
-Exec = /usr/local/lib/sunshine/if-sunshine /usr/local/bin/sunshine-identity apply --quiet
+Exec = /usr/local/lib/sunshine/hook-run --timeout 120 identity -- /usr/local/bin/sunshine-identity apply --quiet
