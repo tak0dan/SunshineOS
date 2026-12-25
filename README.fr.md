@@ -266,7 +266,7 @@ dbus-run-session -- plasmashell --no-respawn
 
 | | |
 | --- | --- |
-| Paquets dans l’image live | 615 listés dans `profile/packages.x86_64` sur main, charge hors ligne de la prochaine image comprise (l’image 13.4.8.1.18 avait une liste plus courte ; les images 13.4.8.1.19 portent celle-ci) ; Nix est retiré des Suns installées qui ne sont pas Nix |
+| Paquets dans l’image live | 615 listés dans `profile/packages.x86_64` sur main, charge hors ligne comprise (l’image 13.4.8.1.18 avait une liste plus courte ; les images 13.4.8.1.19 portent celle-ci) ; Nix est retiré des Suns installées qui ne sont pas Nix |
 | Paquets dans la charge utile Hyprland | 113 (`hyprland/packages.txt`), fournis comme dépôt hors ligne |
 | Commandes et assistants Sunshine | 118 scripts `sunshine-*` dans `overlay/system`, `profile/airootfs` et la charge utile Hyprland, plus des outils empaquetés séparément |
 | Recettes de paquets locaux | 74 `PKGBUILD` dans `pkgs/` |
