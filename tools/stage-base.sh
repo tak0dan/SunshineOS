@@ -69,6 +69,7 @@ cp -a "$skel_logo" "$B/etc/skel/.config/fastfetch/logo/current"
 install -m755 "$A/etc/grub.d/42_nixos" "$B/etc/grub.d/42_nixos"
 for d in libalpm aurorae color-schemes icons pixmaps plasma sddm wallpapers; do [ -d "$A/usr/share/$d" ] && cp -a "$A/usr/share/$d" "$B/usr/share/"; done
 install -m755 "$A/etc/grub.d/11_sunshine_modes" "$B/etc/grub.d/11_sunshine_modes"
+install -m755 "$A/etc/grub.d/90_sunshine_power" "$B/etc/grub.d/90_sunshine_power"
 # repair mode: the first console login of the "repair mode" boot entry opens the menu
 install -Dm644 "$A/etc/profile.d/sunshine-repair.sh" "$B/etc/profile.d/sunshine-repair.sh"
 install -Dm644 "$A/etc/fish/conf.d/sunshine-repair.fish" "$B/etc/fish/conf.d/sunshine-repair.fish"

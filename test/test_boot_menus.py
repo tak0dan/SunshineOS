@@ -45,6 +45,11 @@ class LiveMenus(Base):
             for i in ("archlinux", "archlinux-nomodeset", "archlinux-repair", "archlinux-nvidia", "archlinux-nouveau"):
                 self.assertEqual(text.count(f"--id '{i}'"), 1, f"{name}: {i}")
             self.assertIn("setpci -s 00:00.0 -v sunshine_pci", text)   # without it a missing setpci hides the NVIDIA entry
+            for title in ("Power off", "Reboot"):
+                self.assertEqual(text.count(f"menuentry '{title}'"), 1, f"{name}: {title}")
+            self.assertIn("fwsetup --is-supported", text)          # the firmware entry only where the firmware supports it
+            self.assertLess(text.index("fwsetup --is-supported"), text.index("fwsetup\n"))
+            self.assertLess(text.index("menuentry 'Power off'"), text.index("menuentry 'Reboot'"))
 
     def test_syslinux_entries(self):
         text = (R / "profile/syslinux/archiso_sys-linux.cfg").read_text()
@@ -103,6 +108,42 @@ EOF""")
             out = self.generate(**kw)
             self.assertEqual(out.count("menuentry '"), 2, out)
             self.assertNotIn("nvidia", out)
+
+
+class PowerEntries(Base):
+    """The installed system's last menu entries: Power off, Reboot, and the firmware entry only when GRUB's own script is absent."""
+    script = A / "etc/grub.d/90_sunshine_power"
+
+    def test_entries_and_syntax(self):
+        out = self.run_("sh", self.script)
+        self.assertEqual((out.returncode, out.stderr), (0, ""))
+        self.assertEqual(re.findall(r"menuentry '([^']+)'", out.stdout), ["Power off", "Reboot"] if pathlib.Path("/etc/grub.d/30_uefi-firmware").exists()
+                         else ["Power off", "Reboot", "UEFI Firmware Settings"])
+        self.assertIn("--class shutdown", out.stdout)
+        self.assertIn("--class reboot", out.stdout)
+        self.assertRegex(out.stdout, r"(?m)^\s+halt$")
+        self.assertRegex(out.stdout, r"(?m)^\s+reboot$")
+        self.assertNotIn("load_video", out.stdout)      # sunshine-bootguard counts a boot try there
+        if shutil.which("grub-script-check"):
+            (self.t / "g.cfg").write_text(out.stdout)
+            self.assertEqual(self.run_("grub-script-check", self.t / "g.cfg").returncode, 0, out.stdout)
+
+    def test_firmware_entry_is_ours_only_without_grubs_own_script(self):
+        src = self.script.read_text().replace("/etc/grub.d/30_uefi-firmware", str(self.t / "30_uefi-firmware"))
+        mine = self.t / "mine"
+        mine.write_text(src)
+        without = self.run_("sh", mine).stdout
+        self.assertIn("fwsetup --is-supported", without)
+        self.assertIn("--class efi", without)
+        self.assertLess(without.index("grub_platform"), without.index("fwsetup"))   # never on BIOS
+        (self.t / "30_uefi-firmware").write_text("#!/bin/sh\n")
+        (self.t / "30_uefi-firmware").chmod(0o755)
+        self.assertNotIn("fwsetup", self.run_("sh", mine).stdout)
+
+    def test_packaged_everywhere_the_other_grub_scripts_are(self):
+        for f in ("pkgs/sunshine-base/PKGBUILD", "profile/profiledef.sh", "tools/stage-base.sh"):
+            self.assertIn("90_sunshine_power", (R / f).read_text(), f)
+        self.assertTrue(os.access(self.script, os.X_OK))
 
 
 @unittest.skipUnless(subprocess.run(["unshare", "-rm", "true"], capture_output=True).returncode == 0, "no user namespaces")
