@@ -1,0 +1,18 @@
+{
+ "boot": {
+  "kernel": 18.27,
+  "total": 115.05,
+  "userspace": 96.78
+ },
+ "memory_mb": {
+  "available": 1184,
+  "swap_used": 1,
+  "total": 2897,
+  "used": 1713
+ },
+ "session": [
+  "plasmashell",
+  "sddm"
+ ],
+ "shell_running": null
+}

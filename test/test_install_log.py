@@ -97,8 +97,8 @@ class FinishNote(unittest.TestCase):
         self.assertIn("/run/sunshine-installer/finish-note", KEEP.read_text())
         pkgbuild = (REPO / "pkgs/calamares/PKGBUILD").read_text()
         for n in ("0014-finished-show-installer-note", "0015-partition-reserve-choice-space"):
-            self.assertIn(f'source+=("{n}.patch")', pkgbuild)
-            self.assertIn(f'patch -Np1 -i "$srcdir/{n}.patch"', pkgbuild)
+            self.assertTrue((REPO / f"pkgs/calamares/{n}.patch").exists())
+            self.assertIn('for p in "$srcdir"/sunshine/patches/*.patch; do patch -Np1 -i "$p"; done', pkgbuild)
 
 
 class CancelNote(unittest.TestCase):

@@ -30,58 +30,17 @@ makedepends=(
 _pkgext="tar.gz"
 # Upstream release tarball (Calamares on Codeberg).
 source=("$_pkgname-$pkgver.$_pkgext"::"https://codeberg.org/Calamares/calamares/releases/download/v$pkgver/calamares-$pkgver.$_pkgext")
-source+=("0002-partition-labels-use-theme-text-colour.patch")
-# Sunshine: the swap page needs the size of the chosen root partition before anything is written
-source+=("0003-partition-publish-root-size.patch")
-# Sunshine: the "erase disk" filesystem box showed ext4 while btrfs was used
-source+=("0004-erase-filesystem-box-shows-default.patch")
-# Sunshine: pages scroll and the window never grows past the screen (the Install button was out of reach)
-source+=("0005-window-never-exceeds-the-screen.patch")
-# Sunshine: the layout picked in the installer also applies to the live Plasma session, where the passwords are typed
-source+=("0006-keyboard-apply-layout-as-live-user.patch")
-# Sunshine: Next is reported once the choice page is connected, and stays off while it scans the disks
-source+=("0007-partition-report-Next-state-after-loading.patch")
-source+=("0008-partition-keep-Next-disabled-while-scanning.patch")
-# Sunshine: the fstab job compared "btrfs" exactly, so the subvolumes the mount job mounted never reached /etc/fstab
-source+=("0009-fstab-btrfs-name-case.patch")
-# Sunshine: a disk with LVM/RAID members is never erased without an explicit choice; the erase target is published for the job-level refusal
-source+=("0010-partition-no-erase-without-choice.patch")
-# Sunshine: entering the login or host name field selects the suggestion made from the full name, so typing does not append to it
-source+=("0011-users-select-suggestion-on-focus.patch")
-# Sunshine: the summary says when the system is encrypted
-source+=("0012-partition-summary-says-encrypted.patch")
-# Sunshine: a kept ESP (Windows, 100-550 MiB) only has to reach the minimum size, not the 2 GiB that the installer makes for a new one
-source+=("0013-partition-kept-esp-minimum-size.patch")
-# Sunshine: the finish page shows what the installer left out (no internet: Hyprland and the apps)
-source+=("0014-finished-show-installer-note.patch")
-# Sunshine: the choice buttons of the partition page keep their place while the disks are scanned
-source+=("0015-partition-reserve-choice-space.patch")
+# Sunshine: patches (patches/) and modules (modules/) live in tak0dan/calamares-sunshine, tag v<pkgver>-<pkgrel>; this file is the same as that repository's PKGBUILD
+source+=("sunshine::git+https://github.com/tak0dan/calamares-sunshine.git#tag=v$pkgver-$pkgrel")
 # Sunshine: the "Upgrade the installed system" page lives in the sunshine-upgrade repository
 source+=("sunshine-upgrade::git+https://github.com/tak0dan/sunshine-upgrade.git#tag=v1.1.3")
-sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc' 'SKIP' 'SKIP')
 
-# Sunshine: the partition legend was painted with a hard-coded black pen, unreadable on dark themes; it now uses the theme's text colours
 prepare() {
   cd "$srcdir/$_pkgname-$pkgver"
-  patch -Np1 -i "$srcdir/0002-partition-labels-use-theme-text-colour.patch"
-  patch -Np1 -i "$srcdir/0003-partition-publish-root-size.patch"
-  patch -Np1 -i "$srcdir/0004-erase-filesystem-box-shows-default.patch"
-  patch -Np1 -i "$srcdir/0005-window-never-exceeds-the-screen.patch"
-  patch -Np1 -i "$srcdir/0006-keyboard-apply-layout-as-live-user.patch"
-  patch -Np1 -i "$srcdir/0007-partition-report-Next-state-after-loading.patch"
-  patch -Np1 -i "$srcdir/0008-partition-keep-Next-disabled-while-scanning.patch"
-  patch -Np1 -i "$srcdir/0009-fstab-btrfs-name-case.patch"
-  patch -Np1 -i "$srcdir/0010-partition-no-erase-without-choice.patch"
-  patch -Np1 -i "$srcdir/0011-users-select-suggestion-on-focus.patch"
-  patch -Np1 -i "$srcdir/0012-partition-summary-says-encrypted.patch"
-  patch -Np1 -i "$srcdir/0013-partition-kept-esp-minimum-size.patch"
-  patch -Np1 -i "$srcdir/0014-finished-show-installer-note.patch"
-  patch -Np1 -i "$srcdir/0015-partition-reserve-choice-space.patch"
+  for p in "$srcdir"/sunshine/patches/*.patch; do patch -Np1 -i "$p"; done
   cp -r "$srcdir/sunshine-upgrade/calamares/sunshineupgrade" src/modules/
-  cp -r "$startdir/sunshinestars" src/modules/
-  cp -r "$startdir/sunshineappsview" src/modules/
-  cp -r "$startdir/sunshinedbpass" src/modules/
-  cp -r "$startdir/sunshineswap" src/modules/
+  cp -r "$srcdir"/sunshine/modules/* src/modules/
 }
 
 build() {
