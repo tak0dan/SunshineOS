@@ -10,7 +10,7 @@
 # Test seam: SUN_ROOT. Journal: /var/lib/sunshine/care/journal/hooks.jsonl (the same event shape as the engine's stream).
 R=${SUN_ROOT:-}
 CONF=$R/etc/sunshine/care.conf; JDIR=$R/var/lib/sunshine/care/journal; JOURNAL=$JDIR/hooks.jsonl; FAIL=$R/run/sunshine/hook-failures; STATE=$R/var/lib/sunshine/care
-IDS="pre-snapshot partial-upgrade-guard kernel-keep post-state post-initramfs-verify post-restart-check post-health-partial post-selfheal post-boot-entry readonly bootguard secureboot sessions visuals nvidia-initramfs reboot-recommended update-unattended care-light care-deep care-selfheal care-boot care-boot-ok care-notify"
+IDS="pre-snapshot partial-upgrade-guard kernel-keep post-state post-initramfs-verify post-restart-check post-health-partial post-selfheal post-boot-entry readonly bootguard secureboot sessions visuals nvidia-initramfs reboot-recommended update-unattended care-light care-deep care-selfheal care-boot care-boot-ok care-notify identity repo-ensure migrate wallpapers state-hook boot-menu nixos-grub dual-grub"
 esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\t' '  '; }
 event() { { mkdir -p "$JDIR" && printf '{"schema":1,"ts":"%s","run":"hooks","type":"%s","msg":"%s"}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" "$(esc "$2")" >> "$JOURNAL"; } 2>/dev/null; return 0; }
 sw() { v=$(sed -n '/^\[automation\]/,/^\[/{s/^[[:space:]]*'"$1"'[[:space:]]*=[[:space:]]*//p}' "$CONF" 2>/dev/null | tail -1 | tr -d ' "'); echo "${v:-on}"; }
