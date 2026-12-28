@@ -107,6 +107,16 @@ health_before; health_after; health_lines; echo "HEALTH_OK=$HEALTH_OK"
         self.assertIn("the second sunshine-health run failed", out)
 
 
+class HealthRepairInvocation(unittest.TestCase):
+    """sunshine-health --fix output is captured to a hidden file: asking it --ask would block on an invisible prompt."""
+    def test_doctor_never_passes_ask_to_hidden_health_repair(self):
+        code = "\n".join(l for l in DOCTOR.splitlines() if not l.lstrip().startswith("#"))
+        self.assertNotIn("--ask", code)
+        line = next(l for l in code.splitlines() if "hf=(" in l and "--fix" in l)
+        self.assertIn("--fix", line)
+        self.assertNotIn("--ask", line)
+
+
 class RealEngine(unittest.TestCase):
     """The doctor functions with the real engine on a fake root: an interrupted-update lock is found, repaired, and verified by the second run."""
     def test_lock_found_fixed_and_verified(self):

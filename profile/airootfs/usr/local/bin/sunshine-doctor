@@ -597,7 +597,10 @@ fi
 if [ $HEALTH_ON = 1 ] && [ $HEALTH_OK = 1 ] && [ -z "${SUNSHINE_DOCTOR_PREPASS:-}" ]; then
   sec "System health checks (sunshine-health)"
   if [ $FIX = 1 ]; then
-    hf=(--fix "${HFLAGS[@]}"); [ $DRY = 1 ] && hf+=(--dry-run); [ -t 0 ] && [ -t 1 ] && hf+=(--ask)
+    # sunshine-health's output is captured to $HEALTH_DIR/fix.txt, so --ask would print its [y/N] question to
+    # that hidden file while waiting for stdin: sunshine-update-run --fix --quiet hung forever on an invisible prompt.
+    # Risky health repairs stay skipped here (logged in /var/log/sunshine-health.log); doctor's own confirm() asks visibly.
+    hf=(--fix "${HFLAGS[@]}"); [ $DRY = 1 ] && hf+=(--dry-run)
     SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}" > "$HEALTH_DIR/fix.txt" 2>&1; hrc=$?
     if [ $DRY = 1 ]; then cat "$HEALTH_DIR/fix.txt"; else fx "repairs of sunshine-health applied (exit $hrc; details in /var/log/sunshine-health.log)"; fi
   fi
