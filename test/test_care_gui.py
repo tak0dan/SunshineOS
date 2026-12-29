@@ -12,6 +12,7 @@ import care_model as cm  # noqa: E402
 import update_progress as up  # noqa: E402
 from PyQt6.QtCore import Qt  # noqa: E402
 from PyQt6.QtTest import QTest  # noqa: E402
+from PyQt6.QtWidgets import QLabel  # noqa: E402
 import sunshine_qt as sq  # noqa: E402
 
 APP = sq.make_app(["t"], "test")
@@ -299,3 +300,28 @@ class Shots(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WelcomeFits(unittest.TestCase):
+    """VM test of the 13.4.8.1.19 ISO: on a 1280x800 live screen the Welcome tiles were squeezed and their sentences clipped."""
+
+    def test_tiles_keep_their_height_and_the_window_fits_a_short_screen(self):
+        real = os.path.exists
+        os.path.exists = lambda p: True if p == "/run/archiso" else real(p)   # the live medium: the Install tile and Repair tile exist
+        try:
+            g = runpy.run_path(str(WELCOME), run_name="welcome")
+        finally:
+            os.path.exists = real
+        w = g["Welcome"]()
+        w.show()
+        APP.processEvents()
+        room = w.screen().availableGeometry().height()
+        self.assertLessEqual(w.height(), room)
+        self.assertTrue(w.scroll.widgetResizable())   # the middle scrolls when the screen is short
+        tiles = w.findChildren(sq.Tile)
+        self.assertGreater(len(tiles), 10)
+        for tile in tiles:
+            self.assertGreaterEqual(tile.height(), tile.minimumHeight(), tile.label)
+            for lab in tile.findChildren(QLabel):   # a sentence that wraps needs its wrapped height, or it paints over the title
+                self.assertGreaterEqual(lab.height(), lab.heightForWidth(lab.width()), (tile.label, lab.text()))
+        w.close()
