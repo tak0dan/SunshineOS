@@ -17,7 +17,7 @@
    "desktop-hyprland"
   ]
  },
- "description": "Alpha, first step. Everything in Sol on the same Arch base, with the Sunshine command-line tools coming from the Rust language: a package source of their own, sunshine-ferum, is searched before sunshine-sangvine and before the main sunshine repository, so a Rust build of a tool wins wherever one exists and the Sol tool stays wherever none exists yet. It is the parent of Sangvinius, which will replace the Rust tools with Blood ones. The Rust package source is not published yet, so today the Sun installs as Sol with its own rust-and-iron artwork and waits for the tools; each tool is claimed as Rust only when its package passes the same tests as the Sol tool. Needs an internet connection to install. Not tested on real hardware.",
+ "description": "Alpha, first step. Everything in Sol on the same Arch base, with the Sunshine command-line tools coming from the Rust language: a package source of their own, sunshine-ferum, is searched before sunshine-sangvine and before the main sunshine repository, so a Rust build of a tool wins wherever one exists and the Sol tool stays wherever none exists yet. It is the parent of Sangvinius, which will replace the Rust tools with Blood ones. The Rust package source (sunshine-ferum) is published with the first four tools, and the Sun has its own rust-and-iron artwork; each further tool is claimed as Rust only when its package passes the same tests as the Sol tool. Needs an internet connection to install. Not tested on real hardware.",
  "features": [
   "Arch base, Plasma and Hyprland, restore points, Sunshine Toolbox and Store: everything Sol has",
   "Package sources searched in order: sunshine-ferum (Rust tools), then sunshine-sangvine, then sunshine",

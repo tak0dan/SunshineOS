@@ -126,7 +126,7 @@ Flavor JSON files already carry `base` (`gentoo`, `nixos`, `templeos`, none for 
 | Sirius, Eirwen | `nixos` (Sirius: Arch with Nix) | `sunshine-tools-nixos` for Eirwen | Eirwen `sunshine-repo-nix`; Sirius `sunshine-repo` (+ `-nix` when its Nix tools are split) |
 | Ferruginea | (none) | (none; `parent` none) | `sunshine-repo` + `sunshine-ferum` (first) |
 | Sangvinius | (none) | (none; `parent` `ferruginea`) | `sunshine-repo` + `sunshine-ferum` + `sunshine-sangvine` (sangvine first) |
-| Temple, Asmodeus | `templeos` | (none) | none (`<tool>-cursedc` ports are opt-in testing packages) |
+| Temple, Asmodeus | `templeos` | (none) | none (the `<tool>-cursedc` Temple tools and the `cursedc` translators are published in `[sunshine]`; experimental ports go to `sunshine-repo-testing`) |
 
 A flavor may later carry an optional `repos` list to override the derived set; **no code reads it today**, and `pkgs/sunshine-starmap/tests/test_repo_family.py` keeps every flavor's `base` inside the table above so a new base cannot appear without a repository decision. The testing repository is never part of a flavor.
 
