@@ -73,9 +73,12 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
       # can therefore replace the freshly built package with the stale one.
       # Clear only package outputs; keep downloaded source and build caches.
       rm -f -- *.pkg.tar.zst *.pkg.tar.zst.sig
-      # a package with a .nodeps file depends on a package that depends on it (sunshine-base <-> sunshine-update): its build tools are installed, its runtime dependencies are not checked
+      # Some local packages depend on sunshine-base, whose runtime dependency set is assembled in this same repository. Check build dependencies, but avoid installing that runtime tree while building the local package.
       flags=()
-      if [ -f .nodeps ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi
+      local_nodeps=0
+      [ -f .nodeps ] && local_nodeps=1
+      if [ -d /pkgs/$p ] && grep -q sunshine-base PKGBUILD; then local_nodeps=1; fi
+      if [ $local_nodeps = 1 ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi
       # Only local Sunshine-owned recipes retain normal release versions. Every
       # third-party prepacked copy keeps its name with a lower package release.
       if { [ -d /pkgs/$p ] && ! grep -qx $p /tools/ambiguous-aur.txt 2>/dev/null; } || [ -d /pkgs-override/$p ]; then
