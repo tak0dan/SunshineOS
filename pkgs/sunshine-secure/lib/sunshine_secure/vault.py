@@ -5,7 +5,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
 KDF = {"t": 3, "m_kib": 65536, "p": 4}      # RFC 9106 second recommended option: t=3, 64 MiB, p=4
-NAME = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 b64 = lambda b: base64.b64encode(b).decode()
 unb = lambda s: base64.b64decode(s, validate=True)
 
@@ -31,7 +31,7 @@ def _write(path, data):
 
 
 def _user(user):
-    if not NAME.match(user):
+    if not NAME.fullmatch(user) or user in (".", ".."):
         raise VaultError("bad user name")
     return user
 
@@ -70,7 +70,7 @@ class Vault:
         _write(self.wrap_path, self._wrap(self.unlock(old), new))
 
     def _item(self, name):
-        if not NAME.match(name):
+        if not NAME.fullmatch(name) or name in (".", ".."):
             raise VaultError("bad item name")
         return os.path.join(self.dir, name + ".enc")
 

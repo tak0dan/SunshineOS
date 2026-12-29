@@ -93,28 +93,10 @@ int sp_hex_decode(const char *hex, unsigned char *out, size_t n)
     return 0;
 }
 
-static int keyring_load(unsigned ver, unsigned char key[SP_KEYLEN])
-{
-#ifdef SP_TESTING
-    (void)ver; (void)key;
-    return -1;                                      /* the keyring is shared with the host; test builds only use files */
-#else
-    char desc[64];
-    snprintf(desc, sizeof desc, "sunshine:pepper:v%u", ver);
-    long id = syscall(SYS_keyctl, 10 /*SEARCH*/, -4 /*@u*/, "user", desc, 0);
-    if (id < 0) return -1;
-    unsigned char buf[64];
-    long n = syscall(SYS_keyctl, 11 /*READ*/, id, buf, sizeof buf);
-    int r = (n == SP_KEYLEN) ? (memcpy(key, buf, SP_KEYLEN), 0) : -1;
-    explicit_bzero(buf, sizeof buf);
-    return r;
-#endif
-}
-
 int sp_load_pepper(unsigned ver, unsigned char key[SP_KEYLEN])
 {
     if (ver == 0 || ver > 1000000) return -1;
-    if (keyring_load(ver, key) == 0) return 0;
+    /* no keyring lookup: KEY_SPEC_USER_KEYRING follows the caller's uid in a setuid helper (review F13); the TPM/keyring path needs its own design */
     char rel[96], path[512], line[256];
     snprintf(rel, sizeof rel, "/etc/sunshine/secure/pepper.d/v%u.key", ver);
     sp_path(path, sizeof path, rel);
@@ -197,17 +179,19 @@ int sp_rewrite_shadow(const char *user, const char *newhash)
     if (!in) return -1;
     struct stat st;
     if (fstat(fileno(in), &st)) { fclose(in); return -1; }
+    unlink(tmp);                                  /* a stale file of a killed run (the caller holds the lock) */
     int fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
     FILE *out = fd >= 0 ? fdopen(fd, "w") : NULL;
     if (!out) { fclose(in); return -1; }
     struct spwd *e; int found = 0, bad = 0;
     while ((e = fgetspent(in))) {
         struct spwd c = *e;
-        if (!strcmp(e->sp_namp, user)) { c.sp_pwdp = (char *)newhash; c.sp_lstchg = (long)(time(NULL) / 86400); found = 1; }
+        if (!strcmp(e->sp_namp, user)) { c.sp_pwdp = (char *)newhash; found = 1; }
         if (putspent(&c, out) < 0) bad = 1;
     }
+    int rerr = ferror(in);
     fclose(in);
-    if (!found || bad || fflush(out) || fchown(fd, st.st_uid, st.st_gid) || fchmod(fd, st.st_mode & 07777) || fsync(fd)) {
+    if (rerr || !found || bad || fflush(out) || fchown(fd, st.st_uid, st.st_gid) || fchmod(fd, st.st_mode & 07777) || fsync(fd)) {
         fclose(out); unlink(tmp); return -1;
     }
     fclose(out);

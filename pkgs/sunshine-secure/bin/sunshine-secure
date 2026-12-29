@@ -21,9 +21,9 @@ def main(argv=None):
     sub.add_parser("status"); sub.add_parser("doctor"); sub.add_parser("rotate")
     e = sub.add_parser("enable"); e.add_argument("--user", action="append")
     sub.add_parser("migrate")
-    r = sub.add_parser("recover"); r.add_argument("--code", required=True)
+    r = sub.add_parser("recover"); r.add_argument("--code-fd", type=int, help="read the code from this fd (default: ask on the terminal; never argv)"); r.add_argument("--version", type=int)
     t = sub.add_parser("tune"); t.add_argument("--target-ms", type=int, default=500)
-    a = sub.add_parser("apply-pam"); a.add_argument("--remove", action="store_true")
+    a = sub.add_parser("apply-pam"); a.add_argument("--remove", action="store_true"); a.add_argument("--force", action="store_true")
     v = sub.add_parser("vault"); v.add_argument("--user", required=True); v.add_argument("--vault-dir", default="/var/lib/sunshine-vault")
     v.add_argument("--password-fd", type=int)
     vs = v.add_subparsers(dest="vcmd", required=True)
@@ -49,18 +49,20 @@ def main(argv=None):
                 snap = s.p("/usr/bin/sunshine-snapshot")
                 if os.path.exists(snap) and args.root == "/":
                     if os.system("%s create 'before sunshine-secure migrate'" % snap): raise SecureError("restore point failed: not migrating")
+            s.apply_pam(dry=True)                       # a layout that cannot be edited is found before anything is created
             code, users = s.enable(getattr(args, "user", None))
+            if code: print(tr("RECOVERY CODE (shown once; write it down and keep it off this computer):") + "\n  " + code, flush=True)
             s.apply_pam()
             print(tr("Protected at the next login: %s") % ", ".join(users))
-            if code: print(tr("RECOVERY CODE (shown once; write it down and keep it off this computer):") + "\n  " + code)
         elif args.cmd == "rotate":
             ver, code = s.rotate(); print(tr("Pepper v%d is active; accounts move at their next login.") % ver + "\n" + tr("NEW RECOVERY CODE (shown once): %s") % code)
         elif args.cmd == "recover":
-            print("pepper v%d restored" % s.recover(args.code))
+            code = os.fdopen(args.code_fd).read().strip() if args.code_fd is not None else getpass.getpass("recovery code: ")
+            print("pepper v%d restored" % s.recover(code, args.version))
         elif args.cmd == "tune":
             print("yescrypt cost %d" % s.tune(args.target_ms))
         elif args.cmd == "apply-pam":
-            s.apply_pam(args.remove); print("done")
+            s.apply_pam(args.remove, force=args.force); print("done")
         elif args.cmd == "vault":
             vt = Vault(args.vault_dir if args.root == "/" else os.path.join(args.root, args.vault_dir.lstrip("/")), args.user)
             if args.vcmd == "init": vt.init(password(args))

@@ -3,6 +3,7 @@
  *        sunshine-pepper-chkpwd --bench COST   root only: milliseconds for one yescrypt hash at COST
  * exit: 0 verified, 1 wrong password, 2 account is not peppered (caller falls back to pam_unix), 3 error (fail closed) */
 #define _GNU_SOURCE
+#include <shadow.h>
 #include "pepper.h"
 #include <crypt.h>
 #include <fcntl.h>
@@ -17,6 +18,7 @@
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 enum { OK = 0, BAD = 1, IGNORE_ = 2, ERR = 3 };
@@ -24,7 +26,13 @@ enum { OK = 0, BAD = 1, IGNORE_ = 2, ERR = 3 };
 static int read_pw(char *buf, size_t *len)
 {
     size_t n = 0; ssize_t r;
-    while (n < SP_PW_MAX + 1 && (r = read(0, buf + n, SP_PW_MAX + 1 - n)) > 0) n += (size_t)r;
+    while (n < SP_PW_MAX + 1) {
+        r = read(0, buf + n, SP_PW_MAX + 1 - n);
+        if (r < 0) return -1;                      /* a closed or broken stdin is an error, never an empty password */
+        if (r == 0) break;
+        n += (size_t)r;
+        if (memchr(buf, 0, n)) break;              /* the module ends the password with a NUL: do not wait for EOF */
+    }
     if (n > SP_PW_MAX) return -1;                  /* too long: refuse instead of truncating */
     char *z = memchr(buf, 0, n);
     *len = z ? (size_t)(z - buf) : n;
@@ -36,8 +44,32 @@ static int lock_secure(void)
     char p[512];
     sp_path(p, sizeof p, "/etc/sunshine/secure/.lock");
     int fd = open(p, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
-    if (fd >= 0 && flock(fd, LOCK_EX) == 0) return fd;
+    if (fd < 0) return -1;
+    for (int i = 0; i < 50; i++) {                 /* at most 5 s: a stopped holder must not freeze every login (review F2) */
+        if (flock(fd, LOCK_EX | LOCK_NB) == 0) return fd;
+        usleep(100000);
+    }
+    close(fd);
     return -1;
+}
+
+/* write the new hash only if shadow still holds the hash that was verified (a password change in between wins), under the
+ * shadow-utils lock as well; shadow first, then the account state (a torn state is tolerated by the verifier below) */
+static int commit(const char *user, const char *verified, const char *nh, const char *state)
+{
+    char cur[512];
+    int rc = -1, lk = lock_secure();
+    if (lk < 0) return -1;
+#ifndef SP_TESTING
+    if (lckpwdf() != 0) { close(lk); return -1; }
+#endif
+    if (sp_read_shadow_hash(user, cur, sizeof cur) == 0 && sp_streq_ct(cur, verified) && sp_rewrite_shadow(user, nh) == 0)
+        rc = sp_set_account(user, state);
+#ifndef SP_TESTING
+    ulckpwdf();
+#endif
+    close(lk);
+    return rc;
 }
 
 /* the account is still hashed the plain way: verify that hash, then store the peppered one */
@@ -53,32 +85,31 @@ static int migrate(const char *user, const char *pw, size_t pwlen, const char *s
     char *h = crypt_r(pw, stored, cd);
     int ok = h && h[0] != '*' && sp_streq_ct(h, stored);
     explicit_bzero(cd, sizeof *cd); free(cd);
-    if (!ok) { rc = BAD; goto out; }
+    if (!ok) {
+        /* torn state of an earlier run (shadow already peppered, account file still "pending"): repair it, never lock out */
+        if (sp_verify(key, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", cur); sp_set_account(user, s2); rc = OK; }
+        else rc = BAD;
+        goto out;
+    }
     char nh[512], st[16];
+    rc = OK;                                       /* the plain hash verified: a failed rewrite leaves the account "pending", never a lockout */
     if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh)) goto out;
     snprintf(st, sizeof st, "%u", cur);
-    int lk = lock_secure();
-    if (lk < 0) goto out;
-    /* shadow first: if the account file update fails the account stays "pending" with a peppered hash; `doctor` repairs it */
-    if (sp_rewrite_shadow(user, nh) == 0 && sp_set_account(user, st) == 0) rc = OK;
-    close(lk);
+    commit(user, stored, nh, st);
 out:
     explicit_bzero(key, sizeof key);
     return rc;
 }
 
 /* rotation: a verified login on an old pepper version moves the account to the current one */
-static void rehash(const char *user, const char *pw, size_t pwlen, unsigned ver)
+static void rehash(const char *user, const char *pw, size_t pwlen, unsigned ver, const char *stored)
 {
     unsigned cur = sp_current_version();
     unsigned char key[SP_KEYLEN];
     char nh[512], st[16];
     if (cur <= ver || sp_load_pepper(cur, key)) return;
-    if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh) == 0) {
-        int lk = lock_secure();
-        snprintf(st, sizeof st, "%u", cur);
-        if (lk >= 0) { if (sp_rewrite_shadow(user, nh) == 0) sp_set_account(user, st); close(lk); }
-    }
+    snprintf(st, sizeof st, "%u", cur);
+    if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh) == 0) commit(user, stored, nh, st);
     explicit_bzero(key, sizeof key);
 }
 
@@ -94,11 +125,21 @@ int main(int argc, char **argv)
     prctl(PR_SET_DUMPABLE, 0);
     setrlimit(RLIMIT_CORE, &(struct rlimit){0, 0});
     umask(077);
-    for (int fd = 3; fd < 64; fd++) close(fd);
+    /* the caller owns this process (real uid): it may signal us and set our limits. Become fully root, drop its limits (review F2). */
+    uid_t caller = getuid();
+    if (geteuid() == 0 && setresuid(0, 0, 0)) return ERR;
+    for (int r = 0; r < 1; r++) {
+        setrlimit(RLIMIT_FSIZE, &(struct rlimit){RLIM_INFINITY, RLIM_INFINITY});
+        setrlimit(RLIMIT_CPU, &(struct rlimit){RLIM_INFINITY, RLIM_INFINITY});
+        setrlimit(RLIMIT_NOFILE, &(struct rlimit){1024, 1024});
+    }
+    close_range(3, ~0U, 0);
+    for (int fd = 0; fd < 3; fd++) if (fcntl(fd, F_GETFD) < 0) { int n = open("/dev/null", O_RDWR); if (n != fd) return ERR; }
     signal(SIGPIPE, SIG_IGN);
+    signal(SIGXFSZ, SIG_IGN);
 
     if (argc == 3 && !strcmp(argv[1], "--bench")) {
-        if (getuid() != 0) return ERR;
+        if (caller != 0) return ERR;
         unsigned char k[SP_KEYLEN] = {1}; char h[256];
         struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a);
         if (sp_hash(k, "bench", "benchmark", 9, atoi(argv[2]), h, sizeof h)) return ERR;
@@ -109,8 +150,8 @@ int main(int argc, char **argv)
     if (argc != 2 || !argv[1][0] || strlen(argv[1]) > 255) return ERR;
     const char *user = argv[1];
     /* like unix_chkpwd: a non-root caller may only check its own account */
-    if (getuid() != 0) {
-        struct passwd *me = getpwuid(getuid());
+    if (caller != 0) {
+        struct passwd *me = getpwuid(caller);
         if (!me || strcmp(me->pw_name, user)) return ERR;
     }
 
@@ -133,7 +174,13 @@ int main(int argc, char **argv)
     else {
         int v = sp_verify(key, user, pw, pwlen, stored);
         rc = v < 0 ? ERR : v ? OK : BAD;
-        if (rc == OK) rehash(user, pw, pwlen, ver);     /* a failure here never fails the login */
+        if (rc == BAD) {                               /* torn rotation: shadow already on the current version, account file still on the old one */
+            unsigned cur = sp_current_version(); unsigned char k2[SP_KEYLEN];
+            if (cur > ver && sp_load_pepper(cur, k2) == 0 && sp_verify(k2, user, pw, pwlen, stored) == 1) {
+                char s2[16]; snprintf(s2, sizeof s2, "%u", cur); sp_set_account(user, s2); rc = OK;
+            }
+            explicit_bzero(k2, sizeof k2);
+        } else if (rc == OK) rehash(user, pw, pwlen, ver, stored);   /* a failure here never fails the login */
     }
 
     explicit_bzero(pw, cap);

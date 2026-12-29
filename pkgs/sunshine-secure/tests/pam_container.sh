@@ -45,13 +45,19 @@ usermod -p "$H" pepu
 t 0 chauthtok pepu 'pep pw' 'new pep pw'
 t 0 auth pepu 'new pep pw'
 t 1 auth pepu 'pep pw'
-t 1 chauthtok pepu 'wrong old' 'x y z w'
-t 0 auth pepu 'new pep pw'
+# root resets a forgotten password (no old password needed, like pam_unix)
+t 0 chauthtok pepu 'forgotten' 'root reset pw'
+t 0 auth pepu 'root reset pw'
+t 1 auth pepu 'new pep pw'
+t 1 chauthtok pepu 'x' 'short'          # too short for a peppered account
+# SIGCHLD ignored by the caller must not turn a wrong password into success (review F1)
+if env --ignore-signal=CHLD t/pamtest /pamd t auth pepu 'WRONG' >/dev/null 2>&1; then echo 'FAIL sigchld bypass'; fail=1; else echo 'ok   sigchld ignored: wrong password refused'; fi
+if env --ignore-signal=CHLD t/pamtest /pamd t auth root 'WRONG' >/dev/null 2>&1; then echo 'FAIL sigchld bypass root'; fail=1; else echo 'ok   sigchld ignored: unlisted account refused'; fi
 t 0 chauthtok plainu 'plain pw' 'plain new'     # unlisted: stock pam_unix
 t 0 auth plainu 'plain new'
 # fail closed: pepper lost
-mv /etc/sunshine/secure/pepper.d/v1.key /root/k; t 1 auth pepu 'new pep pw'; t 1 auth pendu 'pend pw'; mv /root/k /etc/sunshine/secure/pepper.d/v1.key
-t 0 auth pepu 'new pep pw'
+mv /etc/sunshine/secure/pepper.d/v1.key /root/k; t 1 auth pepu 'root reset pw'; t 1 auth pendu 'pend pw'; mv /root/k /etc/sunshine/secure/pepper.d/v1.key
+t 0 auth pepu 'root reset pw'
 # the real password reaches later modules: restore after chauthtok is exercised by the stack above (no failure = module returned success)
 [ $fail = 0 ] && echo ALL-PAM-OK
 exit $fail

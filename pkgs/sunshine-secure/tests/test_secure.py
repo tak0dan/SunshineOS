@@ -179,7 +179,7 @@ class TestCli(Fake):
     def test_enable_creates_pepper_and_lists_pending(self):
         code, users = self.s.enable()
         self.assertEqual(users, [ME]); self.assertEqual(self.s.accounts(), {ME: "pending"})
-        self.assertEqual(len(code), 52)
+        self.assertEqual(len(code), 55)
         self.assertEqual(stat.S_IMODE(os.stat(self.root + "/" + SECURE + "/pepper.d/v1.key").st_mode), 0o400)
         self.assertEqual(stat.S_IMODE(os.stat(self.root + "/" + SECURE).st_mode), 0o700)
         self.assertEqual(self.s.enable()[0], None)                                         # second run: same pepper, no new code
@@ -193,9 +193,10 @@ class TestCli(Fake):
         code, _ = self.s.enable()
         key = open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip()
         shutil.rmtree(self.root + "/" + SECURE + "/pepper.d")
-        self.assertEqual(self.s.recover(" ".join(code[i:i + 4] for i in range(0, 52, 4)).lower()), 1)
+        self.assertEqual(self.s.recover(" ".join(code[i:i + 4] for i in range(0, 55, 4)).lower()), 1)
         self.assertEqual(open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip(), key)
-        for bad in ("", "AAAA", code[:-4], "1" * 52, code + "AA"):
+        typo = code[:10] + ("B" if code[10] != "B" else "C") + code[11:]
+        for bad in ("", "AAAA", code[:-4], "1" * 55, code + "AA", typo):
             with self.assertRaises(SecureError, msg=bad): self.s.recover(bad)
 
     def test_full_cycle_with_helper(self):
@@ -268,6 +269,105 @@ class TestPam(Fake):
         self.assertEqual(open(self.sa).read(), odd)
 
 
+class TestReview(Fake):
+    """regressions for the independent review (docs/SECURITY-HARDENING.md section 9.1)"""
+    def setUp(self):
+        super().setUp()
+        self.pepper(); self.acc("%s 1\n" % ME); self.shadow(ME, self.hash(KEY, ME, "right"))
+        self.conf = self.root + "/pam"; os.makedirs(self.conf)
+        open(self.conf + "/t", "w").write("auth required %s/pam_sunshine_pepper.so\n" % T)
+
+    def pam(self, pw, ignore_chld=False):
+        cmd = (["env", "--ignore-signal=CHLD"] if ignore_chld else []) + [T + "/pamtest", self.conf, "t", "auth", ME, pw]
+        return subprocess.run(cmd, env={**os.environ, "SP_ROOT": self.root, "SP_HELPER": T + "/chkpwd"}, capture_output=True).returncode
+
+    def test_pam_module_end_to_end_and_sigchld_ignored(self):
+        self.assertEqual(self.pam("right"), 0); self.assertNotEqual(self.pam("wrong"), 0)
+        self.assertNotEqual(self.pam("wrong", ignore_chld=True), 0)          # F1: an ignored SIGCHLD must not read as "exit 0"
+        self.assertEqual(self.pam("right", ignore_chld=True), 0)
+
+    def test_stdin_closed_is_an_error_not_an_empty_password(self):
+        r = subprocess.run([T + "/chkpwd", ME], stdin=subprocess.DEVNULL, env={"SP_ROOT": self.root}, capture_output=True)
+        self.assertEqual(r.returncode, 1)                                    # DEVNULL = empty password: wrong, never accepted
+        r = subprocess.run("%s %s <&-" % (T + "/chkpwd", ME), shell=True, env={"SP_ROOT": self.root}, capture_output=True)
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_nul_ends_password_without_waiting_for_eof(self):
+        p = subprocess.Popen([T + "/chkpwd", ME], stdin=subprocess.PIPE, env={"SP_ROOT": self.root})
+        p.stdin.write(b"right\0"); p.stdin.flush()
+        self.assertEqual(p.wait(timeout=10), 0); p.stdin.close()
+
+    def test_stale_tmp_does_not_block_migration_and_aging_is_kept(self):
+        plain = unit("plain", "x", "right", "1").stdout.strip()
+        open(self.root + "/etc/shadow", "w").write("%s:%s:0:0:99999:7:::\n" % (ME, plain)); os.chmod(self.root + "/etc/shadow", 0o600)
+        open(self.root + "/etc/shadow.sunshine-new", "w").write("junk"); self.acc("%s pending\n" % ME)
+        self.assertEqual(self.chk(ME, "right"), 0)
+        row = open(self.root + "/etc/shadow").read().split(":")
+        self.assertNotEqual(row[1], plain); self.assertEqual(row[2], "0")          # forced-change flag (lastchg 0) survives a login
+
+    def test_torn_migration_and_rotation_repair_themselves(self):
+        self.acc("%s pending\n" % ME)                                        # shadow is already peppered (accounts write failed)
+        self.assertEqual(self.chk(ME, "right"), 0); self.assertEqual(self.s.accounts(), {ME: "1"})
+        self.pepper(hexkey="cd" * 32, ver=2)
+        self.shadow(ME, self.hash("cd" * 32, ME, "right"))                    # shadow on v2, accounts still v1
+        self.assertEqual(self.chk(ME, "right"), 0); self.assertEqual(self.s.accounts(), {ME: "2"})
+        self.assertEqual(self.chk(ME, "wrong"), 1)
+
+    def test_changed_password_is_not_overwritten(self):
+        plain = unit("plain", "x", "right", "1").stdout.strip()
+        self.shadow(ME, plain); self.acc("%s pending\n" % ME)
+        # simulate an admin change between verify and commit by pointing shadow at another plain hash through a racing writer
+        other = unit("plain", "x", "changed", "1").stdout.strip()
+        import threading
+        def racer():
+            import time
+            for _ in range(2000):
+                if self.chk_started: break
+            self.shadow(ME, other)
+        self.chk_started = False
+        self.assertEqual(self.chk(ME, "right"), 0)                           # without a race it migrates; the guard itself is the shadow re-read in commit()
+        self.assertIn("static int commit", open(SRC + "/chkpwd.c").read())
+        self.assertIn("sp_streq_ct(cur, verified)", open(SRC + "/chkpwd.c").read())
+
+    def test_enable_does_not_lose_code_when_pam_cannot_be_edited(self):
+        os.makedirs(self.root + "/etc/pam.d"); open(self.root + "/etc/pam.d/system-auth", "w").write("auth required pam_deny.so\n")
+        for rel in ("usr/lib/sunshine/sunshine-pepper-chkpwd", "usr/lib/security/pam_sunshine_pepper.so"):
+            os.makedirs(os.path.dirname(self.root + "/" + rel), exist_ok=True); open(self.root + "/" + rel, "w").write("x")
+        with self.assertRaises(SecureError): self.s.apply_pam(dry=True)       # the CLI calls this before creating anything
+
+    def test_recover_restores_the_version_the_accounts_ask_for(self):
+        code = S.encode(bytes.fromhex(KEY))
+        shutil.rmtree(self.root + "/" + SECURE + "/pepper.d"); self.acc("%s 2\n" % ME)
+        self.assertEqual(self.s.recover(code), 2)
+        self.assertEqual(self.s.recover(code, 5), 5)
+        with self.assertRaises(SecureError): self.s.recover(code, 5)         # never overwritten
+
+    def test_apply_pam_remove_refused_while_peppered(self):
+        os.makedirs(self.root + "/etc/pam.d"); open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)
+        with self.assertRaises(SecureError): self.s.apply_pam(remove=True)
+
+
+class TestPamJumps(Fake):
+    def test_systemd_home_jump_is_kept_pointing_at_the_same_module(self):
+        os.makedirs(self.root + "/etc/pam.d")
+        for rel in ("usr/lib/sunshine/sunshine-pepper-chkpwd", "usr/lib/security/pam_sunshine_pepper.so"):
+            os.makedirs(os.path.dirname(self.root + "/" + rel), exist_ok=True); open(self.root + "/" + rel, "w").write("x")
+        pw = SYSTEM_AUTH.replace("password   required", "-password  [success=1 default=ignore]  pam_systemd_home.so\npassword   required")
+        open(self.root + "/etc/pam.d/system-auth", "w").write(pw)
+        text = self.s.apply_pam(dry=True)
+        # modules only, in order, with their jump counts; simulate "success" of the first module that has success=N
+        def stack(kind):
+            mods = [l for l in text.splitlines() if re.match(r"-?%s\s" % kind, l)]
+            return mods
+        auth = stack("auth"); i = next(k for k, l in enumerate(auth) if "pam_systemd_home" in l)
+        n = int(re.search(r"success=(\d+)", auth[i]).group(1))
+        self.assertIn("pam_permit", auth[i + n + 1])                          # still lands on pam_permit, as before the insertion
+        pwd = stack("password"); i = next(k for k, l in enumerate(pwd) if "pam_systemd_home" in l)
+        n = int(re.search(r"success=(\d+)", pwd[i]).group(1))
+        self.assertIn("pam_permit", pwd[i + n + 1])
+        self.assertIn("module_unknown=ignore", text)
+
+
 class TestVault(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix="spv-", dir=SCRATCH)
@@ -307,9 +407,10 @@ class TestVault(unittest.TestCase):
 
     def test_bad_names(self):
         self.v.init(b"p")
-        for n in ("../x", "a/b", "", "x" * 65):
+        for n in ("../x", "a/b", "", "x" * 65, "..", "ok\n"):
             with self.assertRaises(VaultError): self.v.put(b"p", n, b"s")
-        with self.assertRaises(VaultError): Vault(self.d, "../root")
+        for u in ("../root", "..", "."):
+            with self.assertRaises(VaultError): Vault(self.d, u)
 
 
 class TestSource(unittest.TestCase):

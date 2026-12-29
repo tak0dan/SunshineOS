@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "pepper.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <security/pam_ext.h>
 #include <security/pam_modules.h>
 #include <signal.h>
@@ -25,22 +26,32 @@ static int run_helper(const char *user, const char *pw)
 #ifdef SP_TESTING
     if (getenv("SP_HELPER")) helper = getenv("SP_HELPER");
 #endif
-    if (pipe(p)) return 3;
-    if ((pid = fork()) < 0) { close(p[0]); close(p[1]); return 3; }
+    if (pipe2(p, O_CLOEXEC)) return 3;
+    /* a caller that ignores SIGCHLD or reaps every child would make waitpid fail: never read that as "exit 0" (review F1) */
+    struct sigaction dfl = { .sa_handler = SIG_DFL }, oldchld, ign = { .sa_handler = SIG_IGN }, oldpipe;
+    sigemptyset(&dfl.sa_mask); sigemptyset(&ign.sa_mask);
+    sigaction(SIGCHLD, &dfl, &oldchld); sigaction(SIGPIPE, &ign, &oldpipe);
+    int rc = 3;
+    if ((pid = fork()) < 0) goto done;
     if (!pid) {
-        dup2(p[0], 0); close(p[0]); close(p[1]);
+        if (p[0] != 0) dup2(p[0], 0);              /* dup2 clears close-on-exec on fd 0 */
+        else fcntl(0, F_SETFD, 0);
+        if (geteuid() == 0) { if (setresuid(0, 0, 0)) _exit(3); }   /* privileged caller (su, polkit helper): act as root like pam_unix */
         execl(helper, helper, user, (char *)NULL);
         _exit(3);
     }
-    close(p[0]);
-    void (*old)(int) = signal(SIGPIPE, SIG_IGN);
+    close(p[0]); p[0] = -1;
     size_t n = strlen(pw) + 1; const char *q = pw;
     while (n) { ssize_t w = write(p[1], q, n); if (w <= 0) break; q += w; n -= (size_t)w; }
-    close(p[1]);
-    signal(SIGPIPE, old);
-    int st = 0;
-    while (waitpid(pid, &st, 0) < 0 && errno == EINTR) ;
-    return WIFEXITED(st) ? WEXITSTATUS(st) : 3;
+    close(p[1]); p[1] = -1;
+    int st = -1; pid_t w;
+    while ((w = waitpid(pid, &st, 0)) < 0 && errno == EINTR) ;
+    rc = (w == pid && WIFEXITED(st)) ? WEXITSTATUS(st) : 3;
+done:
+    if (p[0] >= 0) close(p[0]);
+    if (p[1] >= 0) close(p[1]);
+    sigaction(SIGCHLD, &oldchld, NULL); sigaction(SIGPIPE, &oldpipe, NULL);
+    return rc;
 }
 
 PAM_EXTERN int pam_sm_authenticate(pam_handle_t *h, int flags, int argc, const char **argv)
@@ -83,18 +94,20 @@ PAM_EXTERN int pam_sm_chauthtok(pam_handle_t *h, int flags, int argc, const char
     int rc = PAM_AUTHTOK_ERR;
     if (flags & PAM_PRELIM_CHECK) {
         const char *old = NULL;
+        if (getuid() == 0) { rc = PAM_SUCCESS; goto end; }   /* root resets a forgotten password, as with pam_unix (review F9) */
         if (pam_get_authtok(h, PAM_OLDAUTHTOK, &old, NULL) == PAM_SUCCESS && old && run_helper(user, old) == 0 &&
             !sp_prehash(key, SP_KEYLEN, user, old, strlen(old), pre) && pam_set_item(h, PAM_OLDAUTHTOK, pre) == PAM_SUCCESS)
             rc = PAM_SUCCESS;
     } else if (flags & PAM_UPDATE_AUTHTOK) {
         const char *nw = NULL;
-        if (pam_get_authtok(h, PAM_AUTHTOK, &nw, NULL) == PAM_SUCCESS && nw &&
+        if (pam_get_authtok(h, PAM_AUTHTOK, &nw, NULL) == PAM_SUCCESS && nw && strlen(nw) >= 8 &&
             !sp_prehash(key, SP_KEYLEN, user, nw, strlen(nw), pre)) {
             char *keep = strdup(nw);
             if (keep && pam_set_data(h, "sunshine_pepper_orig", keep, wipe_cb) == PAM_SUCCESS &&
                 pam_set_item(h, PAM_AUTHTOK, pre) == PAM_SUCCESS) rc = PAM_SUCCESS;
         }
     } else rc = PAM_SUCCESS;
+end:
     explicit_bzero(key, sizeof key); explicit_bzero(pre, sizeof pre);
     return rc;
 }

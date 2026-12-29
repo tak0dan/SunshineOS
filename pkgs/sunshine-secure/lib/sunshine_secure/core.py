@@ -1,12 +1,12 @@
 """sunshine-secure: pepper lifecycle, PAM stack edit, doctor. Paths are relative to ROOT so that tests run on a fake root."""
-import base64, os, re, secrets, shutil, stat, subprocess, sys, json
+import base64, hashlib, os, re, secrets, shutil, stat, subprocess, sys, json
 
 SECURE = "etc/sunshine/secure"
 BEGIN, END = "# sunshine-secure begin (managed: sunshine-secure apply-pam)", "# sunshine-secure end"
 HELPER = "usr/lib/sunshine/sunshine-pepper-chkpwd"
 MODULE = "usr/lib/security/pam_sunshine_pepper.so"
-AUTH_LINE = "auth       [success=2 ignore=ignore default=1]  pam_sunshine_pepper.so"
-PW_PRE = "password   [success=ok ignore=ignore default=die]  pam_sunshine_pepper.so"
+AUTH_LINE = "auth       [success=2 ignore=ignore module_unknown=ignore open_err=ignore default=1]  pam_sunshine_pepper.so"   # a module that cannot load must not lock everybody out
+PW_PRE = "password   [success=ok ignore=ignore module_unknown=ignore open_err=ignore default=die]  pam_sunshine_pepper.so"
 PW_POST = "password   optional  pam_sunshine_pepper.so restore"
 
 
@@ -55,20 +55,27 @@ class S:
         path = self.p(rel)
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         tmp = path + ".new"
+        if os.path.lexists(tmp): os.unlink(tmp)       # left by a killed run
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
         with os.fdopen(fd, "w") as f:
             f.write(data); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, path)
 
-    def new_pepper(self, key=None):
-        """generate (or import: recovery) the next pepper version; returns (version, 52-char recovery code)"""
+    @staticmethod
+    def encode(key):
+        """recovery code: base32(key || first 2 bytes of SHA-256(key)); a typo is detected by the check bytes"""
+        return base64.b32encode(key + hashlib.sha256(key).digest()[:2]).decode().rstrip("=")
+
+    def new_pepper(self, key=None, version=None):
+        """generate (or import: recovery) a pepper version; returns (version, recovery code)"""
         key = key or secrets.token_bytes(32)
-        v = (self.versions() or [0])[-1] + 1
+        v = version or (self.versions() or [0])[-1] + 1
         os.makedirs(self.p(SECURE + "/pepper.d"), mode=0o700, exist_ok=True)
         os.chmod(self.p(SECURE), 0o700); os.chmod(self.p(SECURE + "/pepper.d"), 0o700)
         self._write_secret(SECURE + "/pepper.d/v%d.key" % v, key.hex() + "\n", 0o400)
-        self._write_secret(SECURE + "/pepper.d/current", "%d\n" % v, 0o600)
-        return v, base64.b32encode(key).decode().rstrip("=")
+        if v >= self.current():
+            self._write_secret(SECURE + "/pepper.d/current", "%d\n" % v, 0o600)
+        return v, self.encode(key)
 
     # ---- accounts
     def accounts(self):
@@ -118,12 +125,18 @@ class S:
         raw = code.replace(" ", "").replace("-", "").upper()
         raw += "=" * (-len(raw) % 8)
         try:
-            key = base64.b32decode(raw)
+            blob = base64.b32decode(raw)
         except Exception:
             raise SecureError("recovery code is not valid")
-        if len(key) != 32:
-            raise SecureError("recovery code has the wrong length")
-        return self.new_pepper(key)[0]
+        key, chk = blob[:32], blob[32:]
+        if len(blob) != 34 or hashlib.sha256(key).digest()[:2] != chk:
+            raise SecureError("recovery code is not valid (typo or wrong length)")
+        if version is None:                       # the version the accounts still ask for and the disk lacks, else the next one
+            asked = sorted({int(v) for v in self.accounts().values() if v.isdigit()} - set(self.versions()))
+            version = asked[0] if asked else None
+        if version is not None and os.path.exists(self.p(SECURE + "/pepper.d/v%d.key" % version)):
+            raise SecureError("pepper v%d exists already: not overwritten" % version)
+        return self.new_pepper(key, version)[0]
 
     def tune(self, target_ms=500):
         helper = self.p(os.environ.get("SUNSHINE_SECURE_HELPER", HELPER))
@@ -136,21 +149,57 @@ class S:
         return pick
 
     # ---- PAM stack edit (idempotent, refuses to leave a broken stack)
-    def apply_pam(self, remove=False):
+    @staticmethod
+    def _bump(lines, mtype, inserts):
+        """every numeric jump [success=N ...] of the stack `mtype` that skips over an insertion point grows by the inserted modules,
+        so that e.g. pam_systemd_home's success=2 still lands where it did (inserts: original module positions to insert before)"""
+        pos = -1
+        for i, l in enumerate(lines):
+            m = re.match(r"-?(\w+)\s+(.*)", l)
+            if l.lstrip().startswith("#") or not m or m.group(1) != mtype:
+                continue
+            pos += 1
+            orig = l
+            jm = re.search(r"\b(success|ignore|default|\w+)=(\d+)\b", l)
+            for jm in list(re.finditer(r"\b(\w+)=(\d+)\b", l)):
+                n = int(jm.group(2))
+                add = sum(1 for p in inserts if pos < p <= pos + n + 1) if n > 0 else 0
+                if add:
+                    l = l[:jm.start(2)] + str(n + add) + l[jm.end(2):]
+            if l != orig:                                   # remember the original so that removal and re-apply are exact
+                l = l.rstrip("\n") + "  # sunshine-secure-orig:" + base64.b64encode(orig.rstrip("\n").encode()).decode() + "\n"
+            lines[i] = l
+        return lines
+
+    def apply_pam(self, remove=False, dry=False, force=False):
         if not remove and not (os.path.isfile(self.p(HELPER)) and os.path.isfile(self.p(MODULE))):
             raise SecureError("module or helper is not installed: the stack is not changed (a missing module would lock everybody out)")
+        if remove and not force and any(v.isdigit() for v in self.accounts().values()):
+            raise SecureError("accounts are peppered: removing the module locks them out (their hash is of the pre-hash). Set new passwords first or use --force")
         path = self.p("/etc/pam.d/system-auth")
         text = open(path).read()
         text = re.sub(r"(?m)^%s\n.*?^%s\n" % (re.escape(BEGIN), re.escape(END)), "", text, flags=re.S)
+        text = re.sub(r"(?m)^.*  # sunshine-secure-orig:(\S+)$", lambda m: base64.b64decode(m.group(1)).decode(), text)
         if not remove:
             lines = text.splitlines(keepends=True)
-            ai = next((i for i, l in enumerate(lines) if re.match(r"auth\s+\[?.*pam_unix\.so", l)), None)
-            pi = next((i for i, l in enumerate(lines) if re.match(r"password\s+.*pam_unix\.so", l)), None)
+            def modpos(mtype, rx):
+                n = -1
+                for i, l in enumerate(lines):
+                    m = re.match(r"-?(\w+)\s", l)
+                    if l.lstrip().startswith("#") or not m or m.group(1) != mtype: continue
+                    n += 1
+                    if re.search(rx, l): return i, n
+                return None, None
+            ai, apos = modpos("auth", r"pam_unix\.so")
+            pi, ppos = modpos("password", r"pam_unix\.so")
             if ai is None or pi is None:
                 raise SecureError("system-auth has no pam_unix auth/password line: not changed")
-            # the jump counts assume faillock authfail directly after pam_unix, as in Arch: check it, never guess
+            # the layout this was written for: faillock authfail directly after pam_unix
             if not re.match(r"auth\s+\[default=die\]\s+pam_faillock\.so\s+authfail", lines[ai + 1] if ai + 1 < len(lines) else ""):
                 raise SecureError("system-auth differs from the layout the jumps were written for: not changed")
+            lines = self._bump(lines, "auth", [apos])
+            lines = self._bump(lines, "password", [ppos, ppos + 1])
+            ai, _ = modpos("auth", r"pam_unix\.so"); pi, _ = modpos("password", r"pam_unix\.so")
             blk = lambda *l: BEGIN + "\n" + "".join(x + "\n" for x in l) + END + "\n"
             lines[pi + 1:pi + 1] = [blk(PW_POST)]
             lines[pi:pi] = [blk(PW_PRE)]
@@ -158,10 +207,13 @@ class S:
             text = "".join(lines)
         if "pam_unix.so" not in text:
             raise SecureError("result would have no pam_unix: refused")
+        if dry:
+            return text
         if not os.path.exists(path + ".sunshine-orig"):
             shutil.copy2(path, path + ".sunshine-orig")
         tmp = path + ".new"
-        open(tmp, "w").write(text)
+        with open(tmp, "w") as f:
+            f.write(text); f.flush(); os.fsync(f.fileno())
         os.chmod(tmp, stat.S_IMODE(os.stat(path).st_mode))
         os.replace(tmp, path)
 
