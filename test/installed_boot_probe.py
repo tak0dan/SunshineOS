@@ -39,6 +39,54 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
     ))
 
 
+def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.sleep, boot_wait=90, unlock_wait=20, tag=""):
+    """From a freshly started installed guest to a root SSH channel: unlock LUKS, wait, log in on the greeter, run user-ssh.
+    tag ("" or e.g. "-2nd") names the evidence files. Raises RuntimeError / TimeoutExpired on failure."""
+    if case["encryption"] == "on":
+        sleep(unlock_wait)
+        typed = qvm(["type", luks_password + "\n"], env, timeout=30)
+        if typed.returncode:
+            raise RuntimeError(typed.stderr or "could not type LUKS passphrase")
+    sleep(boot_wait)
+    # sunshine-sddm-sunrise hides its controls after inactivity. Wake the
+    # greeter over an empty corner before saving evidence and typing.
+    awakened = qvm(["click", "20", "20"], env, timeout=30)
+    if awakened.returncode:
+        raise RuntimeError(awakened.stderr or "could not wake the login screen")
+    sleep(3)
+    # Capture the login screen, then enter only the password. Sunshine's
+    # SDDM theme preselects the installed user and focuses passField.
+    screen = qvm(["shot", str(artifact_dir / f"installed{tag}-login.png")], env, timeout=30)
+    if screen.returncode:
+        raise RuntimeError(screen.stderr or "could not capture installed login screen")
+    entered = qvm(["type", password], env, timeout=30)
+    if entered.returncode:
+        raise RuntimeError(entered.stderr or "could not enter installed password")
+    # Click the visible login button. Tab navigation also reaches power
+    # controls in the greeter's custom focus chain and is unsafe to probe.
+    submitted = qvm(["key", "ret"], env, timeout=30)   # the arrow button's place depends on the theme and the screen size; Enter always submits
+    if submitted.returncode:
+        raise RuntimeError(submitted.stderr or "could not submit installed login")
+    immediate = qvm(["shot", str(artifact_dir / f"installed{tag}-submitted.png")], env, timeout=30)
+    if immediate.returncode:
+        (artifact_dir / f"installed{tag}-submitted-capture.log").write_text(immediate.stderr or immediate.stdout)
+    sleep(int(os.environ.get("SUNSHINE_AFTER_LOGIN_WAIT", "30")))   # a heavier desktop (Plasma with a big payload) needs longer before a typed terminal command is received
+    checkpoint = artifact_dir / f"installed{tag}-after-login.png"
+    try:
+        captured = qvm(["shot", str(checkpoint)], env, timeout=30)
+        if captured.returncode:
+            (artifact_dir / f"installed{tag}-after-login-capture.log").write_text(captured.stderr or captured.stdout)
+    except (OSError, subprocess.TimeoutExpired) as capture_error:
+        (artifact_dir / f"installed{tag}-after-login-capture.log").write_text(f"{type(capture_error).__name__}: {capture_error}\n")
+    # First-login windows (Sunshine Store's "What are you into?", Welcome) take the focus, and the KRunner/Konsole typing then goes into them.
+    for _ in range(2):
+        qvm(["key", "alt-f4"], env, timeout=30)
+        sleep(2)
+    login = qvm(["user-ssh", password], env, timeout=180)
+    if login.returncode:
+        raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
+
+
 def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
           artifact_dir: pathlib.Path, *, qvm, sleep=time.sleep,
           boot_wait: int = 90, unlock_wait: int = 20,
@@ -60,49 +108,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         started = qvm(args, env, timeout=120)
         if started.returncode:
             raise RuntimeError(started.stderr or started.stdout or "QEMU disk boot failed")
-        if case["encryption"] == "on":
-            sleep(unlock_wait)
-            typed = qvm(["type", luks_password + "\n"], env, timeout=30)
-            if typed.returncode:
-                raise RuntimeError(typed.stderr or "could not type LUKS passphrase")
-        sleep(boot_wait)
-        # sunshine-sddm-sunrise hides its controls after inactivity. Wake the
-        # greeter over an empty corner before saving evidence and typing.
-        awakened = qvm(["click", "20", "20"], env, timeout=30)
-        if awakened.returncode:
-            raise RuntimeError(awakened.stderr or "could not wake the login screen")
-        sleep(3)
-        # Capture the login screen, then enter only the password. Sunshine's
-        # SDDM theme preselects the installed user and focuses passField.
-        screen = qvm(["shot", str(artifact_dir / "installed-login.png")], env, timeout=30)
-        if screen.returncode:
-            raise RuntimeError(screen.stderr or "could not capture installed login screen")
-        entered = qvm(["type", password], env, timeout=30)
-        if entered.returncode:
-            raise RuntimeError(entered.stderr or "could not enter installed password")
-        # Click the visible login button. Tab navigation also reaches power
-        # controls in the greeter's custom focus chain and is unsafe to probe.
-        submitted = qvm(["key", "ret"], env, timeout=30)   # the arrow button's place depends on the theme and the screen size; Enter always submits
-        if submitted.returncode:
-            raise RuntimeError(submitted.stderr or "could not submit installed login")
-        immediate = qvm(["shot", str(artifact_dir / "installed-submitted.png")], env, timeout=30)
-        if immediate.returncode:
-            (artifact_dir / "installed-submitted-capture.log").write_text(immediate.stderr or immediate.stdout)
-        sleep(int(os.environ.get("SUNSHINE_AFTER_LOGIN_WAIT", "30")))   # a heavier desktop (Plasma with a big payload) needs longer before a typed terminal command is received
-        checkpoint = artifact_dir / "installed-after-login.png"
-        try:
-            captured = qvm(["shot", str(checkpoint)], env, timeout=30)
-            if captured.returncode:
-                (artifact_dir / "installed-after-login-capture.log").write_text(captured.stderr or captured.stdout)
-        except (OSError, subprocess.TimeoutExpired) as capture_error:
-            (artifact_dir / "installed-after-login-capture.log").write_text(f"{type(capture_error).__name__}: {capture_error}\n")
-        # First-login windows (Sunshine Store's "What are you into?", Welcome) take the focus, and the KRunner/Konsole typing then goes into them.
-        for _ in range(2):
-            qvm(["key", "alt-f4"], env, timeout=30)
-            sleep(2)
-        login = qvm(["user-ssh", password], env, timeout=180)
-        if login.returncode:
-            raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
+        login(env, case, password, luks_password, artifact_dir, qvm=qvm, sleep=sleep, boot_wait=boot_wait, unlock_wait=unlock_wait)
         verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
         (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
         if verified.returncode:
