@@ -6,6 +6,7 @@
 #   sunshine-repo order [check|fix]   only the order (lib/sunshine/repo_order.py, the one implementation); fix says what moved
 #   sunshine-repo ensure     add or repair the section (root; keeps a copy of the old file as pacman.conf.pre-sunshine)
 #   sunshine-repo url        print the server address
+#   sunshine-repo testing enable|disable|status [--dry-run]   the opt-in ALPHA repository [sunshine-testing] (see docs/REPOSITORIES.md); off by default
 # Options: --quiet. Used by sunshine-doctor, sunshine-fix-pacman, sunshine-update-run and a pacman hook (after pacman itself is upgraded).
 # The address comes from /usr/share/sunshine/channels.conf (package sunshine-keyring), the one place it is written.
 CHANNELS=${SUNSHINE_CHANNELS:-/usr/share/sunshine/channels.conf}
@@ -60,6 +61,7 @@ ensure_chaotic() {
   say fixed "[chaotic-aur] repository added"; touch /run/sunshine-repo-changed 2>/dev/null; return 0
 }
 case "$mode" in
+  testing) shift; case "${1:-}" in enable|disable|status) SUNSHINE_CHANNELS=$CHANNELS exec sunshine-repos testing "$@";; *) echo "usage: sunshine-repo testing enable|disable|status [--dry-run]" >&2; exit 2;; esac;;
   url) echo "$URL";;
   check)
     if ! grep -q '^\[sunshine\]' "$CONF"; then say bad "the [sunshine] repository is missing from $CONF"; exit 1; fi
@@ -89,5 +91,5 @@ case "$mode" in
     fi
     order_repos
     say fixed "[sunshine] repository restored in $CONF"; ensure_multilib; ensure_chaotic;;
-  *) echo "usage: sunshine-repo check|ensure|order [check|fix]|url [--quiet]" >&2; exit 2;;
+  *) echo "usage: sunshine-repo check|ensure|order [check|fix]|url|testing enable|disable|status [--quiet]" >&2; exit 2;;
 esac

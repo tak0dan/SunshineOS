@@ -58,3 +58,11 @@ trusted_fingerprints = [
 ]
 builder_fingerprints = ["889B5EBDDD505A683621900DAF1D2199EF0A3CCF"]
 source = "https://steamdeck-packages.steamos.cloud/archlinux-mirror/"
+
+[[repo]]
+id = "testing"
+name = "Sunshine testing (alpha)"
+desc = "ALPHA channel of the Sunshine repository family: Blood (<tool>-blood) and CursedC (<tool>-cursedc) ports and other experiments. Same signing key as [sunshine]; same-named packages of [sunshine] win. Off unless you switch it on."
+place = "bottom"
+needs_key_fingerprint = "D529E172B85954614BE625CDA74372511A583EBA"
+source = "https://github.com/tak0dan/SunshineOS/blob/main/docs/REPOSITORIES.md"

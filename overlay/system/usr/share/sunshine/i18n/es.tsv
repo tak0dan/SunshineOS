@@ -1188,3 +1188,8 @@ no integrity manifest installed (reinstall sunshine-base)	no hay manifiesto de i
 no packaged fallback payload	el paquete no incluye el conjunto de reserva
 updating itself first, then continuing	se actualiza a sí mismo primero y luego continúa
 a newer sunshine-update is available	hay una versión más nueva de sunshine-update
+ALPHA: these packages are experimental (Blood and CursedC ports) and may break. They never replace packages of the stable repository.	ALFA: estos paquetes son experimentales (ports de Blood y CursedC) y pueden fallar. Nunca reemplazan paquetes del repositorio estable.
+Dry run: nothing was changed. This would be added:	Simulación: no se ha cambiado nada. Se añadiría:
+Dry run: nothing was changed. The section would be removed.	Simulación: no se ha cambiado nada. Se quitaría la sección.
+Sunshine testing is on (alpha repository)	Sunshine testing está activado (repositorio alfa)
+Sunshine testing is off (alpha repository)	Sunshine testing está desactivado (repositorio alfa)

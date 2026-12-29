@@ -1188,3 +1188,8 @@ no integrity manifest installed (reinstall sunshine-base)	маніфест ці�
 no packaged fallback payload	у пакеті немає резервного набору файлів
 updating itself first, then continuing	оновлює себе першим, потім продовжує
 a newer sunshine-update is available	доступна новіша версія sunshine-update
+ALPHA: these packages are experimental (Blood and CursedC ports) and may break. They never replace packages of the stable repository.	АЛЬФА: ці пакунки експериментальні (порти Blood і CursedC) і можуть зламатися. Вони ніколи не замінюють пакунки стабільного репозиторію.
+Dry run: nothing was changed. This would be added:	Пробний запуск: нічого не змінено. Буде додано:
+Dry run: nothing was changed. The section would be removed.	Пробний запуск: нічого не змінено. Розділ буде вилучено.
+Sunshine testing is on (alpha repository)	Sunshine testing увімкнено (альфа-репозиторій)
+Sunshine testing is off (alpha repository)	Sunshine testing вимкнено (альфа-репозиторій)

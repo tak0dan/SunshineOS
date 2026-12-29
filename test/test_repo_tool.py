@@ -53,6 +53,24 @@ class Tool(unittest.TestCase):
         self.run_tool("ensure", "--quiet")
         self.assertEqual(self.repos(), ["core", "extra", "multilib", "chaotic-aur", "sunshine"])
 
+    def test_an_enabled_testing_section_after_sunshine_is_in_order_and_survives_ensure(self):
+        self.conf.write_text("[options]\n\n" + ARCH + CHA + SUN + "[sunshine-testing]\nServer = https://example.invalid/repo-testing\n\n")
+        self.assertEqual(self.run_tool("check", "--quiet").returncode, 0)
+        self.assertEqual(self.run_tool("ensure", "--quiet").returncode, 0)
+        self.assertEqual(self.repos(), ["core", "extra", "multilib", "chaotic-aur", "sunshine", "sunshine-testing"])
+        self.conf.write_text("[options]\n\n" + ARCH + CHA + "[sunshine-testing]\nServer = x\n\n" + SUN)       # testing above sunshine: the order fixer puts it back below
+        self.run_tool("ensure", "--quiet")
+        self.assertEqual(self.repos(), ["core", "extra", "multilib", "chaotic-aur", "sunshine", "sunshine-testing"])
+
+    def test_testing_words_go_to_sunshine_repos_and_nothing_else_does(self):
+        fake = self.t / "bin" / "sunshine-repos"
+        fake.write_text('#!/bin/sh\necho "repos $*"\n'); fake.chmod(0o755)
+        r = self.run_tool("testing", "enable", "--dry-run")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "repos testing enable --dry-run"), r.stderr)
+        self.assertEqual(self.run_tool("testing", "status").stdout.strip(), "repos testing status")
+        self.assertEqual(self.run_tool("testing", "bogus").returncode, 2)
+        self.assertEqual(self.run_tool("testing").returncode, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
