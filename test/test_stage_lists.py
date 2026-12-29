@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MARKER = "# --- Offline completeness"
+MARKER = "# --- Deferred first-update package catalogue"
 
 
 class StageLists(unittest.TestCase):
