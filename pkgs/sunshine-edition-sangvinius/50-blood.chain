@@ -1,0 +1,4 @@
+# Sangvinius: Blood ports first, then the Rust ports of its parent Ferruginea, then the shell original (always last).
+# Read by the ports shim of sunshine-rust-switch as a drop-in that replaces the package default ("rust"). Remove this file, or run
+# `sunshine-rust-switch off`, to get the previous behaviour; the originals are never touched.
+blood rust

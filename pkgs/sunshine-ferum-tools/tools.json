@@ -223,7 +223,7 @@
     "package": "sunshine-clock-blood",
     "source": "pkgs/sunshine-clock-blood"
    },
-   "blood_override": null
+   "blood_override": "overrides ferruginea:sunshine-clock-rust with sunshine-clock-blood"
   },
   {
    "id": "sunshine-conflicts",
@@ -242,7 +242,7 @@
     "package": "sunshine-conflicts-blood",
     "source": "pkgs/sunshine-conflicts-blood"
    },
-   "blood_override": null
+   "blood_override": "overrides ferruginea:sunshine-conflicts-rust with sunshine-conflicts-blood"
   },
   {
    "id": "sunshine-crypt-setup",
@@ -500,7 +500,7 @@
    "id": "sunshine-flavor",
    "kind": "python",
    "risk": "root-writing",
-   "lines": 614,
+   "lines": 629,
    "status": "portable",
    "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "pkgs/sunshine-starmap/bin/sunshine-flavor",
@@ -1050,10 +1050,10 @@
     "built_from": "pkgs/sunshine-prompt-rust"
    },
    "blood": {
-    "package": "sunshine-prompt-blood (branch shrimp/sangvinius, not merged)",
-    "source": null
+    "package": "sunshine-prompt-blood",
+    "source": "pkgs/sunshine-prompt-blood"
    },
-   "blood_override": null
+   "blood_override": "overrides ferruginea:sunshine-prompt-rust with sunshine-prompt-blood"
   },
   {
    "id": "sunshine-readonly",
@@ -1107,7 +1107,7 @@
    "id": "sunshine-repo",
    "kind": "shell",
    "risk": "root-writing",
-   "lines": 95,
+   "lines": 99,
    "status": "portable",
    "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "profile/airootfs/usr/local/bin/sunshine-repo",
@@ -1119,7 +1119,7 @@
    "id": "sunshine-repos",
    "kind": "python",
    "risk": "root-writing",
-   "lines": 486,
+   "lines": 552,
    "status": "portable",
    "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "overlay/system/usr/local/bin/sunshine-repos",
@@ -1552,7 +1552,7 @@
     "package": "sunshine-update-space-blood",
     "source": "pkgs/sunshine-update-space-blood"
    },
-   "blood_override": null
+   "blood_override": "overrides ferruginea:sunshine-update-space-rust with sunshine-update-space-blood"
   },
   {
    "id": "sunshine-update-tray",
@@ -1606,7 +1606,7 @@
    "id": "sunshine-welcome",
    "kind": "python+gui",
    "risk": "root-writing",
-   "lines": 432,
+   "lines": 433,
    "status": "blocked",
    "reason": "graphical (Qt/GTK/dialog): std-only Rust has no toolkit; a Qt crate would be a large vendored dependency",
    "original": "profile/airootfs/usr/local/bin/sunshine-welcome",

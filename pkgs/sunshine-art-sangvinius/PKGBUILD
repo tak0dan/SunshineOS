@@ -1,0 +1,47 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-art-sangvinius
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Sunshine OS Sangvinius edition logo and five red, velvet and black procedural wallpapers'
+arch=('any')
+url='https://github.com/tak0dan/sunshine-art-sangvinius'
+license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
+_art_commit=cdd69defa184421d9d0070e21ac5fd170eea07ec   # commit of tak0dan/sunshine-art-sangvinius that holds these files
+source=(
+  "logo.png::https://raw.githubusercontent.com/tak0dan/sunshine-art-sangvinius/${_art_commit}/logo.png"
+  "logo-256.png::https://raw.githubusercontent.com/tak0dan/sunshine-art-sangvinius/${_art_commit}/logo-256.png"
+  "logo-mono.png::https://raw.githubusercontent.com/tak0dan/sunshine-art-sangvinius/${_art_commit}/logo-mono.png"
+)
+for n in 1 2 3 4 5; do
+  source+=("wallpaper-$n-1920x1080.jpg::https://raw.githubusercontent.com/tak0dan/sunshine-art-sangvinius/${_art_commit}/wallpaper-$n-1920x1080.jpg")
+  source+=("wallpaper-$n-3840x2160.jpg::https://raw.githubusercontent.com/tak0dan/sunshine-art-sangvinius/${_art_commit}/wallpaper-$n-3840x2160.jpg")
+done
+sha256sums=(38e5bce7e17045b8d86f55c8bfdcbfe53610af0f487e7607b5bb68e4a31e2fa8
+            9157ea521eda923f0ac88af34d34c075df4a1b04c7a00f9a26df0fb61cc756f8
+            eb5e2805f19643cfc5b8375c8ac44a5a5b420d9c282e6037f5cbe99d6bbd3284
+            2c8c85e3e885c1f1035e5ff9b333ccd41c33895fb6321d5dd2671bb740373bbd
+            d2bdddac625a2a3c380569016206f15c44a266ced1a02543d4434967dcb65903
+            0886091dfb282ea408927dd54a2d6fbc52a8cd6696d482cb9b8ea969b76c3f1f
+            09e60e4185c9e5303b8df60a82a31b5c203405f1ee2438dda6fe4510743e6ddc
+            c3457962feebde3d282d49ecf741d6c3818c9744e065beeb926666755405a28e
+            9d651a68283672d3c736ffe4fbab83d4b6b92583498764ea60e23fdc7ba59516
+            954ee949312d3701cb92fed5928394193c7231b73ae00cdd8015b669a3584558
+            88fcc5a32631b27320e11808981c359de8a41a782c2addf90e5552424c62378d
+            a677c2f436a62d833e0570d92825023e78d26b76a21930d52c4502f83a81e091
+            ef0839265191aa195ce3504bc0da0dfd4c22f604819c79cb058eccbe775a4795)
+
+package() {
+  local sun=sangvinius Sun=Sangvinius n ext=jpg d
+  install -Dm644 -t "$pkgdir/usr/share/sunshine/editions/$sun" "$srcdir/logo.png" "$srcdir/logo-256.png" "$srcdir/logo-mono.png"
+  for n in 1 2 3 4 5; do
+    d="$pkgdir/usr/share/wallpapers/Sunshine-$Sun-$n"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$d/contents/images/3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/images/1920x1080.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/screenshot.$ext"
+    printf '{ "KPlugin": { "Id": "Sunshine-%s-%s", "Name": "Sunshine %s %s", "Authors": [ { "Name": "SunshineOS" } ], "License": "LicenseRef-SunshineOS-Images" } }\n' "$Sun" "$n" "$Sun" "$n" > "$d/metadata.json"
+    chmod 644 "$d/metadata.json"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-1920x1080.$ext"
+  done
+  install -Dm644 "$startdir/IMAGES-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
+}

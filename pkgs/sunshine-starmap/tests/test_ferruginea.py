@@ -36,7 +36,8 @@ class Identity(unittest.TestCase):
     def test_order_leaves_the_next_slot_free_for_sangvinius(self):
         orders = sorted(flavor(n[:-5])["order"] for n in os.listdir(FLAVORS) if n.endswith(".json"))
         self.assertEqual(flavor()["order"], 13)
-        self.assertNotIn(14, orders)                           # Sangvinius takes 14: no renumbering, no code change (StarMap.cpp sorts by `order`)
+        self.assertEqual(flavor("sangvinius")["order"], 14)    # Sangvinius took the reserved slot: no renumbering, no code change (StarMap.cpp sorts by `order`)
+        self.assertEqual(orders, list(range(1, 15)))
 
     def test_colours_are_the_design_maths_ones(self):
         g = generator(); rm = g.ramps(); ident = g.identity(rm)

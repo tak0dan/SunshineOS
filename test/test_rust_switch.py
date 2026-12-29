@@ -48,6 +48,18 @@ class Switch(unittest.TestCase):
         self.put("rust", "tool", 'echo rust "$@"; exit 3')
         self.assertEqual(self.call("a b", "c"), (3, "rust a b c", ""))
 
+    def test_dropin_chain_overrides_the_base_file(self):
+        self.put("rust", "tool", 'echo rust; exit 3')
+        self.put("blood", "tool", 'echo blood; exit 4')
+        self.assertEqual(self.call()[1], "rust")                       # the package's own chain: rust only
+        d = self.t / "etc/sunshine/ports.chain.d"; d.mkdir()
+        (d / "50-blood.chain").write_text("blood rust\n")             # Sangvinius
+        self.assertEqual(self.call()[:2], (4, "blood"))
+        (d / "60-x.chain").write_text("rust\n")                       # the last name wins
+        self.assertEqual(self.call()[1], "rust")
+        (d / "60-x.chain").write_text("# nothing\n")                  # an empty chain: the original
+        self.assertEqual(self.call()[:2], (5, "original"))
+
     def test_missing_port_falls_back(self):
         self.assertEqual(self.call("x"), (5, "original x", ""))
 

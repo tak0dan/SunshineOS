@@ -106,6 +106,9 @@ class Flavors(unittest.TestCase):
         self.assertTrue(fe["available"] and fe["network_required"] and fe["stability"] == "alpha")
         self.assertEqual(fe["connected_to"], ["sol"])
         self.assertIn("sunshine-art-ferruginea", fe["sunshine"])
+        sa = flavors["sangvinius"]   # alpha, online-only, child of Ferruginea
+        self.assertTrue(sa["available"] and sa["network_required"] and sa["stability"] == "alpha")
+        self.assertEqual((sa["parent"], sa["connected_to"]), ("ferruginea", ["ferruginea"]))
 
     def test_every_arch_sun_preselects_one_primary_desktop(self):
         # the Calamares apps page refuses to go on without it ("This Sun needs exactly one preselected primary desktop")

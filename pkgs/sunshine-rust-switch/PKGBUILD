@@ -16,5 +16,5 @@ package() {
   install -Dm755 "$s/sunshine-rust-switch" "$pkgdir/usr/bin/sunshine-rust-switch"
   install -Dm644 "$s/sunshine-ferruginea.sh" "$pkgdir/etc/profile.d/sunshine-ferruginea.sh"
   install -Dm644 "$s/ports.chain" "$pkgdir/etc/sunshine/ports.chain"
-  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin" "$pkgdir/usr/lib/sunshine/rust"
+  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin" "$pkgdir/usr/lib/sunshine/rust" "$pkgdir/etc/sunshine/ports.chain.d"
 }

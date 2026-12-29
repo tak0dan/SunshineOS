@@ -11,7 +11,7 @@ arch=('x86_64')
 url='https://github.com/tak0dan/SunshineOS'
 # the program is GPL-3.0-or-later; the compiled binary also contains Blood's standard library and runtime (MIT, plus the notices in THIRD-PARTY-NOTICES.md)
 license=('GPL-3.0-or-later' 'MIT')
-depends=('glibc' 'coreutils' 'systemd')
+depends=('glibc' 'coreutils' 'systemd' 'sunshine-rust-switch')
 makedepends=('clang>=16' 'tar')
 optdepends=('sunshine-base: translated messages (the word lists and ui.sh of the Sunshine tools)')
 options=('!debug')
@@ -20,7 +20,7 @@ source=('package.blood' 'common.blood' 'main.blood'
 noextract=("blood-$_blood-linux-x86_64.tar.gz")
 sha256sums=('fdedbe7c8c3ed42b58692babd4ca5fc1bde47d3dbca66c801992b4883a7387e2'
             '26f18f2ebf5a0a2058541246a545d9064f3b9084d91504a743de868bc6598b45'
-            '068901f4f8bf48f81441cc12fe06777e63e4420bc0043528abe3ec40e5632574'
+            '1c89f8f44d83ef3631832ba949a5e5377d98296ce400453c6aebc262e04e4f4a'
             '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6')
 
 prepare() {
@@ -51,6 +51,10 @@ check() {
 
 package() {
   install -Dm755 "$srcdir/sunshine-clock-blood" "$pkgdir/usr/bin/sunshine-clock-blood"
+  # reached through the ports shim of Ferruginea's sunshine-rust-switch (chain "blood rust" on Sangvinius); the original is never touched
+  install -Dm755 "$srcdir/sunshine-clock-blood" "$pkgdir/usr/lib/sunshine/blood/sunshine-clock"
+  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
+  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-clock"
   install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
   install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
   install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"

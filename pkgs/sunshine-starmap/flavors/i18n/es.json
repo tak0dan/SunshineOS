@@ -164,5 +164,16 @@
    "Cada herramienta en Rust sustituye a su gemela de Sol solo tras pasar las mismas pruebas; nada se afirma antes",
    "Arte en rojo, naranja oxidado, naranja, gris y óxido: cinco fondos de pantalla procedurales y un logotipo"
   ]
+ },
+ "sangvinius": {
+  "tagline": "Ferruginea, con Blood en lugar de Rust",
+  "description": "Alfa, primer paso. Un Sol hijo de Ferruginea: tiene todo lo que tiene Ferruginea (el sistema Sol, las herramientas en Rust y su fuente de paquetes) y después sustituye una herramienta de línea de comandos de Sunshine por su versión en Blood donde exista. Blood es un lenguaje joven (versión 0.0.26, sin promesa de compatibilidad antes de la 1.0), así que de momento solo se han portado herramientas pequeñas de solo lectura o de nivel de usuario: cuatro, cada una probada frente al original en shell con los mismos datos de prueba. Orden de las fuentes de paquetes: primero sunshine-sangvine (herramientas en Blood), luego sunshine-ferum (Rust) y luego sunshine. En ejecución el orden es Blood, Rust y el original, y una herramienta en Blood que no puede arrancar cede el paso a la siguiente; las rutas de root, arranque y hooks de pacman usan siempre los originales. Un solo comando, sunshine-rust-switch off, devuelve los originales. La fuente de paquetes de Blood aún no está publicada, así que hoy el Sol se instala como Ferruginea con su propio arte en rojo, terciopelo y negro y espera las herramientas. Necesita conexión a internet para instalarse. No probada en hardware real.",
+  "needs_network": "Se necesita conexión a internet para seleccionar e instalar Sangvinius: sus herramientas en Blood vienen de la fuente de paquetes sunshine-sangvine y las herramientas en Rust de su padre, de sunshine-ferum.",
+  "features": [
+   "Todo lo de Ferruginea, heredado una sola vez: sistema Sol, herramientas en Rust y su fuente de paquetes",
+   "Herramientas en Blood delante de las de Rust: comprobación del reloj, conflictos, espacio de actualización y estilo del prompt, cada una probada frente al original en shell",
+   "Cadena de reserva Blood, Rust, original; las rutas de root, arranque y hooks nunca usan puertos",
+   "Arte en rojo, rojo terciopelo y negro: cinco fondos de pantalla procedurales y un logotipo (una gota de sangre con un pliegue de terciopelo)"
+  ]
  }
 }
