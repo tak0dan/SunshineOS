@@ -1,0 +1,32 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Opt-in, in no base or ISO list: the CursedC translators, written in C. holyc2c (HolyC to C) and c2holyc (a C subset to HolyC for
+# TempleOS), man pages, the cursed.h runtime header (LGPL), the Temple API header and runtime/Libc.HC.
+# The source is the release tarball made by `make dist` in https://github.com/tak0dan/cursedc (git archive | gzip -n, reproducible);
+# upload it as the asset cursedc-$pkgver.tar.gz of release v$pkgver, then makepkg downloads exactly that file.
+# The Temple tool packages (sunshine-temple-*-cursedc) do NOT depend on this: they ship the generated .HC and the .c.
+pkgname=cursedc
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='CursedC translators: HolyC to C (holyc2c) and a C subset to HolyC (c2holyc), plain C, no Python'
+arch=('x86_64' 'aarch64')
+url='https://github.com/tak0dan/cursedc'
+license=('GPL-3.0-or-later' 'LGPL-3.0-or-later')   # tools GPL, include/cursed.h LGPL
+makedepends=('gcc' 'make')
+options=('!debug')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/tak0dan/cursedc/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('dc93018d5ecf22181f465b48883e8627af6d4a28fb4ea161ab17de58b9fbf226')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  make CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}"
+}
+
+check() {
+  cd "$srcdir/$pkgname-$pkgver"
+  make check
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+}

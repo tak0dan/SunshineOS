@@ -61,7 +61,7 @@ Status: nothing of section 5 is implemented.
 | HolyC compiler on hosts | holyc-lang / hcc (BSD-2-Clause) | wrap, not base: its transpiler output was wrong in our test and it uses C operator precedence; usable as an optional native compiler for the common subset |
 | TempleOS API on hosts | Aiwnios (BSD-3-Clause) | wrap (planned): run translated Temple code on a host |
 | Other HolyC-to-C tools | Lilith (GPL-2.0-only), HolyC2C and TOSTranslatedCode (no licence) | not used (licence) |
-| C parser | pycparser (BSD-3-Clause) | reuse now (C to HolyC) |
+| C parser | hand-written in C (`src/c2hc_parse.c`); pycparser only as a test oracle in `tools/legacy-python/` | own code |
 | C/C++ ingestion | clang/LLVM JSON AST (Apache-2.0 with LLVM exception) | reuse in milestone 2 (verified it dumps a C++ AST here) |
 | C/C++ unifiers | cppfront, Carbon (Apache-2.0 with LLVM exception) | not used: neither ingests existing C/C++ into another target |
 | libc | musl (MIT), picolibc (BSD-3-Clause), newlib, LLVM libc | thin `Libc.HC` now; upstream pure-C functions later through clang-preprocessed input |
@@ -75,7 +75,7 @@ Full table with reasons: `cursedc/docs/cursedc-language.md` section 5.
 Repo `tak0dan/cursedc` (main): HolyC-to-C and C-to-HolyC translators, `cursed.h`, `runtime/Libc.HC`, Temple API declaration header.
 - 7 test methods pass: golden files, compile-and-run, mixed C+HolyC binary, round trips C to HolyC to C (SHA-256, CRC-32, lists, basics) with equal output, 12 + 14 refusal cases.
 - All 28 HolyC files of the Temple payload and test repo translate and pass a gcc check against the API header (syntax only).
-- **On stock TempleOS V5.03 in QEMU** (`tests/temple_run.py`, under `vm.lock`): a SHA-256 written in C, translated by `c2hc`, printed the three correct digests; the Libc.HC functions and the operator-precedence table gave the expected values; output compared automatically through COM1 (12 lines), screenshot read.
+- **On stock TempleOS V5.03 in QEMU** (`tests/temple_run.py`, under `vm.lock`): a SHA-256 written in C, translated by `c2hc` (then the Python version, now `c2holyc`), printed the three correct digests; the Libc.HC functions and the operator-precedence table gave the expected values; output compared automatically through COM1 (12 lines), screenshot read.
 - The precedence table is now confirmed (`1+2<<3` is 17 on TempleOS); `%x` prints lowercase, `%X` uppercase.
 
 Not done: C++, native machine-code back end, package conversion through `Spkg`, host helper, unified manager, Aiwnios integration.
