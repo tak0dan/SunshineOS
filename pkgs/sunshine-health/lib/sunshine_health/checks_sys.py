@@ -252,8 +252,12 @@ def _df(ctx, inodes=False):
     rows = []
     for l in r.out.splitlines()[1:]:
         f = l.split()
-        if len(f) >= 7 and f[1] not in ("tmpfs", "devtmpfs", "squashfs", "overlay", "efivarfs", "ramfs") and f[0] != "none":
-            rows.append((f[6], f[1], int(f[2]) if f[2].isdigit() else 0, int(f[3]) if f[3].isdigit() else 0, f[5].rstrip("%")))
+        # The source column may contain spaces (for example "<missing disk>").
+        # The type, three numbers, percentage and mount point are the last six fields.
+        if len(f) >= 7:
+            fs, size, used, _avail, pcent, target = f[-6:]
+            if fs not in ("tmpfs", "devtmpfs", "squashfs", "overlay", "efivarfs", "ramfs") and " ".join(f[:-6]) != "none":
+                rows.append((target, fs, int(size) if size.isdigit() else 0, int(used) if used.isdigit() else 0, pcent.rstrip("%")))
     return rows
 
 

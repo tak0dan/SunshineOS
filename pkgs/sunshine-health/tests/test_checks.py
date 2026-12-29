@@ -180,6 +180,11 @@ class System(unittest.TestCase):
             self.assertIn("96% used", r.evidence[0])
             f.says("df", "Filesystem Type 1-blocks Used Available Capacity Mounted on\n/dev/sda2 ext4 100 10 90 10% /")
             self.assertEqual(f.run("disk-space").status, "ok")
+            # A source name with spaces (external drives report "<missing disk>") must not shift the columns.
+            f.says("df", "Filesystem Type 1-blocks Used Available Capacity Mounted on\n/dev/sda2 ext4 100 10 90 10% /\n<missing disk> btrfs 230854492160 37801119744 191833321472 17% /run/media/sunshine/disk")
+            r = f.run("disk-space")
+            self.assertEqual(r.status, "ok")
+            self.assertIn("/run/media/sunshine/disk: 17%", " ".join(r.evidence))
 
     def test_memory_and_hibernation(self):
         with Fake() as f:
