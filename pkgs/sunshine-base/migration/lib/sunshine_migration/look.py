@@ -167,3 +167,59 @@ def repaint_png(src, dst, paint):
                 if a:
                     px[x, y] = (*paint((r, g, b)), a)
         im.save(dst)
+
+
+def palette(primary, accent=None):
+    """derive() plus the measured contrast of each derived pair, for the compose screens (they show the numbers and gate on `ok`)."""
+    r = derive(primary, accent)
+    c = {"boot_on_black": d.contrast(r["boot"], BOOT_BG), "light_text_on_white": d.contrast(r["light_text"], "#ffffff"),
+         "on_accent_on_fill": d.contrast(r["on_accent"], r["accent_fill"])}
+    r["contrast"] = {k: round(v, 2) for k, v in c.items()}
+    r["ok"] = all(v >= ON_ACCENT for v in c.values())
+    return r
+
+
+def generate_mark(primary, path, size=256):
+    """A plain mark for a sun without a logo: a disc with eight rays in the primary colour on transparency (Pillow)."""
+    import math
+    from PIL import Image, ImageDraw
+    k = 4
+    im = Image.new("RGBA", (size * k, size * k), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    c, col = size * k / 2, rgb(check_hex(primary, "primary")) + (255,)
+    r0, r1, w = size * k * 0.20, size * k * 0.46, size * k * 0.04
+    for i in range(8):
+        a = math.pi / 4 * i
+        dr.line([(c + r0 * 1.35 * math.cos(a), c + r0 * 1.35 * math.sin(a)), (c + r1 * math.cos(a), c + r1 * math.sin(a))], fill=col, width=int(w))
+    dr.ellipse([c - r0, c - r0, c + r0, c + r0], fill=col)
+    im.resize((size, size), Image.LANCZOS).save(path)
+    return path
+
+
+def logo_sizes(src, out_dir, kind, rsvg=None):
+    """Write logo-<use>.png at the sizes the system uses from a PNG or SVG; text art has no picture sizes. Returns {use: path}."""
+    from PIL import Image
+    if kind == "txt":
+        return {}
+    if kind == "svg":
+        import subprocess, tempfile
+        if not rsvg:
+            raise LookError("an SVG logo needs rsvg-convert (librsvg); give a PNG instead")
+        tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+        tmp.close()
+        subprocess.run([rsvg, "-w", str(LOGO_SIZES["icon"]), "-h", str(LOGO_SIZES["icon"]), "--keep-aspect-ratio", "-o", tmp.name, src], check=True, capture_output=True)
+        src = tmp.name
+    os.makedirs(out_dir, exist_ok=True)
+    out = {}
+    try:
+        with Image.open(src) as im:
+            im = im.convert("RGBA")
+            for use, px in LOGO_SIZES.items():
+                if use == "fastfetch":
+                    continue
+                p = os.path.join(out_dir, f"logo-{use}.png")
+                im.resize((px, px), Image.LANCZOS).save(p)
+                out[use] = p
+    except Exception as e:
+        raise LookError(f"{src}: not a picture Pillow can read ({e})")
+    return out

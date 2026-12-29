@@ -170,8 +170,16 @@ def resolve(feats, wanted):
     looks = [f for f in order if feats.get(f, {}).get("kind") == "look"]
     if len(looks) > 1:
         errors.append(f"only one look can be active: {', '.join(looks)}")
+    errors += [f"{c['a']} conflicts with {c['b']}: {c['why']}" for c in conflict_pairs(feats, order)]
+    return order, list(dict.fromkeys(errors))
+
+
+def conflict_pairs(feats, order):
+    """[{a, b, why}] for every conflict inside `order`; the screens offer each side as the one to keep."""
+    out, seen = [], set()
     for fid in order:
         for other, why in feats.get(fid, {}).get("conflicts", {}).items():
-            if other in order:
-                errors.append(f"{fid} conflicts with {other}: {why}")
-    return order, list(dict.fromkeys(errors))
+            if other in order and frozenset((fid, other)) not in seen:      # both sides may declare the same conflict: one pair
+                seen.add(frozenset((fid, other)))
+                out.append({"a": fid, "b": other, "why": why})
+    return out

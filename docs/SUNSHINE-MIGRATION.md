@@ -37,3 +37,20 @@ What the SunshineOS tree provides for it:
   `sunshine-boot-rebuild` and `sunshine-kernel verify` when the look or the kernel/boot packages change. Refusals include held packages (`IgnorePkg`/`HoldPkg`)
   and a system that is not fully up to date (partial upgrade).
 * Texts go through the word lists of `sunshine-base` (`tr()`, en/uk/es/fr/de).
+
+## The compose screen (base 0.9-109)
+
+`sunshine-migration compose` without `--features` opens the compose screen: the window in a graphical session (`--gui`, the app "Compose a Sun", a tile in Welcome),
+the terminal screen otherwise (`--tui`, SSH/tty; `dialog` when installed, plain questions when not; every box is drawn with `--clear` except an infobox, like the text installer).
+Five steps, the same in both:
+
+1. **Sources**: add-ons and moons of any Sun, each listed once (stable id) with the Sun it comes from, search, inline conflicts with "keep this one", a winner for two display managers, "Inherited from Polaris (...), Sirius (...)".
+2. **Identity**: name (checked live), main/second colour (derived and contrast-checked for dark and light, what moved is said), logo: file, drop, generated mark, repaint of a Sun's logo, shown at the boot-menu, login and icon sizes.
+3. **Visuals**: the art (login screen, boot menu, wallpapers) of any Sun, independent of the add-ons (`--art SUN`); the preview changes nothing.
+4. **Review**: the exact `compose --plan --json` (packages, services, configuration, files, visuals, size, restore point), and what would stop it now.
+5. **Apply**: progress from `--events` JSON lines, cancel (a `cancel` line on stdin: stops before the next step and rolls back), undo, verification and registration result.
+
+The screens never decide or touch the system: they call the CLI (`compose --check|--plan --json`, `look palette|check-name|logo-preview --json`, `features --json`, `list --json`) and apply through
+`pkexec sunshine-migration compose ... --yes --events`. Sources: `lib/sunshine_migration/compose_model.py` (shared state and commands), `compose_tui.py`, `bin/sunshine-compose-gui`.
+Exactly the add-ons of one Sun make that Sun, not a custom one; the Review step says so.
+Tests: `test/test_compose_gui.py` (offscreen Qt, `SUNSHINE_COMPOSE_SHOTS=DIR` writes the screenshots), `pkgs/sunshine-base/migration/tests/test_compose.py`.

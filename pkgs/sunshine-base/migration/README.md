@@ -20,6 +20,7 @@ Move a Sunshine OS system from one sun to another (Arch base only), build a **cu
 | `build --features a,b --moons all\|a,b --look SUN\|custom` | a custom sun from add-ons (asks questions on a terminal when no `--features`) |
 | `feature add\|remove ID..` | change single add-ons later; `look-<sun>` is a look |
 | `look SUN\|custom\|list\|status\|undo` | change only the visual aspect |
+| `compose [--gui\|--tui]` | the compose screen: window or terminal, five steps (sources, identity, visuals, review, apply); `compose --check\|--plan --json` and `--events` are its backend |
 | `verify`, `undo`, `resume` | check the result, undo the last run, finish an interrupted run |
 
 Options: `--json --yes --dry-run --offline --purge --no-snapshot --no-rollback --refresh --root DIR --keep-look --identity SUN|custom|neutral|keep`.
