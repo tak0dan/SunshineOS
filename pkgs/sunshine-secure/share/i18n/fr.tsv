@@ -1,0 +1,12 @@
+pepper not enabled: hashes are protected by salt and cost only	Poivre non activé : les empreintes ne sont protégées que par le sel et le coût
+PAM stack contains the pepper module	La pile PAM contient le module de poivre
+PAM stack does NOT contain the pepper module	La pile PAM ne contient PAS le module de poivre
+the pepper checker is installed setuid	le vérificateur de poivre est installé en setuid
+the pepper checker is NOT setuid	le vérificateur de poivre n'a PAS setuid
+the pepper checker is missing	le vérificateur de poivre est absent
+password hash cost is not tuned (run: sunshine-secure tune)	le coût du hachage n'est pas réglé (lancez : sunshine-secure tune)
+%s will be protected at the next login	%s sera protégé à la prochaine connexion
+Protected at the next login: %s	Protégé à la prochaine connexion : %s
+RECOVERY CODE (shown once; write it down and keep it off this computer):	CODE DE RÉCUPÉRATION (affiché une fois ; notez-le et gardez-le hors de cet ordinateur) :
+Pepper v%d is active; accounts move at their next login.	Le poivre v%d est actif ; les comptes passent à leur prochaine connexion.
+NEW RECOVERY CODE (shown once): %s	NOUVEAU CODE DE RÉCUPÉRATION (affiché une fois) : %s

@@ -1,0 +1,12 @@
+pepper not enabled: hashes are protected by salt and cost only	Перець не увімкнено: хеші захищені лише сіллю та вартістю
+PAM stack contains the pepper module	Стек PAM містить модуль перцю
+PAM stack does NOT contain the pepper module	Стек PAM НЕ містить модуль перцю
+the pepper checker is installed setuid	перевірку перцю встановлено з setuid
+the pepper checker is NOT setuid	перевірка перцю НЕ має setuid
+the pepper checker is missing	перевірки перцю немає
+password hash cost is not tuned (run: sunshine-secure tune)	вартість хешування паролів не налаштовано (виконайте: sunshine-secure tune)
+%s will be protected at the next login	%s буде захищено під час наступного входу
+Protected at the next login: %s	Буде захищено під час наступного входу: %s
+RECOVERY CODE (shown once; write it down and keep it off this computer):	КОД ВІДНОВЛЕННЯ (показано один раз; запишіть і зберігайте поза цим комп'ютером):
+Pepper v%d is active; accounts move at their next login.	Перець v%d активний; облікові записи перейдуть під час наступного входу.
+NEW RECOVERY CODE (shown once): %s	НОВИЙ КОД ВІДНОВЛЕННЯ (показано один раз): %s

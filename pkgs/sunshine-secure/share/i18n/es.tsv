@@ -1,0 +1,12 @@
+pepper not enabled: hashes are protected by salt and cost only	Pepper no activado: los hashes solo están protegidos por sal y coste
+PAM stack contains the pepper module	La pila PAM contiene el módulo de pimienta
+PAM stack does NOT contain the pepper module	La pila PAM NO contiene el módulo de pimienta
+the pepper checker is installed setuid	el verificador de pimienta está instalado con setuid
+the pepper checker is NOT setuid	el verificador de pimienta NO tiene setuid
+the pepper checker is missing	falta el verificador de pimienta
+password hash cost is not tuned (run: sunshine-secure tune)	el coste del hash de contraseñas no está ajustado (ejecute: sunshine-secure tune)
+%s will be protected at the next login	%s quedará protegido en el próximo inicio de sesión
+Protected at the next login: %s	Protegido en el próximo inicio de sesión: %s
+RECOVERY CODE (shown once; write it down and keep it off this computer):	CÓDIGO DE RECUPERACIÓN (se muestra una vez; anótelo y guárdelo fuera de este equipo):
+Pepper v%d is active; accounts move at their next login.	La pimienta v%d está activa; las cuentas pasan en su próximo inicio de sesión.
+NEW RECOVERY CODE (shown once): %s	NUEVO CÓDIGO DE RECUPERACIÓN (se muestra una vez): %s

@@ -1,0 +1,35 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-secure
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Peppered password storage (PAM module + setuid checker), per-user secrets vault, hardening doctor"
+arch=('x86_64')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('pam' 'openssl' 'libxcrypt' 'python' 'python-cryptography')
+makedepends=('gcc' 'make')
+optdepends=('tpm2-tools: seal the pepper to the TPM (planned)' 'sunshine-snapshot: restore point before migrate')
+install=sunshine-secure.install
+options=('!strip')
+
+build() {
+  cd "$startdir/csrc" && make clean && make
+}
+
+check() {
+  cd "$startdir/tests" && python3 -B -m unittest -q test_secure
+}
+
+package() {
+  cd "$startdir"
+  make -C csrc clean all   # the test run in check() rebuilds the test binaries
+  install -Dm4755 csrc/sunshine-pepper-chkpwd "$pkgdir/usr/lib/sunshine/sunshine-pepper-chkpwd"
+  install -Dm755 csrc/pam_sunshine_pepper.so "$pkgdir/usr/lib/security/pam_sunshine_pepper.so"
+  install -Dm755 bin/sunshine-secure "$pkgdir/usr/bin/sunshine-secure"
+  install -Dm644 -t "$pkgdir/usr/lib/sunshine-secure/sunshine_secure" lib/sunshine_secure/*.py
+  install -Dm644 -t "$pkgdir/usr/share/sunshine-secure/i18n" share/i18n/*.tsv
+  install -Dm644 share/secure-doctor.toml "$pkgdir/usr/share/sunshine/checks.d/secure-doctor.toml"
+  install -Dm644 ../../docs/SECURITY-HARDENING.md "$pkgdir/usr/share/doc/sunshine-secure/SECURITY-HARDENING.md"
+  install -Dm755 -d "$pkgdir/etc/sunshine/secure"; chmod 700 "$pkgdir/etc/sunshine/secure"
+  if find "$pkgdir" -type f ! -perm -o+r | grep -q .; then echo "files without world-read: build in a plain dir" >&2; return 1; fi
+}

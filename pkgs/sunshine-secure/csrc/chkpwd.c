@@ -1,0 +1,143 @@
+/* sunshine-pepper-chkpwd: setuid-root checker used by pam_sunshine_pepper (same trust pattern as unix_chkpwd).
+ * usage: sunshine-pepper-chkpwd USER          password on stdin (NUL- or EOF-terminated), never argv/env
+ *        sunshine-pepper-chkpwd --bench COST   root only: milliseconds for one yescrypt hash at COST
+ * exit: 0 verified, 1 wrong password, 2 account is not peppered (caller falls back to pam_unix), 3 error (fail closed) */
+#define _GNU_SOURCE
+#include "pepper.h"
+#include <crypt.h>
+#include <fcntl.h>
+#include <pwd.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/file.h>
+#include <sys/mman.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+enum { OK = 0, BAD = 1, IGNORE_ = 2, ERR = 3 };
+
+static int read_pw(char *buf, size_t *len)
+{
+    size_t n = 0; ssize_t r;
+    while (n < SP_PW_MAX + 1 && (r = read(0, buf + n, SP_PW_MAX + 1 - n)) > 0) n += (size_t)r;
+    if (n > SP_PW_MAX) return -1;                  /* too long: refuse instead of truncating */
+    char *z = memchr(buf, 0, n);
+    *len = z ? (size_t)(z - buf) : n;
+    return 0;
+}
+
+static int lock_secure(void)
+{
+    char p[512];
+    sp_path(p, sizeof p, "/etc/sunshine/secure/.lock");
+    int fd = open(p, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd >= 0 && flock(fd, LOCK_EX) == 0) return fd;
+    return -1;
+}
+
+/* the account is still hashed the plain way: verify that hash, then store the peppered one */
+static int migrate(const char *user, const char *pw, size_t pwlen, const char *stored)
+{
+    unsigned char key[SP_KEYLEN];
+    unsigned cur = sp_current_version();
+    int rc = ERR;
+    if (!cur || sp_load_pepper(cur, key)) return ERR;
+    if (stored[0] != '$') { rc = BAD; goto out; }
+    struct crypt_data *cd = calloc(1, sizeof *cd);
+    if (!cd) goto out;
+    char *h = crypt_r(pw, stored, cd);
+    int ok = h && h[0] != '*' && sp_streq_ct(h, stored);
+    explicit_bzero(cd, sizeof *cd); free(cd);
+    if (!ok) { rc = BAD; goto out; }
+    char nh[512], st[16];
+    if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh)) goto out;
+    snprintf(st, sizeof st, "%u", cur);
+    int lk = lock_secure();
+    if (lk < 0) goto out;
+    /* shadow first: if the account file update fails the account stays "pending" with a peppered hash; `doctor` repairs it */
+    if (sp_rewrite_shadow(user, nh) == 0 && sp_set_account(user, st) == 0) rc = OK;
+    close(lk);
+out:
+    explicit_bzero(key, sizeof key);
+    return rc;
+}
+
+/* rotation: a verified login on an old pepper version moves the account to the current one */
+static void rehash(const char *user, const char *pw, size_t pwlen, unsigned ver)
+{
+    unsigned cur = sp_current_version();
+    unsigned char key[SP_KEYLEN];
+    char nh[512], st[16];
+    if (cur <= ver || sp_load_pepper(cur, key)) return;
+    if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh) == 0) {
+        int lk = lock_secure();
+        snprintf(st, sizeof st, "%u", cur);
+        if (lk >= 0) { if (sp_rewrite_shadow(user, nh) == 0) sp_set_account(user, st); close(lk); }
+    }
+    explicit_bzero(key, sizeof key);
+}
+
+int main(int argc, char **argv)
+{
+#ifdef SP_TESTING
+    char *keep = getenv("SP_ROOT") ? strdup(getenv("SP_ROOT")) : NULL;
+#endif
+    clearenv();
+#ifdef SP_TESTING
+    if (keep) setenv("SP_ROOT", keep, 1);
+#endif
+    prctl(PR_SET_DUMPABLE, 0);
+    setrlimit(RLIMIT_CORE, &(struct rlimit){0, 0});
+    umask(077);
+    for (int fd = 3; fd < 64; fd++) close(fd);
+    signal(SIGPIPE, SIG_IGN);
+
+    if (argc == 3 && !strcmp(argv[1], "--bench")) {
+        if (getuid() != 0) return ERR;
+        unsigned char k[SP_KEYLEN] = {1}; char h[256];
+        struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a);
+        if (sp_hash(k, "bench", "benchmark", 9, atoi(argv[2]), h, sizeof h)) return ERR;
+        clock_gettime(CLOCK_MONOTONIC, &b);
+        printf("%ld\n", (long)((b.tv_sec - a.tv_sec) * 1000 + (b.tv_nsec - a.tv_nsec) / 1000000));
+        return OK;
+    }
+    if (argc != 2 || !argv[1][0] || strlen(argv[1]) > 255) return ERR;
+    const char *user = argv[1];
+    /* like unix_chkpwd: a non-root caller may only check its own account */
+    if (getuid() != 0) {
+        struct passwd *me = getpwuid(getuid());
+        if (!me || strcmp(me->pw_name, user)) return ERR;
+    }
+
+    size_t cap = SP_PW_MAX + 2;
+    char *pw = calloc(1, cap);
+    size_t pwlen = 0;
+    if (!pw) return ERR;
+    mlock(pw, cap);                                /* best effort: RLIMIT_MEMLOCK may forbid it */
+    if (read_pw(pw, &pwlen)) { explicit_bzero(pw, cap); return ERR; }
+
+    int rc = ERR;
+    unsigned ver = 0;
+    unsigned char key[SP_KEYLEN] = {0};
+    char stored[512] = {0};
+    int acc = sp_account(user, &ver);
+    if (acc == SP_ACC_NONE) rc = IGNORE_;
+    else if (acc < 0 || sp_read_shadow_hash(user, stored, sizeof stored)) rc = ERR;
+    else if (acc == SP_ACC_PENDING) rc = migrate(user, pw, pwlen, stored);
+    else if (sp_load_pepper(ver, key)) rc = ERR;   /* listed account without its pepper: fail closed, never fall back */
+    else {
+        int v = sp_verify(key, user, pw, pwlen, stored);
+        rc = v < 0 ? ERR : v ? OK : BAD;
+        if (rc == OK) rehash(user, pw, pwlen, ver);     /* a failure here never fails the login */
+    }
+
+    explicit_bzero(pw, cap);
+    explicit_bzero(key, sizeof key);
+    explicit_bzero(stored, sizeof stored);
+    return rc;
+}

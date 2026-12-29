@@ -74,11 +74,11 @@ and answers only by exit code. No HMAC oracle exists: the helper never returns t
 
 ```
 auth     required   pam_faillock.so  preauth
-auth     [success=2 default=die ignore=ignore]  pam_sunshine_pepper.so      # peppered user: ok -> skip pam_unix; wrong -> die; not peppered -> ignore
+auth     [success=2 ignore=ignore default=1]  pam_sunshine_pepper.so   # peppered: ok -> skip pam_unix AND the faillock authfail line; wrong -> skip pam_unix, faillock authfail counts it; not peppered -> ignore
 auth     [success=1 default=die]  pam_unix.so  try_first_pass nullok
 auth     [default=die] pam_faillock.so authfail
 auth     optional   pam_permit.so ...
-password [success=1 default=die] pam_sunshine_pepper.so   # sets PAM_AUTHTOK to prehash (new password only, after quality check) for pam_unix
+password [success=ok ignore=ignore default=die] pam_sunshine_pepper.so   # PRELIM: old password checked by the helper; UPDATE: PAM_AUTHTOK := prehash for pam_unix
 password required   pam_unix.so  yescrypt use_authtok   shadow
 password optional   pam_sunshine_pepper.so restore        # puts the real password back for pam_gnome_keyring / pam_kwallet / systemd-homed
 ```
@@ -209,3 +209,24 @@ Each threat has a test or a documented non-goal (`test/test_secure_*.py`, `pkgs/
 3. Layer 2: ship the secrets vault (recommended) and offer systemd-homed only as a maximum-profile option?
 4. Failure behaviour when the pepper cannot be unsealed: **fail closed with recovery code** (recommended) vs. fall back to LUKS-gated break-glass only.
 5. Recovery code printed at install: mandatory acknowledgement or skippable?
+
+## 9. Implementation status (PR 2, package `sunshine-secure` 0.1.0-1)
+
+Delivered as a separate architecture-specific package because it contains C binaries (`sunshine-base` is `arch=any`); `sunshine-base` lists it in `optdepends` (pkgrel 109). Nothing changes on a system until `sudo sunshine-secure enable`.
+
+| item | state |
+|---|---|
+| `pam_sunshine_pepper.so` + setuid `sunshine-pepper-chkpwd` (C, `-Wall -Wextra -Wpedantic -Werror`, gcc and clang, FORTIFY 3, RELRO/now, PIE, `explicit_bzero`, `mlock`, `PR_SET_DUMPABLE 0`, no argv/env secrets, `CRYPTO_memcmp`) | done |
+| pepper versions, rotation (account moves at next login), recovery code (base32, 52 chars), migration of unpeppered hashes at next login (`pending`) | done |
+| PAM stack editor `apply-pam` (idempotent, reversible, refuses an unexpected layout or a missing module) | done |
+| `sunshine-secure status/enable/migrate/rotate/recover/tune/doctor/apply-pam/vault` | done (en/uk/es/fr for the user-facing strings) |
+| per-user vault (Argon2id 64 MiB t=3 p=4 + AES-256-GCM, items bound to user and name, KDF bounds checked) | done as a library + CLI; **not yet wired to PAM auto-unlock, libsecret/KWallet or fscrypt** |
+| Care check `secure-doctor` (read-only, no fix registered; selfheal must be told to ignore `/etc/sunshine/secure`: the selfheal manifest format is outside this repository) | check file shipped; health GUI card and selfheal ignore entry **not done** |
+| TPM2 sealing of the pepper (`systemd-creds`), swtpm tests | **not done**: pepper is a root-only 0400 file (or kernel keyring when loaded); `sunshine-secure doctor` does not yet say "software-only" |
+| exponential backoff in the helper, `pam_pwquality` rules, sudo/ssh drop-ins, sysctl set, snapshot exclusions, swap check | **not done** (listed in 3.3 as design) |
+| installer options, LUKS2 profile helper, systemd-cryptenroll helper, LUKS1 -> LUKS2 + separate /boot | **not done**: decision 1 in section 8 first |
+| `migrate` restore point | calls `sunshine-snapshot create` when installed; refuses on `db.lck` or pending reboot |
+
+Measured on the development host (load about 12, so only an upper bound): one yescrypt hash costs 70 ms at cost 5 (the distro default `$y$j9T$`), 409 ms at cost 8 (the standard-profile default of the package), 1.5 s at cost 10, 2.8 s at cost 11. `sunshine-secure tune` picks the first cost >= the target on the machine it runs on (root only).
+
+Known limits found while building it: the helper is a new setuid-root program and therefore new attack surface (kept below 200 lines of C, no parsing of untrusted input but the password and the root-owned files); a user listed as `pending` is verified against the plain hash until the first login migrates it; `chpasswd`/`usermod -p` write plain hashes behind the module and `doctor` does not yet detect that.

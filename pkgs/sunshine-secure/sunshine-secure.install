@@ -1,0 +1,7 @@
+pre_remove() {
+  # never leave a PAM stack that names a module that is about to disappear
+  /usr/bin/sunshine-secure apply-pam --remove >/dev/null 2>&1 || true
+}
+post_install() {
+  echo "sunshine-secure installed. Nothing changes until you run: sudo sunshine-secure enable   (read /usr/share/doc/sunshine-secure/SECURITY-HARDENING.md first)"
+}
