@@ -33,7 +33,10 @@ class Scratch(unittest.TestCase):
         for p in SHIPPED.glob("*.json"):
             shutil.copy(p, self.fl / p.name)
         self.suns = sorted(p.stem for p in SHIPPED.glob("*.json"))
-        self.write("ferruginea", FAKE["ferruginea"]); self.write("sangvinius", {**FAKE["sangvinius"], "repo_order": EXPECT["sangvinius"]})
+        if not (self.fl / "ferruginea.json").exists():         # the shipped Sun is used when it is there
+            self.write("ferruginea", FAKE["ferruginea"])
+        if not (self.fl / "sangvinius.json").exists():
+            self.write("sangvinius", {**FAKE["sangvinius"], "repo_order": EXPECT["sangvinius"]})
         self.conf = self.t / "pacman.conf"
 
     def write(self, sun, data):
@@ -84,7 +87,22 @@ class Matrix(Scratch):
             self.assertEqual(json.loads((SHIPPED / f"{sun}.json").read_text()).get("repo_order", DEFAULT), DEFAULT)
 
 
+class Shipped(unittest.TestCase):
+    def test_ferruginea_is_in_the_data(self):
+        d = json.loads((SHIPPED / "ferruginea.json").read_text())
+        self.assertEqual(d["repo_order"], EXPECT["ferruginea"])
+        self.assertEqual(d["repos"], ["ferum"])
+        self.assertNotIn("parent", d)
+        self.assertEqual(list(ro.repo_order_for_sun("ferruginea", TOML, (str(SHIPPED),))), EXPECT["ferruginea"])
+        orders = {json.loads(p.read_text())["order"] for p in SHIPPED.glob("*.json")}
+        self.assertNotIn(14, orders, "order 14 is reserved for Sangvinius, the child of Ferruginea")
+
+
 class Inheritance(Scratch):
+    def setUp(self):
+        super().setUp()
+        self.write("ferruginea", FAKE["ferruginea"]); self.write("sangvinius", {**FAKE["sangvinius"], "repo_order": EXPECT["sangvinius"]})   # the tests below rewrite them
+
     def d(self, sun):
         return ro.repo_order_for_sun(sun, TOML, (str(self.fl),))
 

@@ -30,6 +30,9 @@
   "sunshine-ferum-tools"
  ],
  "packages": [],
+ "repos": [
+  "ferum"
+ ],
  "repo_order": [
   "sunshine-ferum",
   "sunshine-sangvine",
