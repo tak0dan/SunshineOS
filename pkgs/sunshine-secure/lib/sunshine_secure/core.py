@@ -7,6 +7,8 @@ HELPER = "usr/lib/sunshine/sunshine-pepper-chkpwd"
 MODULE = "usr/lib/security/pam_sunshine_pepper.so"
 AUTH_LINE = "auth       [success=2 ignore=ignore module_unknown=ignore open_err=ignore default=1]  pam_sunshine_pepper.so"   # a module that cannot load must not lock everybody out
 PW_PRE = "password   [success=ok ignore=ignore module_unknown=ignore open_err=ignore default=die]  pam_sunshine_pepper.so"
+AUTH_SIMPLE = "auth       [success=1 ignore=ignore module_unknown=ignore open_err=ignore default=die]  pam_sunshine_pepper.so"   # services that call pam_unix directly (su)
+SIMPLE = ("su", "su-l")
 PW_POST = "password   optional  pam_sunshine_pepper.so restore"
 
 
@@ -109,6 +111,7 @@ class S:
         code = None
         if not self.versions():
             v, code = self.new_pepper()
+            self._write_secret(SECURE + "/pepper.d/vault-version", "%d\n" % v, 0o600)   # the vault secret derives from this version: never retire it
         if not os.path.exists(self.p(SECURE + "/cost")):
             self._write_secret(SECURE + "/cost", "8\n", 0o600)
         acc = self.accounts()
@@ -137,6 +140,68 @@ class S:
         if version is not None and os.path.exists(self.p(SECURE + "/pepper.d/v%d.key" % version)):
             raise SecureError("pepper v%d exists already: not overwritten" % version)
         return self.new_pepper(key, version)[0]
+
+    def preflight(self):
+        """checks shared by enable/migrate (review F19); raises SecureError"""
+        if os.path.exists(self.p("/var/lib/pacman/db.lck")):
+            raise SecureError("pacman is running or crashed (db.lck): not changing the login stack")
+        if os.path.exists(self.p("/run/reboot-required")):
+            raise SecureError("a reboot is pending: restart first")
+        if self.root == "/" and os.environ.get("SUNSHINE_SECURE_KERNELCHECK", "1") != "0":   # off in containers
+            try:                                    # Arch has no reboot-required file: a missing module directory of the running kernel means a kernel update is pending
+                if not os.path.isdir("/usr/lib/modules/" + os.uname().release):
+                    raise SecureError("the running kernel has no modules on disk (kernel updated?): restart first")
+            except OSError:
+                pass
+
+    def disable(self):
+        """peppered accounts are marked "unpepper:N": their next login stores a plain hash again. The PAM lines stay until all are done."""
+        acc = self.accounts(); n = 0
+        for u, st in list(acc.items()):
+            if st.isdigit(): acc[u] = "unpepper:" + st; n += 1
+            elif st == "pending": del acc[u]
+        self.set_accounts(acc)
+        return n
+
+    def reset(self, user, passwd_cmd=None):
+        """pepper lost or password forgotten: drop the account from the list, let root set a password the plain way, list it again as pending"""
+        acc = self.accounts()
+        if user not in self.shadow():
+            raise SecureError("no such account")
+        acc.pop(user, None); self.set_accounts(acc)
+        rc = subprocess.run(passwd_cmd or ["passwd", user]).returncode
+        if rc:
+            raise SecureError("passwd failed: %s is not protected until you run enable --user %s again" % (user, user))
+        if self.versions():
+            acc[user] = "pending"; self.set_accounts(acc)
+
+    def scrub(self):
+        """/etc/shadow- keeps the previous shadow file: after migration it still holds the plain hashes. Make it equal to the current file."""
+        src, dst = self.p("/etc/shadow"), self.p("/etc/shadow-")
+        st = os.stat(src)
+        tmp = dst + ".new"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as f, open(src, "rb") as g:
+            f.write(g.read()); f.flush(); os.fsync(f.fileno())
+        os.chmod(tmp, stat.S_IMODE(st.st_mode)); os.chown(tmp, st.st_uid, st.st_gid) if os.geteuid() == 0 else None
+        os.replace(tmp, dst)
+
+    def isolate_from_snapshots(self):
+        """UNTESTED here (needs a btrfs host; opt-in `enable --isolate-snapshots`). btrfs: the secure directory becomes a nested subvolume, which snapper snapshots of / never contain (how openSUSE keeps /var/lib/* out of
+        rollbacks). Other filesystems have no snapshots of / to exclude from. Returns a short status string."""
+        d = self.p(SECURE)
+        if self.root != "/" or not shutil.which("btrfs"):
+            return "not applicable"
+        fs = subprocess.run(["findmnt", "-no", "FSTYPE", "-T", d], capture_output=True, text=True).stdout.strip()
+        if fs != "btrfs":
+            return "not applicable (%s)" % (fs or "unknown filesystem")
+        new = d + ".sv"
+        if subprocess.run(["btrfs", "subvolume", "create", new], capture_output=True).returncode:
+            return "could not create a subvolume"
+        subprocess.run(["cp", "-a", "--reflink=auto", d + "/.", new + "/"], check=True)
+        os.rename(d, d + ".old"); os.rename(new, d)
+        shutil.rmtree(d + ".old")
+        return "nested subvolume (excluded from snapshots of /)"
 
     def tune(self, target_ms=500):
         helper = self.p(os.environ.get("SUNSHINE_SECURE_HELPER", HELPER))
@@ -171,7 +236,43 @@ class S:
             lines[i] = l
         return lines
 
+    def _simple(self, name, remove, dry):
+        """su and su-l of Arch call pam_unix directly (no system-auth, no faillock): one line in front of it"""
+        path = self.p("/etc/pam.d/" + name)
+        if not os.path.exists(path):
+            return
+        text = open(path).read()
+        text = re.sub(r"(?m)^%s\n.*?^%s\n" % (re.escape(BEGIN), re.escape(END)), "", text, flags=re.S)
+        if not remove:
+            lines = text.splitlines(keepends=True)
+            ai = next((i for i, l in enumerate(lines) if re.match(r"auth\s+\S+\s+pam_unix\.so", l)), None)
+            if ai is None:
+                return                                   # this file does not authenticate with pam_unix directly (it includes system-auth)
+            # the jump over pam_unix would leave the stack without a verdict (Linux-PAM answers "Permission denied"): a permit after it supplies
+            # one for the verified case; a failed pam_unix (required) is not overridden by it
+            lines[ai + 1:ai + 1] = [BEGIN + "\nauth       required  pam_permit.so\n" + END + "\n"]
+            lines[ai:ai] = [BEGIN + "\n" + AUTH_SIMPLE + "\n" + END + "\n"]
+            text = "".join(lines)
+        if dry:
+            return
+        if not os.path.exists(path + ".sunshine-orig"):
+            shutil.copy2(path, path + ".sunshine-orig")
+        tmp = path + ".new"
+        with open(tmp, "w") as f:
+            f.write(text); f.flush(); os.fsync(f.fileno())
+        os.chmod(tmp, stat.S_IMODE(os.stat(path).st_mode))
+        os.replace(tmp, path)
+
     def apply_pam(self, remove=False, dry=False, force=False):
+        for n in SIMPLE:
+            self._simple(n, remove, True)               # validate first; the real edit follows the system-auth edit
+        r = self._apply_system_auth(remove, dry, force)
+        if not dry:
+            for n in SIMPLE:
+                self._simple(n, remove, False)
+        return r
+
+    def _apply_system_auth(self, remove=False, dry=False, force=False):
         if not remove and not (os.path.isfile(self.p(HELPER)) and os.path.isfile(self.p(MODULE))):
             raise SecureError("module or helper is not installed: the stack is not changed (a missing module would lock everybody out)")
         if remove and not force and any(v.isdigit() for v in self.accounts().values()):
@@ -243,10 +344,26 @@ class S:
         acc, sh, cur = self.accounts(), self.shadow(), self.current()
         for u, s in sorted(acc.items()):
             if s == "pending": add("pending:" + u, "warn", tr("%s will be protected at the next login") % u)
+            elif s.startswith("unpepper:"): add("unpepper:" + u, "warn", tr("%s will get a plain hash again at the next login") % u)
             elif not s.isdigit() or int(s) not in self.versions(): add("missing-pepper:" + u, "fail", "%s lists pepper v%s which is not on this system: login will fail closed" % (u, s))
             elif int(s) < cur: add("old-pepper:" + u, "warn", "%s still uses pepper v%s (current v%d); the next login moves it" % (u, s, cur))
             if not sh.get(u, "").startswith("$"): add("no-hash:" + u, "fail", "%s is listed but has no password hash" % u)
+        try:
+            old = {}
+            for l in open(self.p("/etc/shadow-")).read().splitlines():
+                f = l.split(":")
+                if len(f) > 1: old[f[0]] = f[1]
+            stale = [u for u in acc if u in old and old[u] != sh.get(u) and acc[u] != "pending"]
+            if stale: add("shadow-old-hash", "warn", tr("/etc/shadow- still holds the old hash of: %s (run: sunshine-secure scrub; copies in snapshots and backups remain until the password is changed)") % ", ".join(stale))
+        except OSError:
+            pass
         pam = open(self.p("/etc/pam.d/system-auth")).read() if os.path.exists(self.p("/etc/pam.d/system-auth")) else ""
+        d = self.p("/etc/pam.d")
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            try: t = open(os.path.join(d, f)).read()
+            except OSError: continue
+            if f != "system-auth" and re.search(r"(?m)^auth\s+\S+\s+pam_unix\.so", t) and "pam_sunshine_pepper.so" not in t:
+                add("pam-direct:" + f, "warn", tr("/etc/pam.d/%s calls pam_unix directly: peppered accounts cannot log in through it") % f)
         add("pam", "ok" if "pam_sunshine_pepper.so" in pam else "fail", (tr("PAM stack contains the pepper module") if "pam_sunshine_pepper.so" in pam else tr("PAM stack does NOT contain the pepper module")))
         try:
             hm = os.stat(self.p(HELPER)).st_mode

@@ -72,6 +72,43 @@ static int commit(const char *user, const char *verified, const char *nh, const 
     return rc;
 }
 
+/* faillock-style exponential backoff per account: 3 free tries, then 1 s, 2 s, 4 s ... capped at 300 s (the faillock unlock_time).
+ * Accounts with uid 0 are never blocked, so an attacker cannot lock root out. A blocked call answers "wrong" without hashing. */
+#define BO_FREE 3
+#define BO_CAP 300
+static int bo_open(const char *user)
+{
+    char dir[512], p[640];
+    sp_path(dir, sizeof dir, "/run/sunshine-secure");
+#ifdef SP_TESTING
+    { char par[512]; sp_path(par, sizeof par, "/run"); mkdir(par, 0700); }
+#endif
+    mkdir(dir, 0700);
+    snprintf(p, sizeof p, "%s/%s", dir, user);
+    int fd = open(p, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd >= 0 && flock(fd, LOCK_EX) < 0) { close(fd); return -1; }
+    return fd;
+}
+static int bo_blocked(int fd)
+{
+    char b[64] = {0}; long cnt = 0, last = 0;
+    if (pread(fd, b, sizeof b - 1, 0) > 0) sscanf(b, "%ld %ld", &cnt, &last);
+    if (cnt <= BO_FREE) return 0;
+    long wait = 1L << (cnt - BO_FREE - 1 > 20 ? 20 : cnt - BO_FREE - 1);
+    if (wait > BO_CAP) wait = BO_CAP;
+    return time(NULL) < last + wait;
+}
+static void bo_record(int fd, int rc)
+{
+    char b[64] = {0}; long cnt = 0, last = 0;
+    if (pread(fd, b, sizeof b - 1, 0) > 0) sscanf(b, "%ld %ld", &cnt, &last);
+    if (rc == ERR) return;                         /* errors (lost pepper, bad file) are not guesses */
+    if (ftruncate(fd, 0)) return;
+    if (rc != BAD) return;                         /* success: counter cleared (file emptied) */
+    snprintf(b, sizeof b, "%ld %ld\n", cnt < 1000 ? cnt + 1 : cnt, (long)time(NULL));
+    if (pwrite(fd, b, strlen(b), 0) < 0) return;
+}
+
 /* the account is still hashed the plain way: verify that hash, then store the peppered one */
 static int migrate(const char *user, const char *pw, size_t pwlen, const char *stored)
 {
@@ -147,8 +184,9 @@ int main(int argc, char **argv)
         printf("%ld\n", (long)((b.tv_sec - a.tv_sec) * 1000 + (b.tv_nsec - a.tv_nsec) / 1000000));
         return OK;
     }
-    if (argc != 2 || !argv[1][0] || strlen(argv[1]) > 255) return ERR;
-    const char *user = argv[1];
+    int want_vault = argc == 3 && !strcmp(argv[1], "--vault-secret");
+    if (!(argc == 2 || want_vault) || !argv[argc - 1][0] || strlen(argv[argc - 1]) > 255) return ERR;
+    const char *user = argv[argc - 1];
     /* like unix_chkpwd: a non-root caller may only check its own account */
     if (caller != 0) {
         struct passwd *me = getpwuid(caller);
@@ -167,11 +205,28 @@ int main(int argc, char **argv)
     unsigned char key[SP_KEYLEN] = {0};
     char stored[512] = {0};
     int acc = sp_account(user, &ver);
+    int bo = -1;
+    struct passwd *pwe = getpwnam(user);
+    if (acc != SP_ACC_NONE && pwe && pwe->pw_uid != 0 && !strchr(user, '/') && user[0] != '.') {
+        bo = bo_open(user);
+        if (bo >= 0 && bo_blocked(bo)) { close(bo); explicit_bzero(pw, cap); return BAD; }
+    }
     if (acc == SP_ACC_NONE) rc = IGNORE_;
     else if (acc < 0 || sp_read_shadow_hash(user, stored, sizeof stored)) rc = ERR;
     else if (acc == SP_ACC_PENDING) rc = migrate(user, pw, pwlen, stored);
     else if (sp_load_pepper(ver, key)) rc = ERR;   /* listed account without its pepper: fail closed, never fall back */
-    else {
+    else if (acc == SP_ACC_UNPEPPER) {
+        /* disable: verify the peppered hash, then store a plain one and drop the account from the list */
+        int v = sp_verify(key, user, pw, pwlen, stored);
+        rc = v < 0 ? ERR : v ? OK : BAD;
+        if (rc == OK) {
+            char nh[512];
+            if (sp_plain_hash(pw, sp_read_cost(), nh, sizeof nh) == 0) {
+                int lk = lock_secure();
+                if (lk >= 0) { if (sp_rewrite_shadow(user, nh) == 0) sp_set_account(user, NULL); close(lk); }
+            }
+        }
+    } else {
         int v = sp_verify(key, user, pw, pwlen, stored);
         rc = v < 0 ? ERR : v ? OK : BAD;
         if (rc == BAD) {                               /* torn rotation: shadow already on the current version, account file still on the old one */
@@ -183,6 +238,12 @@ int main(int argc, char **argv)
         } else if (rc == OK) rehash(user, pw, pwlen, ver, stored);   /* a failure here never fails the login */
     }
 
+    if (want_vault && rc == OK && acc == SP_ACC_PEPPERED) {      /* release the vault secret only for a verified, peppered account */
+        unsigned vv = sp_vault_version(); unsigned char vk[SP_KEYLEN]; char out[65];
+        if (vv && sp_load_pepper(vv, vk) == 0 && sp_derive(vk, "sunshine-vault-v1", user, out) == 0) puts(out); else rc = ERR;
+        explicit_bzero(vk, sizeof vk); explicit_bzero(out, sizeof out);
+    } else if (want_vault && rc == OK) rc = IGNORE_;
+    if (bo >= 0) { bo_record(bo, rc); close(bo); }
     explicit_bzero(pw, cap);
     explicit_bzero(key, sizeof key);
     explicit_bzero(stored, sizeof stored);

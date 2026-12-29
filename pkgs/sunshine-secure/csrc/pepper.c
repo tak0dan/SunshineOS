@@ -128,10 +128,10 @@ int sp_account(const char *user, unsigned *ver)
         if (*p == '#' || *p == '\n' || !*p) continue;
         char u[256], s[32], extra[8];
         if (sscanf(p, "%255s %31s %7s", u, s, extra) != 2) { res = -1; break; }
-        int pending = !strcmp(s, "pending");
-        char *e; unsigned long v = strtoul(s, &e, 10);
+        int pending = !strcmp(s, "pending"), unp = !strncmp(s, "unpepper:", 9);
+        char *e; unsigned long v = strtoul(unp ? s + 9 : s, &e, 10);
         if (!pending && (*e || v == 0 || v > 1000000)) { res = -1; break; }
-        if (!strcmp(u, user)) { res = pending ? SP_ACC_PENDING : SP_ACC_PEPPERED; if (ver) *ver = pending ? 0 : (unsigned)v; }
+        if (!strcmp(u, user)) { res = pending ? SP_ACC_PENDING : unp ? SP_ACC_UNPEPPER : SP_ACC_PEPPERED; if (ver) *ver = pending ? 0 : (unsigned)v; }
     }
     fclose(f);
     return res;
@@ -217,4 +217,42 @@ unsigned sp_current_version(void)
     unsigned long v = 0;
     if (f) { if (fgets(line, sizeof line, f)) v = strtoul(line, NULL, 10); fclose(f); }
     return v > 0 && v <= 1000000 ? (unsigned)v : 0;
+}
+
+int sp_derive(const unsigned char *key, const char *domain, const char *user, char out[65])
+{
+    size_t dl = strlen(domain), ul = strlen(user), ml = dl + 1 + ul;
+    unsigned char *m = malloc(ml), mac[32];
+    unsigned int n = 0;
+    if (!m || !ul) { free(m); return -1; }
+    memcpy(m, domain, dl + 1); memcpy(m + dl + 1, user, ul);
+    unsigned char *r = HMAC(EVP_sha256(), key, SP_KEYLEN, m, ml, mac, &n);
+    free(m);
+    if (!r || n != 32) return -1;
+    for (int i = 0; i < 32; i++) sprintf(out + 2 * i, "%02x", mac[i]);
+    explicit_bzero(mac, sizeof mac);
+    return 0;
+}
+
+unsigned sp_vault_version(void)
+{
+    char path[512], line[32];
+    sp_path(path, sizeof path, "/etc/sunshine/secure/pepper.d/vault-version");
+    FILE *f = fopen(path, "re");
+    unsigned long v = 0;
+    if (f) { if (fgets(line, sizeof line, f)) v = strtoul(line, NULL, 10); fclose(f); }
+    return v > 0 && v <= 1000000 ? (unsigned)v : 0;
+}
+
+int sp_plain_hash(const char *pw, int cost, char *out, size_t outlen)
+{
+    char rnd[32], salt[CRYPT_GENSALT_OUTPUT_SIZE];
+    if (cost < 1 || cost > 11 || getrandom(rnd, sizeof rnd, 0) != (ssize_t)sizeof rnd) return -1;
+    if (!crypt_gensalt_rn("$y$", cost, rnd, sizeof rnd, salt, sizeof salt)) return -1;
+    struct crypt_data *cd = calloc(1, sizeof *cd);
+    if (!cd) return -1;
+    char *h = crypt_r(pw, salt, cd);
+    int r = (h && h[0] == '$' && strlen(h) < outlen) ? (strcpy(out, h), 0) : -1;
+    explicit_bzero(cd, sizeof *cd); free(cd);
+    return r;
 }

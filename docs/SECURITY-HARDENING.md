@@ -263,3 +263,22 @@ Verdict of the reviewer on the first PR 2 revision: *do not enable on a real mac
 | F26-F30 | vault dir not created, replay of old item versions, doctor unprivileged, timing reveals peppered accounts, old pepper retirement | **open / documented** |
 
 Not tested by anyone yet: the **installed setuid binary** with a real `sudo`, `polkit`, `su`, a screen locker and `passwd` as user, each with SIGCHLD ignored, in a VM. That test is required before the owner enables this on a real system.
+
+### 9.2 Round 2 (after the review): lifecycle, backoff, vault binding, real-binary gate
+
+| item | state |
+|---|---|
+| `sunshine-secure disable` (accounts get a plain hash again at their next login; PAM lines stay until all are done, `apply-pam --remove` refuses before) | done, tested |
+| `sunshine-secure reset USER` (root sets a new password the plain way, account re-listed as `pending`; works when the pepper is lost) | done, tested |
+| `enable`/`migrate` share one preflight (pacman lock, reboot pending, missing modules of the running kernel, restore point on `migrate`) | done; `--undo` still does not exist (use `disable`) |
+| exponential backoff in the checker: 3 free tries, then 1, 2, 4 ... s up to 300 s per account, counted only for wrong passwords (not for errors), cleared by success, **never for uid 0 accounts**; a blocked call answers "wrong" without hashing | done, tested (host unit + container). Like faillock it can be used to delay a victim's login for up to 300 s; the stock `pam_faillock` already allows that |
+| vault bound to the pepper: KEK = HKDF(Argon2id(password) \|\| device secret), the secret is `HMAC(pepper_vN, "sunshine-vault-v1" \0 user)` released by the checker only after it verified the password of a peppered account; wrap version 2, version flip refused; `vault bind` migrates a v1 vault | done, tested; the vault now derives from the pepper version recorded in `pepper.d/vault-version` (never retire that version; the recovery code restores it) |
+| `/etc/shadow-` scrub (`sunshine-secure scrub`), doctor warns about a stale old hash | done; copies in older snapshots and backups remain until the password is changed (the doctor says so) |
+| snapshots: how others do it: openSUSE/snapper keep `/var/lib/*` out of root rollbacks with nested subvolumes (a snapshot of `/` never contains a nested subvolume); Debian/Fedora keep `shadow-` root-only and rely on backup exclusions | `enable --isolate-snapshots` makes `/etc/sunshine/secure` a nested btrfs subvolume: **implemented but untested** (no btrfs host); ext4 has no snapshots of `/` to exclude from |
+| selfheal | selfheal only repairs files that a package manifest names; the package owns the (empty, 0700) directory and no file below it, so it never touches pepper, shadow or vault material (test asserts the PKGBUILD installs no key files) |
+| health card | the Care check `secure-doctor` is what the health window shows; no separate GUI card code written |
+| fuzz/sanitizers/timing/`/proc` | 150 randomised runs of the checker under ASAN+UBSAN (random accounts files, shadow lines, keys, passwords up to 9000 bytes, odd argv): no sanitizer report, exit codes only 0-3; median-of-9 timing of the compare, first vs last byte differing: 119.7 ns vs 118.8 ns (limit in the test 25 %); password not in `/proc/PID/cmdline` or `ps`, and `environ` is unreadable (`PR_SET_DUMPABLE 0`) |
+| real-binary gate (`tests/gate_container.sh`, Arch container, installed setuid helper, real `sudo`, `su`, `passwd`, `sshd` with `UsePAM yes`, a user-run locker-style PAM check, SIGCHLD ignored, backoff, rotate, recover-style removal, reset, disable, byte-identical restore of `system-auth`) | 39 checks, all pass |
+| VM gate (`tests/vm_gate.sh`: pkexec/polkit, display manager, locker, reboot) | **prepared, not run** |
+
+Found by the gate: Arch's `/etc/pam.d/su` and `su-l` call `pam_unix` directly, so peppered users could not be reached with `su` (the reviewer's "direct pam_unix users" point). `apply-pam` now inserts the pepper line into them too, plus a `pam_permit` after `pam_unix`, because Linux-PAM answers "Permission denied" when a jump leaves a stack without a verdict. `doctor` lists every other service that calls `pam_unix` directly (`chsh`, `chfn`, ... are not covered yet).

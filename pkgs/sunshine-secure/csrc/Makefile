@@ -15,5 +15,10 @@ test-bin: chkpwd.c pepper.c pam_sunshine_pepper.c unit.c pamtest.c
 	$(CC) -g -O1 $(HARD) -DSP_TESTING -shared -o t/pam_sunshine_pepper.so pam_sunshine_pepper.c pepper.c $(LIBS) -lpam
 	$(CC) -g -O1 $(HARD) -DSP_TESTING -o t/unit unit.c pepper.c $(LIBS)
 	$(CC) -g -Wall -o t/pamtest pamtest.c -lpam
+# sanitizer build for the fuzz test (address + undefined behaviour), test hooks on
+test-asan: chkpwd.c pepper.c unit.c
+	mkdir -p t-asan
+	$(CC) -g -O1 -std=gnu11 -fsanitize=address,undefined -fno-sanitize-recover=undefined -DSP_TESTING -o t-asan/chkpwd chkpwd.c pepper.c $(LIBS)
+	$(CC) -g -O1 -std=gnu11 -fsanitize=address,undefined -fno-sanitize-recover=undefined -DSP_TESTING -o t-asan/unit unit.c pepper.c $(LIBS)
 clean:
-	rm -rf t sunshine-pepper-chkpwd pam_sunshine_pepper.so
+	rm -rf t t-asan sunshine-pepper-chkpwd pam_sunshine_pepper.so

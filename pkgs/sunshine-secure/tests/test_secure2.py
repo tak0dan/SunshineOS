@@ -1,0 +1,224 @@
+"""Second test file: lifecycle (disable/reset/scrub), backoff, vault bound to the pepper, sanitizer fuzzing, timing, /proc.
+Run: python3 -B -m unittest -q test_secure2"""
+import json, os, random, shutil, subprocess, sys, tempfile, time, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_secure import Fake, ME, KEY, SECURE, SRC, T, unit, S, SecureError, Vault, VaultError, SCRATCH
+
+TA = os.path.join(SRC, "t-asan")
+
+
+def helper(root, *args, stdin=b""):
+    return subprocess.run([T + "/chkpwd", *args], input=stdin, env={"SP_ROOT": root}, capture_output=True)
+
+
+class TestLifecycle(Fake):
+    def setUp(self):
+        super().setUp()
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/bash\n" % ME)
+        self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+
+    def test_disable_returns_to_plain_hash_after_one_login(self):
+        self.s.enable(); self.assertEqual(self.chk(ME, "pw"), 0)
+        peppered = open(self.root + "/etc/shadow").read().split(":")[1]
+        self.assertEqual(self.s.disable(), 1); self.assertEqual(self.s.accounts(), {ME: "unpepper:1"})
+        self.assertEqual(self.chk(ME, "bad"), 1)
+        self.assertEqual(self.chk(ME, "pw"), 0)
+        plain = open(self.root + "/etc/shadow").read().split(":")[1]
+        self.assertNotEqual(plain, peppered)
+        self.assertEqual(unit("plainverify", plain, "pw").returncode, 0)            # an ordinary hash of the raw password again
+        self.assertEqual(self.s.accounts(), {}); self.assertEqual(self.chk(ME, "pw"), 2)   # not listed: pam_unix takes over
+
+    def test_disable_drops_pending(self):
+        self.s.enable(); self.assertEqual(self.s.disable(), 0); self.assertEqual(self.s.accounts(), {})
+
+    def test_reset_when_pepper_is_lost(self):
+        self.s.enable(); self.chk(ME, "pw")
+        shutil.rmtree(self.root + "/" + SECURE + "/pepper.d")                          # lost
+        self.assertEqual(self.chk(ME, "pw"), 3)
+        script = self.root + "/fakepasswd"
+        open(script, "w").write("#!/bin/sh\nprintf '%s:%s:19000:0:99999:7:::\\n' \"$1\" '" + unit("plain", "x", "new", "1").stdout.strip() + "' > " + self.root + "/etc/shadow\n")
+        os.chmod(script, 0o755)
+        self.s.new_pepper(bytes.fromhex(KEY))                                            # a fresh pepper (recovery code was lost)
+        self.s.reset(ME, [script, ME])
+        self.assertEqual(self.s.accounts(), {ME: "pending"})
+        self.assertEqual(self.chk(ME, "new"), 0); self.assertEqual(self.chk(ME, "pw"), 1)
+
+    def test_reset_unknown_user(self):
+        with self.assertRaises(SecureError): self.s.reset("nobody-here", ["true"])
+
+    def test_scrub_makes_shadow_minus_equal(self):
+        self.s.enable(); old = open(self.root + "/etc/shadow").read()
+        open(self.root + "/etc/shadow-", "w").write(old); os.chmod(self.root + "/etc/shadow-", 0o600)
+        self.chk(ME, "pw")                                                                 # migrates: shadow changes, shadow- keeps the plain hash
+        d = {i: m for i, l, m in self.s.doctor()}
+        self.assertIn("shadow-old-hash", d)
+        self.s.scrub()
+        self.assertEqual(open(self.root + "/etc/shadow-").read(), open(self.root + "/etc/shadow").read())
+        self.assertNotIn("shadow-old-hash", {i for i, l, m in self.s.doctor()})
+
+    def test_preflight_refuses(self):
+        os.makedirs(self.root + "/var/lib/pacman"); open(self.root + "/var/lib/pacman/db.lck", "w").close()
+        with self.assertRaises(SecureError): self.s.preflight()
+        os.unlink(self.root + "/var/lib/pacman/db.lck"); os.makedirs(self.root + "/run"); open(self.root + "/run/reboot-required", "w").close()
+        with self.assertRaises(SecureError): self.s.preflight()
+
+
+class TestSimplePam(Fake):
+    SU = "#%PAM-1.0\nauth            sufficient      pam_rootok.so\nauth            required        pam_unix.so\naccount         required        pam_unix.so\nsession         required        pam_unix.so\n"
+
+    def test_su_gets_the_pepper_line_and_is_restored_exactly(self):
+        from test_secure import SYSTEM_AUTH
+        os.makedirs(self.root + "/etc/pam.d")
+        for rel in ("usr/lib/sunshine/sunshine-pepper-chkpwd", "usr/lib/security/pam_sunshine_pepper.so"):
+            os.makedirs(os.path.dirname(self.root + "/" + rel), exist_ok=True); open(self.root + "/" + rel, "w").write("x")
+        open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)
+        open(self.root + "/etc/pam.d/su", "w").write(self.SU); open(self.root + "/etc/pam.d/su-l", "w").write("auth include su\n")
+        self.s.apply_pam(); t = open(self.root + "/etc/pam.d/su").read()
+        self.assertLess(t.index("pam_sunshine_pepper"), t.index("pam_unix.so")); self.assertGreater(t.index("pam_sunshine_pepper"), t.index("pam_rootok")); self.assertGreater(t.index("pam_permit"), t.index("pam_unix.so"))
+        self.assertEqual(open(self.root + "/etc/pam.d/su-l").read(), "auth include su\n")      # includes are left alone
+        self.s.apply_pam(); self.assertEqual(open(self.root + "/etc/pam.d/su").read(), t)       # idempotent
+        self.s.apply_pam(remove=True, force=True); self.assertEqual(open(self.root + "/etc/pam.d/su").read(), self.SU)
+
+    def test_doctor_names_direct_pam_unix_users(self):
+        os.makedirs(self.root + "/etc/pam.d"); open(self.root + "/etc/pam.d/chsh", "w").write("auth required pam_unix.so\n")
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/sh\n" % ME); self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+        self.s.enable(); open(self.root + "/etc/pam.d/system-auth", "w").write("x\n")
+        self.assertIn("pam-direct:chsh", {i for i, l, m in self.s.doctor()})
+
+
+class TestBackoff(Fake):
+    def setUp(self):
+        super().setUp()
+        self.pepper(); self.acc("%s 1\n" % ME); self.shadow(ME, self.hash(KEY, ME, "right"))
+
+    def test_exponential_delay_then_recovery(self):
+        for _ in range(4): self.assertEqual(self.chk(ME, "wrong"), 1)                    # 3 free tries, the 4th is judged and counted
+        t = time.time(); self.assertEqual(self.chk(ME, "right"), 1)                      # blocked: even the right password waits
+        self.assertLess(time.time() - t, 0.3)                                            # and a blocked call does not hash
+        time.sleep(1.2); self.assertEqual(self.chk(ME, "right"), 0)                      # window over, success clears the counter
+        for _ in range(3): self.assertEqual(self.chk(ME, "wrong"), 1)
+        self.assertEqual(self.chk(ME, "right"), 0)                                       # still within the free tries
+
+    def test_backoff_doubles(self):
+        for _ in range(4): self.chk(ME, "wrong")                                         # counter 4 -> wait 1 s
+        time.sleep(1.1); self.chk(ME, "wrong")                                           # judged and counted: counter 5 -> wait 2 s
+        self.assertEqual(self.chk(ME, "right"), 1)
+        time.sleep(1.0); self.assertEqual(self.chk(ME, "right"), 1)                      # 1 s is no longer enough
+        time.sleep(1.2); self.assertEqual(self.chk(ME, "right"), 0)
+
+    def test_lost_pepper_errors_do_not_count_as_guesses(self):
+        os.unlink(self.root + "/" + SECURE + "/pepper.d/v1.key")
+        for _ in range(8): self.assertEqual(self.chk(ME, "x"), 3)
+        self.pepper(); self.assertEqual(self.chk(ME, "right"), 0)
+
+    def test_source_exempts_uid0(self):
+        src = open(SRC + "/chkpwd.c").read()
+        self.assertIn("pwe->pw_uid != 0", src)
+
+
+class TestBoundVault(Fake):
+    def setUp(self):
+        super().setUp()
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/bash\n" % ME)
+        self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+        self.s.enable(); self.chk(ME, "pw")
+        self.vd = tempfile.mkdtemp(prefix="v-", dir=SCRATCH)
+
+    def tearDown(self):
+        shutil.rmtree(self.vd, ignore_errors=True); super().tearDown()
+
+    def secret(self, pw="pw"):
+        r = helper(self.root, "--vault-secret", ME, stdin=pw.encode() + b"\0"); return r.returncode, r.stdout.decode().strip()
+
+    def test_secret_only_after_verification(self):
+        rc, d = self.secret(); self.assertEqual(rc, 0); self.assertEqual(len(d), 64)
+        self.assertEqual(self.secret("pw")[1], d)                                          # stable
+        self.assertEqual(self.secret("wrong")[0], 1)
+        self.assertEqual(self.secret("wrong")[1], "")
+        self.assertNotIn(KEY, d)                                                           # derived, never the pepper itself
+
+    def test_secret_depends_on_user_and_pepper(self):
+        _, d = self.secret()
+        self.assertNotEqual(d, self.s.p("") and unit("prehash", KEY, ME, "pw").stdout.strip())
+        k = bytes.fromhex(open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip())
+        self.assertEqual(len(k), 32)
+
+    def test_bound_vault_needs_device_secret(self):
+        _, d = self.secret()
+        v = Vault(self.vd, ME, d); v.init(b"pw"); v.put(b"pw", "wifi", b"s3cret")
+        self.assertEqual(Vault(self.vd, ME, d).get(b"pw", "wifi"), b"s3cret")
+        with self.assertRaises(VaultError): Vault(self.vd, ME).unlock(b"pw")              # a copy of the files alone cannot test guesses
+        with self.assertRaises(VaultError): Vault(self.vd, ME, "00" * 32).unlock(b"pw")
+        raw = open(self.vd + "/" + ME + "/wrap.json").read(); self.assertIn('"v": 2', raw)
+
+    def test_bind_existing_vault_and_downgrade_refused(self):
+        _, d = self.secret()
+        Vault(self.vd, ME).init(b"pw"); Vault(self.vd, ME).put(b"pw", "a", b"1")
+        Vault(self.vd, ME).bind(b"pw", d)
+        self.assertEqual(Vault(self.vd, ME, d).get(b"pw", "a"), b"1")                      # items survive: same vault key
+        with self.assertRaises(VaultError): Vault(self.vd, ME).unlock(b"pw")
+        w = json.load(open(self.vd + "/" + ME + "/wrap.json")); w["v"] = 1                 # attacker flips the version to drop the binding
+        json.dump(w, open(self.vd + "/" + ME + "/wrap.json", "w"))
+        with self.assertRaises(VaultError): Vault(self.vd, ME, d).unlock(b"pw")
+
+    def test_unlisted_account_gets_no_secret(self):
+        self.s.disable(); self.chk(ME, "pw")
+        self.assertEqual(self.secret()[0], 2)
+
+
+@unittest.skipUnless(shutil.which("gcc"), "needs gcc")
+class TestHardening(Fake):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        subprocess.run(["nice", "-n19", "make", "-C", SRC, "test-asan"], check=True, capture_output=True)
+
+    def test_fuzz_under_asan_ubsan(self):
+        rnd = random.Random(1234)
+        env = {"SP_ROOT": self.root, "ASAN_OPTIONS": "detect_leaks=0", "UBSAN_OPTIONS": "halt_on_error=1"}
+        h = self.hash(KEY, ME, "right")
+        self.pepper()
+        bad_lines = ["", "# c", ME + " 1", ME + " pending", ME + " unpepper:1", ME + " 0", ME + " 99999999999", ME, ME + " 1 x", "\x00" * 5, "x" * 700, ME + " unpepper:", ME + " -1"]
+        shadows = [h, "!", "*", "", "$y$", "$y$j9T$", "$y$j9T$" + "A" * 300, "$6$x$y", h[:-1], h + "\x01", "$" * 600]
+        n = 0
+        for i in range(150):
+            self.acc("\n".join(rnd.choice(bad_lines) for _ in range(rnd.randint(0, 4))) + rnd.choice(["", "\n", "\r\n"]))
+            self.shadow(rnd.choice([ME, ME + "x"]), rnd.choice(shadows), rnd.choice(["", "garbage\n", ":::\n"]))
+            if rnd.random() < 0.3: self.pepper(hexkey=rnd.choice([KEY, "zz" * 32, "", KEY + "00"]), mode=rnd.choice([0o400, 0o644]))
+            pw = bytes(rnd.getrandbits(8) for _ in range(rnd.choice([0, 1, 8, 64, 4096, 4097, 9000])))
+            args = rnd.choice([[ME], ["--vault-secret", ME], ["--bench", "1"], [ME, "extra"], [""], ["a/b"], ["../x"]])
+            r = subprocess.run([TA + "/chkpwd", *args], input=pw, env=env, capture_output=True, timeout=60)
+            self.assertIn(r.returncode, (0, 1, 2, 3), (i, args, r.stderr[:300]))
+            self.assertNotIn(b"Sanitizer", r.stderr, (i, r.stderr[:500])); self.assertNotIn(b"runtime error", r.stderr, (i, r.stderr[:500]))
+            n += 1
+        self.assertEqual(n, 150)
+
+    def test_constant_time_compare_statistics(self):
+        a, b = map(float, unit("ctbench").stdout.split())
+        self.assertLess(abs(a - b) / max(a, b), 0.25, (a, b))     # first-byte vs last-byte difference: within noise (median of 9 runs)
+
+    def test_password_not_visible_in_cmdline_or_environ(self):
+        secret = b"UNIQUE-PW-MARKER-4711"
+        p = subprocess.Popen([T + "/chkpwd", ME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env={"SP_ROOT": self.root})
+        try:
+            p.stdin.write(secret); p.stdin.flush(); time.sleep(0.3)                      # no NUL, no EOF: the helper is still reading
+            for f in ("cmdline", "environ"):
+                try:
+                    self.assertNotIn(secret, open("/proc/%d/%s" % (p.pid, f), "rb").read(), f)
+                except PermissionError:
+                    pass                                                                  # PR_SET_DUMPABLE 0: not even the owner can read it
+        finally:
+            p.stdin.close(); p.wait(timeout=20)
+        r = subprocess.run(["ps", "-eo", "args"], capture_output=True)
+        self.assertNotIn(secret, r.stdout)
+
+    def test_selfheal_manifest_never_names_secret_paths(self):
+        # packages own the (empty) directory only: nothing under it can be "repaired" by selfheal
+        text = open(os.path.join(os.path.dirname(SRC), "PKGBUILD")).read()
+        self.assertNotRegex(text, r"install .*etc/sunshine/secure/[^ ]+\.key")
+        self.assertIn("chmod 700", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

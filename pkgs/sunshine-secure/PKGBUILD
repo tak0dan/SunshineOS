@@ -17,7 +17,7 @@ build() {
 }
 
 check() {
-  cd "$startdir/tests" && python3 -B -m unittest -q test_secure
+  cd "$startdir/tests" && python3 -B -m unittest -q test_secure test_secure2
 }
 
 package() {

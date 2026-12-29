@@ -13,21 +13,33 @@ def password(args):
     return getpass.getpass("password: ").encode()
 
 
+def device_secret(s, user, pw):
+    """hex secret released by the privileged checker after it verified the password of a peppered account; None = account not peppered"""
+    import subprocess
+    helper = s.p(os.environ.get("SUNSHINE_SECURE_HELPER", "usr/lib/sunshine/sunshine-pepper-chkpwd"))
+    env = {k: v for k, v in os.environ.items() if k == "SP_ROOT"}
+    r = subprocess.run([helper, "--vault-secret", user], input=pw + b"\0", capture_output=True, env=env)
+    if r.returncode == 2: return None
+    if r.returncode != 0: raise VaultError("the pepper checker refused (wrong password or pepper unavailable)")
+    return r.stdout.decode().strip()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sunshine-secure")
     ap.add_argument("--root", default=os.environ.get("SUNSHINE_SECURE_ROOT", "/"), help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status"); sub.add_parser("doctor"); sub.add_parser("rotate")
-    e = sub.add_parser("enable"); e.add_argument("--user", action="append")
-    sub.add_parser("migrate")
+    e = sub.add_parser("enable"); e.add_argument("--user", action="append"); e.add_argument("--isolate-snapshots", action="store_true")
+    sub.add_parser("migrate"); sub.add_parser("disable"); sub.add_parser("scrub")
+    rs = sub.add_parser("reset"); rs.add_argument("user")
     r = sub.add_parser("recover"); r.add_argument("--code-fd", type=int, help="read the code from this fd (default: ask on the terminal; never argv)"); r.add_argument("--version", type=int)
     t = sub.add_parser("tune"); t.add_argument("--target-ms", type=int, default=500)
     a = sub.add_parser("apply-pam"); a.add_argument("--remove", action="store_true"); a.add_argument("--force", action="store_true")
     v = sub.add_parser("vault"); v.add_argument("--user", required=True); v.add_argument("--vault-dir", default="/var/lib/sunshine-vault")
     v.add_argument("--password-fd", type=int)
     vs = v.add_subparsers(dest="vcmd", required=True)
-    vs.add_parser("init"); vs.add_parser("list")
+    vs.add_parser("init"); vs.add_parser("list"); vs.add_parser("bind")
     for n in ("put", "get"): vs.add_parser(n).add_argument("name")
     vs.add_parser("rewrap").add_argument("--new-password-fd", type=int, required=True)
     args = ap.parse_args(argv)
@@ -43,17 +55,22 @@ def main(argv=None):
             for i, l, m in res: print(json.dumps({"id": i, "level": l, "msg": m}) if args.json else "%-5s %s" % (l, m))
             return 1 if any(l == "fail" for _, l, _ in res) else 0
         elif args.cmd in ("enable", "migrate"):
-            if args.cmd == "migrate":
-                if os.path.exists(s.p("/var/lib/pacman/db.lck")): raise SecureError("pacman is running or crashed (db.lck): not changing the login stack")
-                if os.path.exists(s.p("/run/reboot-required")): raise SecureError("a reboot is pending: restart first, then migrate")
-                snap = s.p("/usr/bin/sunshine-snapshot")
-                if os.path.exists(snap) and args.root == "/":
-                    if os.system("%s create 'before sunshine-secure migrate'" % snap): raise SecureError("restore point failed: not migrating")
+            s.preflight()
+            snap = s.p("/usr/bin/sunshine-snapshot")
+            if args.cmd == "migrate" and os.path.exists(snap) and args.root == "/":
+                if os.system("%s create 'before sunshine-secure migrate'" % snap): raise SecureError("restore point failed: not migrating")
             s.apply_pam(dry=True)                       # a layout that cannot be edited is found before anything is created
             code, users = s.enable(getattr(args, "user", None))
             if code: print(tr("RECOVERY CODE (shown once; write it down and keep it off this computer):") + "\n  " + code, flush=True)
             s.apply_pam()
+            if getattr(args, "isolate_snapshots", False): print("snapshots: " + s.isolate_from_snapshots())
             print(tr("Protected at the next login: %s") % ", ".join(users))
+        elif args.cmd == "disable":
+            n = s.disable(); print(tr("%d accounts will get a plain hash at their next login; then run: sunshine-secure apply-pam --remove") % n)
+        elif args.cmd == "reset":
+            s.reset(args.user, [os.environ["SUNSHINE_SECURE_PASSWD"], args.user] if os.environ.get("SUNSHINE_SECURE_PASSWD") else None)
+        elif args.cmd == "scrub":
+            s.scrub(); print("done")
         elif args.cmd == "rotate":
             ver, code = s.rotate(); print(tr("Pepper v%d is active; accounts move at their next login.") % ver + "\n" + tr("NEW RECOVERY CODE (shown once): %s") % code)
         elif args.cmd == "recover":
@@ -64,12 +81,17 @@ def main(argv=None):
         elif args.cmd == "apply-pam":
             s.apply_pam(args.remove, force=args.force); print("done")
         elif args.cmd == "vault":
-            vt = Vault(args.vault_dir if args.root == "/" else os.path.join(args.root, args.vault_dir.lstrip("/")), args.user)
-            if args.vcmd == "init": vt.init(password(args))
+            vdir = args.vault_dir if args.root == "/" else os.path.join(args.root, args.vault_dir.lstrip("/"))
+            pw0 = password(args) if args.vcmd != "list" else b""
+            vt = Vault(vdir, args.user, device_secret(s, args.user, pw0) if pw0 else None)
+            if args.vcmd == "init": vt.init(pw0)
             elif args.vcmd == "list": print("\n".join(vt.names()))
-            elif args.vcmd == "put": vt.put(password(args), args.name, sys.stdin.buffer.read())
-            elif args.vcmd == "get": sys.stdout.buffer.write(vt.get(password(args), args.name))
-            elif args.vcmd == "rewrap": vt.rewrap(password(args), os.fdopen(args.new_password_fd, "rb").read().rstrip(b"\n"))
+            elif args.vcmd == "put": vt.put(pw0, args.name, sys.stdin.buffer.read())
+            elif args.vcmd == "get": sys.stdout.buffer.write(vt.get(pw0, args.name))
+            elif args.vcmd == "rewrap": vt.rewrap(pw0, os.fdopen(args.new_password_fd, "rb").read().rstrip(b"\n"))
+            elif args.vcmd == "bind":
+                if vt.device is None: raise VaultError("account is not peppered: nothing to bind to")
+                dev = vt.device; Vault(vdir, args.user).bind(pw0, dev)
     except (SecureError, VaultError) as ex:
         print("sunshine-secure: %s" % ex, file=sys.stderr); return 2
     return 0

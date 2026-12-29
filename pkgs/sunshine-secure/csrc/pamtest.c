@@ -30,9 +30,10 @@ int main(int argc, char **argv)
     struct pam_conv c = { conv, &a };
     pam_handle_t *h; int rc;
     const char *mode = argv[3], *user = argv[4];
-    if (!strcmp(mode, "auth")) a.pw = argv[5]; else { a.old = argv[5]; a.nw = argc > 6 ? argv[6] : ""; }
+    if (!strcmp(mode, "auth") || !strcmp(mode, "authacct")) a.pw = argv[5]; else { a.old = argv[5]; a.nw = argc > 6 ? argv[6] : ""; }
     if ((rc = pam_start_confdir(argv[2], user, &c, argv[1], &h)) != PAM_SUCCESS) return 70;
-    rc = !strcmp(mode, "auth") ? pam_authenticate(h, 0) : pam_chauthtok(h, 0);
+    if (!strcmp(mode, "authacct")) { rc = pam_authenticate(h, 0); if (rc == PAM_SUCCESS) rc = pam_acct_mgmt(h, 0); }
+    else rc = !strcmp(mode, "auth") ? pam_authenticate(h, 0) : pam_chauthtok(h, 0);
     printf("%s\n", pam_strerror(h, rc));
     pam_end(h, rc);
     return rc == PAM_SUCCESS ? 0 : 1;
