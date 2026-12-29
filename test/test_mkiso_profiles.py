@@ -10,7 +10,9 @@ def run(tmp, profiles, parallel="2", **extra):
     for d in (bin_, work / "x86_64/airootfs/etc", prof / "airootfs", out):
         d.mkdir(parents=True, exist_ok=True)
     (work / "x86_64/airootfs/etc/os-release").write_text("x")
-    (prof / "profiledef.sh").write_text("iso_name=x\nairootfs_image_tool_options=('-comp' 'xz')\n")
+    (prof / "profiledef.sh").write_text("iso_name=x\niso_version=\"2026.12.23\"\ninstall_dir=\"arch\"\n"
+                                        "file_permissions=( [\"/etc/shadow\"]=\"0:0:400\" )\n"
+                                        "airootfs_image_tool_options=('-comp' 'xz')\n")
     (prof / "pacman.conf").write_text("")
     log = tmp / "calls.log"
     stub = textwrap.dedent(f"""\
@@ -19,6 +21,7 @@ def run(tmp, profiles, parallel="2", **extra):
         while getopts vw:o:L: opt; do case $opt in w) w=$OPTARG;; o) o=$OPTARG;; L) l=$OPTARG;; esac; done; p=${{@: -1}}
         lvl=$(grep -o "level' '[0-9]*" $p/profiledef.sh | grep -o '[0-9]*$')
         echo "$w $l $lvl $(ls $w/iso 2>/dev/null | wc -l) $(ls $w/x86_64/airootfs/etc) $(cat $w/iso/arch/version 2>/dev/null)" >> {log}
+        if [ "$lvl" = "${{FAIL_LEVEL:-}}" ] && [ -e "$w/base._make_packages" ]; then echo "forced failure $w" >&2; exit 4; fi
         mkdir -p $w/iso/arch/x86_64 $o; touch $w/base._make_packages $w/iso/arch/x86_64/airootfs.sfs
         echo "iso level $lvl label $l" > $o/sunshineos-2026.12.23-x86_64.iso
         """)
@@ -62,3 +65,9 @@ def test_one_profile_per_run_from_a_kept_pacstrap_tree(tmp_path):
     calls = log.read_text().splitlines()
     assert len(calls) == 2 and calls[1].split()[3] == "1" and calls[1].split()[2] == "22"
     assert calls[1].split()[5] == "2026.12.23"
+
+def test_failed_derived_pass_fails_the_build(tmp_path):
+    r, out, _ = run(tmp_path, "standard,compact,performance,alpha", FAIL_LEVEL="22")
+    assert r.returncode != 0, r.stdout + r.stderr
+    names = [p.name.split("-")[2] for p in out.glob("*.iso")]
+    assert "compact" not in names and "alpha" in names              # failed profile is not reported as complete

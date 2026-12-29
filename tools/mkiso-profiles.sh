@@ -32,7 +32,8 @@ profile_dir() { # name -> dir
 }
 profile_value() { # key default -> value from profiledef.sh
   local key=$1 def=$2
-  bash -c 'source "$1" >/dev/null 2>&1; printf "%s" "${!2:-$3}"' _ "$PROF/profiledef.sh" "$key" "$def" 2>/dev/null
+  # profiledef.sh assigns into mkarchiso's associative file_permissions array; declare it before sourcing outside mkarchiso.
+  bash -c 'declare -A file_permissions; source "$1" >/dev/null 2>&1; printf "%s" "${!2:-$3}"' _ "$PROF/profiledef.sh" "$key" "$def" 2>/dev/null
 }
 iso_name=$(profile_value iso_name sunshineos)
 install_dir=$(profile_value install_dir arch)

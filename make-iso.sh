@@ -145,10 +145,11 @@ for n in sunshine-base sunshine-update sunshine-crypto-profile; do
   cp "$f" "$f.sig" $PKGS_DIR/ && log "for the installer: $(basename "$f") (signed)"
 done
 rm -f $OUTDIR/*.iso
+ok=0
 for t in $(seq $((TRIES + 2))); do
-  ./build.sh >"$LOG/iso.log" 2>&1; fix_owner
-  ls $OUTDIR/*.iso >/dev/null 2>&1 && break
-  warn "no ISO produced (round $t); last lines:"; tail -5 "$LOG/iso.log" | cut -c1-200
+  ./build.sh >"$LOG/iso.log" 2>&1; brc=$?; fix_owner
+  if [ $brc = 0 ] && ls $OUTDIR/*.iso >/dev/null 2>&1; then ok=1; break; fi
+  warn "no ISO produced (round $t, build.sh exit $brc); last lines:"; tail -5 "$LOG/iso.log" | cut -c1-200
   grep -q "No space left" "$LOG/iso.log" && die "out of disk space"
   missing=$(grep -ohE 'target not found: [^ )]+' "$LOG/iso.log" | awk '{print $NF}' | sort -u | tr '\n' ' ')
   if [ -n "$missing" ]; then
@@ -158,6 +159,7 @@ for t in $(seq $((TRIES + 2))); do
   fi
   sleep 10
 done
+[ $ok = 1 ] || die "ISO build failed after $((TRIES + 2)) rounds (see $LOG/iso.log, last exit $brc)"
 ls $OUTDIR/*.iso >/dev/null 2>&1 || die "no ISO after several rounds (see $LOG/iso.log)"
 
 log "Done"
