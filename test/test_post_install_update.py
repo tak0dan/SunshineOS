@@ -1,0 +1,65 @@
+import pathlib
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import post_install_update as pu
+
+CASE = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
+
+
+def done(out="", code=0):
+    return subprocess.CompletedProcess([], code, out, "")
+
+
+def test_qkk_allows_only_mtime():
+    ok = "warning: sunshine-base: /etc/x (Modification time mismatch)\nsunshine-base: 90 total files, 1 altered files\n"
+    assert pu.qkk_problems(ok) == []
+    bad = ok + "warning: sunshine-base: /usr/bin/y (Size mismatch)(SHA256 checksum mismatch)\n"
+    assert pu.qkk_problems(bad) == ["warning: sunshine-base: /usr/bin/y (Size mismatch)(SHA256 checksum mismatch)"]
+    assert pu.qkk_problems("error: sunshine-base: /z (No such file or directory)\n")
+    assert pu.qkk_problems("warning: other: /z (Size mismatch)\n") == []
+
+
+def test_versions_command_is_minimum_or_higher():
+    cmd = pu.versions_command()
+    assert "vercmp" in cmd and "0.9-107" in cmd and "1.0.0-16" in cmd and "sunshine-modules-cleanup" in cmd
+
+
+def test_full_path_order_and_success(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        if args[0] == "ssh" and "kernel verify" in args[1]:
+            return done("k=0\ns=0\n")
+        return done("ok")
+
+    assert pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None) == (True, "")
+    ssh = [c[1] for c in calls if c[0] == "ssh"]
+    assert "sunshine-update --check" in ssh[0]
+    assert "pacman -Syu --noconfirm" in ssh[1]
+    assert "pacman -Qkk sunshine-base" in ssh[3]
+    assert "systemctl reboot" in ssh[4]
+    assert ["user-ssh", "pw"] in calls
+    assert (tmp_path / "installed-2nd-login.png").parent == tmp_path
+
+
+def test_syu_failure_stops_before_reboot(tmp_path):
+    def fake(args, env, timeout=0):
+        return done("conflict", 1) if args[0] == "ssh" and "-Syu" in args[1] else done("ok")
+
+    ok, detail = pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert not ok and "-Syu" in detail
+    assert not (tmp_path / "update-reboot.log").exists()
+
+
+def test_altered_file_fails(tmp_path):
+    def fake(args, env, timeout=0):
+        if args[0] == "ssh" and "-Qkk" in args[1]:
+            return done("warning: sunshine-base: /etc/a (Permissions mismatch)")
+        return done("ok")
+
+    ok, detail = pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert not ok and "altered" in detail

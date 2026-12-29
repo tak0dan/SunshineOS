@@ -18,6 +18,9 @@ import time
 import boot_metrics
 from matrix_schema import load_cases
 from installed_boot_probe import probe as probe_installed_boot
+import post_install_update
+
+UPDATE_ROWS = []   # (case, ok, detail, seconds) from the update-path step, written by attempt_case as id+update
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -260,6 +263,12 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
                 ok = boot_ok
                 if not boot_ok:
                     log += f"\nINSTALLED TARGET BOOT FAILED; evidence: {boot_artifacts}\n"
+                elif os.environ.get("SUNSHINE_UPDATE_PATH") == "1":
+                    t0 = time.monotonic()
+                    up_ok, up_detail = post_install_update.run(
+                        env, case, PASS[case["password"]], "matrix-luks-pass", boot_artifacts, qvm=qvm)
+                    UPDATE_ROWS.append((case, up_ok, up_detail, round(time.monotonic() - t0, 1)))
+                    print(f"{'PASS' if up_ok else 'FAIL'} {case['id']}+update {up_detail}", flush=True)
                 elif cross_firmware:
                     opposite = "bios" if case["firmware"] == "uefi" else "uefi"
                     cross_artifacts = LOG_ROOT / f"{case['id']}-cross-{opposite}"
@@ -318,6 +327,12 @@ def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
     if results is not None:
         row = {**case, "iso": str(iso) if iso else "", "result": outcome, "seconds": round(time.monotonic() - started, 1),
                "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": detail}
+        with results.open("a") as stream:
+            stream.write(json.dumps(row, sort_keys=True) + "\n")
+    while UPDATE_ROWS and results is not None:
+        up_case, up_ok, up_detail, up_seconds = UPDATE_ROWS.pop(0)
+        row = {**up_case, "id": up_case["id"] + "+update", "iso": str(iso) if iso else "", "result": "PASS" if up_ok else "FAIL",
+               "seconds": up_seconds, "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": up_detail}
         with results.open("a") as stream:
             stream.write(json.dumps(row, sort_keys=True) + "\n")
     return outcome == "PASS"
