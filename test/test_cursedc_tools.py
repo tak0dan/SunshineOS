@@ -1,5 +1,5 @@
 """CursedC rewrites of Temple tool cores: host build equals the golden output, packages match the sources, CLIs work, the translated
-HolyC is current (needs CURSEDC_SRC), the guest run is opt-in (CURSEDC_GUEST=1). See docs/CURSEDC-TOOLS.md."""
+HolyC is current (needs the c2holyc binary: CURSEDC_BIN or PATH), the guest run is opt-in (CURSEDC_GUEST=1). See docs/CURSEDC-TOOLS.md."""
 import os
 import pathlib
 import re
@@ -49,6 +49,18 @@ def test_opt_in_not_in_base_or_iso_lists():
             assert "cursedc" not in p.read_text(errors="ignore"), p
 
 
+def test_cursedc_package():
+    """pkgs/cursedc: the C translators, opt-in; nothing in it or in the tool packages needs Python, pycparser or the translators at run time"""
+    text = (ROOT / "pkgs" / "cursedc" / "PKGBUILD").read_text()
+    assert "pkgname=cursedc" in text and "'GPL-3.0-or-later'" in text and "makedepends=('gcc' 'make')" in text
+    sums = re.search(r"sha256sums=\(([^)]*)\)", text).group(1)
+    assert "SKIP" not in sums and re.fullmatch(r"'[0-9a-f]{64}'", sums.strip())
+    assert not re.search(r"python|pycparser", text.replace("no Python", ""), re.I)
+    for tool in TOOLS:
+        pkg = (ROOT / "pkgs" / f"sunshine-temple-{tool}-cursedc" / "PKGBUILD").read_text()
+        assert not re.search(r"^depends=.*(cursedc|python)", pkg, re.M), tool
+
+
 def test_cmd_cli(tmp_path):
     exe = build(tmp_path, "cmd", "cmd_cli.c")
     run = lambda *a: subprocess.run([exe, *a], capture_output=True, text=True).stdout  # noqa: E731
@@ -77,11 +89,18 @@ def test_updiff_cli(tmp_path):
     assert r.stdout == "changed /Sun/changed\nnew /Sun/new\n" and r.returncode == 1
 
 
-@pytest.mark.skipif(not os.environ.get("CURSEDC_SRC"), reason="CURSEDC_SRC (a cursedc checkout) not set")
+def c2holyc():
+    import shutil
+    for d in (os.environ.get("CURSEDC_BIN"), os.path.join(os.environ.get("CURSEDC_SRC", ""), "build")):
+        if d and os.access(os.path.join(d, "c2holyc"), os.X_OK):
+            return os.path.join(d, "c2holyc")
+    return shutil.which("c2holyc")
+
+
+@pytest.mark.skipif(not c2holyc(), reason="c2holyc not found (CURSEDC_BIN, CURSEDC_SRC/build or PATH)")
 @pytest.mark.parametrize("tool", TOOLS)
-def test_translated_holyc_is_current(tool):
-    pytest.importorskip("pycparser")
-    sys.path.insert(0, os.environ["CURSEDC_SRC"])
+def test_translated_holyc_is_current(tool, tmp_path):
+    """the committed .HC is exactly what the C translator makes of the C core (+ fixtures), no Python translator involved"""
     sys.path.insert(0, str(SRC))
     import run_guest  # noqa: E402
     assert run_guest.translate(tool) == (SRC / tool / f"{tool}.HC").read_text()
