@@ -61,19 +61,6 @@ def test_cursedc_package():
         assert not re.search(r"^depends=.*(cursedc|python)", pkg, re.M), tool
 
 
-@pytest.mark.skipif(not c2holyc(), reason="c2holyc not found")
-@pytest.mark.parametrize("tool", TOOLS)
-def test_core_conformance_and_cxx(tmp_path, tool):
-    """the cores are CursedC-core (docs/CURSEDC-CORE.md in the cursedc repo): checker clean, and the same source builds as C++17 with equal output"""
-    src = tmp_path / "t.c"
-    src.write_text((SRC / tool / f"{tool}.c").read_text() + (SRC / tool / f"{tool}_test.c").read_text())
-    assert subprocess.run([c2holyc(), "--check-core", str(src)], capture_output=True, text=True).returncode == 0
-    if __import__("shutil").which("g++"):
-        exe = tmp_path / "t"
-        subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-include", "string.h", "-include", "stdio.h", "-x", "c++", str(src), "-o", str(exe)], check=True)
-        assert subprocess.run([exe], capture_output=True, text=True, check=True).stdout == (SRC / tool / f"{tool}.out").read_text()
-
-
 def test_cmd_cli(tmp_path):
     exe = build(tmp_path, "cmd", "cmd_cli.c")
     run = lambda *a: subprocess.run([exe, *a], capture_output=True, text=True).stdout  # noqa: E731
@@ -117,6 +104,19 @@ def test_translated_holyc_is_current(tool, tmp_path):
     sys.path.insert(0, str(SRC))
     import run_guest  # noqa: E402
     assert run_guest.translate(tool) == (SRC / tool / f"{tool}.HC").read_text()
+
+
+@pytest.mark.skipif(not c2holyc(), reason="c2holyc not found")
+@pytest.mark.parametrize("tool", TOOLS)
+def test_core_conformance_and_cxx(tmp_path, tool):
+    """the cores are CursedC-core (docs/CURSEDC-CORE.md in the cursedc repo): checker clean, and the same source builds as C++17 with equal output"""
+    src = tmp_path / "t.c"
+    src.write_text((SRC / tool / f"{tool}.c").read_text() + (SRC / tool / f"{tool}_test.c").read_text())
+    assert subprocess.run([c2holyc(), "--check-core", str(src)], capture_output=True, text=True).returncode == 0
+    if __import__("shutil").which("g++"):
+        exe = tmp_path / "t"
+        subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-include", "string.h", "-include", "stdio.h", "-x", "c++", str(src), "-o", str(exe)], check=True)
+        assert subprocess.run([exe], capture_output=True, text=True, check=True).stdout == (SRC / tool / f"{tool}.out").read_text()
 
 
 @pytest.mark.skipif(os.environ.get("CURSEDC_GUEST") != "1", reason="guest run is opt-in (QEMU, vm.lock)")
