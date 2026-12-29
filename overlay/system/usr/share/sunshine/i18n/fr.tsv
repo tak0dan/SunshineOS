@@ -1178,7 +1178,9 @@ Waiting	En attente
 What I tried	Ce que j'ai essayé
 Why	Pourquoi
 Working	En cours
-%s of %s checks passed.	%s vérifications réussies sur %s.
+All %s applicable checks passed.	Les %s vérifications applicables sont réussies.
+%s of %s applicable checks passed.	%s vérifications réussies sur %s applicables.
+(%s not applicable)	(%s non applicables)
 %s things to look at	%s points à examiner
 %s updates are waiting	%s mises à jour en attente
 %s updates are waiting (some of them matter)	%s mises à jour en attente (certaines comptent)

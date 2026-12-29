@@ -1178,7 +1178,9 @@ Waiting	En espera
 What I tried	Lo que probé
 Why	Por qué
 Working	Trabajando
-%s of %s checks passed.	%s de %s comprobaciones superadas.
+All %s applicable checks passed.	Se superaron las %s comprobaciones aplicables.
+%s of %s applicable checks passed.	%s de %s comprobaciones aplicables superadas.
+(%s not applicable)	(%s no aplicables)
 %s things to look at	%s cosas que revisar
 %s updates are waiting	Hay %s actualizaciones pendientes
 %s updates are waiting (some of them matter)	Hay %s actualizaciones pendientes (algunas importan)

@@ -200,6 +200,13 @@ class Windows(unittest.TestCase):
         self.assertEqual(w.hero.state, "success")
         self.assertTrue(w.fix.isHidden())
 
+    def test_headline_counts_only_applicable_checks(self):
+        f = self.hg["passed_text"]
+        live = {"total": 70, "ok": 2, "issue": 0, "not-applicable": 68, "could-not-run": 0}
+        self.assertEqual(f(live), "All 2 applicable checks passed. (68 not applicable)")
+        self.assertEqual(f({"total": 5, "ok": 5, "issue": 0, "not-applicable": 0, "could-not-run": 0}), "All 5 applicable checks passed.")
+        self.assertEqual(f({"total": 10, "ok": 6, "issue": 2, "not-applicable": 2, "could-not-run": 0}), "6 of 8 applicable checks passed. (2 not applicable)")
+
     def test_garbage_output_is_a_calm_failure_not_a_crash(self):
         w = self.hg["Window"](autostart=False)
         w.out = b"Traceback..."

@@ -1178,7 +1178,9 @@ Waiting	Очікування
 What I tried	Що я пробував
 Why	Чому
 Working	Триває робота
-%s of %s checks passed.	Пройдено перевірок: %s з %s.
+All %s applicable checks passed.	Усі %s застосовних перевірок пройдено.
+%s of %s applicable checks passed.	Пройдено %s із %s застосовних перевірок.
+(%s not applicable)	(%s не застосовні)
 %s things to look at	Варто глянути: %s
 %s updates are waiting	Очікують оновлень: %s
 %s updates are waiting (some of them matter)	Очікують оновлень: %s (деякі важливі)

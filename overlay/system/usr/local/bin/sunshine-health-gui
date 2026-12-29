@@ -28,6 +28,17 @@ def detached(cmd):
         pass
 
 
+def passed_text(c):
+    """Headline count over the checks that apply here; the not-applicable ones are named, not counted as passed."""
+    na = c.get("not-applicable", 0)
+    applicable = c["total"] - na
+    if not c["issue"] and not c["could-not-run"]:
+        text = tr("All %s applicable checks passed.") % applicable
+    else:
+        text = tr("%s of %s applicable checks passed.") % (c["ok"], applicable)
+    return text + (" " + tr("(%s not applicable)") % na if na else "")
+
+
 def words():
     return {"failed": tr("Problem"), "succeeded": tr("OK"), "skipped": tr("Not applicable"), "running": tr("Working"), "pending": tr("Waiting"),
             "manual": tr("Needs you"), "critical": tr("Critical"), "high": tr("High"), "medium": tr("Medium"), "low": tr("Low"),
@@ -101,10 +112,10 @@ class Window(sq.CareWindow):
         c = m.counts
         n = c["issue"] + c["could-not-run"]
         if not n:
-            self.set_state("success", tr("Everything looks good"), tr("%s of %s checks passed.") % (c["ok"], c["total"]))
+            self.set_state("success", tr("Everything looks good"), passed_text(c))
         else:
             self.set_state(m.status, tr("Needs attention") if m.status == "needs-attention" else tr("Done, with notes"),
-                           tr("%s things to look at") % n + " · " + tr("%s of %s checks passed.") % (c["ok"], c["total"]))
+                           tr("%s things to look at") % n + " · " + passed_text(c))
         can = any(s.get("auto") for s in m.steps)
         self.fix.setVisible(can)
         self.fix.setEnabled(True)
