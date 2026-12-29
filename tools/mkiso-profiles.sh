@@ -30,6 +30,13 @@ profile_dir() { # name -> dir
   sed "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '${LVL[$p]}' '-b' '1M' '-processors' '$SQ_PROCS' '-mem' '1G')|" $PROF/profiledef.sh >"$d/profiledef.sh"
   echo "$d"
 }
+profile_value() { # key default -> value from profiledef.sh
+  local key=$1 def=$2
+  bash -c 'source "$1" >/dev/null 2>&1; printf "%s" "${!2:-$3}"' _ "$PROF/profiledef.sh" "$key" "$def" 2>/dev/null
+}
+iso_name=$(profile_value iso_name sunshineos)
+install_dir=$(profile_value install_dir arch)
+iso_version=$(profile_value iso_version "$ver")
 finish() { # name workdir outdir secs
   local p=$1 w=$2 o=$3 s=$4 iso dst
   iso=$(ls "$o"/*.iso 2>/dev/null | head -1); [ -n "$iso" ] || { echo "no ISO for $p"; return 1; }
@@ -41,6 +48,19 @@ finish() { # name workdir outdir secs
 mk() { # name workdir outdir
   mkdir -p "$3"; nice -n 10 mkarchiso -v -w "$2" -o "$3" -L "SUNSHINE_$stamp${LBL[$1]}" "$(profile_dir "$1")"
 }
+update_shared_version() { # keep the one shared airootfs tree current (mkarchiso _make_version writes these in place)
+  local root=$W/x86_64/airootfs osr
+  printf '%s\n' "$iso_version" >"$root/version"
+  for osr in "$root/etc/os-release" "$root/usr/lib/os-release"; do
+    if [ -f "$osr" ] && [ ! -L "$osr" ]; then
+      sed -i -- '/^IMAGE_ID=/d;/^IMAGE_VERSION=/d' "$osr"
+      printf 'IMAGE_ID=%s\nIMAGE_VERSION=%s\n' "$iso_name" "$iso_version" >>"$osr"
+      break
+    fi
+  done
+  mkdir -p "$root/usr/lib"
+  touch -m -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" -- "$root/usr/lib/clock-epoch"
+}
 
 # base = cheapest profile requested: the full pass
 base=${WANT[0]}; for p in "${WANT[@]}"; do [ "${LVL[$p]}" -lt "${LVL[$base]}" ] && base=$p; done
@@ -51,6 +71,7 @@ if [ -z "${REUSE_WORK:-}" ]; then
   rm -rf "$W-out-$base" "$W/iso"   # the finished image is in OUT; derived passes build their own iso tree
 else
   [ -d "$W/x86_64/airootfs" ] || { echo "REUSE_WORK: $W has no pacstrap tree (run once with KEEP_WORK=1 first)"; exit 1; }
+  update_shared_version
   base=
 fi
 
@@ -58,10 +79,14 @@ derive() { # name: own work dir, same airootfs
   local p=$1 w=$W-d-$1 t0=$SECONDS
   rm -rf "$w"; mkdir -p "$w/x86_64/airootfs"
   tar -C "$W" --exclude=./x86_64/airootfs --exclude=./iso -cf - . | tar -C "$w" -xf -
-  rm -f "$w"/{base._make_version,base._make_pkglist,base._make_boot_on_iso9660,base._mkairootfs_squashfs,base._prepare_airootfs_image} \
+  rm -f "$w"/{base._make_pkglist,base._make_boot_on_iso9660,base._mkairootfs_squashfs,base._prepare_airootfs_image} \
         "$w"/base._make_bootmode_* "$w"/base._make_common_* "$w"/iso.* "$w"/build.* "$w"/efiboot.img
   rm -rf "$w/efiboot"
   $BIND "$W/x86_64/airootfs" "$w/x86_64/airootfs" || return 1
+  # mkarchiso's _make_version writes /version, os-release and clock-epoch into the shared airootfs; keep its marker and
+  # write this profile's ISO-side version file here instead, so parallel derived passes never race on the shared tree.
+  mkdir -p "$w/iso/$install_dir"
+  printf '%s\n' "$iso_version" >"$w/iso/$install_dir/version"
   mk "$p" "$w" "$W-out-$p"; local rc=$?
   [ $rc = 0 ] && finish "$p" "$w" "$W-out-$p" $((SECONDS - t0)) ; rc=$?
   $UNBIND "$w/x86_64/airootfs"; rm -rf "$w" "$W-out-$p"; return $rc

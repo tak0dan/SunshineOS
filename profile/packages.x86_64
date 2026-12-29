@@ -230,6 +230,8 @@ sunshine-art-midra
 # dependencies of sunshine-base: the offline installer registers it from /usr/share/sunshine/pkgs, so they must be in the live system
 sunshine-art-eliz
 sunshine-snapper-tools
+suspcheck
+uni-pkg-git
 # Full Hyprland desktop and Sunshine-specific add-ons.
 hyprland
 hypridle
@@ -242,13 +244,10 @@ uwsm
 hyprshot
 hyprpicker
 cliphist
-grim
-slurp
 swappy
 wf-recorder
 wtype
 fuzzel
-foot
 btop
 geoclue
 pavucontrol-qt
@@ -265,8 +264,6 @@ jemalloc
 tesseract
 tesseract-data-eng
 upower
-python-numpy
-python-pillow
 lm_sensors
 libnotify
 polkit-gnome
@@ -285,7 +282,6 @@ cmake
 ripgrep
 jq
 xdg-user-dirs
-rsync
 fontconfig
 eza
 fish

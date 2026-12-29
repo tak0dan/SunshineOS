@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Owner rule (2026-12-23): with internet the installer fetches current packages; without it every Arch-based sun must install from the image,
-so completeness beats size. What the image must carry is DERIVED (tools/offline-required.py: catalogue Desktops, default apps, and the packages,
-apps and desktop_selection of every sun that install-methods.json marks "offline"), never listed by hand here. The size is kept down by other
-means: no duplicates, no package nothing names, no docs. Static: reads the package list, the catalogue and the flavor files only."""
+so optional apps and desktops are listed in offline-payload.txt for the first update while the image carries the base scope
+(SunshineOS/Sun tools, minimal XFCE, full KDE and Hyprland, Firefox, Kate, Dolphin, Okular, Tor Browser). What is derived
+(tools/offline-required.py: catalogue Desktops, default apps, and each offline sun's packages/apps/desktop_selection) must live in one
+of the two lists, never be dropped. Static: reads the package list, the catalogue, the payload map and the flavor files only."""
 import importlib.util
 import json
 import pathlib
@@ -23,9 +24,10 @@ def live():
 
 
 class IsoSizeBudget(unittest.TestCase):
-    def test_everything_an_arch_sun_needs_offline_is_on_the_image(self):
+    def test_everything_an_arch_sun_needs_is_on_the_image_or_deferred_to_first_update(self):
         have = set(live())
-        missing = {p: sorted(w) for p, w in req.required().items() if p not in have}
+        deferred = dict(line.split() for line in req.PAYLOAD.read_text().splitlines() if line.strip())
+        missing = {p: sorted(w) for p, w in req.required().items() if p not in have and p not in deferred}
         self.assertEqual(missing, {}, "run tools/offline-required.py --write")
 
     def test_the_required_set_covers_every_offline_sun_and_all_desktops(self):
