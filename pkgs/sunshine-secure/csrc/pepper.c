@@ -123,15 +123,18 @@ int sp_account(const char *user, unsigned *ver)
     if (!f) return errno == ENOENT ? SP_ACC_NONE : -1;
     int res = SP_ACC_NONE;
     while (fgets(line, sizeof line, f)) {
-        if (!strchr(line, '\n') && !feof(f)) { res = -1; break; }
+        if (!strchr(line, '\n') && !feof(f)) { int more = 1; while (more && fgets(line, sizeof line, f)) more = !strchr(line, '\n'); continue; }   /* over-long line: skipped (a user named in it is not found, so it fails closed through pam_unix) */
         char *p = line + strspn(line, " \t");
         if (*p == '#' || *p == '\n' || !*p) continue;
         char u[256], s[32], extra[8];
-        if (sscanf(p, "%255s %31s %7s", u, s, extra) != 2) { res = -1; break; }
-        int pending = !strcmp(s, "pending"), unp = !strncmp(s, "unpepper:", 9);
-        char *e; unsigned long v = strtoul(unp ? s + 9 : s, &e, 10);
-        if (!pending && (*e || v == 0 || v > 1000000)) { res = -1; break; }
-        if (!strcmp(u, user)) { res = pending ? SP_ACC_PENDING : unp ? SP_ACC_UNPEPPER : SP_ACC_PEPPERED; if (ver) *ver = pending ? 0 : (unsigned)v; }
+        int cnt = sscanf(p, "%255s %31s %7s", u, s, extra);
+        if (cnt < 1) continue;
+        int mine = !strcmp(u, user);
+        int pending = cnt >= 2 && !strcmp(s, "pending"), unp = cnt >= 2 && !strncmp(s, "unpepper:", 9);
+        char *e = NULL; unsigned long v = cnt >= 2 ? strtoul(unp ? s + 9 : s, &e, 10) : 0;
+        int bad = cnt != 2 || (!pending && (*e || v == 0 || v > 1000000));
+        if (bad) { if (mine) { res = -1; break; } continue; }   /* another user's broken line must not lock everybody out (review N10) */
+        if (mine) { res = pending ? SP_ACC_PENDING : unp ? SP_ACC_UNPEPPER : SP_ACC_PEPPERED; if (ver) *ver = pending ? 0 : (unsigned)v; }
     }
     fclose(f);
     return res;

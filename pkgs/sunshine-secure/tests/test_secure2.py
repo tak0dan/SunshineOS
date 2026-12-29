@@ -94,7 +94,7 @@ class TestBackoff(Fake):
 
     def test_exponential_delay_then_recovery(self):
         for _ in range(4): self.assertEqual(self.chk(ME, "wrong"), 1)                    # 3 free tries, the 4th is judged and counted
-        t = time.time(); self.assertEqual(self.chk(ME, "right"), 1)                      # blocked: even the right password waits
+        t = time.time(); self.assertEqual(self.chk(ME, "right"), 4)                      # blocked (exit 4: faillock does not count it): even the right password waits
         self.assertLess(time.time() - t, 0.3)                                            # and a blocked call does not hash
         time.sleep(1.2); self.assertEqual(self.chk(ME, "right"), 0)                      # window over, success clears the counter
         for _ in range(3): self.assertEqual(self.chk(ME, "wrong"), 1)
@@ -103,8 +103,8 @@ class TestBackoff(Fake):
     def test_backoff_doubles(self):
         for _ in range(4): self.chk(ME, "wrong")                                         # counter 4 -> wait 1 s
         time.sleep(1.1); self.chk(ME, "wrong")                                           # judged and counted: counter 5 -> wait 2 s
-        self.assertEqual(self.chk(ME, "right"), 1)
-        time.sleep(1.0); self.assertEqual(self.chk(ME, "right"), 1)                      # 1 s is no longer enough
+        self.assertEqual(self.chk(ME, "right"), 4)
+        time.sleep(1.0); self.assertEqual(self.chk(ME, "right"), 4)                      # 1 s is no longer enough
         time.sleep(1.2); self.assertEqual(self.chk(ME, "right"), 0)
 
     def test_lost_pepper_errors_do_not_count_as_guesses(self):
@@ -115,6 +115,93 @@ class TestBackoff(Fake):
     def test_source_exempts_uid0(self):
         src = open(SRC + "/chkpwd.c").read()
         self.assertIn("pwe->pw_uid != 0", src)
+
+
+class TestRound2Review(Fake):
+    """regressions for the second independent review (N-numbers)"""
+    def setUp(self):
+        super().setUp()
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/sh\n" % ME)
+        self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+
+    def test_N1_remove_refused_right_after_disable(self):
+        os.makedirs(self.root + "/etc/pam.d")
+        from test_secure import SYSTEM_AUTH
+        open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)
+        for rel in ("usr/lib/sunshine/sunshine-pepper-chkpwd", "usr/lib/security/pam_sunshine_pepper.so"):
+            os.makedirs(os.path.dirname(self.root + "/" + rel), exist_ok=True); open(self.root + "/" + rel, "w").write("x")
+        self.s.enable(); self.chk(ME, "pw"); self.s.disable()
+        with self.assertRaises(SecureError): self.s.apply_pam(remove=True)
+        self.chk(ME, "pw"); self.s.apply_pam(remove=True)                                   # fine once nobody is listed
+
+    def test_N2_torn_disable_does_not_lock_out(self):
+        self.s.enable(); self.chk(ME, "pw"); self.s.disable(); self.chk(ME, "pw")           # shadow plain, account removed
+        self.acc("%s unpepper:1\n" % ME)                                                    # the account write is what got lost
+        self.assertEqual(self.chk(ME, "pw"), 0); self.assertEqual(self.s.accounts(), {})
+
+    def test_N8_version_skew_any_installed_version(self):
+        self.s.enable(); self.chk(ME, "pw"); self.s.rotate()
+        self.acc("%s 2\n" % ME)                                                             # accounts newer than shadow (rolled-back shadow)
+        self.assertEqual(self.chk(ME, "pw"), 0); self.assertEqual(self.s.accounts(), {ME: "1"})   # repaired to what shadow really holds
+        self.assertEqual(self.chk(ME, "pw"), 0); self.assertEqual(self.s.accounts(), {ME: "2"})   # and the next login rotates
+        self.assertEqual(self.chk(ME, "bad"), 1)
+
+    def test_N10_other_users_broken_line_does_not_matter(self):
+        self.pepper(); self.acc("zed one two three\n%s 1\nzed2\n" % ME)
+        self.shadow(ME, self.hash(KEY, ME, "right"))
+        self.assertEqual(self.chk(ME, "right"), 0)
+        self.acc("zed one two three\n"); self.assertEqual(self.chk(ME, "right"), 2)         # unlisted: pam_unix path
+        self.acc("%s one\n" % ME); self.assertEqual(self.chk(ME, "right"), 3)               # its own broken line: fail closed
+
+    def test_N11_future_timestamp_is_expired(self):
+        self.pepper(); self.acc("%s 1\n" % ME); self.shadow(ME, self.hash(KEY, ME, "right"))
+        d = self.root + "/run/sunshine-secure"; os.makedirs(d, exist_ok=True)
+        open(d + "/" + ME, "w").write("9 99999999999\n")
+        self.assertEqual(self.chk(ME, "right"), 0)
+
+    def test_N12_preset_timer_does_not_kill_the_checker(self):
+        import signal
+        self.pepper(); self.acc("%s 1\n" % ME); self.shadow(ME, self.hash(KEY, ME, "right"))
+        r = subprocess.run([T + "/chkpwd", ME], input=b"wrong", env={"SP_ROOT": self.root}, capture_output=True,
+                           preexec_fn=lambda: signal.setitimer(signal.ITIMER_REAL, 0.05))
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(open(self.root + "/run/sunshine-secure/" + ME).read().startswith("1 "))   # counted
+
+    def test_N15_enable_after_disable_cancels_it(self):
+        self.s.enable(); self.chk(ME, "pw"); self.s.disable(); self.s.enable()
+        self.assertEqual(self.s.accounts(), {ME: "1"})
+
+    def test_N5_recover_writes_vault_version(self):
+        code = S.encode(bytes.fromhex(KEY)); self.s.recover(code)
+        self.assertEqual(open(self.root + "/" + SECURE + "/pepper.d/vault-version").read().strip(), "1")
+
+    def test_N6_bump_touches_only_the_control_field(self):
+        os.makedirs(self.root + "/etc/pam.d")
+        for rel in ("usr/lib/sunshine/sunshine-pepper-chkpwd", "usr/lib/security/pam_sunshine_pepper.so"):
+            os.makedirs(os.path.dirname(self.root + "/" + rel), exist_ok=True); open(self.root + "/" + rel, "w").write("x")
+        from test_secure import SYSTEM_AUTH
+        t = SYSTEM_AUTH.replace("pam_faillock.so      preauth", "pam_faillock.so      preauth deny=10 unlock_time=300").replace("pam_systemd_home.so", "pam_systemd_home.so retry=3")
+        open(self.root + "/etc/pam.d/system-auth", "w").write(t)
+        out = self.s.apply_pam(dry=True)
+        self.assertIn("deny=10 unlock_time=300", out); self.assertIn("retry=3", out); self.assertIn("success=3", out)
+
+    def test_N7_su_with_sufficient_pam_unix_is_refused(self):
+        os.makedirs(self.root + "/etc/pam.d")
+        from test_secure import SYSTEM_AUTH
+        open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)
+        open(self.root + "/etc/pam.d/su", "w").write("auth sufficient pam_rootok.so\nauth sufficient pam_unix.so\n")
+        for rel in ("usr/lib/sunshine/sunshine-pepper-chkpwd", "usr/lib/security/pam_sunshine_pepper.so"):
+            os.makedirs(os.path.dirname(self.root + "/" + rel), exist_ok=True); open(self.root + "/" + rel, "w").write("x")
+        with self.assertRaises(SecureError): self.s.apply_pam()
+
+    def test_N4_expired_token_change_not_skipped_for_root(self):
+        self.assertIn("PAM_CHANGE_EXPIRED_AUTHTOK", open(SRC + "/pam_sunshine_pepper.c").read())
+
+    def test_disable_refuses_with_bound_vault(self):
+        self.s.enable(); self.chk(ME, "pw")
+        d = self.root + "/var/lib/sunshine-vault/" + ME; os.makedirs(d); json.dump({"v": 2}, open(d + "/wrap.json", "w"))
+        with self.assertRaises(SecureError): self.s.disable()
+        self.assertEqual(self.s.disable(force=True), 1)
 
 
 class TestBoundVault(Fake):

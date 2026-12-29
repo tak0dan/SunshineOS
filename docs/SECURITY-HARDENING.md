@@ -274,7 +274,7 @@ Not tested by anyone yet: the **installed setuid binary** with a real `sudo`, `p
 | exponential backoff in the checker: 3 free tries, then 1, 2, 4 ... s up to 300 s per account, counted only for wrong passwords (not for errors), cleared by success, **never for uid 0 accounts**; a blocked call answers "wrong" without hashing | done, tested (host unit + container). Like faillock it can be used to delay a victim's login for up to 300 s; the stock `pam_faillock` already allows that |
 | vault bound to the pepper: KEK = HKDF(Argon2id(password) \|\| device secret), the secret is `HMAC(pepper_vN, "sunshine-vault-v1" \0 user)` released by the checker only after it verified the password of a peppered account; wrap version 2, version flip refused; `vault bind` migrates a v1 vault | done, tested; the vault now derives from the pepper version recorded in `pepper.d/vault-version` (never retire that version; the recovery code restores it) |
 | `/etc/shadow-` scrub (`sunshine-secure scrub`), doctor warns about a stale old hash | done; copies in older snapshots and backups remain until the password is changed (the doctor says so) |
-| snapshots: how others do it: openSUSE/snapper keep `/var/lib/*` out of root rollbacks with nested subvolumes (a snapshot of `/` never contains a nested subvolume); Debian/Fedora keep `shadow-` root-only and rely on backup exclusions | `enable --isolate-snapshots` makes `/etc/sunshine/secure` a nested btrfs subvolume: **implemented but untested** (no btrfs host); ext4 has no snapshots of `/` to exclude from |
+| snapshots: how others do it: openSUSE/snapper keep `/var/lib/*` out of root rollbacks with nested subvolumes (a snapshot of `/` never contains a nested subvolume); Debian/Fedora keep `shadow-` root-only and rely on backup exclusions | the nested-subvolume idea (`--isolate-snapshots`) was **removed**: booting an old root snapshot would show an empty directory and lock everybody out (reviewer N9). A separate top-level subvolume mounted from fstab is the open design; ext4 has no snapshots of `/` |
 | selfheal | selfheal only repairs files that a package manifest names; the package owns the (empty, 0700) directory and no file below it, so it never touches pepper, shadow or vault material (test asserts the PKGBUILD installs no key files) |
 | health card | the Care check `secure-doctor` is what the health window shows; no separate GUI card code written |
 | fuzz/sanitizers/timing/`/proc` | 150 randomised runs of the checker under ASAN+UBSAN (random accounts files, shadow lines, keys, passwords up to 9000 bytes, odd argv): no sanitizer report, exit codes only 0-3; median-of-9 timing of the compare, first vs last byte differing: 119.7 ns vs 118.8 ns (limit in the test 25 %); password not in `/proc/PID/cmdline` or `ps`, and `environ` is unreadable (`PR_SET_DUMPABLE 0`) |
@@ -282,3 +282,31 @@ Not tested by anyone yet: the **installed setuid binary** with a real `sudo`, `p
 | VM gate (`tests/vm_gate.sh`: pkexec/polkit, display manager, locker, reboot) | **prepared, not run** |
 
 Found by the gate: Arch's `/etc/pam.d/su` and `su-l` call `pam_unix` directly, so peppered users could not be reached with `su` (the reviewer's "direct pam_unix users" point). `apply-pam` now inserts the pepper line into them too, plus a `pam_permit` after `pam_unix`, because Linux-PAM answers "Permission denied" when a jump leaves a stack without a verdict. `doctor` lists every other service that calls `pam_unix` directly (`chsh`, `chfn`, ... are not covered yet).
+
+### 9.3 Round 3: second independent review (fresh reviewer, 25 findings N1-N25)
+
+Reviewer verdict: *still do not enable on a real machine*. No way was found for a non-root process to log in without the password on stock Arch files, or to get another user's vault secret. Disposition:
+
+| id | finding | status |
+|---|---|---|
+| N1 | `disable` then `apply-pam --remove` (also `pacman -R`) locked users out: guard only looked at digit states | **fixed** (refuses for every state except `pending`), test |
+| N2 | `unpepper` commit lacked lckpwdf/re-check; torn disable = permanent lockout | **fixed** (same `commit()`; torn state repaired), test |
+| N3 | a stopped helper (Ctrl-Z) held the backoff lock and froze another user's logins | **fixed**: lock never held across hashing, bounded wait, all signals blocked in the checker |
+| N4 | forced/expired password change for peppered users failed (root skip applied to PAM_CHANGE_EXPIRED_AUTHTOK) | **fixed in code** (flag honoured); not exercised with a real `chage -d 0` ssh login: **open test** |
+| N5 | bound vault unreadable after passwd, after disable, after recover | **partly**: `recover` writes `vault-version`, `disable` refuses while v2 vaults exist, `vault unbind` added; the flow "password changed, then rewrap" (checker refuses the old password) is **open** |
+| N6 | `_bump` edited `deny=10`, `minlen=12`, `rounds=11` | **fixed** (control field only), test |
+| N7 | `su` edit with `sufficient pam_unix` could turn failure into success | **fixed** (only `required`/`requisite`, else refuse), test |
+| N8 | version skew in the other direction (rolled-back shadow) | **fixed** (any installed version is tried and the account state repaired), test |
+| N9 | nested-subvolume isolation harmful | **removed** |
+| N10 | helper missing or a broken line of another user locked everybody out | **fixed** (exit 127 maps to ignore; other users' broken lines skipped), test |
+| N11 | backoff on the wall clock | **fixed** (CLOCK_BOOTTIME, future timestamp = expired), test |
+| N12 | preset `ITIMER_REAL` could kill the checker before it counted | **fixed** (count first, timers cleared), test |
+| N13, N14 | password changed while a prompt is open / first `passwd` after rotate or disable | **open** |
+| N15 | `enable` after `disable` kept `unpepper` | **fixed**, test |
+| N16, N23, N25 | `reset`/`scrub`/torn-state repairs write without the helper lock | **open** |
+| N17 | `recover` with the wrong version's code accepted | **open** (version/fingerprint inside the code) |
+| N18 | jump landing exactly on `pam_unix` skipped the pepper line | **fixed** (insertions before the target are not counted) |
+| N19 | a right password typed during backoff counted by faillock | **fixed** (exit 4 -> `PAM_MAXTRIES`, control `maxtries=die`) |
+| N20-N22, N24 | `vault init` for a pending account, `doctor` noise on `.sunshine-orig`, services calling `pam_unix` directly (`vlock`, `chsh`, `chfn`, cups, samba), other rlimits | **open / documented** |
+
+Tests now: 75 unit tests (host, gcc+clang builds), 150 randomised ASAN+UBSAN runs, 39 real-binary container checks (`gate_container.sh`: all pass after these fixes). The VM gate (`vm_gate.sh`: pkexec, display manager, locker, reboot) has **not** been run.

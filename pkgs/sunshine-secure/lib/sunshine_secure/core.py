@@ -1,13 +1,13 @@
 """sunshine-secure: pepper lifecycle, PAM stack edit, doctor. Paths are relative to ROOT so that tests run on a fake root."""
-import base64, hashlib, os, re, secrets, shutil, stat, subprocess, sys, json
+import base64, hashlib, json, os, re, secrets, shutil, stat, subprocess, sys, json
 
 SECURE = "etc/sunshine/secure"
 BEGIN, END = "# sunshine-secure begin (managed: sunshine-secure apply-pam)", "# sunshine-secure end"
 HELPER = "usr/lib/sunshine/sunshine-pepper-chkpwd"
 MODULE = "usr/lib/security/pam_sunshine_pepper.so"
-AUTH_LINE = "auth       [success=2 ignore=ignore module_unknown=ignore open_err=ignore default=1]  pam_sunshine_pepper.so"   # a module that cannot load must not lock everybody out
+AUTH_LINE = "auth       [success=2 ignore=ignore module_unknown=ignore open_err=ignore maxtries=die default=1]  pam_sunshine_pepper.so"   # a module that cannot load must not lock everybody out
 PW_PRE = "password   [success=ok ignore=ignore module_unknown=ignore open_err=ignore default=die]  pam_sunshine_pepper.so"
-AUTH_SIMPLE = "auth       [success=1 ignore=ignore module_unknown=ignore open_err=ignore default=die]  pam_sunshine_pepper.so"   # services that call pam_unix directly (su)
+AUTH_SIMPLE = "auth       [success=1 ignore=ignore module_unknown=ignore open_err=ignore maxtries=die default=die]  pam_sunshine_pepper.so"   # services that call pam_unix directly (su)
 SIMPLE = ("su", "su-l")
 PW_POST = "password   optional  pam_sunshine_pepper.so restore"
 
@@ -116,6 +116,7 @@ class S:
             self._write_secret(SECURE + "/cost", "8\n", 0o600)
         acc = self.accounts()
         for u in users:
+            if acc.get(u, "").startswith("unpepper:"): acc[u] = acc[u].split(":")[1]
             acc.setdefault(u, "pending")
         self.set_accounts(acc)
         return code, users
@@ -139,7 +140,10 @@ class S:
             version = asked[0] if asked else None
         if version is not None and os.path.exists(self.p(SECURE + "/pepper.d/v%d.key" % version)):
             raise SecureError("pepper v%d exists already: not overwritten" % version)
-        return self.new_pepper(key, version)[0]
+        v = self.new_pepper(key, version)[0]
+        if not os.path.exists(self.p(SECURE + "/pepper.d/vault-version")):
+            self._write_secret(SECURE + "/pepper.d/vault-version", "%d\n" % v, 0o600)
+        return v
 
     def preflight(self):
         """checks shared by enable/migrate (review F19); raises SecureError"""
@@ -154,8 +158,19 @@ class S:
             except OSError:
                 pass
 
-    def disable(self):
+    def bound_vaults(self, vault_dir="/var/lib/sunshine-vault"):
+        d = self.p(vault_dir); out = []
+        for u in os.listdir(d) if os.path.isdir(d) else []:
+            try:
+                if json.load(open(os.path.join(d, u, "wrap.json"))).get("v") == 2: out.append(u)
+            except (OSError, ValueError): pass
+        return out
+
+    def disable(self, force=False):
         """peppered accounts are marked "unpepper:N": their next login stores a plain hash again. The PAM lines stay until all are done."""
+        b = self.bound_vaults()
+        if b and not force:
+            raise SecureError("vaults bound to the pepper exist (%s): run `sunshine-secure vault --user U unbind` for each first, or use --force (they become unreadable)" % ", ".join(b))
         acc = self.accounts(); n = 0
         for u, st in list(acc.items()):
             if st.isdigit(): acc[u] = "unpepper:" + st; n += 1
@@ -186,23 +201,6 @@ class S:
         os.chmod(tmp, stat.S_IMODE(st.st_mode)); os.chown(tmp, st.st_uid, st.st_gid) if os.geteuid() == 0 else None
         os.replace(tmp, dst)
 
-    def isolate_from_snapshots(self):
-        """UNTESTED here (needs a btrfs host; opt-in `enable --isolate-snapshots`). btrfs: the secure directory becomes a nested subvolume, which snapper snapshots of / never contain (how openSUSE keeps /var/lib/* out of
-        rollbacks). Other filesystems have no snapshots of / to exclude from. Returns a short status string."""
-        d = self.p(SECURE)
-        if self.root != "/" or not shutil.which("btrfs"):
-            return "not applicable"
-        fs = subprocess.run(["findmnt", "-no", "FSTYPE", "-T", d], capture_output=True, text=True).stdout.strip()
-        if fs != "btrfs":
-            return "not applicable (%s)" % (fs or "unknown filesystem")
-        new = d + ".sv"
-        if subprocess.run(["btrfs", "subvolume", "create", new], capture_output=True).returncode:
-            return "could not create a subvolume"
-        subprocess.run(["cp", "-a", "--reflink=auto", d + "/.", new + "/"], check=True)
-        os.rename(d, d + ".old"); os.rename(new, d)
-        shutil.rmtree(d + ".old")
-        return "nested subvolume (excluded from snapshots of /)"
-
     def tune(self, target_ms=500):
         helper = self.p(os.environ.get("SUNSHINE_SECURE_HELPER", HELPER))
         pick = 11
@@ -225,12 +223,15 @@ class S:
                 continue
             pos += 1
             orig = l
-            jm = re.search(r"\b(success|ignore|default|\w+)=(\d+)\b", l)
-            for jm in list(re.finditer(r"\b(\w+)=(\d+)\b", l)):
-                n = int(jm.group(2))
-                add = sum(1 for p in inserts if pos < p <= pos + n + 1) if n > 0 else 0
-                if add:
-                    l = l[:jm.start(2)] + str(n + add) + l[jm.end(2):]
+            br = re.search(r"\[[^\]]*\]", l)
+            if br:                                          # only the control field is edited, never module arguments such as deny=10 (review N6)
+                field = br.group(0)
+                for jm in reversed(list(re.finditer(r"\b(\w+)=(\d+)\b", field))):
+                    n = int(jm.group(2))
+                    add = sum(1 for p in inserts if pos < p <= pos + n) if n > 0 else 0
+                    if add:
+                        field = field[:jm.start(2)] + str(n + add) + field[jm.end(2):]
+                l = l[:br.start()] + field + l[br.end():]
             if l != orig:                                   # remember the original so that removal and re-apply are exact
                 l = l.rstrip("\n") + "  # sunshine-secure-orig:" + base64.b64encode(orig.rstrip("\n").encode()).decode() + "\n"
             lines[i] = l
@@ -248,6 +249,8 @@ class S:
             ai = next((i for i, l in enumerate(lines) if re.match(r"auth\s+\S+\s+pam_unix\.so", l)), None)
             if ai is None:
                 return                                   # this file does not authenticate with pam_unix directly (it includes system-auth)
+            if not re.match(r"auth\s+(required|requisite)\s+pam_unix\.so", lines[ai]):
+                raise SecureError("/etc/pam.d/%s: pam_unix is not 'required': not edited (a permit after it could turn a failure into success)" % name)
             # the jump over pam_unix would leave the stack without a verdict (Linux-PAM answers "Permission denied"): a permit after it supplies
             # one for the verified case; a failed pam_unix (required) is not overridden by it
             lines[ai + 1:ai + 1] = [BEGIN + "\nauth       required  pam_permit.so\n" + END + "\n"]
@@ -275,7 +278,7 @@ class S:
     def _apply_system_auth(self, remove=False, dry=False, force=False):
         if not remove and not (os.path.isfile(self.p(HELPER)) and os.path.isfile(self.p(MODULE))):
             raise SecureError("module or helper is not installed: the stack is not changed (a missing module would lock everybody out)")
-        if remove and not force and any(v.isdigit() for v in self.accounts().values()):
+        if remove and not force and any(v != "pending" for v in self.accounts().values()):
             raise SecureError("accounts are peppered: removing the module locks them out (their hash is of the pre-hash). Set new passwords first or use --force")
         path = self.p("/etc/pam.d/system-auth")
         text = open(path).read()

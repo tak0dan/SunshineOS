@@ -89,6 +89,12 @@ class Vault:
         self.device = bytes.fromhex(device) if isinstance(device, str) else device
         _write(self.wrap_path, self._wrap(vk, password))
 
+    def unbind(self, password):
+        """back to an unbound (v1) wrap, for `disable`: needs the device secret to open it"""
+        vk = self.unlock(password)
+        self.device = None
+        _write(self.wrap_path, self._wrap(vk, password))
+
     def _item(self, name):
         if not NAME.fullmatch(name) or name in (".", ".."):
             raise VaultError("bad item name")

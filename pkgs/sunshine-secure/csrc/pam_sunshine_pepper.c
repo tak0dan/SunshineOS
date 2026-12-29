@@ -38,7 +38,7 @@ static int run_helper(const char *user, const char *pw)
         else fcntl(0, F_SETFD, 0);
         if (geteuid() == 0) { if (setresuid(0, 0, 0)) _exit(3); }   /* privileged caller (su, polkit helper): act as root like pam_unix */
         execl(helper, helper, user, (char *)NULL);
-        _exit(3);
+        _exit(127);                                 /* helper missing/unexecutable: distinct from an error of the check */
     }
     close(p[0]); p[0] = -1;
     size_t n = strlen(pw) + 1; const char *q = pw;
@@ -63,6 +63,8 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *h, int flags, int argc, const c
     switch (run_helper(user, pw)) {
     case 0: return PAM_SUCCESS;
     case 2: return PAM_IGNORE;
+    case 127: return PAM_IGNORE;                 /* no checker: peppered accounts still fail (their hash cannot match in pam_unix), others log in (review N10) */
+    case 4: return PAM_MAXTRIES;                 /* backoff: not counted by faillock (control maxtries=die) */
     default: return PAM_AUTH_ERR;               /* 1 wrong, 3 error: both fail */
     }
 }
@@ -94,7 +96,7 @@ PAM_EXTERN int pam_sm_chauthtok(pam_handle_t *h, int flags, int argc, const char
     int rc = PAM_AUTHTOK_ERR;
     if (flags & PAM_PRELIM_CHECK) {
         const char *old = NULL;
-        if (getuid() == 0) { rc = PAM_SUCCESS; goto end; }   /* root resets a forgotten password, as with pam_unix (review F9) */
+        if (getuid() == 0 && !(flags & PAM_CHANGE_EXPIRED_AUTHTOK)) { rc = PAM_SUCCESS; goto end; }   /* root resets a forgotten password, as with pam_unix (review F9) */
         if (pam_get_authtok(h, PAM_OLDAUTHTOK, &old, NULL) == PAM_SUCCESS && old && run_helper(user, old) == 0 &&
             !sp_prehash(key, SP_KEYLEN, user, old, strlen(old), pre) && pam_set_item(h, PAM_OLDAUTHTOK, pre) == PAM_SUCCESS)
             rc = PAM_SUCCESS;
