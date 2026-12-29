@@ -92,24 +92,27 @@ PAM_EXTERN int pam_sm_chauthtok(pam_handle_t *h, int flags, int argc, const char
     if (acc == SP_ACC_NONE || acc == SP_ACC_PENDING) return PAM_IGNORE;
     if (geteuid() != 0) return PAM_AUTHTOK_ERR;  /* only root-run passwd/chpasswd can write the shadow file anyway */
     unsigned char key[SP_KEYLEN]; char pre[SP_PREHASH_LEN + 1];
-    if (sp_load_pepper(ver, key)) return PAM_AUTHTOK_ERR;
     int rc = PAM_AUTHTOK_ERR;
     if (flags & PAM_PRELIM_CHECK) {
         const char *old = NULL;
-        if (getuid() == 0 && !(flags & PAM_CHANGE_EXPIRED_AUTHTOK)) { rc = PAM_SUCCESS; goto end; }   /* root resets a forgotten password, as with pam_unix (review F9) */
-        if (pam_get_authtok(h, PAM_OLDAUTHTOK, &old, NULL) == PAM_SUCCESS && old && run_helper(user, old) == 0 &&
-            !sp_prehash(key, SP_KEYLEN, user, old, strlen(old), pre) && pam_set_item(h, PAM_OLDAUTHTOK, pre) == PAM_SUCCESS)
-            rc = PAM_SUCCESS;
+        if (getuid() == 0 && !(flags & PAM_CHANGE_EXPIRED_AUTHTOK)) return PAM_SUCCESS;   /* root resets a forgotten password, as with pam_unix (review F9) */
+        if (pam_get_authtok(h, PAM_OLDAUTHTOK, &old, NULL) != PAM_SUCCESS || !old) return PAM_AUTHTOK_ERR;
+        int hr = run_helper(user, old);             /* verifying may also rotate or un-pepper the account (first passwd after rotate/disable) */
+        if (hr != 0 && hr != 2) return PAM_AUTHTOK_ERR;
+        acc = sp_account(user, &ver);               /* so the state is read AFTER the check */
+        if (acc == SP_ACC_NONE || hr == 2) return PAM_SUCCESS;   /* plain hash now: pam_unix compares the raw old password */
+        if (acc < 0 || sp_load_pepper(ver, key)) return PAM_AUTHTOK_ERR;
+        if (!sp_prehash(key, SP_KEYLEN, user, old, strlen(old), pre) && pam_set_item(h, PAM_OLDAUTHTOK, pre) == PAM_SUCCESS) rc = PAM_SUCCESS;
     } else if (flags & PAM_UPDATE_AUTHTOK) {
         const char *nw = NULL;
-        if (pam_get_authtok(h, PAM_AUTHTOK, &nw, NULL) == PAM_SUCCESS && nw && strlen(nw) >= 8 &&
-            !sp_prehash(key, SP_KEYLEN, user, nw, strlen(nw), pre)) {
-            char *keep = strdup(nw);
-            if (keep && pam_set_data(h, "sunshine_pepper_orig", keep, wipe_cb) == PAM_SUCCESS &&
-                pam_set_item(h, PAM_AUTHTOK, pre) == PAM_SUCCESS) rc = PAM_SUCCESS;
-        }
-    } else rc = PAM_SUCCESS;
-end:
+        if (pam_get_authtok(h, PAM_AUTHTOK, &nw, NULL) != PAM_SUCCESS || !nw) return PAM_AUTHTOK_ERR;
+        acc = sp_account(user, &ver);               /* re-read after the prompt: root may have changed the account meanwhile (review N13) */
+        if (acc == SP_ACC_NONE || acc == SP_ACC_PENDING) return PAM_IGNORE;
+        if (acc < 0 || strlen(nw) < 8 || sp_load_pepper(ver, key) || sp_prehash(key, SP_KEYLEN, user, nw, strlen(nw), pre)) return PAM_AUTHTOK_ERR;
+        char *keep = strdup(nw);
+        if (keep && pam_set_data(h, "sunshine_pepper_orig", keep, wipe_cb) == PAM_SUCCESS &&
+            pam_set_item(h, PAM_AUTHTOK, pre) == PAM_SUCCESS) rc = PAM_SUCCESS;
+    } else return PAM_SUCCESS;
     explicit_bzero(key, sizeof key); explicit_bzero(pre, sizeof pre);
     return rc;
 }

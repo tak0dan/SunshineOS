@@ -8,7 +8,7 @@ MODULE = "usr/lib/security/pam_sunshine_pepper.so"
 AUTH_LINE = "auth       [success=2 ignore=ignore module_unknown=ignore open_err=ignore maxtries=die default=1]  pam_sunshine_pepper.so"   # a module that cannot load must not lock everybody out
 PW_PRE = "password   [success=ok ignore=ignore module_unknown=ignore open_err=ignore default=die]  pam_sunshine_pepper.so"
 AUTH_SIMPLE = "auth       [success=1 ignore=ignore module_unknown=ignore open_err=ignore maxtries=die default=die]  pam_sunshine_pepper.so"   # services that call pam_unix directly (su)
-SIMPLE = ("su", "su-l")
+SIMPLE = ("su", "su-l", "chsh", "chfn", "vlock")   # su/su-l are required; the others are edited when they have the plain layout and skipped (doctor reports them) otherwise
 PW_POST = "password   optional  pam_sunshine_pepper.so restore"
 
 
@@ -35,7 +35,39 @@ def tr(text):
     return _T.get(text, text)
 
 
+class _Lock:
+    """the same locks as the setuid checker: <secure>/.lock (flock) and, on a real root, the shadow-utils lock (lckpwdf = fcntl on /etc/.pwd.lock)"""
+    def __init__(self, s, shadow=False):
+        self.s, self.shadow, self.fds = s, shadow, []
+
+    def __enter__(self):
+        import fcntl, time
+        os.makedirs(self.s.p(SECURE), mode=0o700, exist_ok=True)
+        paths = [(self.s.p(SECURE + "/.lock"), fcntl.flock, fcntl.LOCK_EX | fcntl.LOCK_NB)]
+        if self.shadow and self.s.root == "/":
+            paths.append(("/etc/.pwd.lock", fcntl.lockf, fcntl.LOCK_EX | fcntl.LOCK_NB))
+        for path, fn, mode in paths:
+            fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+            for _ in range(50):
+                try:
+                    fn(fd, mode); break
+                except OSError:
+                    time.sleep(0.1)
+            else:
+                os.close(fd); self.__exit__()
+                raise SecureError("another sunshine-secure or passwd run holds the lock: try again")
+            self.fds.append(fd)
+        return self
+
+    def __exit__(self, *a):
+        for fd in self.fds: os.close(fd)
+        self.fds = []
+
+
 class S:
+    def lock(self, shadow=False):
+        return _Lock(self, shadow)
+
     def __init__(self, root="/"):
         self.root = root
 
@@ -64,9 +96,10 @@ class S:
         os.replace(tmp, path)
 
     @staticmethod
-    def encode(key):
-        """recovery code: base32(key || first 2 bytes of SHA-256(key)); a typo is detected by the check bytes"""
-        return base64.b32encode(key + hashlib.sha256(key).digest()[:2]).decode().rstrip("=")
+    def encode(key, version=1):
+        """recovery code: base32(version[2] || key[32] || first 2 bytes of SHA-256 of both); a typo or a code of another version is detected"""
+        body = version.to_bytes(2, "big") + key
+        return base64.b32encode(body + hashlib.sha256(body).digest()[:2]).decode().rstrip("=")
 
     def new_pepper(self, key=None, version=None):
         """generate (or import: recovery) a pepper version; returns (version, recovery code)"""
@@ -77,7 +110,7 @@ class S:
         self._write_secret(SECURE + "/pepper.d/v%d.key" % v, key.hex() + "\n", 0o400)
         if v >= self.current():
             self._write_secret(SECURE + "/pepper.d/current", "%d\n" % v, 0o600)
-        return v, self.encode(key)
+        return v, self.encode(key, v)
 
     # ---- accounts
     def accounts(self):
@@ -87,6 +120,10 @@ class S:
             return {}
 
     def set_accounts(self, acc):
+        with self.lock():
+            self._set_accounts(acc)
+
+    def _set_accounts(self, acc):
         self._write_secret(SECURE + "/accounts", "".join("%s %s\n" % kv for kv in sorted(acc.items())), 0o600)
 
     def shadow(self):
@@ -114,11 +151,12 @@ class S:
             self._write_secret(SECURE + "/pepper.d/vault-version", "%d\n" % v, 0o600)   # the vault secret derives from this version: never retire it
         if not os.path.exists(self.p(SECURE + "/cost")):
             self._write_secret(SECURE + "/cost", "8\n", 0o600)
-        acc = self.accounts()
-        for u in users:
+        with self.lock():
+          acc = self.accounts()
+          for u in users:
             if acc.get(u, "").startswith("unpepper:"): acc[u] = acc[u].split(":")[1]
             acc.setdefault(u, "pending")
-        self.set_accounts(acc)
+          self._set_accounts(acc)
         return code, users
 
     def rotate(self):
@@ -132,15 +170,15 @@ class S:
             blob = base64.b32decode(raw)
         except Exception:
             raise SecureError("recovery code is not valid")
-        key, chk = blob[:32], blob[32:]
-        if len(blob) != 34 or hashlib.sha256(key).digest()[:2] != chk:
+        body, chk = blob[:-2], blob[-2:]
+        if len(blob) != 36 or hashlib.sha256(body).digest()[:2] != chk:
             raise SecureError("recovery code is not valid (typo or wrong length)")
-        if version is None:                       # the version the accounts still ask for and the disk lacks, else the next one
-            asked = sorted({int(v) for v in self.accounts().values() if v.isdigit()} - set(self.versions()))
-            version = asked[0] if asked else None
-        if version is not None and os.path.exists(self.p(SECURE + "/pepper.d/v%d.key" % version)):
-            raise SecureError("pepper v%d exists already: not overwritten" % version)
-        v = self.new_pepper(key, version)[0]
+        v_code, key = int.from_bytes(body[:2], "big"), body[2:]
+        if v_code < 1 or (version is not None and version != v_code):
+            raise SecureError("this code is for pepper v%d, not v%s" % (v_code, version))
+        if os.path.exists(self.p(SECURE + "/pepper.d/v%d.key" % v_code)):
+            raise SecureError("pepper v%d exists already: not overwritten" % v_code)
+        v = self.new_pepper(key, v_code)[0]
         if not os.path.exists(self.p(SECURE + "/pepper.d/vault-version")):
             self._write_secret(SECURE + "/pepper.d/vault-version", "%d\n" % v, 0o600)
         return v
@@ -171,27 +209,37 @@ class S:
         b = self.bound_vaults()
         if b and not force:
             raise SecureError("vaults bound to the pepper exist (%s): run `sunshine-secure vault --user U unbind` for each first, or use --force (they become unreadable)" % ", ".join(b))
-        acc = self.accounts(); n = 0
-        for u, st in list(acc.items()):
-            if st.isdigit(): acc[u] = "unpepper:" + st; n += 1
-            elif st == "pending": del acc[u]
-        self.set_accounts(acc)
+        with self.lock():
+            acc = self.accounts(); n = 0
+            for u, st in list(acc.items()):
+                if st.isdigit(): acc[u] = "unpepper:" + st; n += 1
+                elif st == "pending": del acc[u]
+            self._set_accounts(acc)
         return n
 
     def reset(self, user, passwd_cmd=None):
-        """pepper lost or password forgotten: drop the account from the list, let root set a password the plain way, list it again as pending"""
-        acc = self.accounts()
+        """pepper lost or password forgotten: drop the account from the list, let root set a password the plain way, list it again as pending.
+        If passwd fails the previous entry is put back (an account must never be left unlisted with a peppered hash by our own doing)"""
         if user not in self.shadow():
             raise SecureError("no such account")
-        acc.pop(user, None); self.set_accounts(acc)
+        with self.lock():
+            acc = self.accounts(); prev = acc.pop(user, None); self._set_accounts(acc)
         rc = subprocess.run(passwd_cmd or ["passwd", user]).returncode
-        if rc:
-            raise SecureError("passwd failed: %s is not protected until you run enable --user %s again" % (user, user))
-        if self.versions():
-            acc[user] = "pending"; self.set_accounts(acc)
+        with self.lock():
+            acc = self.accounts()                        # re-read: other accounts may have changed while passwd ran
+            if rc:
+                if prev is not None: acc[user] = prev
+                self._set_accounts(acc)
+                raise SecureError("passwd failed: the entry of %s was restored" % user)
+            if self.versions():
+                acc[user] = "pending"; self._set_accounts(acc)
 
     def scrub(self):
         """/etc/shadow- keeps the previous shadow file: after migration it still holds the plain hashes. Make it equal to the current file."""
+        with self.lock(shadow=True):
+            self._scrub()
+
+    def _scrub(self):
         src, dst = self.p("/etc/shadow"), self.p("/etc/shadow-")
         st = os.stat(src)
         tmp = dst + ".new"
@@ -250,6 +298,8 @@ class S:
             if ai is None:
                 return                                   # this file does not authenticate with pam_unix directly (it includes system-auth)
             if not re.match(r"auth\s+(required|requisite)\s+pam_unix\.so", lines[ai]):
+                if name not in ("su", "su-l"):
+                    return
                 raise SecureError("/etc/pam.d/%s: pam_unix is not 'required': not edited (a permit after it could turn a failure into success)" % name)
             # the jump over pam_unix would leave the stack without a verdict (Linux-PAM answers "Permission denied"): a permit after it supplies
             # one for the verified case; a failed pam_unix (required) is not overridden by it

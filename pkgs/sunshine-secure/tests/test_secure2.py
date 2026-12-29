@@ -172,7 +172,7 @@ class TestRound2Review(Fake):
         self.assertEqual(self.s.accounts(), {ME: "1"})
 
     def test_N5_recover_writes_vault_version(self):
-        code = S.encode(bytes.fromhex(KEY)); self.s.recover(code)
+        code = S.encode(bytes.fromhex(KEY), 1); self.s.recover(code)
         self.assertEqual(open(self.root + "/" + SECURE + "/pepper.d/vault-version").read().strip(), "1")
 
     def test_N6_bump_touches_only_the_control_field(self):
@@ -202,6 +202,62 @@ class TestRound2Review(Fake):
         d = self.root + "/var/lib/sunshine-vault/" + ME; os.makedirs(d); json.dump({"v": 2}, open(d + "/wrap.json", "w"))
         with self.assertRaises(SecureError): self.s.disable()
         self.assertEqual(self.s.disable(force=True), 1)
+
+
+class TestRound3(Fake):
+    def setUp(self):
+        super().setUp()
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/sh\n" % ME)
+        self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+
+    def test_reset_failure_restores_the_entry(self):
+        self.s.enable(); self.chk(ME, "pw")
+        with self.assertRaises(SecureError): self.s.reset(ME, ["false"])
+        self.assertEqual(self.s.accounts(), {ME: "1"})
+
+    def test_locks_are_taken_and_time_out(self):
+        import fcntl
+        os.makedirs(self.root + "/" + SECURE, exist_ok=True)
+        fd = os.open(self.root + "/" + SECURE + "/.lock", os.O_RDWR | os.O_CREAT, 0o600); fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            t = time.time()
+            with self.assertRaises(SecureError): self.s.set_accounts({ME: "pending"})
+            self.assertGreater(time.time() - t, 4)                                           # bounded wait (5 s), not forever
+        finally:
+            os.close(fd)
+        self.s.set_accounts({ME: "pending"})
+
+    def test_vault_rewrap_after_password_change_through_the_cli(self):
+        import importlib.machinery, importlib.util
+        loader = importlib.machinery.SourceFileLoader("ssbin", os.path.join(os.path.dirname(SRC), "bin", "sunshine-secure"))
+        spec = importlib.util.spec_from_loader("ssbin", loader); m = importlib.util.module_from_spec(spec); loader.exec_module(m)
+        self.s.enable(); self.chk(ME, "pw")
+        os.environ["SUNSHINE_SECURE_HELPER"] = T + "/chkpwd"; os.environ["SP_ROOT"] = self.root
+        def run(*a, pw=None, new=None):
+            r, w = os.pipe(); os.write(w, pw + b"\n"); os.close(w)
+            extra = []
+            if new is not None:
+                r2, w2 = os.pipe(); os.write(w2, new + b"\n"); os.close(w2); extra = ["--new-password-fd", str(r2)]
+            return m.main(["--root", self.root, "vault", "--user", ME, "--vault-dir", "/vv", "--password-fd", str(r), *a, *extra])
+        try:
+            self.assertEqual(run("init", pw=b"pw"), 0)
+            # the password changes (what passwd does): shadow now holds the peppered hash of the new one
+            realkey = open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip(); h = self.hash(realkey, ME, "newpw8chars"); self.shadow(ME, h)
+            self.assertEqual(run("rewrap", pw=b"pw", new=b"newpw8chars"), 0)
+            self.assertEqual(run("list", pw=b"newpw8chars"), 0)
+            self.assertEqual(Vault(self.root + "/vv", ME, subprocess.run([T + "/chkpwd", "--vault-secret", ME], input=b"newpw8chars\0", env={"SP_ROOT": self.root}, capture_output=True).stdout.decode().strip()).unlock(b"newpw8chars") is not None, True)
+        finally:
+            os.environ.pop("SUNSHINE_SECURE_HELPER", None); os.environ.pop("SP_ROOT", None)
+
+    def test_vault_unbind_roundtrip(self):
+        self.s.enable(); self.chk(ME, "pw")
+        d = subprocess.run([T + "/chkpwd", "--vault-secret", ME], input=b"pw\0", env={"SP_ROOT": self.root}, capture_output=True).stdout.decode().strip()
+        vd = tempfile.mkdtemp(prefix="v-", dir=SCRATCH)
+        try:
+            v = Vault(vd, ME, d); v.init(b"pw"); v.put(b"pw", "a", b"1"); v.unbind(b"pw")
+            self.assertEqual(Vault(vd, ME).get(b"pw", "a"), b"1")
+        finally:
+            shutil.rmtree(vd, ignore_errors=True)
 
 
 class TestBoundVault(Fake):

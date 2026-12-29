@@ -126,6 +126,12 @@ static void bo_end(int fd, int rc)
     flock(fd, LOCK_UN);
 }
 
+static void set_account_locked(const char *user, const char *state)
+{
+    int lk = lock_secure();
+    if (lk >= 0) { sp_set_account(user, state); close(lk); }
+}
+
 /* the account is still hashed the plain way: verify that hash, then store the peppered one */
 static int migrate(const char *user, const char *pw, size_t pwlen, const char *stored)
 {
@@ -141,7 +147,7 @@ static int migrate(const char *user, const char *pw, size_t pwlen, const char *s
     explicit_bzero(cd, sizeof *cd); free(cd);
     if (!ok) {
         /* torn state of an earlier run (shadow already peppered, account file still "pending"): repair it, never lock out */
-        if (sp_verify(key, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", cur); sp_set_account(user, s2); rc = OK; }
+        if (sp_verify(key, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", cur); set_account_locked(user, s2); rc = OK; }
         else rc = BAD;
         goto out;
     }
@@ -255,7 +261,7 @@ int main(int argc, char **argv)
             unsigned char k2[SP_KEYLEN];
             for (unsigned v2 = 1; v2 <= 64 && rc == BAD; v2++) {
                 if (v2 == ver || sp_load_pepper(v2, k2)) continue;
-                if (sp_verify(k2, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", v2); sp_set_account(user, s2); rc = OK; }
+                if (sp_verify(k2, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", v2); set_account_locked(user, s2); rc = OK; }
             }
             explicit_bzero(k2, sizeof k2);
         } else if (rc == OK) rehash(user, pw, pwlen, ver, stored);   /* a failure here never fails the login */

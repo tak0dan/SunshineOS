@@ -179,7 +179,7 @@ class TestCli(Fake):
     def test_enable_creates_pepper_and_lists_pending(self):
         code, users = self.s.enable()
         self.assertEqual(users, [ME]); self.assertEqual(self.s.accounts(), {ME: "pending"})
-        self.assertEqual(len(code), 55)
+        self.assertEqual(len(code), 58)
         self.assertEqual(stat.S_IMODE(os.stat(self.root + "/" + SECURE + "/pepper.d/v1.key").st_mode), 0o400)
         self.assertEqual(stat.S_IMODE(os.stat(self.root + "/" + SECURE).st_mode), 0o700)
         self.assertEqual(self.s.enable()[0], None)                                         # second run: same pepper, no new code
@@ -193,10 +193,10 @@ class TestCli(Fake):
         code, _ = self.s.enable()
         key = open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip()
         shutil.rmtree(self.root + "/" + SECURE + "/pepper.d")
-        self.assertEqual(self.s.recover(" ".join(code[i:i + 4] for i in range(0, 55, 4)).lower()), 1)
+        self.assertEqual(self.s.recover(" ".join(code[i:i + 4] for i in range(0, 58, 4)).lower()), 1)
         self.assertEqual(open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip(), key)
         typo = code[:10] + ("B" if code[10] != "B" else "C") + code[11:]
-        for bad in ("", "AAAA", code[:-4], "1" * 55, code + "AA", typo):
+        for bad in ("", "AAAA", code[:-4], "1" * 58, code + "AA", typo):
             with self.assertRaises(SecureError, msg=bad): self.s.recover(bad)
 
     def test_full_cycle_with_helper(self):
@@ -336,11 +336,12 @@ class TestReview(Fake):
         with self.assertRaises(SecureError): self.s.apply_pam(dry=True)       # the CLI calls this before creating anything
 
     def test_recover_restores_the_version_the_accounts_ask_for(self):
-        code = S.encode(bytes.fromhex(KEY))
+        code2 = S.encode(bytes.fromhex(KEY), 2); code1 = S.encode(bytes.fromhex(KEY), 1)
         shutil.rmtree(self.root + "/" + SECURE + "/pepper.d"); self.acc("%s 2\n" % ME)
-        self.assertEqual(self.s.recover(code), 2)
-        self.assertEqual(self.s.recover(code, 5), 5)
-        with self.assertRaises(SecureError): self.s.recover(code, 5)         # never overwritten
+        self.assertEqual(self.s.recover(code2), 2)                               # the version is inside the code
+        with self.assertRaises(SecureError): self.s.recover(code2)               # never overwritten
+        with self.assertRaises(SecureError): self.s.recover(code1, 2)            # a v1 code cannot be imported as v2
+        self.assertEqual(self.s.recover(code1), 1)
 
     def test_apply_pam_remove_refused_while_peppered(self):
         os.makedirs(self.root + "/etc/pam.d"); open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)

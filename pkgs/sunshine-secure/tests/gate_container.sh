@@ -3,7 +3,7 @@
 # run: docker run --rm --memory 2g -v $PKGDIR:/pkg:ro -v $PWD:/src:ro archlinux:latest sh /src/tests/gate_container.sh   ($PKGDIR holds sunshine-secure-*.pkg.tar.zst)
 # Not covered here (needs a VM): pkexec/polkit (polkitd + dbus), a real display manager and screen locker, boot, TPM. See vm_gate.sh.
 set -u
-pacman -Sy --noconfirm --needed sudo openssh sshpass python python-cryptography gcc pam >/dev/null 2>&1
+pacman -Sy --noconfirm --needed sudo openssh sshpass python python-cryptography gcc pam polkit dbus >/dev/null 2>&1
 pacman -U --noconfirm /pkg/sunshine-secure-*.pkg.tar.zst >/dev/null 2>&1 || { echo "FAIL install"; exit 1; }
 ls -l /usr/lib/sunshine/sunshine-pepper-chkpwd | cut -c1-10 | grep -q s && echo "ok   helper installed setuid" || { echo "FAIL not setuid"; exit 1; }
 export SUNSHINE_SECURE_KERNELCHECK=0
@@ -57,34 +57,51 @@ rb
 sshpass -p root-reset-pw-3 ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null alice@127.0.0.1 id -un >/dev/null 2>&1; ok $? "ssh password login alice"
 sshpass -p WRONG ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null alice@127.0.0.1 id -un >/dev/null 2>&1; no $? "ssh wrong password refused"
 sshpass -p bob-pw-1 ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null bob@127.0.0.1 id -un >/dev/null 2>&1; ok $? "ssh unlisted bob (pam_unix path)"
+# forced password change over ssh (chage -d 0 -> PAM_CHANGE_EXPIRED_AUTHTOK in the root-run sshd)
+rb; chage -d 0 alice
+$PD root-reset-pw-3 root-reset-pw-3 forced-new-pw-5 forced-new-pw-5 -- ssh -tt -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null alice@127.0.0.1 true >/dev/null 2>&1; ok $? "ssh forced password change of a peppered user"
+rb; su alice -c "echo forced-new-pw-5 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "forced-change password works"
+rb; su alice -c "echo root-reset-pw-3 | sudo -S -k id -u" >/dev/null 2>&1; no $? "old password refused after the forced change"
+# polkit: pkexec -> polkit-agent-helper-1 (setuid) -> PAM service polkit-1 (needs polkitd on a system bus; no systemd in the container)
+usermod -aG wheel alice
+mkdir -p /run/dbus; dbus-uuidgen --ensure; dbus-daemon --system --fork >/dev/null 2>&1
+/usr/lib/polkit-1/polkitd --no-debug >/dev/null 2>&1 &
+sleep 2
+rb; su alice -c "$PD forced-new-pw-5 -- pkexec /usr/bin/id -u" >/dev/null 2>&1; ok $? "pkexec as alice with the right password (setuid polkit helper, peppered account)"
+rb; su alice -c "$PD WRONG -- pkexec /usr/bin/id -u" >/dev/null 2>&1; no $? "pkexec wrong password refused"
 # backoff
 for i in 1 2 3 4 5; do su alice -c "pamtest /etc/pam.d sunshine-lock auth alice WRONG" >/dev/null 2>&1; done
-su alice -c "pamtest /etc/pam.d sunshine-lock auth alice root-reset-pw-3" >/dev/null 2>&1; no $? "backoff: right password blocked right after 5 wrong ones"
-sleep 5; faillock --user alice --reset; su alice -c "pamtest /etc/pam.d sunshine-lock auth alice root-reset-pw-3" >/dev/null 2>&1; ok $? "backoff window over"
+su alice -c "pamtest /etc/pam.d sunshine-lock auth alice forced-new-pw-5" >/dev/null 2>&1; no $? "backoff: right password blocked right after 5 wrong ones"
+sleep 5; faillock --user alice --reset; su alice -c "pamtest /etc/pam.d sunshine-lock auth alice forced-new-pw-5" >/dev/null 2>&1; ok $? "backoff window over"
 # rotate, recover, disable
 sunshine-secure rotate >/dev/null 2>&1; ok $? "rotate"
 rb
-su alice -c "echo root-reset-pw-3 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "login after rotation moves the account"
+su alice -c "echo forced-new-pw-5 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "login after rotation moves the account"
 grep -q '^alice 2$' /etc/sunshine/secure/accounts; ok $? "alice on pepper v2"
 sunshine-secure doctor >/root/doctor.out 2>&1; grep -q fail /root/doctor.out && { echo "FAIL doctor:"; grep fail /root/doctor.out; fail=1; } || echo "ok   doctor has no failures"
 cp -r /etc/sunshine/secure /root/secure.bak; rm -f /etc/sunshine/secure/pepper.d/v1.key
 rb
-su alice -c "echo root-reset-pw-3 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "v1 removed: v2 still enough"
+su alice -c "echo forced-new-pw-5 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "v1 removed: v2 still enough"
 rm -f /etc/sunshine/secure/pepper.d/v2.key
-su alice -c "echo root-reset-pw-3 | sudo -S -k id -u" >/dev/null 2>&1; no $? "pepper lost: alice cannot log in (fail closed)"
+su alice -c "echo forced-new-pw-5 | sudo -S -k id -u" >/dev/null 2>&1; no $? "pepper lost: alice cannot log in (fail closed)"
 su bob -c "echo bob-pw-1 | sudo -S -k id -u" >/dev/null 2>&1; no $? "bob still refused (not sudoer), root login unaffected:"
-$PD root-reset-pw-3 -- su alice -c true >/dev/null 2>&1; ok $? "root can still su (no password needed)"
+$PD forced-new-pw-5 -- su alice -c true >/dev/null 2>&1; ok $? "root can still su (no password needed)"
 printf '#!/bin/sh\nexec python /usr/local/bin/ptydrive.py alice-recovered-4 alice-recovered-4 -- passwd "$1"\n' > /usr/local/bin/pwreset; chmod +x /usr/local/bin/pwreset
 SUNSHINE_SECURE_PASSWD=/usr/local/bin/pwreset sunshine-secure reset alice >/dev/null 2>&1; ok $? "reset alice (root sets a new password)"
 sunshine-secure rotate >/dev/null 2>&1
 rb
 su alice -c "echo alice-recovered-4 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "alice logs in after reset (pending -> peppered)"
-sunshine-secure disable >/dev/null 2>&1
+sunshine-secure rotate >/dev/null 2>&1; rb
+su alice -c "$PD alice-recovered-4 after-rotate-pw-7 after-rotate-pw-7 -- passwd" >/dev/null 2>&1; ok $? "first passwd right after a rotation (the check rotates the account)"
+rb; su alice -c "echo after-rotate-pw-7 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "password set after rotation works"
+sunshine-secure disable >/dev/null 2>&1; rb
+su alice -c "$PD after-rotate-pw-7 after-disable-pw-8 after-disable-pw-8 -- passwd" >/dev/null 2>&1; ok $? "first passwd right after disable (the check un-peppers the account)"
+rb; su alice -c "echo after-disable-pw-8 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "password set after disable works"
 rb
-su alice -c "echo alice-recovered-4 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "login after disable (plain hash again)"
+su alice -c "echo after-disable-pw-8 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "login after disable (plain hash again)"
 sunshine-secure apply-pam --remove >/dev/null 2>&1; ok $? "apply-pam --remove allowed once nobody is peppered"
 [ "$(cat /etc/pam.d/system-auth)" = "$(cat /root/system-auth.orig)" ]; ok $? "system-auth is byte-identical to the original"
 rb
-su alice -c "echo alice-recovered-4 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "stock stack works with the plain hash"
+su alice -c "echo after-disable-pw-8 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "stock stack works with the plain hash"
 [ $fail = 0 ] && echo ALL-GATE-OK
 exit $fail

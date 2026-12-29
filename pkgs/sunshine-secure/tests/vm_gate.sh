@@ -1,5 +1,5 @@
 #!/bin/sh
-# PREPARED, NOT YET RUN: the part of the gate that needs a real guest (pkexec/polkit with a running polkitd + dbus, a display manager
+# PREPARED, NOT YET RUN (host load stayed above 8): the part of the gate that needs a real guest (pkexec/polkit is now covered by gate_container.sh with polkitd on a dbus system bus; what remains is a display manager
 # login, a screen locker, reboot persistence). The rest is covered by gate_container.sh (39 checks with the installed setuid helper).
 # Usage: SSH="ssh -p 2222 root@127.0.0.1" PKG=/path/sunshine-secure-*.pkg.tar.zst tests/vm_gate.sh   (guest = throwaway Arch qcow2 overlay)
 # Run only under:  flock -w 3600 ~/shrimp-work/locks/vm2.lock ...   with load < 8 and > 4 GB free RAM; guest <= 3.5 GB / 2 vCPU; delete the overlay afterwards.

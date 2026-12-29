@@ -16,7 +16,9 @@ def password(args):
 def device_secret(s, user, pw):
     """hex secret released by the privileged checker after it verified the password of a peppered account; None = account not peppered"""
     import subprocess
-    helper = s.p(os.environ.get("SUNSHINE_SECURE_HELPER", "usr/lib/sunshine/sunshine-pepper-chkpwd"))
+    helper = s.p("usr/lib/sunshine/sunshine-pepper-chkpwd")
+    if s.root != "/" and os.environ.get("SUNSHINE_SECURE_HELPER", "").startswith("/"):
+        helper = os.environ["SUNSHINE_SECURE_HELPER"]                  # tests with a fake root only
     env = {k: v for k, v in os.environ.items() if k == "SP_ROOT"}
     r = subprocess.run([helper, "--vault-secret", user], input=pw + b"\0", capture_output=True, env=env)
     if r.returncode == 2: return None
@@ -82,12 +84,15 @@ def main(argv=None):
         elif args.cmd == "vault":
             vdir = args.vault_dir if args.root == "/" else os.path.join(args.root, args.vault_dir.lstrip("/"))
             pw0 = password(args) if args.vcmd != "list" else b""
-            vt = Vault(vdir, args.user, device_secret(s, args.user, pw0) if pw0 else None)
+            new_pw = os.fdopen(args.new_password_fd, "rb").read().rstrip(b"\n") if args.vcmd == "rewrap" else None
+            # after a password change the checker only accepts the NEW password; the device secret does not depend on the password, so it is
+            # fetched with the current (new) one and used to open the wrap that still belongs to the old one
+            vt = Vault(vdir, args.user, device_secret(s, args.user, new_pw if new_pw is not None else pw0) if (pw0 or new_pw) else None)
             if args.vcmd == "init": vt.init(pw0)
             elif args.vcmd == "list": print("\n".join(vt.names()))
             elif args.vcmd == "put": vt.put(pw0, args.name, sys.stdin.buffer.read())
             elif args.vcmd == "get": sys.stdout.buffer.write(vt.get(pw0, args.name))
-            elif args.vcmd == "rewrap": vt.rewrap(pw0, os.fdopen(args.new_password_fd, "rb").read().rstrip(b"\n"))
+            elif args.vcmd == "rewrap": vt.rewrap(pw0, new_pw)
             elif args.vcmd == "unbind":
                 if vt.device is None: raise VaultError("not a bound vault")
                 vt.unbind(pw0)

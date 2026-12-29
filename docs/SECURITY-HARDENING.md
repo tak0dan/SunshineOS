@@ -310,3 +310,20 @@ Reviewer verdict: *still do not enable on a real machine*. No way was found for 
 | N20-N22, N24 | `vault init` for a pending account, `doctor` noise on `.sunshine-orig`, services calling `pam_unix` directly (`vlock`, `chsh`, `chfn`, cups, samba), other rlimits | **open / documented** |
 
 Tests now: 75 unit tests (host, gcc+clang builds), 150 randomised ASAN+UBSAN runs, 39 real-binary container checks (`gate_container.sh`: all pass after these fixes). The VM gate (`vm_gate.sh`: pkexec, display manager, locker, reboot) has **not** been run.
+
+### 9.4 Round 4: closing 9.3 items, polkit, services that call pam_unix directly
+
+| item | state |
+|---|---|
+| forced password change (`chage -d 0`) of a peppered user over a real `sshd` (root-run, `PAM_CHANGE_EXPIRED_AUTHTOK`) | **tested, passes** in the container gate |
+| first `passwd` right after `rotate` / right after `disable` (the old-password check rotates or un-peppers the account) | **fixed** (the account state is read after the check and the pre-hash computed with the version that is then current); both **tested, pass** |
+| password changed while the new-password prompt is open (N13) | **fixed**: the state is re-read after the prompt |
+| recovery code of the wrong version (N17) | **fixed**: the version is inside the code (version[2], key[32], 2 check bytes: 58 characters); a code is never imported under another version, never overwrites |
+| locks (N16, N23, N25) | **fixed**: every Python writer takes the checker's `.lock` (bounded 5 s wait) and, on a real root, the shadow-utils lock; the checker's torn-state repairs take the lock too; `reset` restores the previous entry when `passwd` fails and re-reads before writing |
+| vault: rewrap after a password change (N5) | **fixed**: the device secret is fetched with the new password (the checker accepts only that) and used to open the wrap of the old one; tested through the CLI |
+| polkit | `pkexec` through the setuid `polkit-agent-helper-1` with a running `polkitd` on a dbus system bus (container, no systemd): right password accepted, wrong refused, for a peppered account |
+| display manager login, a real screen locker, reboot persistence | **not run**: the VM gate needs host load < 8 and it stayed at 9-10 |
+
+Services that call `pam_unix` directly (not through `system-auth`) cannot reach a peppered account, because their `pam_unix` compares the raw password with the hash of the pre-hash. Handling, in order of preference: (1) `apply-pam` inserts the pepper line (plus a `pam_permit` after `pam_unix`, because Linux-PAM answers "Permission denied" when a jump leaves a stack without a verdict) into `su`, `su-l`, `chsh`, `chfn` and `vlock` when their `auth` line is `required`/`requisite pam_unix.so`; `su`/`su-l` refuse the whole edit when it differs, the others are skipped; (2) `sunshine-secure doctor` names every other file in `/etc/pam.d` that calls `pam_unix` directly (cups, samba, ...) so the owner can either switch it to `auth include system-auth` or leave it: a peppered user then cannot authenticate through it, and nothing else is weakened (it fails closed, never open). Fedora ships such services through `system-auth`/`password-auth` includes, and systemd-homed uses its own PAM module in front of `pam_unix` with the same jump pattern, which is why the jump-count adjustment exists. (Stated from memory of those distributions, not re-checked in this session.)
+
+Tests now: 79 unit tests, 48 real-binary container checks.
