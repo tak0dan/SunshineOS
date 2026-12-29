@@ -63,7 +63,7 @@ Ce dépôt est le centre de SunshineOS. Le magasin, le moteur UNI, les paquets s
 
 Écrivez l’ISO sur une clé USB et démarrez dessus. Rien ne change sur votre ordinateur tant que vous n’appuyez pas sur **Install**.
 
-1. **Téléchargez l’ISO** avec le bouton ci-dessus, ou depuis la [page des versions](https://github.com/tak0dan/SunshineOS/releases) (l’entrée `Sunshine OS` la plus récente ; les versions de thèmes y figurent aussi). La version standard actuelle est la 13.4.8.1.19 (Zstd 15). Performance (Zstd 11) est une alternative ; Alpha (Zstd 1, canal Testing, pour les tests) est publiée ; Compact (Zstd 22) de cette version n’est pas encore publiée. Les fichiers fractionnés de la version peuvent être réassemblés et vérifiés en SHA-256 par le téléchargeur intégré du site web.
+1. **Téléchargez l’ISO** avec le bouton ci-dessus, ou depuis la [page des versions](https://github.com/tak0dan/SunshineOS/releases) (l’entrée `Sunshine OS` la plus récente ; les versions de thèmes y figurent aussi). La version standard actuelle est la 13.4.8.1.19 (Zstd 15). Performance (Zstd 11) est une alternative ; Alpha (Zstd 1, canal Testing, pour les tests) est publiée ; Compact (Zstd 22) est aussi publiée. Les fichiers fractionnés de la version peuvent être réassemblés et vérifiés en SHA-256 par le téléchargeur intégré du site web.
 2. **Vérifiez-la** (facultatif, recommandé) : comparez le SHA-256 affiché sur le site web, ou celui du fichier `.sha256` de la version.
 3. **Écrivez-la sur une clé USB.** N’importe quel outil convient. Sous Linux, avec `dd` :
    ```sh
@@ -87,16 +87,16 @@ Après l’installation, choisissez **Restore visuals** dans Sunshine Welcome po
 
 ### À quoi s’attendre avec cette version
 
-**Taille du téléchargement.** Les images 13.4.8.1.19 publiées (2026-12-25) pèsent 8,32 Go (Standard, Zstd 15) et 8,36 Go (Performance, Zstd 11) ; l’Alpha (Testing, Zstd 1) fait 9,41 Go. Elles contiennent les paquets dont chaque Sun Arch a besoin pour s’installer hors ligne, d’où une taille environ double de la 13.4.8.1.18 (3,88 Go Standard, 3,68 Go Compact, 3,89 Go Performance, 4,36 Go Alpha, publiées le 2026-12-23). **Une clé USB de 8 Go ne suffit pas : prenez 16 Go ou plus.**
+**Taille du téléchargement.** Les images 13.4.8.1.19 publiées (2026-12-25) pèsent 8,32 Go (Standard, Zstd 15), 8,36 Go (Performance, Zstd 11) et 7,86 Go (Compact, Zstd 22) ; l’Alpha (Testing, Zstd 1) fait 9,41 Go. Elles contiennent les paquets dont chaque Sun Arch a besoin pour s’installer hors ligne, d’où une taille environ double de la 13.4.8.1.18 (3,88 Go Standard, 3,68 Go Compact, 3,89 Go Performance, 4,36 Go Alpha, publiées le 2026-12-23). **Une clé USB de 8 Go ne suffit pas : prenez 16 Go ou plus.**
 
 **Installation en ligne et hors ligne.** Le profil de la prochaine ISO inclut SunshineOS et les outils Sun, XFCE minimal, KDE et Hyprland complets, Firefox, Kate, Dolphin, Okular et Tor Browser. Les applications et environnements optionnels figurent dans `profile/airootfs/usr/share/sunshine/offline-payload.txt` ; Calamares installe les choix lorsque le réseau est disponible, et `sunshine-apps first-update` applique les choix hors ligne.
 
-**Les quatre profils de compression de l’ISO** (tailles de la 13.4.8.1.19 telles que publiées ; Compact n’est pas encore publiée, elle montre donc l’estimation du budget. Les durées de compilation sont des valeurs « approximatives » d’une simulation de `tools/mkiso-profiles.sh` sur le contenu plus petit de la 13.4.8.1.18 (conservée dans `tools/release-budget.json`) ; les vraies sont plus longues et n’ont pas été mesurées) :
+**Les quatre profils de compression de l’ISO** (tailles de la 13.4.8.1.19 telles que publiées ; Compact est aussi publiée. Les durées de compilation sont des valeurs « approximatives » d’une simulation de `tools/mkiso-profiles.sh` sur le contenu plus petit de la 13.4.8.1.18 (conservée dans `tools/release-budget.json`) ; les vraies sont plus longues et n’ont pas été mesurées) :
 
 | Profil | Compression | Taille de l’ISO | Durée de compilation (simulation) | Usage |
 | --- | --- | --- | --- | --- |
 | Standard | Zstd 15 | 8,32 Go (7,75 Gio) | environ 4 min | le téléchargement par défaut |
-| Compact | Zstd 22 | pas encore publiée (estimation environ 8,6 Go) | environ 11 min | le fichier le plus petit, le plus lent à compiler |
+| Compact | Zstd 22 | 7,86 Go | environ 11 min | le fichier le plus petit, le plus lent à compiler |
 | Performance | Zstd 11 | 8,36 Go (7,78 Gio) | environ 2 min | moins coûteux à décompresser ; pas plus petit que Standard |
 | Alpha | Zstd 1 | 9,41 Go (8,77 Gio), canal Testing | environ 4 min | pour les tests ; le plus gros |
 

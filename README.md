@@ -63,7 +63,7 @@ This repository is the hub for SunshineOS. The Store, UNI engine, system package
 
 Write the ISO to a USB stick and boot it. Nothing on your computer changes until you press **Install**.
 
-1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The current standard release is 13.4.8.1.19 (Zstd 15). Performance (Zstd 11) is an alternative; Alpha (Zstd 1, Testing channel, for testing) is published; Compact (Zstd 22) of this version is not published yet. The split release assets can be reassembled and SHA-256 checked by the website's in-page downloader.
+1. **Download the ISO** with the button above, or from the [releases page](https://github.com/tak0dan/SunshineOS/releases) (the newest `Sunshine OS` entry; theme releases are listed there too). The current standard release is 13.4.8.1.19 (Zstd 15). Performance (Zstd 11) is an alternative; Alpha (Zstd 1, Testing channel, for testing) is published; Compact (Zstd 22) is published too. The split release assets can be reassembled and SHA-256 checked by the website's in-page downloader.
 2. **Verify it** (optional, recommended): compare the SHA-256 shown on the website, or from the release's `.sha256` file.
 3. **Write it to a USB stick.** Any tool works. On Linux, with `dd`:
    ```sh
@@ -87,16 +87,16 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 ### What to expect from this release
 
-**Download size.** The published 13.4.8.1.19 images (2026-12-25) are 8.32 GB (Standard, Zstd 15) and 8.36 GB (Performance, Zstd 11); the Alpha (Testing, Zstd 1) is 9.41 GB. They carry the packages every Arch Sun needs to install offline, which is why they are about twice the size of 13.4.8.1.18 (3.88 GB Standard, 3.68 GB Compact, 3.89 GB Performance, 4.36 GB Alpha, published 2026-12-23). **An 8 GB USB stick is not enough: use 16 GB or more.**
+**Download size.** The published 13.4.8.1.19 images (2026-12-25) are 8.32 GB (Standard, Zstd 15) 8.36 GB (Performance, Zstd 11) and 7.86 GB (Compact, Zstd 22); the Alpha (Testing, Zstd 1) is 9.41 GB. They carry the packages every Arch Sun needs to install offline, which is why they are about twice the size of 13.4.8.1.18 (3.88 GB Standard, 3.68 GB Compact, 3.89 GB Performance, 4.36 GB Alpha, published 2026-12-23). **An 8 GB USB stick is not enough: use 16 GB or more.**
 
 **Offline and online installation.** The next ISO profile includes SunshineOS and Sun tools, minimal XFCE, full KDE and Hyprland, Firefox, Kate, Dolphin, Okular and Tor Browser. Optional apps and desktops are listed in `profile/airootfs/usr/share/sunshine/offline-payload.txt`; Calamares installs selected packages online, while offline selections are applied by `sunshine-apps first-update`. This keeps the optional package pool out of `profile/packages.x86_64` and reduces image growth.
 
-**The four ISO compression profiles** (sizes of 13.4.8.1.19 as published; Compact is not published yet, so it shows the budget estimate. The build times are "about" values from a dry run of `tools/mkiso-profiles.sh` on the smaller 13.4.8.1.18 content, kept in `tools/release-budget.json`; the real ones are longer and were not measured):
+**The four ISO compression profiles** (sizes of 13.4.8.1.19 as published; Compact is published too. The build times are "about" values from a dry run of `tools/mkiso-profiles.sh` on the smaller 13.4.8.1.18 content, kept in `tools/release-budget.json`; the real ones are longer and were not measured):
 
 | Profile | Compression | Size of the ISO | Build time (dry run) | Use |
 | --- | --- | --- | --- | --- |
 | Standard | Zstd 15 | 8.32 GB (7.75 GiB) | about 4 min | the default download |
-| Compact | Zstd 22 | not published yet (estimate about 8.6 GB) | about 11 min | smallest file, slowest to build |
+| Compact | Zstd 22 | 7.86 GB | about 11 min | smallest file, slowest to build |
 | Performance | Zstd 11 | 8.36 GB (7.78 GiB) | about 2 min | cheaper to unpack; not smaller than Standard |
 | Alpha | Zstd 1 | 9.41 GB (8.77 GiB), Testing channel | about 4 min | for testing; the largest |
 
