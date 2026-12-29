@@ -49,6 +49,11 @@
     "asmodeus": {
       "logo": "asmodeus/logo-256.png",
       "description": "Temple, recompiled: built on CursedC"
+    },
+    "ferruginea": {
+      "base": "https://raw.githubusercontent.com/tak0dan/sunshine-art-ferruginea/ART_COMMIT_PENDING/",
+      "logo": "logo-256.png",
+      "description": "Sol, rewritten in Rust"
     }
   }
 }
