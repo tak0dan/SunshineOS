@@ -103,6 +103,7 @@ Flavor JSON files already carry `base` (`gentoo`, `nixos`, `templeos`, none for 
 | Sun | `base` | `tools_repo` | Repositories |
 |---|---|---|---|
 | Sol, Betelgeuse, Capella, Polaris, Canopus, Eliz | (none) | (none) | `sunshine-repo` |
+| Ferruginea | (none) | (none) | `sunshine-ferum` (Rust tools, planned, first) + `sunshine-sangvine` + `sunshine-repo`; the order is the flavor field `repo_order` |
 | Priorus | (none) | `sunshine-tools-gentoo` | `sunshine-repo` + `sunshine-repo-gentoo` |
 | Midra | `gentoo` | `sunshine-tools-gentoo` | `sunshine-repo-gentoo` |
 | Sirius, Eirwen | `nixos` (Sirius: Arch with Nix) | `sunshine-tools-nixos` for Eirwen | Eirwen `sunshine-repo-nix`; Sirius `sunshine-repo` (+ `-nix` when its Nix tools are split) |
