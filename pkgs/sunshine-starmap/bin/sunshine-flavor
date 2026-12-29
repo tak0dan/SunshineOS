@@ -154,6 +154,17 @@ def reachable():
     return False
 
 
+def wants_repos(known, ident):
+    """True when the flavor or one of its parents (key `parent`) lists family repositories in `repos`."""
+    seen = []
+    while ident in known and ident not in seen:
+        if known[ident].get("repos"):
+            return True
+        seen.append(ident)
+        ident = known[ident].get("parent")
+    return False
+
+
 def in_root(root, *cmd):
     return subprocess.run(cmd if root == "/" else ("arch-chroot", root, *cmd)).returncode
 
@@ -441,6 +452,10 @@ def apply(ident, root, online, moon_ids=(), option_ids=(), app_ids=None):
     packages = list(dict.fromkeys(packages))
     if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):
         enable_multilib(root)   # steam, wine and the lib32 packages live in [multilib]
+    if online and wants_repos(known, ident):
+        # the family repositories this Sun (and its parents) names must be in pacman.conf, in the Sun's order, before its packages are installed
+        if in_root(root, "sunshine-repos", "sun", "apply", ident) != 0:
+            print(f"sunshine-flavor: could not switch on the repositories of {flavor['name']}: their packages will be installed at the first update", file=sys.stderr)
     left = packages
     if packages and online:
         print(f"installing for {flavor['name']}: {' '.join(packages)}")

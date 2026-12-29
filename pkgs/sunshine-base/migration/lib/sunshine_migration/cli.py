@@ -40,7 +40,7 @@ USAGE = """sunshine-migration: migrate between suns (Arch base), build a custom 
   visuals ...                    the same as look (any sun's visual identity, independent of the add-ons); `visuals preview SUN|custom ..` shows it
   export [FILE] | import FILE    the recipe of this (custom) sun as a file / apply such a file (sources, add-ons, moons, look)
   verify | undo | resume
-options: --json --yes --dry-run --offline --purge --no-snapshot --no-rollback --refresh --root DIR --keep-look --look SUN --dm UNIT (the winner when two sources bring a display manager)"""
+options: --json --yes --dry-run --offline --purge --keep-repo-packages --no-snapshot --no-rollback --refresh --root DIR --keep-look --look SUN --dm UNIT (the winner when two sources bring a display manager)"""
 
 
 def out(args, data, text):
@@ -59,6 +59,13 @@ def human(pl):
             L.append(f"{_(t)}: " + (", ".join(pl[k]) if k != "files" else str(len(pl[k]))))
     for k in pl["packages_kept"]:
         L.append(f"{_('kept')}: {k['package']} ({k['why']})")
+    rp = pl.get("repos") or {}
+    if rp.get("switch_on") or rp.get("switch_off"):
+        L.append(f"{_('repositories')}: +{','.join(rp['switch_on']) or '-'} -{','.join(rp['switch_off']) or '-'} ({' > '.join(rp['order'])})")
+    for o in pl.get("overrides", []):
+        L.append(f"{_('overrides')}: {o}")
+    for x in pl.get("packages_repo_lost", []):
+        L.append(f"{_('repository no longer enabled')}: {x['package']} ({x['repo']})")
     v = pl["visual"]
     L.append(f"{_('visual')}: {v['look']}; {_('wallpapers')}: {v['wallpapers']}; {_('logo')}: {v['logo'].get('mode')}; {_('identity')}: {v['identity']}")
     L.append(f"{_('read-only afterwards')}: {_('yes') if pl['read_only_after'] else _('no')}; {_('download/size')}: {pl['size_bytes'] if pl['size_bytes'] is not None else _('unknown')} B; {_('network')}: {_('needed') if pl['network'] else _('not needed')}")
@@ -159,7 +166,7 @@ def build_parser():
     p = argparse.ArgumentParser(prog="sunshine-migration", add_help=False)
     p.add_argument("cmd", nargs="?", default="status")
     p.add_argument("rest", nargs="*")
-    for f in ("json", "yes", "gui", "tui", "events", "check", "plan", "generate", "dry-run", "offline", "purge", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
+    for f in ("json", "yes", "gui", "tui", "events", "check", "plan", "generate", "dry-run", "offline", "purge", "keep-repo-packages", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
         p.add_argument("--" + f, action="store_true")
     for o in ("root", "out", "dm", "moons", "features", "look", "identity", "name", "primary", "accent", "logo", "repaint", "art"):
         p.add_argument("--" + o)
@@ -170,7 +177,7 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     args.dry_run = args.dry_run
     args.quiet_plan = False
-    ctx = E.Ctx(args.root or os.environ.get("SUNSHINE_MIGRATION_ROOT", "/"), offline=args.offline, purge=args.purge, no_snapshot=args.no_snapshot,
+    ctx = E.Ctx(args.root or os.environ.get("SUNSHINE_MIGRATION_ROOT", "/"), offline=args.offline, purge=args.purge, keep_repo_packages=args.keep_repo_packages, no_snapshot=args.no_snapshot,
                 no_rollback=args.no_rollback, refresh=args.refresh, dm=args.dm)
     if args.help or args.cmd in ("help", "-h"):
         print(USAGE)

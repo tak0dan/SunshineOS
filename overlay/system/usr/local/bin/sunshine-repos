@@ -9,9 +9,12 @@
   sunshine-repos disable NAME     take it out again (its keys and packages stay; remove them with pacman if you want)
   sunshine-repos testing enable|disable|status   the alpha channel [sunshine-testing] (Blood and CursedC ports, experiments): never on by
                                   default, signed with the same pinned key as [sunshine]; sunshine-repo testing ... is the same command
-  --dry-run (enable, disable, testing ...)       print what would change and change nothing
+  sunshine-repos ferum|sangvine enable|disable|status   the family members [sunshine-ferum] (Rust tools) and [sunshine-sangvine] (Blood tools), same
+                                  pinned key; they are OFF except on the Suns that name them (Ferruginea: ferum; Sangvinius: sangvine and ferum)
+  sunshine-repos sun [status|apply] [SUN]       the repositories and the section order of a Sun (default: this system's), read from its flavor data
+  --dry-run (enable, disable, testing, ferum, sangvine, sun apply ...)       print what would change and change nothing
 
-core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. The order is core, extra, multilib, chaotic-aur, sunshine, then the optional repositories (CachyOS' optimized ones, which replace Arch's, go on top).
+core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. The order is core, extra, multilib, chaotic-aur, then the family sections in the order of the Sun (sunshine, sunshine-ferum, sunshine-sangvine unless the Sun says otherwise), then the optional repositories (CachyOS' optimized ones, which replace Arch's, go on top).
 Data: /usr/share/sunshine/repos.toml.  The choice is remembered in /etc/sunshine/repos.conf (optional=...).  Needs root.
 """
 import io
@@ -26,6 +29,7 @@ import tomllib
 import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../lib/sunshine"))
+import repo_order            # the one authority on the order, and on which Sun wants which family sections
 try:
     import sunshine_ui as ui          # the shared look; plain lines when the library is missing
 except ImportError:
@@ -38,6 +42,7 @@ DATA = os.environ.get("SUNSHINE_REPOS_DATA", ROOT + "/usr/share/sunshine/repos.t
 STATE = os.environ.get("SUNSHINE_REPOS_STATE", ROOT + "/etc/sunshine/repos.conf")
 CHANNELS = os.environ.get("SUNSHINE_CHANNELS", ROOT + "/usr/share/sunshine/channels.conf")
 DRY = False
+FAMILY = ("testing", "ferum", "sangvine")           # members of the Sunshine repository family that have their own enable|disable|status words
 FETCH_DIR = os.environ.get("SUNSHINE_REPOS_FETCH_DIR")       # tests: serve downloads from a folder instead of the network
 
 
@@ -162,8 +167,11 @@ def mark(rid, kind):
 
 
 def has_block(rid):
+    """Written by this tool (marked), or - for a family member - a section of that name that the installer or the user wrote."""
     try:
-        return mark(rid, ">>>") in open(CONF).read()
+        text = open(CONF).read()
+        sect = next((r.get("section", "sunshine-" + r["id"]) for r in load().get("repo", []) if r["id"] == rid and r["id"] in FAMILY), None)
+        return mark(rid, ">>>") in text or bool(sect and re.search(rf"^\[{re.escape(sect)}\]", text, re.M))
     except OSError:
         return False
 
@@ -323,16 +331,20 @@ def channel(name):
         return None
 
 
-def testing_url():
-    """SUNSHINE_TESTING_URL of channels.conf, else the [sunshine] release address with repo-2026d turned into repo-testing-2026d (nothing is hardcoded here)."""
-    url = channel("SUNSHINE_TESTING_URL")
+def family_url(rid):
+    """SUNSHINE_<ID>_URL of channels.conf, else the [sunshine] release address with repo-2026d turned into repo-<id>-2026d (nothing is hardcoded here)."""
+    url = channel(f"SUNSHINE_{rid.upper()}_URL")
     if url:
         return url
     base = channel("SUNSHINE_REPO_URL")
     m = re.fullmatch(r"(https://.+/)repo-([^/]+)", base or "")
     if not m:
         raise Fail(f"no repository address in {CHANNELS} (install the sunshine-keyring package)")
-    return f"{m.group(1)}repo-testing-{m.group(2)}"
+    return f"{m.group(1)}repo-{rid}-{m.group(2)}"
+
+
+def testing_url():
+    return family_url("testing")
 
 
 def setup_testing(r, level=None):
@@ -345,7 +357,22 @@ def setup_testing(r, level=None):
     return [("sunshine-testing", ["SigLevel = PackageRequired DatabaseOptional", f"Server = {testing_url()}"])]
 
 
-SETUP = {"testing": setup_testing, "cachyos": setup_cachyos, "athena": setup_athena, "garuda": setup_garuda, "steamos": setup_steamos}
+NOTICE = {"ferum": "Sunshine Ferum carries the Rust versions of the Sunshine tools (<tool>-rust). They are alpha: the original tools stay installed and keep working.",
+          "sangvine": "Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood). They are alpha: the original tools stay installed and keep working."}
+
+
+def setup_family(r, level=None):
+    """[sunshine-ferum] / [sunshine-sangvine]: same pinned key and signature rules as [sunshine]; the address is derived from channels.conf."""
+    if "sunshine" not in sections():
+        raise Fail("[sunshine] is not in pacman.conf: run  sudo sunshine-repo ensure  first")
+    key = r["needs_key_fingerprint"]
+    if subprocess.run(["pacman-key", "--list-keys", key], capture_output=True).returncode:
+        raise Fail(f"the Sunshine signing key {key} is not in the pacman keyring: run  sudo sunshine-repo ensure")
+    ui.warn(NOTICE[r["id"]])
+    return [(r["section"], ["SigLevel = PackageRequired DatabaseOptional", f"Server = {family_url(r['id'])}"])]
+
+
+SETUP = {"ferum": setup_family, "sangvine": setup_family, "testing": setup_testing, "cachyos": setup_cachyos, "athena": setup_athena, "garuda": setup_garuda, "steamos": setup_steamos}
 
 
 # ---------------------------------------------------------------- commands
@@ -356,7 +383,7 @@ def find(cfg, rid):
     return r
 
 
-def enable(rid, level=None):
+def enable(rid, level=None, record=True):
     cfg = load()
     if rid in cfg["always_on"]:
         say(f"{rid} is always enabled.")
@@ -376,11 +403,13 @@ def enable(rid, level=None):
     backup = open(CONF).read()
     add_block(rid, sects, r["place"])
     try:
+        repo_order.fix_file(CONF)            # the family sections go where the order of this Sun says
         pacman("-Sy")
     except Fail as e:
         open(CONF, "w").write(backup)
         raise Fail(f"the database sync failed, pacman.conf was put back: {e}")
-    save_optional(sorted(set(optional_enabled()) | {rid}))
+    if record:           # `sun apply` is the Sun's own wish, not the user's choice: it is not remembered as optional=
+        save_optional(sorted(set(optional_enabled()) | {rid}))
     ui.ok(f"{r['name']} enabled ({', '.join(n for n, _ in sects)}).")
 
 
@@ -441,23 +470,60 @@ def menu():
             say(f"{i}: {e}")
 
 
-def testing_status():
-    on = has_block("testing")
-    ui.ok("Sunshine testing is on (alpha repository)" if on else "Sunshine testing is off (alpha repository)")
+def family_status(rid):
+    r = find(load(), rid)
+    on = has_block(rid)
+    ui.ok(f"{r['name']} is {'on' if on else 'off'}")
     if on:
-        say(f"  {testing_url()}")
+        say(f"  {family_url(rid)}")
+    say("  order on this system: " + " ".join(repo_order.repo_order_for_sun()))
+
+
+def sun_plan(sun=None):
+    """What a Sun wants: (order of the family sections, ids it switches on, the family ids that are on now)."""
+    sun = sun or repo_order.current_sun()
+    return repo_order.repo_order_for_sun(sun), repo_order.sun_repos(sun), [i for i in FAMILY if has_block(i)]
+
+
+def sun_cmd(args):
+    """sunshine-repos sun [status|apply] [SUN]: apply switches on what the Sun names and puts the sections in its order; it never switches
+    anything off (sunshine-migration lists what is no longer wanted and asks first)."""
+    verb = args[0] if args and args[0] in ("status", "apply") else "status"
+    rest = [a for a in args if a not in ("status", "apply")]
+    sun = rest[0] if rest else None
+    if sun is not None and not repo_order.sun_chain(sun):
+        raise Fail(f"unknown Sun: {sun}")
+    order, wanted, on = sun_plan(sun)
+    say(f"Sun: {sun or repo_order.current_sun() or 'unknown'}")
+    say("  order : " + " ".join(order))
+    say("  wants : " + (" ".join(wanted) or "nothing besides [sunshine]"))
+    say("  on now: " + (" ".join(on) or "nothing besides [sunshine]"))
+    if verb == "status":
+        return
+    for rid in wanted:
+        if rid not in on:
+            enable(rid, record=False)
+    if DRY:
+        ui.ok("Dry run: nothing was changed.")
+        return
+    changed, msg = repo_order.fix_file(CONF, family=order)
+    say(msg)
 
 
 def main(argv):
     global DRY
     DRY = "--dry-run" in argv
     argv = [a for a in argv if a != "--dry-run"]
-    if argv[:1] == ["testing"]:                       # sunshine-repos testing enable|disable|status
-        argv = {"enable": ["enable", "testing"], "disable": ["disable", "testing"], "status": ["testing-status"]}.get(argv[1] if len(argv) == 2 else "", ["?"])
+    if argv[:1] and argv[0] in FAMILY:                # sunshine-repos testing|ferum|sangvine enable|disable|status
+        fam = argv[0]
+        argv = {"enable": ["enable", fam], "disable": ["disable", fam], "status": ["family-status", fam]}.get(argv[1] if len(argv) == 2 else "", ["?"])
     cmd = argv[0] if argv else "list"
     try:
-        if cmd == "testing-status":
-            testing_status()
+        if cmd == "family-status":
+            family_status(argv[1])
+            return 0
+        if cmd == "sun":
+            sun_cmd(argv[1:])
             return 0
         elif cmd in ("list", "status"):
             say("\n".join(table(load())))

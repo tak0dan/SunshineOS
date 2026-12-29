@@ -33,6 +33,11 @@
   "what": "que pacman.conf contiene el repositorio firmado [sunshine] con firmas obligatorias",
   "why": "sin él las herramientas de Sunshine no reciben actualizaciones, y una entrada sin firma confiaría en cualquiera"
  },
+ "family-repos": {
+  "name": "Repositorios de este Sun",
+  "what": "que los repositorios de la familia que este Sun y sus padres activan ([sunshine-ferum] en Ferruginea, [sunshine-sangvine] en Sangvinius) están en pacman.conf",
+  "why": "sin ellos las herramientas propias del Sun nunca se instalan ni se actualizan, y el resto sigue con los originales"
+ },
  "keyring": {
   "name": "Claves de firma de paquetes",
   "what": "el llavero de pacman: archivo de claves presente, archlinux-keyring instalado, número de claves caducadas",

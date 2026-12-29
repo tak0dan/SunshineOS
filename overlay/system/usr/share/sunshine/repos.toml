@@ -7,6 +7,12 @@
 
 always_on = ["core", "extra", "multilib", "chaotic-aur", "sunshine"]
 
+# The Sunshine repository family on Arch: the pacman sections, in the default order (first wins). Each Sun may set its own order with the flavor
+# key `repo_order` (a permutation of this list, inherited through `parent`) and the members it switches on with `repos` (ids below).
+# Every other Sun: sunshine, then sunshine-ferum, then sunshine-sangvine, the last two off until `sunshine-repos ferum|sangvine enable`.
+[family]
+sections = ["sunshine", "sunshine-ferum", "sunshine-sangvine"]
+
 [[repo]]
 id = "cachyos"
 name = "CachyOS"
@@ -64,5 +70,23 @@ id = "testing"
 name = "Sunshine testing (alpha)"
 desc = "ALPHA channel of the Sunshine repository family: Blood (<tool>-blood) and CursedC (<tool>-cursedc) ports and other experiments. Same signing key as [sunshine]; same-named packages of [sunshine] win. Off unless you switch it on."
 place = "bottom"
+needs_key_fingerprint = "D529E172B85954614BE625CDA74372511A583EBA"
+source = "https://github.com/tak0dan/SunshineOS/blob/main/docs/REPOSITORIES.md"
+
+[[repo]]
+id = "ferum"
+name = "Sunshine Ferum (Rust tools)"
+desc = "The Rust tools of Ferruginea (<tool>-rust). Same signing key as [sunshine]. On every Sun but Ferruginea and Sangvinius it comes after [sunshine], so a same-named package of [sunshine] wins. Off unless you switch it on (Ferruginea switches it on itself)."
+place = "bottom"
+section = "sunshine-ferum"
+needs_key_fingerprint = "D529E172B85954614BE625CDA74372511A583EBA"
+source = "https://github.com/tak0dan/SunshineOS/blob/main/docs/REPOSITORIES.md"
+
+[[repo]]
+id = "sangvine"
+name = "Sunshine Sangvine (Blood tools)"
+desc = "The Blood tools of Sangvinius (<tool>-blood). Same signing key as [sunshine]. On every Sun but Sangvinius and Ferruginea it comes last, so same-named packages of [sunshine] and [sunshine-ferum] win. Off unless you switch it on (Sangvinius switches it on itself)."
+place = "bottom"
+section = "sunshine-sangvine"
 needs_key_fingerprint = "D529E172B85954614BE625CDA74372511A583EBA"
 source = "https://github.com/tak0dan/SunshineOS/blob/main/docs/REPOSITORIES.md"

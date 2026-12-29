@@ -17,6 +17,12 @@ if cmd == "-Qq": print("\n".join(sorted(have))); sys.exit(0)
 if cmd == "-Qu":
     out = os.environ.get("STUB_OUTDATED", "").split()
     print("\n".join(f"{n} 1-1 -> 2-1" for n in out)); sys.exit(0)
+if cmd == "-Sl":      # sync list of one repository: STUB_SL is a file with "repo package version" lines
+    for line in (open(os.environ["STUB_SL"]).read().splitlines() if os.environ.get("STUB_SL") else []):
+        r_, n_, v_ = line.split()[:3]
+        if names and r_ != names[0]: continue
+        print(f"{r_} {n_} {v_}" + (" [installed]" if n_ in have else ""))
+    sys.exit(0)
 if cmd == "-Qi":
     print("Name : sunshine-base\nDepends On      : sunshine-snapshot sunshine-starmap\n"); sys.exit(0)
 if cmd == "-Si":

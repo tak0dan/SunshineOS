@@ -517,8 +517,7 @@ no changes made; both files were kept	змін немає: обидва файл
 merged	об'єднано
 could not save the merged file	не вдалося зберегти об'єднаний файл
 nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano не встановлено: встановіть nano або графічний інструмент злиття (meld, kdiff3).
-Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Залиште потрібні рядки між <<<<<<< yours і >>>>>>> new, видаліть позначки, потім Ctrl+O, Enter, Ctrl+X.
-Press Enter to open nano.	Натисніть Enter, щоб відкрити nano.
+Keep the lines you want between Press Enter to open nano.	Натисніть Enter, щоб відкрити nano.
 markers are still in the file: nothing was changed	позначки ще у файлі: нічого не змінено
 merge did not finish; run sunshine-pacnew review again	злиття не завершено; запустіть sunshine-pacnew review ще раз
 Fastfetch logos	Логотипи fastfetch
@@ -1237,6 +1236,7 @@ recorded by sunshine-migration	записано sunshine-migration
 inferred from the installed sun	визначено за встановленим Сонцем
 unfinished run	незавершений запуск
 inherited from	успадковано від
+<<<<<<< HEAD
 Compose a Sun	Створити власне Сонце
 Back	Назад
 Next	Далі
@@ -1323,3 +1323,8 @@ Sources	Джерела
 Visuals	Оформлення
 Review	Огляд
 ☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Створити власне Сонце\nПоєднайте додатки, кольори й логотип у своє Сонце
+Sunshine Ferum carries the Rust versions of the Sunshine tools (<tool>-rust). They are alpha: the original tools stay installed and keep working.	Sunshine Ferum містить версії інструментів Sunshine на Rust (<tool>-rust). Вони в альфа-стані: оригінальні інструменти залишаються встановленими й працюють.
+Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood). They are alpha: the original tools stay installed and keep working.	Sunshine Sangvine містить версії інструментів Sunshine на Blood (<tool>-blood). Вони в альфа-стані: оригінальні інструменти залишаються встановленими й працюють.
+repositories	репозиторії
+overrides	заміни
+repository no longer enabled	репозиторій більше не ввімкнений

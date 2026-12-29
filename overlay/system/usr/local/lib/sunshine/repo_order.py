@@ -2,7 +2,9 @@
 """The one place that knows the order of the repositories in pacman.conf (and the only code that reorders them).
 
 Order, top to bottom:  [options], repositories that sunshine-repos put on top on purpose (CachyOS optimized builds),
-core, extra, multilib, chaotic-aur when present, BlackArch when present, sunshine, then every other repository (garuda, athena, a user's own ...) in the order it already had.
+core, extra, multilib, chaotic-aur when present, BlackArch when present, the Sunshine family sections present (sunshine, sunshine-ferum,
+sunshine-sangvine) in the order of THE SUN THIS SYSTEM IS (see repo_order_for_sun), then every other repository (garuda, athena, a user's own ...)
+in the order it already had. The per-Sun order is data: the flavor JSON key `repo_order` (inherited through `parent`), else repos.toml [family].
 pacman takes a package from the FIRST repository that has it, so this order decides who wins. A listed repository that is missing
 stays missing (this module never adds one); the others keep the same relative order. Whole blocks move: the lines of the section
 (Server, Include, SigLevel, Usage ...) and the comment lines right above its header.
@@ -13,6 +15,7 @@ Used by sunshine-repo (check, ensure, order), and through it by sunshine-update-
 and the update engine.
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -20,7 +23,11 @@ import subprocess
 import sys
 import tempfile
 
-CANON = ("core", "extra", "multilib", "chaotic-aur", "blackarch", "sunshine")
+CANON = ("core", "extra", "multilib", "chaotic-aur", "blackarch")
+DEFAULT_FAMILY = ("sunshine", "sunshine-ferum", "sunshine-sangvine")   # shortcut: fallback when repos.toml cannot be read; the real list is [family] sections there
+FLAVORS = os.environ.get("SUNSHINE_FLAVORS_DIR", "/usr/share/sunshine/flavors")
+FLAVORS_D = os.environ.get("SUNSHINE_FLAVORS_D", "/etc/sunshine/flavors.d")
+SUN_FILE = os.environ.get("SUNSHINE_FLAVOR_FILE", "/var/lib/sunshine/flavor")
 DEFAULT_TOP = ("cachyos",)          # shortcut: fallback when repos.toml cannot be read; the real list is every place = "top" there
 REPOS_TOML = "/usr/share/sunshine/repos.toml"
 OLD_COMMENT = re.compile(r"^# The Sunshine repository is last[^\r\n]*", re.M)
@@ -40,6 +47,73 @@ def top_ids(toml_path=REPOS_TOML):
         return tuple(r["id"] for r in data.get("repo", []) if r.get("place") == "top") or DEFAULT_TOP
     except Exception:
         return DEFAULT_TOP
+
+
+def family_sections(toml_path=None):
+    """The sections of the Sunshine repository family, in the default order (repos.toml [family].sections)."""
+    try:
+        import tomllib
+        with open(toml_path or REPOS_TOML, "rb") as f:
+            got = tomllib.load(f).get("family", {}).get("sections")
+        if got and all(isinstance(x, str) for x in got) and len(set(got)) == len(got):
+            return tuple(got)
+    except Exception:
+        pass
+    return DEFAULT_FAMILY
+
+
+def _flavor(sun, dirs):
+    for d in dirs:
+        try:
+            with open(os.path.join(d, sun + ".json"), encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict) and data.get("id", sun) == sun:
+                return data
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def sun_chain(sun, dirs=None):
+    """[sun, parent, grandparent ...] by the flavor key `parent`; a missing parent or a cycle ends the chain (never an error)."""
+    dirs = dirs or (FLAVORS, FLAVORS_D)
+    out = []
+    while sun and sun not in out and len(out) < 8:
+        data = _flavor(sun, dirs)
+        if data is None:
+            break
+        out.append(sun)
+        sun = data.get("parent")
+    return out
+
+
+def current_sun():
+    try:
+        with open(SUN_FILE) as f:
+            return f.readline().strip() or None
+    except OSError:
+        return None
+
+
+def repo_order_for_sun(sun=None, toml_path=None, dirs=None):
+    """Section order of the family for a Sun (first wins in pacman). The nearest flavor in the parent chain with `repo_order` decides; it must be a
+    permutation of the family: a list that names an unknown or repeated section, or misses one, is ignored (the order of repos.toml is used)."""
+    fam = family_sections(toml_path)
+    for s in sun_chain(sun if sun is not None else current_sun(), dirs):
+        want = (_flavor(s, dirs or (FLAVORS, FLAVORS_D)) or {}).get("repo_order")
+        if isinstance(want, list) and len(want) == len(fam) and set(want) == set(fam):
+            return tuple(want)
+    return fam
+
+
+def sun_repos(sun=None, dirs=None):
+    """Family repositories (ids of repos.toml: ferum, sangvine) that the Sun and its parents switch on by themselves, once each."""
+    out = []
+    for s in sun_chain(sun if sun is not None else current_sun(), dirs):
+        for r in (_flavor(s, dirs or (FLAVORS, FLAVORS_D)) or {}).get("repos", []):
+            if isinstance(r, str) and r not in out:
+                out.append(r)
+    return out
 
 
 def parse(text, tops=DEFAULT_TOP):
@@ -90,25 +164,26 @@ def _lead(b):
     return 0
 
 
-def _rank(b):
+def _rank(b, canon=CANON + DEFAULT_FAMILY):
     if b["name"] == "options":
         return -1
     if b["top"]:
         return 0
-    return 1 + CANON.index(b["name"]) if b["name"] in CANON else 1 + len(CANON)
+    return 1 + canon.index(b["name"]) if b["name"] in canon else 1 + len(canon)
 
 
 def repo_names(text):
     return [b["name"] for b in parse(text)[1] if b["name"] != "options"]
 
 
-def reorder(text, tops=DEFAULT_TOP):
-    """-> (new_text, changed). Unchanged text comes back byte for byte when the order is already right (idempotent)."""
+def reorder(text, tops=DEFAULT_TOP, family=DEFAULT_FAMILY):
+    """-> (new_text, changed). `family`: the Sunshine sections in the wanted order (repo_order_for_sun). Unchanged text comes back byte for byte when the order is already right (idempotent)."""
     pre, blocks = parse(text, tops)
     if not blocks:
         return text, False
     uniq = _merge_duplicates(blocks)
-    target = sorted(uniq, key=_rank)                      # sorted() is stable: the others keep their relative order
+    canon = CANON + tuple(family)
+    target = sorted(uniq, key=lambda b: _rank(b, canon))                      # sorted() is stable: the others keep their relative order
     if len(uniq) == len(blocks) and [b["name"] for b in target] == [b["name"] for b in blocks]:
         return text, False
     eol = "\r" if "\r\n" in text else ""
@@ -123,8 +198,8 @@ def reorder(text, tops=DEFAULT_TOP):
     return new + "\n", True
 
 
-def check_text(text, tops=DEFAULT_TOP):
-    return not reorder(text, tops)[1]
+def check_text(text, tops=DEFAULT_TOP, family=DEFAULT_FAMILY):
+    return not reorder(text, tops, family)[1]
 
 
 def _pacman_conf_repos(path):
@@ -138,13 +213,14 @@ def _pacman_conf_repos(path):
     return r.stdout.split()
 
 
-def fix_file(path, tops=None):
+def fix_file(path, tops=None, family=None):
     """-> (changed, message). Backup, atomic write, then pacman-conf must list the repositories in the wanted order or the old file is back."""
     path = os.path.realpath(path)
     tops = tops or top_ids()
+    family = family or repo_order_for_sun()
     with open(path, newline="") as f:
         text = f.read()
-    new, changed = reorder(text, tops)
+    new, changed = reorder(text, tops, family)
     if not changed:
         return False, "the repository order is right"
     before = repo_names(text)
@@ -174,22 +250,27 @@ def fix_file(path, tops=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="repo_order.py")
-    ap.add_argument("mode", choices=("check", "fix"))
+    ap.add_argument("mode", choices=("check", "fix", "family"))
+    ap.add_argument("--sun", help="the Sun whose order is meant (default: /var/lib/sunshine/flavor)")
     ap.add_argument("--conf", default=os.environ.get("SUNSHINE_PACMAN_CONF", "/etc/pacman.conf"))
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
     say = (lambda *_: None) if a.quiet else print
+    fam = repo_order_for_sun(a.sun)
     try:
+        if a.mode == "family":                        # the order of the family sections for the Sun, a tab, the repositories it switches on
+            print(" ".join(fam) + "\t" + " ".join(sun_repos(a.sun)))
+            return 0
         if a.mode == "check":
             with open(a.conf, newline="") as f:
                 text = f.read()
             tops = top_ids()
-            if check_text(text, tops):
+            if check_text(text, tops, fam):
                 say("the repository order is right: " + " ".join(repo_names(text)))
                 return 0
-            say("the repository order is wrong: " + " ".join(repo_names(text)) + "  (wanted: " + " ".join(repo_names(reorder(text, tops)[0])) + ")")
+            say("the repository order is wrong: " + " ".join(repo_names(text)) + "  (wanted: " + " ".join(repo_names(reorder(text, tops, fam)[0])) + ")")
             return 1
-        changed, msg = fix_file(a.conf)
+        changed, msg = fix_file(a.conf, family=fam)
         if changed:
             say("pacman.conf: " + msg)
         return 0
