@@ -1,0 +1,92 @@
+"""CursedC rewrites of Temple tool cores: host build equals the golden output, packages match the sources, CLIs work, the translated
+HolyC is current (needs CURSEDC_SRC), the guest run is opt-in (CURSEDC_GUEST=1). See docs/CURSEDC-TOOLS.md."""
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "temple" / "cursedc"
+TOOLS = ["cmd", "undocheck", "updiff"]
+pytestmark = pytest.mark.skipif(not __import__("shutil").which("gcc"), reason="gcc missing")
+
+
+def build(tmp_path, tool, main):
+    exe = tmp_path / tool
+    subprocess.run(["gcc", "-Wall", "-Wextra", "-Werror", "-I", str(SRC / tool), "-o", str(exe), str(SRC / tool / main)], check=True)
+    return exe
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_host_build_matches_golden(tmp_path, tool):
+    src = tmp_path / "t.c"
+    src.write_text((SRC / tool / f"{tool}.c").read_text() + (SRC / tool / f"{tool}_test.c").read_text())
+    exe = tmp_path / "t"
+    subprocess.run(["gcc", "-Wall", "-Wextra", "-include", "string.h", "-include", "stdio.h", "-o", str(exe), str(src)], check=True)
+    assert subprocess.run([exe], capture_output=True, text=True, check=True).stdout == (SRC / tool / f"{tool}.out").read_text()
+
+
+@pytest.mark.parametrize("tool", TOOLS)
+def test_package_copies_identical(tool):
+    pkg = ROOT / "pkgs" / f"sunshine-temple-{tool}-cursedc"
+    for f in (f"{tool}.c", f"{tool}_cli.c", f"{tool}.HC"):
+        assert (pkg / f).read_bytes() == (SRC / tool / f).read_bytes(), f
+    text = (pkg / "PKGBUILD").read_text()
+    assert "license=('GPL-3.0-or-later')" in text and f"pkgname=sunshine-temple-{tool}-cursedc" in text
+    sums = re.search(r"sha256sums=\(([^)]*)\)", text).group(1).split()
+    assert "SKIP" not in sums
+    import hashlib
+    for f, s in zip((f"{tool}.c", f"{tool}_cli.c", f"{tool}.HC"), sums):
+        assert hashlib.sha256((pkg / f).read_bytes()).hexdigest() == s.strip("'"), f
+
+
+def test_opt_in_not_in_base_or_iso_lists():
+    for p in list((ROOT / "pkgs" / "sunshine-base").glob("*")) + list(ROOT.glob("profile/packages*")) + list(ROOT.glob("*.txt")):
+        if p.is_file():
+            assert "cursedc" not in p.read_text(errors="ignore"), p
+
+
+def test_cmd_cli(tmp_path):
+    exe = build(tmp_path, "cmd", "cmd_cli.c")
+    run = lambda *a: subprocess.run([exe, *a], capture_output=True, text=True).stdout  # noqa: E731
+    assert run("backup", "restore", "12") == "4 12\n" and run("update", "run") == "6 0\n" and run() == "0 0\n"
+
+
+def test_undocheck_cli(tmp_path):
+    exe = build(tmp_path, "undocheck", "undocheck_cli.c")
+    f = tmp_path / "Undo.HC"
+    f.write_text('TempleRestore("C:/a");\nx\nTempleRestore("C:/b");\n')
+    assert subprocess.run([exe, f], capture_output=True, text=True).stdout == "C:/a\nC:/b\n"
+    assert subprocess.run([exe, tmp_path / "none"], capture_output=True).returncode == 2
+
+
+def test_updiff_cli(tmp_path):
+    exe = build(tmp_path, "updiff", "updiff_cli.c")
+    cd, tgt = tmp_path / "cd", tmp_path / "tgt"
+    for d in (cd / "Payload/Sun", tgt / "Sun"):
+        d.mkdir(parents=True)
+    (cd / "Files.TXT").write_text("/Sun/same\n/Sun/changed\n/Sun/new\n")
+    for n, a, b in (("same", "1", "1"), ("changed", "abc", "abd"), ("new", "n", None)):
+        (cd / "Payload/Sun" / n).write_text(a)
+        if b is not None:
+            (tgt / "Sun" / n).write_text(b)
+    r = subprocess.run([exe, cd / "Files.TXT", cd, tgt], capture_output=True, text=True)
+    assert r.stdout == "changed /Sun/changed\nnew /Sun/new\n" and r.returncode == 1
+
+
+@pytest.mark.skipif(not os.environ.get("CURSEDC_SRC"), reason="CURSEDC_SRC (a cursedc checkout) not set")
+@pytest.mark.parametrize("tool", TOOLS)
+def test_translated_holyc_is_current(tool):
+    pytest.importorskip("pycparser")
+    sys.path.insert(0, os.environ["CURSEDC_SRC"])
+    sys.path.insert(0, str(SRC))
+    import run_guest  # noqa: E402
+    assert run_guest.translate(tool) == (SRC / tool / f"{tool}.HC").read_text()
+
+
+@pytest.mark.skipif(os.environ.get("CURSEDC_GUEST") != "1", reason="guest run is opt-in (QEMU, vm.lock)")
+def test_guest_run():
+    assert subprocess.run(["nice", "-n19", sys.executable, str(SRC / "run_guest.py")], env=os.environ).returncode == 0

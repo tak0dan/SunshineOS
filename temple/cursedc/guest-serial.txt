@@ -1,0 +1,48 @@
+[doctor] 1 0
+[doctor extra] 1 0
+[backup] 2 0
+[backup list] 3 0
+[backup restore 12] 4 12
+[backup restore   7] 4 7
+[backup restore] 0 0
+[backup nonsense] 0 0
+[update] 5 0
+[update run] 6 0
+[update now] 5 0
+[undo] 7 0
+[help] 0 0
+[] 0 0
+step 1 [C:/Kernel.BIN.C] next 59
+step 2 [C:/Adam/AutoComplete.HC.Z] next 124
+step 3 [] next 192
+step 4 [last] next 213
+word 1 [b c]
+word 0 [b c]
+word 0 [open]
+word 1 []
+word 1 [y]
+line 1 [/Sun/A.HC] next 10
+line 2 [/Sun/B.HC] next 20
+line 3 [] next 21
+line 4 [/Home/C.HC] next 31
+cut [long] 15
+class 1 0 2 2
+parent [C:/Sun/Backup/3/Files/Sun/A.HC] -> [C:/Sun/Backup/3/Files/Sun]
+parent [C:/A.HC] -> [C:]
+parent [noslash] -> []
+parent [C:/] -> [C:]
+parent [/x] -> []
+mkdir [C:/Sunshine] 12
+mkdir [C:/Sunshine/Backup] 19
+mkdir [C:/Sunshine/Backup/4] 21
+mkdir [C:/Sunshine/Backup/4/Home] 26
+word 1 [b c]
+word 0 [b c]
+word 0 [open]
+word 1 []
+word 1 [y]
+parent [C:/Sun/Backup/3/Files/Sun/A.HC] -> [C:/Sun/Backup/3/Files/Sun]
+parent [C:/A.HC] -> [C:]
+parent [noslash] -> []
+parent [C:/] -> [C:]
+parent [/x] -> []

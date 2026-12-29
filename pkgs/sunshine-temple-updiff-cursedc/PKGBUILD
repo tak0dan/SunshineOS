@@ -1,0 +1,25 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Opt-in, installed next to the originals (sunshine-tools-temple stays the HolyC tool): the Files.TXT compare and path helpers of the Temple updater,
+# rewritten in CursedC (C subset). Ships a host command and the HolyC that CursedC (c2hc) produced for TempleOS.
+# Source of truth: temple/cursedc/updiff/ in the SunshineOS repository (a test keeps these copies identical). See docs/CURSEDC-TOOLS.md.
+pkgname=sunshine-temple-updiff-cursedc
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='the Files.TXT compare and path helpers of the Temple updater, rewritten in CursedC (opt-in, beside the HolyC original)'
+arch=('x86_64')
+url='https://github.com/tak0dan/cursedc'
+license=('GPL-3.0-or-later')
+makedepends=('gcc')
+options=('!debug')
+source=('updiff.c' 'updiff_cli.c' 'updiff.HC')
+sha256sums=('1389b784148aeb97f93a3e412a07689a026afb5af78a11a6628425e8e15123be' '1587f8eb21dd46cff6fc60d7d7e71cf60fc6d16b3f49d36596071dba2d0357ae' 'fde94aedfc230c79f35753a21646c79ac13c8e03c37fc239584c9a1f3b851179')
+
+build() {
+  gcc ${CFLAGS} ${LDFLAGS} -I"$srcdir" -o "$srcdir/cli" "$srcdir/updiff_cli.c"
+}
+
+package() {
+  install -Dm755 "$srcdir/cli" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 "$srcdir/updiff.HC" "$pkgdir/usr/share/sunshine/temple/cursedc/updiff.HC"
+  install -Dm644 "$srcdir/updiff.c" "$pkgdir/usr/share/sunshine/temple/cursedc/updiff.c"
+}
