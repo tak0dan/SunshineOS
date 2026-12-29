@@ -240,10 +240,16 @@ for it in re.findall(r"<item>(.*?)</item>",x,re.S)[:4]:
 
 # --- kernel and initramfs: after the packages, every installed kernel must have an image and an initramfs that match ---
 # ul_boot_problems: one line per problem "pkgbase<TAB>what"; empty = all fine
+ul_kernel_owned() {
+  [ -f "$1/vmlinuz" ] && pacman -Qqo "$1/vmlinuz" >/dev/null 2>&1
+}
 ul_boot_problems() {
   local d base ver
   for d in "$UL_MODDIR"/*/; do
     [ -f "$d/pkgbase" ] || continue
+    # kernel-modules-hook keeps an unowned copy of the running kernel until the next boot.
+    # It is a fallback for the currently running session, not an installed kernel to repair.
+    ul_kernel_owned "${d%/}" || continue
     base=$(cat "$d/pkgbase"); ver=$(basename "$d")
     [ -s "$UL_BOOT/vmlinuz-$base" ] || { printf '%s\tkernel image missing\n' "$base"; continue; }
     [ -s "$UL_BOOT/initramfs-$base.img" ] || { printf '%s\tinitramfs missing\n' "$base"; continue; }
@@ -292,7 +298,7 @@ ul_reboot_reasons() {
   local v
   # a newer installed kernel of the same package than the one that runs
   for v in "$UL_MODDIR"/*/; do v=$(basename "$v"); [ "$v" = "$run" ] && continue
-    [ -f "$UL_MODDIR/$v/pkgbase" ] && [ -f "$UL_MODDIR/$run/pkgbase" ] && [ "$(cat "$UL_MODDIR/$v/pkgbase")" = "$(cat "$UL_MODDIR/$run/pkgbase")" ] \
+    [ -f "$UL_MODDIR/$v/pkgbase" ] && ul_kernel_owned "$UL_MODDIR/$v" && [ -f "$UL_MODDIR/$run/pkgbase" ] && [ "$(cat "$UL_MODDIR/$v/pkgbase")" = "$(cat "$UL_MODDIR/$run/pkgbase")" ] \
       && [ "$(printf '%s\n%s\n' "$run" "$v" | sort -V | tail -1)" = "$v" ] && echo "a newer kernel ($v) is installed"
   done
   [ ! -s "${UL_REBOOT_MARK:-/var/lib/sunshine/reboot-recommended}" ] || echo "an updated package asks for a restart (sunshine-reboot-recommended)"

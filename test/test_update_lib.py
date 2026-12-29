@@ -160,6 +160,8 @@ def test_news_blocks_only_recent_manual_items(tmp_path):
 def _kernel(tmp, base="linux", ver="6.1", initramfs=True, size=2_000_000):
     (tmp / "mods" / ver).mkdir(parents=True, exist_ok=True)
     (tmp / "mods" / ver / "pkgbase").write_text(base)
+    (tmp / "mods" / ver / "vmlinuz").write_text("kernel")
+    (tmp / "mods" / ver / "vmlinuz.owned").touch()
     (tmp / "boot").mkdir(exist_ok=True)
     (tmp / "boot" / f"vmlinuz-{base}").write_text("k")
     if initramfs:
@@ -168,37 +170,53 @@ def _kernel(tmp, base="linux", ver="6.1", initramfs=True, size=2_000_000):
 
 def test_boot_verify_detects_and_repairs(tmp_path):
     env = {"UL_NO_LSINITCPIO": "1", "UL_NO_GRUB": "1", "UL_FORCE_BOOT_CHECK": "1"}
+    pacman = 'if [[ "$1" == -Qqo ]]; then [[ -e "$2.owned" ]]; else exit 1; fi'
     _kernel(tmp_path)
-    assert sh(tmp_path, "ul_boot_problems", env=env).stdout == ""
+    assert sh(tmp_path, "ul_boot_problems", stubs={"pacman": pacman}, env=env).stdout == ""
     (tmp_path / "boot/initramfs-linux.img").unlink()
-    assert "initramfs missing" in sh(tmp_path, "ul_boot_problems", env=env).stdout
+    assert "initramfs missing" in sh(tmp_path, "ul_boot_problems", stubs={"pacman": pacman}, env=env).stdout
     # mkinitcpio (stub) recreates it: repaired on the first rung
     mk = f'head -c 2000000 /dev/zero > {tmp_path}/boot/initramfs-linux.img'
-    r = sh(tmp_path, "ul_verify_boot", stubs={"mkinitcpio": mk}, env=env)
+    r = sh(tmp_path, "ul_verify_boot", stubs={"mkinitcpio": mk, "pacman": pacman}, env=env)
     assert r.returncode == 0 and "mkinitcpio" in r.stdout
     # first rung does nothing, the kernel reinstall (second rung) fixes it
     (tmp_path / "boot/initramfs-linux.img").unlink()
-    r = sh(tmp_path, "ul_verify_boot", stubs={"mkinitcpio": "exit 1", "pacman": mk}, env=env)
+    reinstall = 'if [[ "$1" == -Qqo ]]; then [[ -e "$2.owned" ]]; else ' + mk + '; fi'
+    r = sh(tmp_path, "ul_verify_boot", stubs={"mkinitcpio": "exit 1", "pacman": reinstall}, env=env)
     assert r.returncode == 0 and "reinstall" in r.stdout
     # nothing works: failure plus the exact manual commands
     (tmp_path / "boot/initramfs-linux.img").unlink()
-    r = sh(tmp_path, "ul_verify_boot", stubs={"mkinitcpio": "exit 1", "pacman": "exit 1"}, env=env)
+    r = sh(tmp_path, "ul_verify_boot", stubs={"mkinitcpio": "exit 1", "pacman": pacman}, env=env)
     assert r.returncode == 1 and "sudo mkinitcpio -p linux" in r.stdout
 
 
 def test_boot_verify_tiny_initramfs(tmp_path):
     _kernel(tmp_path, size=100)
-    assert "too small" in sh(tmp_path, "ul_boot_problems", env={"UL_NO_LSINITCPIO": "1"}).stdout
+    pacman = 'if [[ "$1" == -Qqo ]]; then [[ -e "$2.owned" ]]; else exit 1; fi'
+    assert "too small" in sh(tmp_path, "ul_boot_problems", stubs={"pacman": pacman}, env={"UL_NO_LSINITCPIO": "1"}).stdout
 
 
 def test_reboot_reasons(tmp_path):
     _kernel(tmp_path, ver="6.1")
-    assert sh(tmp_path, "ul_reboot_reasons", env={"UL_UNAME": "6.1"}).stdout == ""
-    assert "replaced" in sh(tmp_path, "ul_reboot_reasons", env={"UL_UNAME": "6.0"}).stdout
+    pacman = 'if [[ "$1" == -Qqo ]]; then [[ -e "$2.owned" ]]; else exit 1; fi'
+    assert sh(tmp_path, "ul_reboot_reasons", stubs={"pacman": pacman}, env={"UL_UNAME": "6.1"}).stdout == ""
+    assert "replaced" in sh(tmp_path, "ul_reboot_reasons", stubs={"pacman": pacman}, env={"UL_UNAME": "6.0"}).stdout
     _kernel(tmp_path, ver="6.2")
-    assert "newer kernel (6.2)" in sh(tmp_path, "ul_reboot_reasons", env={"UL_UNAME": "6.1"}).stdout
+    assert "newer kernel (6.2)" in sh(tmp_path, "ul_reboot_reasons", stubs={"pacman": pacman}, env={"UL_UNAME": "6.1"}).stdout
     (tmp_path / "mark").write_text("x")
-    assert "asks for a restart" in sh(tmp_path, "ul_reboot_reasons", env={"UL_UNAME": "6.1"}).stdout
+    assert "asks for a restart" in sh(tmp_path, "ul_reboot_reasons", stubs={"pacman": pacman}, env={"UL_UNAME": "6.1"}).stdout
+
+
+def test_unowned_module_fallback_is_not_an_installed_kernel(tmp_path):
+    _kernel(tmp_path, ver="6.3")
+    stale = tmp_path / "mods/6.4"
+    stale.mkdir()
+    (stale / "pkgbase").write_text("linux")
+    (tmp_path / "boot").mkdir(exist_ok=True)
+    pacman = 'if [[ "$1" == -Qqo ]]; then [[ -e "$2.owned" ]]; else exit 1; fi'
+    env = {"UL_NO_LSINITCPIO": "1", "UL_NO_GRUB": "1", "UL_FORCE_BOOT_CHECK": "1", "UL_UNAME": "6.3"}
+    assert sh(tmp_path, "ul_boot_problems", stubs={"pacman": pacman}, env=env).stdout == ""
+    assert "newer kernel (6.4)" not in sh(tmp_path, "ul_reboot_reasons", stubs={"pacman": pacman}, env=env).stdout
 
 
 def test_conflict_explainer(tmp_path):
