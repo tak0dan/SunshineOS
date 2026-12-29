@@ -234,9 +234,15 @@ def test_bootstrap_embedded_repair_without_selfheal(fake):
 
 
 def test_bootstrap_exit_4_with_commands_and_no_no_such_file(fake):
-    root, env, _ = fake
+    root, env, tmp = fake
     t, _ = mktool(root)
-    r = sh("bash", t, env={**env, "PATH": "/usr/bin:/bin"})
+    # The test is about a system where selfheal is missing too; shield it from an installed copy on the host.
+    bin = tmp / "no-selfheal"
+    bin.mkdir()
+    stub = bin / "sunshine-selfheal"
+    stub.write_text("#!/bin/sh\nexit 1\n")
+    stub.chmod(0o755)
+    r = sh("bash", t, env={**env, "PATH": f"{bin}:/usr/bin:/bin"})
     assert r.returncode == 4 and "pacman -S sunshine-base" in r.stderr and "No such file" not in r.stderr
 
 
@@ -330,8 +336,10 @@ def test_post_state_and_restart_check(fake):
     hook(env, "--stdin", "--builtin", "post-restart-check", inp="linux\nfoo\n")
     r = json.loads((care / "restart.json").read_text())
     assert r["reboot"] is True and r["reasons"] == ["linux"]
-    hook(env, "--stdin", "--builtin", "post-restart-check", inp="foo\n")
+    r = hook(env, "--stdin", "--builtin", "post-restart-check", inp="foo\n")
     assert json.loads((care / "restart.json").read_text())["reboot"] is False
+    assert r.returncode == 0 and r.stderr == ""   # an ordinary transaction is not a hook failure
+    assert "post-restart-check: exit" not in (root / "var/lib/sunshine/care/journal/hooks.jsonl").read_text()
     hook(env, "--builtin", "care-boot-ok")
     assert (care / "boot-ok").exists()
     hook(env, "--builtin", "care-boot")

@@ -122,7 +122,7 @@ trust_cycle() {
   if ! grep -qxF "Server = $url" "$conf"; then
     cp -a "$conf" "$conf.pre-keycycle"
     sed -i "/^\[sunshine\]/,/^\[/ s|^Server[[:space:]]*=.*|Server = $url|" "$conf"
-    if ! pacman -Sy --noconfirm --needed sunshine-keyring; then
+    if ! { ul_sync && pacman -S --noconfirm --needed sunshine-keyring; }; then
       mv -f "$conf.pre-keycycle" "$conf"; bad "$(loc "The keyring package could not be installed from the current repository; the old repository setting is back.")"; return 1
     fi
   fi
@@ -188,9 +188,31 @@ offer_service_restart() {
 sun_repo() { command -v sunshine-repo >/dev/null || { [ -n "${SUN_REPO_WARNED:-}" ] || { SUN_REPO_WARNED=1; bad "$(loc "sunshine-repo is not installed: the repository list is used as it is.")"; ul_journal mirrors skipped "sunshine-repo missing"; }; return 0; }; sunshine-repo "$@"; }
 # --- end of helper commands ---
 
+# the update list is fetched once: preflight and the summary below share it instead of running checkupdates twice
+UPDATE_LIST=; UPDATE_LIST_SET=
+load_update_list() {
+  [ -z "$UPDATE_LIST_SET" ] || return 0
+  UPDATE_LIST_SET=1
+  command -v checkupdates >/dev/null || { UPDATE_LIST=; return 0; }
+  UPDATE_LIST=$(sudo -u "${REAL_USER:-nobody}" checkupdates 2>/dev/null || true)
+}
+preflight_args() {   # fills PREFLIGHT_ARGS: --updates PKG ... (sunshine-preflight takes every word after --updates as a package name)
+  local pkg
+  PREFLIGHT_ARGS=(--updates)
+  load_update_list
+  while read -r pkg _; do [ -n "$pkg" ] && PREFLIGHT_ARGS+=("$pkg"); done <<< "$UPDATE_LIST"
+  # A non-empty explicit list stops sunshine-preflight from running checkupdates itself. With no updates a sentinel keeps that true;
+  # preflight only looks for linux/linux-lts in the list, so it changes no result.
+  [ "${#PREFLIGHT_ARGS[@]}" -gt 1 ] || PREFLIGHT_ARGS+=(__sunshine_no_updates__)
+}
+run_preflight() {
+  preflight_args
+  sunshine-preflight "${PREFLIGHT_ARGS[@]}"
+}
 # the names of the checks of sunshine-preflight that block, one per line
 preflight_blockers() {
-  sunshine-preflight check --json 2>/dev/null | python3 -c '
+  preflight_args
+  sunshine-preflight check --json "${PREFLIGHT_ARGS[@]}" 2>/dev/null | python3 -c '
 import json, sys
 for c in json.load(sys.stdin)["checks"]:
     if c["state"] == "block": print(c["check"])' 2>/dev/null
@@ -277,7 +299,10 @@ self_update() {
   [ -z "${SUN_SELF_UPDATED:-}" ] || return 0
   [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] || return 0
   local own up=()
-  pacman -Sy --noconfirm >/dev/null 2>&1 || { bad "$(loc "The package databases could not be refreshed: the updater is not updated first.")"; return 0; }
+  if ! ul_sync; then
+    bad "$(loc "The package databases could not be refreshed: the updater is not updated first; the update below tries again.")"
+    return 0
+  fi
   for own in sunshine-update sunshine-base; do
     pacman -Qq "$own" >/dev/null 2>&1 && pacman -Quq "$own" >/dev/null 2>&1 && up+=("$own")
   done
@@ -396,12 +421,30 @@ if [ -z "${SUN_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null && syste
   exec env SUN_INHIBITED=1 systemd-inhibit --what=sleep:shutdown:idle --who="Sunshine OS" --why="System update in progress" --mode=block "$0" "$@"
 fi
 # How long each stage takes, so a slow step can be named instead of guessed (shown at the end, kept in the log).
-SUN_TIMINGS=$(mktemp); SUN_STAGE_NAME=; SUN_STAGE_START=$SECONDS
+SUN_TIMINGS=$(mktemp); SUN_STAGE_NAME=; SUN_STAGE_START=$SECONDS; SUN_ABORTED=
 _sun_stage() {   # monotonic ($SECONDS), minus the time spent waiting for a person; the journal gets the fixed stage names of the spec
-  local el=$((SECONDS - SUN_STAGE_START - SUN_WAIT)); [ "$el" -ge 0 ] && [ "$el" -le 86400 ] || el=0
-  if [ -n "$SUN_STAGE_NAME" ]; then printf '%5ss  %s\n' "$el" "$SUN_STAGE_NAME" >> "$SUN_TIMINGS"; ul_journal "$(ul_stage_of "$SUN_STAGE_NAME")" succeeded "$SUN_STAGE_NAME" "$el"; fi
+  local el=$((SECONDS - SUN_STAGE_START - SUN_WAIT)) state=succeeded detail=$1
+  [ "$el" -ge 0 ] && [ "$el" -le 86400 ] || el=0
+  if [ -n "$SUN_STAGE_NAME" ]; then
+    if [ -n "$SUN_ABORTED" ]; then state=failed; detail="$SUN_STAGE_NAME (canceled)"; fi
+    printf '%5ss  %s\n' "$el" "$SUN_STAGE_NAME" >> "$SUN_TIMINGS"; ul_journal "$(ul_stage_of "$SUN_STAGE_NAME")" "$state" "$detail" "$el"
+  fi
   SUN_STAGE_NAME=$1; SUN_STAGE_START=$SECONDS; SUN_WAIT=0
   if [ -n "$1" ]; then UL_LAST_STAGE=$(ul_stage_of "$1"); ul_state_set "$UL_LAST_STAGE"; ul_journal "$UL_LAST_STAGE" running "$1"; fi
+}
+_sun_cancel() {   # INT/TERM/HUP: stop cleanly instead of retrying mirrors or leaving a false "interrupted" stage
+  local code=${2:-130}
+  [ -z "$SUN_ABORTED" ] || exit "$code"
+  SUN_ABORTED=1
+  trap '' INT TERM HUP
+  printf '\n'
+  bad "$(loc "Update canceled.")"
+  # Without an open pacman transaction there is nothing for the next run to finish. A minimal update-lib may lack these two helpers.
+  local pending= txn=1
+  if declare -f ul_unfinished_pkgs >/dev/null; then pending=$(ul_unfinished_pkgs 2>/dev/null); fi
+  if declare -f ul_txn_open >/dev/null; then ul_txn_open 2>/dev/null && txn=0; fi
+  [ -n "$pending" ] || [ "$txn" = 0 ] || ul_state_set done
+  exit "$code"
 }
 _sun_report_timings() {
   report_skipped
@@ -411,6 +454,9 @@ _sun_report_timings() {
   printf '\nTime per stage:\n'; cat "$SUN_TIMINGS"; rm -f "$SUN_TIMINGS"
 }
 trap '_rc=$?; _sun_report_timings; progress RESULT "$_rc"' EXIT   # replaces the guided trap above: it must still write the RESULT line
+trap '_sun_cancel INT 130' INT
+trap '_sun_cancel TERM 143' TERM
+trap '_sun_cancel HUP 129' HUP
 if declare -f say >/dev/null; then eval "$(declare -f say | sed '1s/^say /_say_ui /')"; say() { _sun_stage "$*"; _say_ui "$@"; }; fi
 [ -z "${SUNSHINE_GUIDED:-}" ] && sun_banner "Update"
 if [ -n "$BUNDLE_APPLY" ]; then   # no network: the databases and packages come from the bundle, signatures are still checked
@@ -442,7 +488,7 @@ SUNSHINE_KEYS_CHECKED=1 sun_repo ensure --quiet || { bad "The Sunshine repositor
 
 if command -v sunshine-preflight >/dev/null && [ -z "${SUNSHINE_SKIP_PREFLIGHT:-}" ] && [ -z "${SUN_SELF_UPDATED:-}" ]; then   # not again after the restart
   say "Checks before updating"
-  sunshine-preflight; prc=$?
+  run_preflight; prc=$?
   if [ "$prc" = 2 ] && overrule_blockers; then prc=0; fi
   if [ "$prc" = 2 ]; then bad "The update is not started: fix the blocker above (or run with SUNSHINE_SKIP_PREFLIGHT=1 if you know better)."; finish 1; fi
 fi
@@ -488,7 +534,8 @@ nvidia_pair_check() {   # $1: names of the packages with an update. A kernel upd
 arch_news
 say "Checking for updates"
 if command -v checkupdates >/dev/null; then
-  list=$(sudo -u "${REAL_USER:-nobody}" checkupdates 2>/dev/null || true)
+  load_update_list
+  list=$UPDATE_LIST
   n=$(printf '%s' "$list" | grep -c . || true)
   [ "$n" -gt 0 ] && { echo "$n package update(s) available."; } || echo "$(loc "No system package updates right now.")"
   nvidia_pair_check "$(printf '%s\n' "$list" | awk '{print $1}')"
@@ -555,7 +602,7 @@ run_update() {
       bad "A package signature or cached package failed verification. Refreshing Sunshine and Arch keys, clearing only damaged downloads, and retrying once."
       printf '%s\n' "$clean" | grep -oP '[^ ]+\.pkg\.tar\.[a-z]+' | sort -u | while read -r f; do rm -f "/var/cache/pacman/pkg/$(basename "$f")" "/var/cache/pacman/pkg/$(basename "$f").sig"; done
       sun_repo ensure --quiet || { rm -f "$log"; return 1; }
-      pacman -Sy --noconfirm --needed archlinux-keyring >/dev/null 2>&1 && pacman-key --populate >/dev/null 2>&1 || { rm -f "$log"; return 1; } ;;
+      { ul_sync && pacman -S --noconfirm --needed archlinux-keyring >/dev/null 2>&1; } && pacman-key --populate >/dev/null 2>&1 || { rm -f "$log"; return 1; } ;;
     "download library error"*|*"failed retrieving"*)
       bad "A download failed. Refreshing mirrors and retrying once with the download timeout disabled."
       refresh_mirrors --now; extra=(--disable-download-timeout) ;;
@@ -671,13 +718,27 @@ fi
 if command -v flatpak >/dev/null && flatpak remotes 2>/dev/null | grep -q .; then
   say "Updating Flatpak apps"; flatpak update -y --noninteractive || true; flatpak repair --noninteractive >/dev/null 2>&1 || true
 fi
+AUR_NETWORK_FAILED=
+aur_network_down() {   # the AUR RPC endpoint is the same service paru queries for updates
+  ! sudo -u "$REAL_USER" curl -fsS --max-time 12 "https://aur.archlinux.org/rpc/?v=5&type=info&arg=paru" >/dev/null 2>&1
+}
 aurh=$(command -v paru || command -v yay || true)
 if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ] && [ -z "$UNATTENDED" ]; then   # AUR builds run arbitrary code: never unattended
   say "Reviewing AUR (community) package changes"
   if [ "$(basename "$aurh")" = paru ]; then
-    sudo -u "$REAL_USER" "$aurh" -Sua --review --needed || { bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."; finish 1; }
+    sudo -u "$REAL_USER" "$aurh" -Sua --review --needed; aur_rc=$?
   else
-    sudo -u "$REAL_USER" "$aurh" -Sua --diffmenu --answerdiff=All --needed || { bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."; finish 1; }
+    sudo -u "$REAL_USER" "$aurh" -Sua --diffmenu --answerdiff=All --needed; aur_rc=$?
+  fi
+  if [ "$aur_rc" != 0 ]; then
+    if aur_network_down; then
+      bad "The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back."
+      ul_journal foreign failed "AUR unreachable"
+      AUR_NETWORK_FAILED=1
+    else
+      bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."
+      finish 1
+    fi
   fi
 fi
 
@@ -741,4 +802,5 @@ fi
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done
 ul_state_set done; ul_journal health succeeded run-done "${migrate_failed:-0}"
-finish "${migrate_failed:-0}"   # a failed migration did not stop the update, but the run did not fully succeed
+run_rc=${migrate_failed:-0}; [ -z "$AUR_NETWORK_FAILED" ] || run_rc=1
+finish "$run_rc"   # a failed migration or unreachable AUR did not stop the update, but the run did not fully succeed

@@ -33,7 +33,7 @@ builtin() {
       svc=; if [ -z "$R" ]; then for m in /proc/[0-9]*/maps; do grep -q '\.so.* (deleted)$' "$m" 2>/dev/null || continue
         u=$(sed -n 's|.*/\([^/]*\.service\)$|\1|p' "${m%maps}cgroup" 2>/dev/null | tail -1); [ -n "$u" ] && svc="$svc $u"; done; svc=$(printf '%s\n' $svc | sort -u | tr '\n' ' '); fi
       mkdir -p "$STATE" && printf '{"reboot":%s,"reasons":%s,"services":%s}\n' "$([ -n "$why" ] && echo true || echo false)" "$(json_list $why)" "$(json_list $svc)" > "$STATE/restart.json"
-      [ -n "$why" ] && { event restart-needed "reboot recommended: $why"; notify "Restart recommended" "Updated:$why"; };;
+      if [ -n "$why" ]; then event restart-needed "reboot recommended: $why"; notify "Restart recommended" "Updated:$why"; fi; return 0;;
     care-boot-ok) mkdir -p "$STATE" && date +%s > "$STATE/boot-ok";;
     partial-upgrade-guard) # warns (the transaction goes on) when it leaves installed packages out of date; targets come on stdin
       pend=${SUN_PENDING-$(timeout 30 pacman -Qu 2>/dev/null)}; left=

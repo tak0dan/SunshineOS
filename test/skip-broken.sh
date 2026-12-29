@@ -28,6 +28,7 @@ printf 'CURRENT_REPO_URL=https://example.org/new\n' > "$T/up"; printf '#!/bin/sh
 printf '[core]\nServer = x\n\n[sunshine]\nSigLevel = Required\nServer = https://example.org/old\n' > "$T/conf"
 mk() { printf '#!/bin/sh\nexit %s\n' "$1" > "$T/ur"; chmod +x "$T/ur"; cat "$T/up" >> "$T/ur"; }
 export SUNSHINE_PACMAN_CONF="$T/conf" SUNSHINE_TRUST_REPAIR="$T/ur"
+ul_sync() { pacman -Sy --noconfirm; }
 mk 0; pacman() { return 0; }
 trust_cycle || { echo "FAIL: cycle"; exit 1; }
 grep -qx 'Server = https://example.org/new' "$T/conf" || { echo "FAIL: server not switched"; exit 1; }

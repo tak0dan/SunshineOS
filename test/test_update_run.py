@@ -17,6 +17,20 @@ def functions():
     return text[start:end]
 
 
+def from_lib(name):
+    text = Path(os.path.join(ROOT, "overlay/system/usr/local/lib/sunshine/update-lib.sh")).read_text()
+    start = text.index(f"{name}() {{")
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+    raise ValueError(name)
+
+
 FEED = """<rss><channel><title>Arch Linux: Recent news updates</title>
 <item><title>%s</title><pubDate>%s</pubDate><description>%s</description></item></channel></rss>"""
 
@@ -34,7 +48,7 @@ class Checks(unittest.TestCase):
             for name, code in stubs.items():
                 path = os.path.join(bindir, name); Path(path).write_text(code); os.chmod(path, 0o755)
             script = ('say() { echo "SAY $*"; }; bad() { echo "BAD $*"; }; finish() { echo "FINISH $1"; exit "$1"; }\n'
-                      'Y=; B=; N=\n' + functions() + body)
+                      'ul_journal() { :; }\nY=; B=; N=\n' + from_lib("ul_news_blocking") + "\n" + functions() + body)
             r = subprocess.run(["bash", "-c", script], input=stdin, capture_output=True, text=True,
                                env={"PATH": bindir + ":/usr/bin:/bin"})
             return r
@@ -182,3 +196,120 @@ class MdMonitor(unittest.TestCase):
         text = p.read_text()
         self.assertIn("--program=", text)
         self.assertRegex(text, r"(?m)^ExecStart=$")
+
+
+class PreflightUpdateList(unittest.TestCase):
+    """checkupdates runs once; its result is handed to sunshine-preflight (no second checkupdates inside preflight)."""
+    def run_it(self, checks):
+        import tempfile
+        from pathlib import Path
+        text = Path(SCRIPT).read_text()
+        block = text[text.index("UPDATE_LIST=; UPDATE_LIST_SET="):text.index("# every blocker must be overruled")]
+        with tempfile.TemporaryDirectory() as d:
+            bindir = os.path.join(d, "bin"); os.mkdir(bindir)
+            checks_file = os.path.join(d, "checks"); Path(checks_file).write_text(checks)
+            def put(name, body):
+                p = os.path.join(bindir, name); Path(p).write_text(body); os.chmod(p, 0o755)
+            put("sudo", '#!/bin/bash\nwhile [ "$1" = -u ]; do shift 2; done\nexec "$@"\n')
+            put("checkupdates", f'#!/bin/bash\necho call >> "{d}/checkupdates.calls"\ncat "{checks_file}"\n')
+            put("sunshine-preflight", f'#!/bin/bash\n{{ for a in "$@"; do printf "%s|" "$a"; done; echo; }} >> "{d}/preflight.calls"\ncase " $* " in *" --json "*) echo \'{{"checks": []}}\';; esac\nexit 0\n')
+            script = f'REAL_USER=nobody\nSAY=; bad() {{ echo "BAD $*"; }}; loc() {{ printf "%s" "$*"; }}\n{block}\nrun_preflight; echo rc=$?\npreflight_blockers; echo blockers=$?\nrun_preflight\n'
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                               env={"PATH": bindir + ":/usr/bin:/bin"}, timeout=20)
+            calls = Path(d, "checkupdates.calls").read_text().splitlines() if Path(d, "checkupdates.calls").exists() else []
+            pf = [line.rstrip("|").split("|") for line in Path(d, "preflight.calls").read_text().splitlines()] if Path(d, "preflight.calls").exists() else []
+        return r, calls, pf
+
+    def test_list_is_fetched_once_and_passed_as_one_updates_argument(self):
+        r, calls, pf = self.run_it("linux 6.1 -> 6.2\nnvidia-open 1 -> 2\n")
+        self.assertIn("rc=0", r.stdout)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(pf[0], ["--updates", "linux", "nvidia-open"])
+        self.assertEqual(pf[1], ["check", "--json", "--updates", "linux", "nvidia-open"])
+        self.assertEqual(pf[2], pf[0])
+
+    def test_no_updates_still_stops_preflight_from_running_checkupdates(self):
+        r, calls, pf = self.run_it("")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(pf[0], ["--updates", "__sunshine_no_updates__"])
+
+
+class SelfUpdateSync(unittest.TestCase):
+    def run_self_update(self, sync_rc):
+        import tempfile
+        from pathlib import Path
+        text = Path(SCRIPT).read_text()
+        block = text[text.index("base_adoption_args() {"):text.index("\noffer_report()")]
+        with tempfile.TemporaryDirectory() as d:
+            script = f'''
+say() {{ echo "SAY $*"; }}; bad() {{ echo "BAD $*"; }}; ok() {{ echo "OK $*"; }}; loc() {{ printf "%s" "$*"; }}
+ul_sync() {{ echo ULSYNC; return {sync_rc}; }}
+pacman() {{ echo "PACMAN $*"; return 1; }}
+SELF=/nonexistent; SELF_HASH=x; SUN_ARGS=()
+{block}
+self_update; echo rc=$?
+'''
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                               env={"PATH": "/usr/bin:/bin", "SUNSHINE_IN_RESCUE": ""}, timeout=20)
+        return r
+
+    def test_self_update_uses_the_retry_ladder(self):
+        import os
+        if os.path.isdir("/run/archiso"):
+            self.skipTest("live session")
+        r = self.run_self_update(1)
+        self.assertIn("ULSYNC", r.stdout)
+        self.assertIn("tries again", r.stdout)
+        self.assertNotIn("PACMAN -Sy", r.stdout)
+        self.assertIn("rc=0", r.stdout)
+        r = self.run_self_update(0)
+        self.assertIn("ULSYNC", r.stdout)
+        self.assertNotIn("PACMAN -Sy", r.stdout)
+        self.assertNotIn("BAD", r.stdout)
+
+
+class AurFailures(unittest.TestCase):
+    def run_aur(self, paru_rc, curl_rc):
+        import tempfile
+        from pathlib import Path
+        text = Path(SCRIPT).read_text()
+        block = text[text.index("AUR_NETWORK_FAILED="):text.index("# preinstalled packages are one-time copies")]
+        with tempfile.TemporaryDirectory() as d:
+            bindir = os.path.join(d, "bin"); os.mkdir(bindir)
+            def put(name, body):
+                p = os.path.join(bindir, name); Path(p).write_text(body); os.chmod(p, 0o755)
+            put("sudo", '#!/bin/bash\nwhile [ "$1" = -u ]; do shift 2; done\nexec "$@"\n')
+            put("paru", f'#!/bin/bash\necho "$*" >> "{d}/paru.calls"\nexit {paru_rc}\n')
+            put("curl", f'#!/bin/bash\ncp "{d}/curl.args" /dev/null 2>&1 || true\necho "$*" >> "{d}/curl.calls"\nexit {curl_rc}\n')
+            script = f'''
+say() {{ echo "SAY $*"; }}; bad() {{ echo "BAD $*"; }}; loc() {{ printf "%s" "$*"; }}
+finish() {{ echo "FINISH $1"; exit "$1"; }}
+ul_journal() {{ printf "%s|%s|%s|%s\\n" "$1" "$2" "$3" "$4" >> "{d}/journal"; }}
+REAL_USER=sunshine; UNATTENDED=
+{block}
+echo "AF=${{AUR_NETWORK_FAILED:-}}"
+'''
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                               env={"PATH": bindir + ":/usr/bin:/bin"}, timeout=20)
+            j = Path(d, "journal").read_text() if Path(d, "journal").exists() else ""
+        return r, j
+
+    def test_review_cancel_or_failure_stops_when_the_network_is_fine(self):
+        r, j = self.run_aur(1, 0)
+        self.assertIn("AUR update canceled or failed", r.stdout)
+        self.assertIn("FINISH 1", r.stdout)
+        self.assertEqual(r.returncode, 1)
+
+    def test_network_failure_is_reported_and_the_update_goes_on(self):
+        r, j = self.run_aur(1, 1)
+        self.assertIn("The AUR could not be reached (network error)", r.stdout)
+        self.assertNotIn("canceled or failed", r.stdout)
+        self.assertNotIn("FINISH", r.stdout)
+        self.assertIn("AF=1", r.stdout)
+        self.assertIn("foreign|failed|AUR unreachable|", j)
+        self.assertEqual(r.returncode, 0)
+
+    def test_no_aur_updates_is_quiet(self):
+        r, j = self.run_aur(0, 1)
+        self.assertNotIn("BAD", r.stdout)
+        self.assertIn("AF=", r.stdout)

@@ -20,7 +20,7 @@ VERFILE=$STATE/tools-version
 ALLOW='^(usr/local/bin/sunshine-[a-z0-9-]+|usr/local/lib/sunshine/[A-Za-z0-9._/-]+|usr/share/sunshine/[A-Za-z0-9._/@-]+|usr/share/plasma/plasmoids/com\.sunshineos\.[a-z]+/[A-Za-z0-9._/-]+|usr/share/libalpm/hooks/[0-9]+-sunshine-[a-z-]+\.hook|usr/share/applications/sunshine-[a-z-]+\.desktop)$'
 die() { bad "$*"; exit 1; }
 have_net() { curl -fsS --max-time 8 -o /dev/null -I "$BASE/manifest.json" 2>/dev/null; }
-fetch() { curl -fsSL --max-time 120 --retry 2 -o "$2" "$1"; }
+fetch() { curl -fsSL --connect-timeout 20 --max-time 180 --retry 4 --retry-delay 2 --retry-all-errors -o "$2" "$1"; }
 verify_sig() {   # verify_sig FILE SIG: signed by a key trusted now (pins and accepted key statements; revoked keys fail)
   "${REPO_KEYS:-/usr/bin/repo-keys}" verify --name sunshine \
     --populate-trusted "${SUNSHINE_KEYRING_DIR:-/usr/share/pacman/keyrings}/$(channel SUNSHINE_KEYRING)-trusted" "$1" "$2"

@@ -5,7 +5,8 @@ set -u
 src=$(dirname "$0")/../overlay/system/usr/local/bin/sunshine-update-run
 loc() { printf '%s' "$*"; }; bad() { echo "x $*" >&2; }; ok() { :; }; Y=; B=; N=
 sun_conf() { local v=LB_${1}; printf '%s' "${!v:-$2}"; }
-eval "$(sed -n '/^take_restore_point()/,/^}/p;/^ask_yes()/p;/^guard_secs()/p;/^have_tty()/p;/^preflight_blockers()/,/^}/p;/^overrule_blockers()/,/^}/p;/^low_battery_gate()/,/^}/p;/^PACMAN_LOCK=/p;/^lock_holders()/,/^}/p;/^pacman_lock_gate()/,/^}/p;/^random_code()/p;/^SNAPSHOT_BOOT_OK=/p;/^snapshot_boot_gate()/,/^}/p' "$src")"
+eval "$(sed -n '/^take_restore_point()/,/^}/p;/^SUN_WAIT=/p;/^ask_yes()/p;/^guard_secs()/p;/^have_tty()/p;/^UPDATE_LIST=; UPDATE_LIST_SET=/p;/^load_update_list()/,/^}/p;/^preflight_args()/,/^}/p;/^run_preflight()/,/^}/p;/^preflight_blockers()/,/^}/p;/^overrule_blockers()/,/^}/p;/^low_battery_gate()/,/^}/p;/^PACMAN_LOCK=/p;/^lock_holders()/,/^}/p;/^pacman_lock_gate()/,/^}/p;/^random_code()/p;/^SNAPSHOT_BOOT_OK=/p;/^snapshot_boot_gate()/,/^}/p' "$src")"
+load_update_list() { UPDATE_LIST=; UPDATE_LIST_SET=1; }
 T=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$T"' EXIT
 mkdir "$T/bin"; export PATH="$T/bin:$PATH"; export LOG="$T/log"
 snap() { printf '#!/bin/sh\n[ "$1" = check ] && exit %s\necho "$@" >> "$LOG"\nexit %s\n' "$1" "$2" > "$T/bin/sunshine-snapshot"; chmod +x "$T/bin/sunshine-snapshot"; }
@@ -70,6 +71,7 @@ echo ok
 # --- the updater updates itself first, then starts again from the new copy, once
 eval "$(sed -n '/^base_adoption_args()/,/^}/p;/^self_update()/,/^}/p' "$src")"
 say() { :; }; exec() { echo "EXEC $*" >> "$T/exec"; }
+ul_sync() { pacman -Sy --noconfirm; }
 SELF=$T/self; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); SUN_ARGS=(--x)
 mkpac() {   # mkpac DB_OK UPGRADABLE_NAMES REPLACE_SELF
   cat > "$T/bin/pacman" <<P

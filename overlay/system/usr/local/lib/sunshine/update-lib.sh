@@ -96,6 +96,11 @@ ul_unfinished_pkgs() {
        open && /\[ALPM\] (upgraded|installed|reinstalled) /{ split($0,a," "); p[++n]=a[4] }
        END{ if(open) for(i=1;i<=n;i++) print p[i] }' "$UL_PACMAN_LOG" | sort -u
 }
+# 0 = the pacman log ends inside a transaction (started without completed), even if no package was recorded yet
+ul_txn_open() {
+  [ -r "$UL_PACMAN_LOG" ] || return 1
+  [ "$(awk '/\[ALPM\] transaction started/{o=1} /\[ALPM\] transaction completed/{o=0} END{print o+0}' "$UL_PACMAN_LOG")" = 1 ]
+}
 # Reinstall what an interrupted transaction left half-done (from the cache first, then the mirrors); 0 = nothing to do or repaired
 ul_resume() {
   local st pk f
@@ -174,9 +179,11 @@ ul_sync() {
       fallback) [ -s "$UL_FALLBACK_MIRRORS" ] || continue
                 ul_say "$(loc "Using the built-in mirror list")"; cp -f "$UL_FALLBACK_MIRRORS" "$UL_MIRRORLIST" ;;
     esac
-    if pacman -Sy --noconfirm "$@" </dev/null >/dev/null 2>&1; then
+    pacman -Sy --noconfirm "$@" </dev/null >/dev/null 2>&1; local rc=$?
+    if [ "$rc" = 0 ]; then
       ul_save_mirrors; ul_journal mirrors succeeded "$step"; return 0
     fi
+    if [ "$rc" -ge 128 ]; then ul_journal mirrors failed "interrupted ($rc, $step)"; return "$rc"; fi
     ul_journal mirrors failed "$step"
   done
   ul_try_fix update.mirrors && return 0

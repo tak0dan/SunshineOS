@@ -360,3 +360,25 @@ def test_care_conf_update_section_wins_over_update_conf(tmp_path):
     assert sh(tmp_path, "ul_conf lock_wait 1", env=env).stdout == "7"          # care.conf [update]
     assert sh(tmp_path, "ul_conf unattended x", env=env).stdout == "off"       # not in care.conf: the fallback file
     assert sh(tmp_path, "ul_conf lock_wait 1", env={"UL_CARE_CONF": "/nonexistent"}).stdout == "5"
+
+
+def test_open_transaction_detection(tmp_path):
+    log = tmp_path / "pacman.log"
+    assert sh(tmp_path, "ul_txn_open").returncode == 1
+    log.write_text("[x] [ALPM] transaction started\n[x] [ALPM] upgraded a (1-1 -> 1-2)\n")
+    assert sh(tmp_path, "ul_txn_open").returncode == 0
+    with open(log, "a") as f:
+        f.write("[x] [ALPM] transaction completed\n")
+    assert sh(tmp_path, "ul_txn_open").returncode == 1
+
+
+def test_sync_stops_immediately_when_pacman_is_interrupted(tmp_path):
+    (tmp_path / "mirrorlist").write_text("Server = http://dead/$repo\nServer = http://alive/$repo\n")
+    r = sh(tmp_path, "ul_sync; echo rc=$?", stubs={"pacman": "kill -INT $$", "sunshine-care": f"echo FIX > {tmp_path}/fix"},
+           env={"UL_RUN_ID": "sig"})
+    assert "rc=130" in r.stdout
+    assert "Mirror problem" not in r.stdout and "Trying the next mirror" not in r.stdout
+    assert not (tmp_path / "fix").exists()
+    ev = _events(tmp_path, "sig")
+    assert ev[-1]["stage"] == "mirrors" and ev[-1]["state"] == "failed"
+    assert "interrupted (130" in ev[-1]["detail"]

@@ -64,7 +64,7 @@ class Prompts(unittest.TestCase):
 
     def test_pacmans_own_confirmation_is_answered_in_guided_mode(self):
         # break-7: the update window has no keyboard; `pacman -Su` waited at "Proceed with installation? [Y/n]" for ever
-        self.assertIn('CONFIRM=(); [ -z "$GUIDED" ] || CONFIRM=(--noconfirm)', TEXT)
+        self.assertIn('CONFIRM=(); { [ -z "$GUIDED" ] && [ -z "${SUNSHINE_ASSUME_YES:-}" ]; } || CONFIRM=(--noconfirm)', TEXT)
         lines = [l for l in TEXT.splitlines() if "cmd=(pacman -Su" in l]
         self.assertEqual(len(lines), 2)
         for line in lines:

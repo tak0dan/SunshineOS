@@ -22,6 +22,7 @@ repair_current_repo_trust() {
   local had_pin=0 sync_rc
   tmp=$(mktemp -d) || die "cannot create a temporary trust-repair directory"
   curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+    --connect-timeout 20 --max-time 120 --retry 4 --retry-delay 2 --retry-all-errors \
     --max-filesize 1048576 "$CURRENT_REPO_URL/sunshine.gpg" -o "$tmp/sunshine.gpg" || {
       rm -rf "$tmp"; die "could not retrieve the current repository key over HTTPS"; }
   fprs=$(gpg --batch --no-options --with-colons --show-keys "$tmp/sunshine.gpg" 2>/dev/null |
