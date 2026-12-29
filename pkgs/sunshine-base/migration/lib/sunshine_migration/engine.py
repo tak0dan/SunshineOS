@@ -453,7 +453,9 @@ def check_composition(ctx, suns, feats, wanted):
     return {"order": order, "required": [f for f in order if f not in known], "conflicts": conflicts, "errors": errors,
             "display_managers": dms, "needs_dm_choice": len(dms) > 1,
             "inherited": {f: feats[f]["source"] for f in order if feats[f]["kind"] == "feature"},
-            "moons": [f for f in order if feats[f]["kind"] == "moon"], "notes": combination_notes(order)}
+            "moons": [f for f in order if feats[f]["kind"] == "moon"], "notes": combination_notes(order),
+            "repos": repo_plan(ctx, suns, (lambda t: t if t in suns else None)(sun_of(feats, suns, order))),
+            "overrides": [feats[f]["provenance"] for f in order if feats[f].get("provenance")]}
 
 
 def dm_choice(ctx, units):

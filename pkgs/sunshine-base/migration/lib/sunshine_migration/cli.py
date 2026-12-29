@@ -166,8 +166,7 @@ def build_parser():
     p = argparse.ArgumentParser(prog="sunshine-migration", add_help=False)
     p.add_argument("cmd", nargs="?", default="status")
     p.add_argument("rest", nargs="*")
-    for f in ("json", "yes", "gui", "tui", "events", "check", "plan", "generate", "dry-run", "offline", "purge", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
-    for f in ("json", "yes", "dry-run", "offline", "purge", "keep-repo-packages", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
+    for f in ("json", "yes", "gui", "tui", "events", "check", "plan", "generate", "dry-run", "offline", "purge", "keep-repo-packages", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
         p.add_argument("--" + f, action="store_true")
     for o in ("root", "out", "dm", "moons", "features", "look", "identity", "name", "primary", "accent", "logo", "repaint", "art"):
         p.add_argument("--" + o)
