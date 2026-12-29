@@ -182,7 +182,7 @@ def test_gpu_is_the_default_headless_and_the_disk_is_fast(tmp_path, monkeypatch)
     node = tmp_path / "renderD128"
     node.touch()
     monkeypatch.setenv("QVM_RENDERNODE", str(node))
-    monkeypatch.delenv("QVM_GPU", raising=False)
+    monkeypatch.setenv("QVM_GPU", "1")
     (launch,) = _start_calls(tmp_path, monkeypatch, [0])
     assert "virtio-vga-gl" in launch and f"egl-headless,rendernode={node}" in launch
     assert "virtio-vga" not in launch
@@ -194,7 +194,7 @@ def test_gpu_off_missing_node_or_failed_start_falls_back_to_software(tmp_path, m
     monkeypatch.setenv("QVM_GPU", "0")
     (launch,) = _start_calls(tmp_path, monkeypatch, [0])
     assert "virtio-vga" in launch and "virtio-vga-gl" not in launch
-    monkeypatch.delenv("QVM_GPU")
+    monkeypatch.setenv("QVM_GPU", "1")
     monkeypatch.setenv("QVM_RENDERNODE", str(tmp_path / "missing"))
     (launch,) = _start_calls(tmp_path / "b", monkeypatch, [0]) if (tmp_path / "b").mkdir() is None else None
     assert "virtio-vga" in launch and "virtio-vga-gl" not in launch
@@ -204,3 +204,14 @@ def test_gpu_off_missing_node_or_failed_start_falls_back_to_software(tmp_path, m
     (tmp_path / "c").mkdir()
     gpu, software = _start_calls(tmp_path / "c", monkeypatch, [1, 0])   # egl-headless could not start: second launch without the GPU
     assert "virtio-vga-gl" in gpu and "virtio-vga" in software and "virtio-vga-gl" not in software
+
+
+def test_headless_default_keeps_screendump_working(tmp_path, monkeypatch):
+    node = tmp_path / "renderD128"
+    node.touch()
+    monkeypatch.setenv("QVM_RENDERNODE", str(node))
+    monkeypatch.delenv("QVM_GPU", raising=False)
+    monkeypatch.setenv("QVM_DISPLAY", "none")
+    assert QVM.gpu_node() is None            # egl-headless guests cannot be screendumped
+    monkeypatch.setenv("QVM_DISPLAY", "gtk")
+    assert QVM.gpu_node() == str(node)       # a visible window gets the GPU by default

@@ -188,8 +188,11 @@ def start(iso, bios):
 
 
 def gpu_node():
-    """The DRM render node for accelerated guests, or None: QVM_GPU=0 switches it off, QVM_RENDERNODE picks another node."""
-    if os.environ.get("QVM_GPU", "1") == "0":
+    """The DRM render node for accelerated guests, or None. QVM_GPU=1 forces it, QVM_GPU=0 switches it off; unset: on for a visible window,
+    off headless, because under egl-headless the guest's GL scanout has no surface and QMP screendump fails ("no surface"), and the matrix
+    needs its screenshots. QVM_RENDERNODE picks another node."""
+    want = os.environ.get("QVM_GPU", "0" if os.environ.get("QVM_DISPLAY", "gtk") == "none" else "1")
+    if want == "0":
         return None
     node = os.environ.get("QVM_RENDERNODE", "/dev/dri/renderD128")
     return node if os.access(node, os.R_OK | os.W_OK) else None
