@@ -600,6 +600,16 @@ class Tile(QPushButton):
         self.setMinimumHeight(2 * t.space(-1) + 2 * t.space(-3) + QFontMetrics(self.font()).lineSpacing() * 5 // 4 + 2 * QFontMetrics(small).lineSpacing() + t.space(-3))
         self.clicked.connect(lambda checked=False: fn())
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # the estimate above ignores the style's padding and the width a sentence wraps at: ask the layout for the real height
+        inner = self.contentsRect()
+        need = self.layout().totalHeightForWidth(inner.width()) + self.height() - inner.height()
+        if need > self.minimumHeight():
+            self.setMinimumHeight(need)
+            self.layout().invalidate()   # the labels were laid out at the old, shorter height
+            self.layout().activate()
+
 
 def notice_qss(name):
     """A warning banner (Welcome's install and rollback notices): the warning role as text and edge on the raised surface."""

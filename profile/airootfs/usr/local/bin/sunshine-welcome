@@ -9,7 +9,7 @@ import sys
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QIcon, QPixmap
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu,
-                             QPushButton, QTextBrowser, QVBoxLayout, QWidget)
+                             QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget)
 
 LIB = os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/")
 sys.path.insert(0, LIB)
@@ -219,9 +219,9 @@ class Welcome(QWidget):
         super().__init__()
         self.setWindowTitle(tr("Welcome to Sunshine OS"))
         self.setMinimumWidth(860)   # no minimum height: the layout knows what its buttons need
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 20)
-        outer.setSpacing(14)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(32, 28, 32, 20)
+        root.setSpacing(14)
 
         head = QHBoxLayout()
         head.setSpacing(16)
@@ -233,17 +233,23 @@ class Welcome(QWidget):
         t = QLabel(tr("Welcome to Sunshine OS"))
         t.setObjectName("title")
         head.addWidget(t, 1)
-        outer.addLayout(head)
+        root.addLayout(head)
         self.setWindowIcon(QIcon("/usr/share/sunshine/logos/welcome.png"))
         s = QLabel(tr("A friendly start. Everything you need is one click away.")
                    if not LIVE else
                    tr("You are running the live session. Nothing is changed on your computer until you install."))
         s.setObjectName("sub")
         s.setWordWrap(True)
-        outer.addWidget(s)
+        root.addWidget(s)
         line = QFrame()
         line.setObjectName("line")
-        outer.addWidget(line)
+        root.addWidget(line)
+
+        # the tiles keep the height their text needs: on a short screen the middle scrolls instead of squeezing them
+        page = QWidget()
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(14)
 
         note = "" if LIVE else install_notice(NOTICE_FILE)
         if note:
@@ -293,6 +299,13 @@ class Welcome(QWidget):
             grid.addWidget(self.button(label, fn), i // 3, i % 3)
         outer.addLayout(grid)
         outer.addStretch(1)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        self.scroll.setWidget(page)
+        root.addWidget(self.scroll, 1)
 
         bottom = QHBoxLayout()
         bottom.addWidget(self.language_button())
@@ -305,7 +318,11 @@ class Welcome(QWidget):
         close = QPushButton(tr("Close"))
         close.clicked.connect(self.close)
         bottom.addWidget(close)
-        outer.addLayout(bottom)
+        root.addLayout(bottom)
+        wanted = self.sizeHint().height() + page.sizeHint().height() - self.scroll.sizeHint().height()
+        screen = QApplication.primaryScreen()
+        room = screen.availableGeometry().height() - 48 if screen else wanted   # 48: the title bar and a margin
+        self.resize(max(self.minimumWidth(), self.sizeHint().width()), min(wanted, room))
 
     def language_button(self):
         b = QPushButton("🌐 " + dict(languages()).get(language(), language()))
