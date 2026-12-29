@@ -7,6 +7,9 @@
   sunshine-repos enable NAME      add one: its key is checked against a pinned fingerprint, pacman.conf is only changed after that,
                                   and it is put back if the database sync fails   (cachyos: --level v3|v4|znver4 overrides the CPU check)
   sunshine-repos disable NAME     take it out again (its keys and packages stay; remove them with pacman if you want)
+  sunshine-repos testing enable|disable|status   the alpha channel [sunshine-testing] (Blood and CursedC ports, experiments): never on by
+                                  default, signed with the same pinned key as [sunshine]; sunshine-repo testing ... is the same command
+  --dry-run (enable, disable, testing ...)       print what would change and change nothing
 
 core, extra, multilib, chaotic-aur and sunshine are always on and cannot be switched off. The order is core, extra, multilib, chaotic-aur, sunshine, then the optional repositories (CachyOS' optimized ones, which replace Arch's, go on top).
 Data: /usr/share/sunshine/repos.toml.  The choice is remembered in /etc/sunshine/repos.conf (optional=...).  Needs root.
@@ -27,12 +30,14 @@ try:
     import sunshine_ui as ui          # the shared look; plain lines when the library is missing
 except ImportError:
     class ui:
-        ok = staticmethod(print)
+        ok = warn = staticmethod(print)
 
 ROOT = os.environ.get("SUNSHINE_REPOS_ROOT", "")
 CONF = os.environ.get("SUNSHINE_PACMAN_CONF", ROOT + "/etc/pacman.conf")
 DATA = os.environ.get("SUNSHINE_REPOS_DATA", ROOT + "/usr/share/sunshine/repos.toml")
 STATE = os.environ.get("SUNSHINE_REPOS_STATE", ROOT + "/etc/sunshine/repos.conf")
+CHANNELS = os.environ.get("SUNSHINE_CHANNELS", ROOT + "/usr/share/sunshine/channels.conf")
+DRY = False
 FETCH_DIR = os.environ.get("SUNSHINE_REPOS_FETCH_DIR")       # tests: serve downloads from a folder instead of the network
 
 
@@ -311,7 +316,36 @@ def setup_steamos(r, level=None):
     return [(s, [f"Server = {r['server']}"]) for s in r["sections"]]
 
 
-SETUP = {"cachyos": setup_cachyos, "athena": setup_athena, "garuda": setup_garuda, "steamos": setup_steamos}
+def channel(name):
+    try:
+        return next((l.split("=", 1)[1].strip() for l in reversed(open(CHANNELS).read().splitlines()) if l.startswith(name + "=")), None)
+    except OSError:
+        return None
+
+
+def testing_url():
+    """SUNSHINE_TESTING_URL of channels.conf, else the [sunshine] release address with repo-2026d turned into repo-testing-2026d (nothing is hardcoded here)."""
+    url = channel("SUNSHINE_TESTING_URL")
+    if url:
+        return url
+    base = channel("SUNSHINE_REPO_URL")
+    m = re.fullmatch(r"(https://.+/)repo-([^/]+)", base or "")
+    if not m:
+        raise Fail(f"no repository address in {CHANNELS} (install the sunshine-keyring package)")
+    return f"{m.group(1)}repo-testing-{m.group(2)}"
+
+
+def setup_testing(r, level=None):
+    if "sunshine" not in sections():
+        raise Fail("[sunshine] is not in pacman.conf: run  sudo sunshine-repo ensure  first")
+    key = r["needs_key_fingerprint"]
+    if subprocess.run(["pacman-key", "--list-keys", key], capture_output=True).returncode:
+        raise Fail(f"the Sunshine signing key {key} is not in the pacman keyring: run  sudo sunshine-repo ensure")
+    ui.warn("ALPHA: these packages are experimental (Blood and CursedC ports) and may break. They never replace packages of the stable repository.")
+    return [("sunshine-testing", ["SigLevel = PackageRequired DatabaseOptional", f"Server = {testing_url()}"])]
+
+
+SETUP = {"testing": setup_testing, "cachyos": setup_cachyos, "athena": setup_athena, "garuda": setup_garuda, "steamos": setup_steamos}
 
 
 # ---------------------------------------------------------------- commands
@@ -328,12 +362,17 @@ def enable(rid, level=None):
         say(f"{rid} is always enabled.")
         return
     r = find(cfg, rid)
-    need_root()
+    if not DRY:
+        need_root()
     if has_block(rid):
         say(f"{rid} is already enabled.")
         return
     say(f"Adding {r['name']} ...")
     sects = SETUP[rid](r, level)
+    if DRY:
+        ui.ok("Dry run: nothing was changed. This would be added:")
+        say("\n\n".join(f"[{n}]\n" + "\n".join(ls) for n, ls in sects))
+        return
     backup = open(CONF).read()
     add_block(rid, sects, r["place"])
     try:
@@ -350,14 +389,18 @@ def disable(rid):
     if rid in cfg["always_on"]:
         raise Fail(f"{rid} is always enabled and cannot be switched off.")
     r = find(cfg, rid)
-    need_root()
+    if not DRY:
+        need_root()
     if not has_block(rid):
         say(f"{rid} is not enabled.")
+    elif DRY:
+        ui.ok("Dry run: nothing was changed. The section would be removed.")
     else:
         remove_block(rid)
         ui.ok(f"{r['name']} removed from pacman.conf.")
         subprocess.run(["pacman", "-Sy"], capture_output=True)
-    save_optional([i for i in optional_enabled() if i != rid])
+    if not DRY:
+        save_optional([i for i in optional_enabled() if i != rid])
 
 
 def table(cfg):
@@ -398,10 +441,25 @@ def menu():
             say(f"{i}: {e}")
 
 
+def testing_status():
+    on = has_block("testing")
+    ui.ok("Sunshine testing is on (alpha repository)" if on else "Sunshine testing is off (alpha repository)")
+    if on:
+        say(f"  {testing_url()}")
+
+
 def main(argv):
+    global DRY
+    DRY = "--dry-run" in argv
+    argv = [a for a in argv if a != "--dry-run"]
+    if argv[:1] == ["testing"]:                       # sunshine-repos testing enable|disable|status
+        argv = {"enable": ["enable", "testing"], "disable": ["disable", "testing"], "status": ["testing-status"]}.get(argv[1] if len(argv) == 2 else "", ["?"])
     cmd = argv[0] if argv else "list"
     try:
-        if cmd in ("list", "status"):
+        if cmd == "testing-status":
+            testing_status()
+            return 0
+        elif cmd in ("list", "status"):
             say("\n".join(table(load())))
         elif cmd == "cpu-level":
             level = cpu_level()

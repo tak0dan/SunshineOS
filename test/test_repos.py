@@ -101,6 +101,69 @@ class Defaults(Base):
         self.assertEqual(self.run_tool("enable", "nonsense").returncode, 1)
 
 
+class Testing(Base):
+    """[sunshine-testing]: the opt-in alpha repository of the family (docs/REPOSITORIES.md)."""
+    URL = "https://example.invalid/dl/repo-2026d"
+
+    def setUp(self):
+        super().setUp()
+        (self.t / "channels.conf").write_text(f"SUNSHINE_REPO_URL={self.URL}\n")
+        self.env["SUNSHINE_CHANNELS"] = str(self.t / "channels.conf")
+
+    def test_off_by_default_and_status_says_so(self):
+        r = self.run_tool("testing", "status")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("is off", r.stdout)
+        self.assertNotIn("sunshine-testing", self.conf())
+
+    def test_enable_derives_the_address_signs_like_sunshine_and_disable_restores_the_file(self):
+        r = self.run_tool("testing", "enable")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "sunshine", "sunshine-testing"])
+        block = self.conf().split("[sunshine-testing]")[1]
+        self.assertIn("Server = https://example.invalid/dl/repo-testing-2026d", block)
+        self.assertIn("SigLevel = PackageRequired DatabaseOptional", block)
+        self.assertIn("is on", self.run_tool("testing", "status").stdout)
+        self.assertEqual(self.run_tool("testing", "enable").returncode, 0)
+        self.assertEqual(self.conf().count("[sunshine-testing]"), 1)
+        self.assertEqual(self.run_tool("testing", "disable").returncode, 0)
+        self.assertEqual(self.conf(), CONF)
+
+    def test_dry_run_changes_nothing_and_needs_no_root(self):
+        r = self.run_tool("testing", "enable", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[sunshine-testing]", r.stdout)
+        self.assertEqual(self.conf(), CONF)
+        self.assertFalse((self.t / "etc/repos.conf").exists())
+        self.assertNotIn("pacman -Sy", self.log())
+        self.run_tool("testing", "enable")
+        before = self.conf()
+        self.assertIn("nothing was changed", self.run_tool("testing", "disable", "--dry-run").stdout)
+        self.assertEqual(self.conf(), before)
+
+    def test_an_explicit_testing_address_in_channels_wins(self):
+        (self.t / "channels.conf").write_text(f"SUNSHINE_REPO_URL={self.URL}\nSUNSHINE_TESTING_URL=https://example.invalid/t/x\n")
+        self.run_tool("testing", "enable")
+        self.assertIn("Server = https://example.invalid/t/x", self.conf())
+
+    def test_refused_without_sunshine_or_its_key_or_an_address(self):
+        self.fake("no-key", "")
+        r = self.run_tool("testing", "enable")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("[sunshine-testing]", self.conf())
+        (self.t / "fake/no-key").unlink()
+        (self.t / "channels.conf").write_text("SUNSHINE_REPO_URL=not-a-release-address\n")
+        self.assertEqual(self.run_tool("testing", "enable").returncode, 1)
+        (self.t / "pacman.conf").write_text(CONF.split("# The Sunshine")[0])
+        self.assertIn("[sunshine] is not in pacman.conf", self.run_tool("testing", "enable").stderr)
+
+    def test_a_failed_sync_puts_pacman_conf_back_and_other_words_are_usage(self):
+        self.fake("sync-fails", "")
+        self.assertEqual(self.run_tool("testing", "enable").returncode, 1)
+        self.assertEqual(self.conf(), CONF)
+        self.assertEqual(self.run_tool("testing", "bogus").returncode, 2)
+
+
 class Garuda(Base):
     def test_goes_after_sunshine_and_off_restores_the_file(self):
         r = self.run_tool("enable", "garuda")
