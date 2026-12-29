@@ -101,6 +101,78 @@ class Defaults(Base):
         self.assertEqual(self.run_tool("enable", "nonsense").returncode, 1)
 
 
+class FamilyMembers(Base):
+    """[sunshine-ferum] (Rust tools) and [sunshine-sangvine] (Blood tools): opt-in everywhere, placed by the Sun's order (docs/REPOSITORIES.md)."""
+    URL = "https://example.invalid/dl/repo-2026d"
+
+    def setUp(self):
+        super().setUp()
+        (self.t / "channels.conf").write_text(f"SUNSHINE_REPO_URL={self.URL}\n")
+        self.fl = self.t / "flavors"; self.fl.mkdir()
+        import json as _j
+        for name, d in {"sol": {"id": "sol"},
+                        "ferruginea": {"id": "ferruginea", "repos": ["ferum"], "repo_order": ["sunshine-ferum", "sunshine-sangvine", "sunshine"]},
+                        "sangvinius": {"id": "sangvinius", "parent": "ferruginea", "repos": ["sangvine"], "repo_order": ["sunshine-sangvine", "sunshine-ferum", "sunshine"]}}.items():
+            (self.fl / f"{name}.json").write_text(_j.dumps(d))
+        self.env.update(SUNSHINE_CHANNELS=str(self.t / "channels.conf"), SUNSHINE_FLAVORS_DIR=str(self.fl), SUNSHINE_FLAVORS_D=str(self.t / "none"))
+
+    def sun(self, name):
+        (self.t / "flavor").write_text(name + "\n"); self.env["SUNSHINE_FLAVOR_FILE"] = str(self.t / "flavor")
+
+    def test_off_by_default_on_every_sun(self):
+        for sun in ("sol", "ferruginea", "sangvinius"):
+            self.sun(sun)
+            for fam in ("ferum", "sangvine"):
+                self.assertIn("is off", self.run_tool(fam, "status").stdout)
+        self.assertEqual(self.conf(), CONF)
+
+    def test_other_suns_put_them_after_sunshine_ferum_before_sangvine(self):
+        self.sun("sol")
+        self.assertEqual(self.run_tool("sangvine", "enable").returncode, 0)
+        self.assertEqual(self.run_tool("ferum", "enable").returncode, 0)
+        self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "sunshine", "sunshine-ferum", "sunshine-sangvine"])
+        block = self.conf().split("[sunshine-ferum]")[1]
+        self.assertIn("Server = https://example.invalid/dl/repo-ferum-2026d", block)
+        self.assertIn("SigLevel = PackageRequired DatabaseOptional", block)
+        self.assertEqual(self.run_tool("ferum", "enable").returncode, 0)
+        self.assertEqual(self.conf().count("[sunshine-ferum]"), 1)
+        self.assertEqual(self.run_tool("ferum", "disable").returncode, 0)
+        self.assertEqual(self.run_tool("sangvine", "disable").returncode, 0)
+        self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "sunshine"])     # (the order fixer rewords the old "is last" comment)
+
+    def test_ferruginea_and_sangvinius_put_their_own_first(self):
+        self.sun("ferruginea")
+        self.run_tool("sangvine", "enable"); self.run_tool("ferum", "enable")
+        self.assertEqual(self.order()[5:], ["sunshine-ferum", "sunshine-sangvine", "sunshine"])
+        self.run_tool("ferum", "disable"); self.run_tool("sangvine", "disable")
+        self.sun("sangvinius")
+        self.run_tool("ferum", "enable"); self.run_tool("sangvine", "enable")
+        self.assertEqual(self.order()[5:], ["sunshine-sangvine", "sunshine-ferum", "sunshine"])
+
+    def test_sun_apply_switches_on_what_the_sun_and_its_parent_name_and_is_idempotent(self):
+        self.sun("sangvinius")
+        r = self.run_tool("sun", "apply", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("wants : sangvine ferum", r.stdout); self.assertEqual(self.conf(), CONF)
+        self.assertEqual(self.run_tool("sun", "apply").returncode, 0)
+        self.assertEqual(self.order()[5:], ["sunshine-sangvine", "sunshine-ferum", "sunshine"])
+        once = self.conf(); self.assertEqual(self.run_tool("sun", "apply").returncode, 0); self.assertEqual(self.conf(), once)
+        self.assertEqual(self.run_tool("sun", "apply", "sol").returncode, 0)             # applying another Sun's wishes never switches anything off
+        self.assertIn("[sunshine-ferum]", self.conf())
+        self.assertEqual(self.run_tool("sun", "status", "nope").returncode, 1)
+
+    def test_a_section_the_installer_wrote_counts_as_on(self):
+        self.sun("ferruginea")
+        (self.t / "pacman.conf").write_text(CONF + "\n[sunshine-ferum]\nServer = https://example.invalid/x\n")
+        self.assertIn("is on", self.run_tool("ferum", "status").stdout)
+        self.assertIn("already enabled", self.run_tool("ferum", "enable").stdout)
+
+    def test_refused_without_the_pinned_key_and_usage(self):
+        self.sun("sol"); self.fake("no-key", "")
+        self.assertEqual(self.run_tool("ferum", "enable").returncode, 1)
+        self.assertNotIn("sunshine-ferum", self.conf())
+        self.assertEqual(self.run_tool("ferum", "bogus").returncode, 2)
+
+
 class Testing(Base):
     """[sunshine-testing]: the opt-in alpha repository of the family (docs/REPOSITORIES.md)."""
     URL = "https://example.invalid/dl/repo-2026d"

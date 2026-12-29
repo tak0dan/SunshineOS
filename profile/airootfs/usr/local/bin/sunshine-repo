@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # The [sunshine] package repository (the Sunshine OS tools, store, payload and AUR-built packages, hosted on GitHub) must always be in
-# pacman.conf, in its place: core, extra, multilib, chaotic-aur, sunshine, then every other repository (pacman takes a package from the first
+# pacman.conf, in its place: core, extra, multilib, chaotic-aur, the Sunshine family sections in the order of this system's Sun (sunshine first, then
+# sunshine-ferum, sunshine-sangvine, unless the Sun's flavor data says otherwise: Ferruginea and Sangvinius), then every other repository (pacman takes a package from the first
 # repository that has it, so a package of the same name in core, extra, multilib or Chaotic-AUR wins over Sunshine's). This tool checks it and puts it back if it was removed, changed, moved or left pointing at a build-time path.
 #   sunshine-repo check      exit 0 if [sunshine] is there with the right server and the repositories are in order, 1 if not
 #   sunshine-repo order [check|fix]   only the order (lib/sunshine/repo_order.py, the one implementation); fix says what moved
 #   sunshine-repo ensure     add or repair the section (root; keeps a copy of the old file as pacman.conf.pre-sunshine)
 #   sunshine-repo url        print the server address
-#   sunshine-repo testing enable|disable|status [--dry-run]   the opt-in ALPHA repository [sunshine-testing] (see docs/REPOSITORIES.md); off by default
+#   sunshine-repo testing|ferum|sangvine enable|disable|status [--dry-run]   the opt-in family repositories [sunshine-testing] (ALPHA), [sunshine-ferum] (Rust tools),
+#                            [sunshine-sangvine] (Blood tools) (see docs/REPOSITORIES.md); off by default except on the Suns that name them
+#   sunshine-repo sun [status|apply] [SUN]   what this system's Sun wants: the section order and the family repositories it switches on
 # Options: --quiet. Used by sunshine-doctor, sunshine-fix-pacman, sunshine-update-run and a pacman hook (after pacman itself is upgraded).
 # The address comes from /usr/share/sunshine/channels.conf (package sunshine-keyring), the one place it is written.
 CHANNELS=${SUNSHINE_CHANNELS:-/usr/share/sunshine/channels.conf}
@@ -25,7 +28,7 @@ say() { local k=info; [ "$quiet" = 1 ] && return 0; case $1 in ok|bad|warn|fixed
 # The order of the repositories is decided in one place, repo_order.py (check: exit 0 when right; fix: backup, atomic write, pacman-conf check).
 ORDER=${SUNSHINE_REPO_ORDER:-$(for f in /usr/lib/sunshine/repo_order.py /usr/local/lib/sunshine/repo_order.py; do [ -f "$f" ] && { echo "$f"; break; }; done)}
 order() { [ -n "$ORDER" ] || { echo "sunshine-repo: repo_order.py is missing (reinstall sunshine-base)" >&2; return 2; }; python3 "$ORDER" "$@" --conf "$CONF"; }
-# core, extra, multilib, chaotic-aur, sunshine, then the others (a missing one is skipped, not added here); whole blocks move
+# core, extra, multilib, chaotic-aur, the family sections in the Sun's order, then the others (a missing one is skipped, not added here); whole blocks move
 order_repos() { if [ "$quiet" = 1 ]; then order fix --quiet; else order fix; fi; }
 cur() { awk '/^\[sunshine\]/{f=1;next} /^\[/{f=0} f&&/^Server[[:space:]]*=/{print $3;exit}' "$CONF"; }
 # Chaotic-AUR (prebuilt AUR packages) and multilib are part of every Sunshine system, always: added here, so Chaotic appears on the first update (or
@@ -61,7 +64,8 @@ ensure_chaotic() {
   say fixed "[chaotic-aur] repository added"; touch /run/sunshine-repo-changed 2>/dev/null; return 0
 }
 case "$mode" in
-  testing) shift; case "${1:-}" in enable|disable|status) SUNSHINE_CHANNELS=$CHANNELS exec sunshine-repos testing "$@";; *) echo "usage: sunshine-repo testing enable|disable|status [--dry-run]" >&2; exit 2;; esac;;
+  testing|ferum|sangvine) fam=$mode; shift; case "${1:-}" in enable|disable|status) SUNSHINE_CHANNELS=$CHANNELS exec sunshine-repos "$fam" "$@";; *) echo "usage: sunshine-repo $fam enable|disable|status [--dry-run]" >&2; exit 2;; esac;;
+  sun) shift; SUNSHINE_CHANNELS=$CHANNELS exec sunshine-repos sun "$@";;
   url) echo "$URL";;
   check)
     if ! grep -q '^\[sunshine\]' "$CONF"; then say bad "the [sunshine] repository is missing from $CONF"; exit 1; fi
@@ -91,5 +95,5 @@ case "$mode" in
     fi
     order_repos
     say fixed "[sunshine] repository restored in $CONF"; ensure_multilib; ensure_chaotic;;
-  *) echo "usage: sunshine-repo check|ensure|order [check|fix]|url|testing enable|disable|status [--quiet]" >&2; exit 2;;
+  *) echo "usage: sunshine-repo check|ensure|order [check|fix]|url|testing|ferum|sangvine enable|disable|status|sun [status|apply] [--quiet]" >&2; exit 2;;
 esac

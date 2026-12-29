@@ -518,8 +518,7 @@ no changes made; both files were kept	no se hicieron cambios; se conservaron amb
 merged	fusionado
 could not save the merged file	no se pudo guardar el archivo fusionado
 nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano no está instalado: instala nano o una herramienta gráfica de fusión (meld, kdiff3).
-Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Conserva las líneas que quieras entre <<<<<<< yours y >>>>>>> new, borra los marcadores y luego Ctrl+O, Enter, Ctrl+X.
-Press Enter to open nano.	Pulsa Enter para abrir nano.
+Keep the lines you want between Press Enter to open nano.	Pulsa Enter para abrir nano.
 markers are still in the file: nothing was changed	los marcadores siguen en el archivo: no se cambió nada
 merge did not finish; run sunshine-pacnew review again	la fusión no terminó; ejecuta sunshine-pacnew review de nuevo
 Fastfetch logos	Logos de Fastfetch
@@ -1237,6 +1236,7 @@ recorded by sunshine-migration	registrado por sunshine-migration
 inferred from the installed sun	deducido del Sol instalado
 unfinished run	ejecución sin terminar
 inherited from	heredado de
+<<<<<<< HEAD
 Compose a Sun	Crear un Sol propio
 Back	Atrás
 Next	Siguiente
@@ -1323,3 +1323,5 @@ Sources	Fuentes
 Visuals	Aspecto visual
 Review	Revisión
 ☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Crear un Sol propio\nMezcla complementos, colores y un logotipo en tu propio Sol
+Sunshine Ferum carries the Rust versions of the Sunshine tools (<tool>-rust). They are alpha: the original tools stay installed and keep working.	Sunshine Ferum incluye las versiones en Rust de las herramientas de Sunshine (<tool>-rust). Son alfa: las herramientas originales siguen instaladas y funcionando.
+Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood). They are alpha: the original tools stay installed and keep working.	Sunshine Sangvine incluye las versiones en Blood de las herramientas de Sunshine (<tool>-blood). Son alfa: las herramientas originales siguen instaladas y funcionando.

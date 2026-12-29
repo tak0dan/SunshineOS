@@ -81,6 +81,20 @@ class Packages(unittest.TestCase):
             f.tool("python3", "exit 0")
             self.assertEqual(f.run("repo-order").status, "ok")
 
+    def test_family_repos_names_what_the_sun_wants_and_pacman_conf_lacks(self):
+        with Fake() as f:
+            f.tool("pacman")
+            f.put("/usr/lib/sunshine/repo_order.py")
+            f.put("/etc/pacman.conf", "[core]\nInclude = m\n[sunshine]\nServer = s\n")
+            f.tool("python3", "printf 'sunshine-ferum sunshine-sangvine sunshine\\tferum'")
+            r = f.run("family-repos")
+            self.assertEqual(r.status, "issue"); self.assertIn("sunshine-ferum", r.reason)
+            f.put("/etc/pacman.conf", "[core]\nInclude = m\n[sunshine-ferum]\nServer = s\n[sunshine]\nServer = s\n")
+            self.assertEqual(f.run("family-repos").status, "ok")
+            f.tool("python3", "printf 'sunshine sunshine-ferum sunshine-sangvine\\t'")
+            f.put("/etc/pacman.conf", "[core]\nInclude = m\n[sunshine]\nServer = s\n")
+            self.assertEqual(f.run("family-repos").status, "ok")      # a Sun that names nothing needs nothing
+
     def test_changed_files_is_deep_only(self):
         with Fake() as f:
             f.tool("pacman")
