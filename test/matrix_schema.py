@@ -9,7 +9,7 @@ from generate_install_matrix import OPTIONS, validate as classify_case
 
 def load_cases(path: pathlib.Path) -> list[dict]:
     required = set(OPTIONS) | {"id", "moons", "expected"}
-    allowed = required | {"reason"}
+    allowed = required | {"reason", "tier"}
     cases, seen_ids = [], set()
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():

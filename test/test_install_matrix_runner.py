@@ -222,3 +222,40 @@ def test_vm_slot_lock_serialises_each_case_with_other_agents(monkeypatch, tmp_pa
     monkeypatch.delenv("SUNSHINE_VM_SLOT_LOCK")
     assert RUNNER.attempt_case(None, {"id": "case-0001"}, 0, None)
     assert seen == ["held", "free"]
+
+
+def test_second_guest_needs_low_load_and_free_ram(monkeypatch):
+    monkeypatch.setenv("QVM_MEM", "3072")
+    monkeypatch.setattr(RUNNER.os, "getloadavg", lambda: (3.0, 5.0, 5.0))
+    monkeypatch.setattr("builtins.open", lambda *a, **k: __import__("io").StringIO("MemAvailable:    8388608 kB\n"))
+    assert RUNNER.second_guest_ok()           # 8 GiB free >= 3 GiB guest + 3 GiB host
+    monkeypatch.setattr(RUNNER.os, "getloadavg", lambda: (11.0, 5.0, 5.0))
+    assert not RUNNER.second_guest_ok()       # load 11 >= 10
+    monkeypatch.setattr(RUNNER.os, "getloadavg", lambda: (3.0, 5.0, 5.0))
+    monkeypatch.setattr("builtins.open", lambda *a, **k: __import__("io").StringIO("MemAvailable:    4194304 kB\n"))
+    assert not RUNNER.second_guest_ok()       # 4 GiB free < 6
+
+
+def test_pool_runs_every_case_once_on_one_guest_when_the_host_is_busy(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(RUNNER, "attempt_case", lambda iso, case, *a: seen.append(case["id"]) or case["id"] != "c3")
+    cases = [{"id": f"c{i}"} for i in range(5)]
+    locks = (tmp_path / "vm.lock", tmp_path / "vm2.lock")
+    passed, failed = RUNNER.run_pool("iso", cases, 1, None, False, locks, ok_for_second=lambda: False, sleep=lambda s: None)
+    assert (passed, failed) == (4, 1) and sorted(seen) == [c["id"] for c in cases]
+
+
+def test_pool_uses_both_guests_when_the_host_allows(monkeypatch, tmp_path):
+    import threading
+    barrier, names = threading.Barrier(2, timeout=5), []
+
+    def fake(iso, case, *a):
+        names.append(threading.current_thread().name)
+        barrier.wait()          # only passes when two cases are in flight at once
+        return True
+
+    monkeypatch.setattr(RUNNER, "attempt_case", fake)
+    cases = [{"id": "a"}, {"id": "b"}]
+    locks = (tmp_path / "vm.lock", tmp_path / "vm2.lock")
+    assert RUNNER.run_pool("iso", cases, 1, None, False, locks, ok_for_second=lambda: True) == (2, 0)
+    assert len(set(names)) == 2
