@@ -353,6 +353,8 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
                     up_ok, up_detail = post_install_update.run(
                         env, case, PASS[case["password"]], "matrix-luks-pass", boot_artifacts, qvm=qvm)
                     UPDATE_ROWS.append((case, up_ok, up_detail, round(time.monotonic() - t0, 1)))
+                    if post_install_update.run.raw:   # the plain-pacman contract row: id+update-raw
+                        UPDATE_ROWS.append(({**case, "id": case["id"] + "+update-raw"}, *post_install_update.run.raw, 0.0))
                     print(f"{'PASS' if up_ok else 'FAIL'} {case['id']}+update {up_detail}", flush=True)
                 elif cross_firmware:
                     opposite = "bios" if case["firmware"] == "uefi" else "uefi"
@@ -428,7 +430,7 @@ def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
             stream.write(json.dumps(row, sort_keys=True) + "\n")
     while UPDATE_ROWS and results is not None:
         up_case, up_ok, up_detail, up_seconds = UPDATE_ROWS.pop(0)
-        row = {**up_case, "id": up_case["id"] + "+update", "iso": str(iso) if iso else "", "result": "PASS" if up_ok else "FAIL",
+        row = {**up_case, "id": up_case["id"] if "+" in up_case["id"] else up_case["id"] + "+update", "iso": str(iso) if iso else "", "result": "PASS" if up_ok else "FAIL",
                "seconds": up_seconds, "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": up_detail}
         with results.open("a") as stream:
             stream.write(json.dumps(row, sort_keys=True) + "\n")
