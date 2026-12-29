@@ -1,0 +1,38 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-conflicts-rust: the Rust port of sunshine-conflicts for the Sun Ferruginea. Installed BESIDE the shell original, never over it:
+# the binary is /usr/lib/sunshine/rust/sunshine-conflicts and is reached only through the shim directory (see sunshine-rust-switch).
+# Source: ../sunshine-ferum-tools (one Cargo workspace, std only, Cargo.lock committed).
+pkgname=sunshine-conflicts-rust
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Look-ahead for pacman -Su conflicts against the known-replacements table. Rust port of sunshine-conflicts, preview: tested against the shell original, no VM evidence yet'
+arch=('x86_64')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'coreutils' 'sunshine-rust-switch' 'pacman')
+makedepends=('rust>=1.87')
+options=('!debug')
+source=()
+
+prepare() {
+  mkdir -p "$srcdir/ws"
+  cp -rL "$startdir/../sunshine-ferum-tools/Cargo.toml" "$startdir/../sunshine-ferum-tools/Cargo.lock" "$startdir/../sunshine-ferum-tools/crates" "$srcdir/ws/"
+}
+
+build() {
+  cd "$srcdir/ws"
+  export CARGO_TARGET_DIR="$srcdir/target" CARGO_HOME="$srcdir/cargo"
+  cargo build --release --locked --offline -p $pkgname
+}
+
+check() {
+  cd "$srcdir/ws"
+  export CARGO_TARGET_DIR="$srcdir/target" CARGO_HOME="$srcdir/cargo"
+  cargo test --release --locked --offline -p $pkgname -p ferum-common
+}
+
+package() {
+  install -Dm755 "$srcdir/target/release/sunshine-conflicts" "$pkgdir/usr/lib/sunshine/rust/sunshine-conflicts"
+  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
+  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-conflicts"
+}

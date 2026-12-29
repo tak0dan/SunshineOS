@@ -1,0 +1,15 @@
+[package]
+name = "sunshine-conflicts-rust"
+description = "sunshine-conflicts in Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "sunshine-conflicts"
+path = "src/main.rs"
+
+[dependencies]
+ferum-common = { path = "../common" }
