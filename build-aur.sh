@@ -20,7 +20,7 @@ current() {
   [ -f "$recipe" ] || return 1                       # missing source metadata means rebuild and refresh it
   if ! grep -q '^pkgver()' "$recipe"; then           # fixed version: the recipe's own
     expected_rel=0.1
-    case "$1" in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck|illogical-impulse-bibata-modern-classic-bin) expected_rel= ;; esac
+    case "$1" in sunshine-*|repo-keys|spkg|uni-pkg-git|calamares|sunshine4|suspcheck|illogical-impulse-*) expected_rel= ;; esac
     grep -qxF "$1" tools/native-packages.txt 2>/dev/null && expected_rel=
     grep -qxF "$(bash -c '. "$1"; echo "$pkgver-${2:-$pkgrel}"' _ "$recipe" "$expected_rel")" <<<"$built"; return
   fi
