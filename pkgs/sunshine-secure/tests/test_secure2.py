@@ -260,6 +260,53 @@ class TestRound3(Fake):
             shutil.rmtree(vd, ignore_errors=True)
 
 
+class TestRound4(Fake):
+    def setUp(self):
+        super().setUp()
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/sh\n" % ME)
+        self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+
+    def test_reset_when_passwd_is_missing_restores(self):
+        self.s.enable(); self.chk(ME, "pw")
+        with self.assertRaises(SecureError): self.s.reset(ME, ["/nonexistent/passwd"])
+        self.assertEqual(self.s.accounts(), {ME: "1"})
+
+    def test_reset_changed_hash_but_rc_nonzero_lists_pending(self):
+        self.s.enable(); self.chk(ME, "pw")
+        plain = unit("plain", "x", "np", "1").stdout.strip()
+        sh = "%s/etc/shadow" % self.root
+        cmd = ["python3", "-c", "import sys;p=%r;l=open(%r).read().split(':');l[1]=%r;open(%r,'w').write(':'.join(l));sys.exit(1)" % (ME, sh, plain, sh)]
+        self.s.reset(ME, cmd)                                                      # changed: no error, listed as pending
+        self.assertEqual(self.s.accounts(), {ME: "pending"})
+        self.assertEqual(self.chk(ME, "np"), 0)
+
+    def test_pepper_numbering_never_reuses_a_lost_version(self):
+        self.s.enable(); self.chk(ME, "pw")
+        os.unlink(self.root + "/" + SECURE + "/pepper.d/v1.key")
+        v, _ = self.s.new_pepper()
+        self.assertEqual(v, 2)                                                     # v1 is named by accounts / vault-version
+
+    def test_migrate_with_missing_current_key_does_not_lock_out(self):
+        self.s.enable()
+        os.unlink(self.root + "/" + SECURE + "/pepper.d/v1.key")
+        self.assertEqual(self.chk(ME, "pw"), 0)                                    # the plain hash is verified first (review H4)
+        self.assertEqual(self.chk(ME, "bad"), 1)
+
+    def test_plain_hash_in_listed_account_logs_in_and_repeppers(self):
+        self.s.enable(); self.chk(ME, "pw")
+        plain = unit("plain", "x", "usermodp", "1").stdout.strip(); self.shadow(ME, plain)
+        self.assertEqual(self.chk(ME, "usermodp"), 0)
+        self.assertNotEqual(open(self.root + "/etc/shadow").read().split(":")[1], plain)
+
+    def test_repair_does_not_overwrite_a_newer_state(self):
+        self.s.enable(); self.chk(ME, "pw")
+        key = open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip()
+        self.s.new_pepper(); self.s.set_accounts({ME: "pending"})                  # state moved on: pending, shadow peppered with v1
+        self.shadow(ME, self.hash(key, ME, "pw"))
+        self.assertEqual(self.chk(ME, "pw"), 0)                                    # torn state repaired, no lockout
+        self.assertEqual(self.s.accounts(), {ME: "1"})
+
+
 class TestBoundVault(Fake):
     def setUp(self):
         super().setUp()

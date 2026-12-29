@@ -155,7 +155,9 @@ class TestHelper(Fake):
         self.assertEqual(self.chk(ME, "right"), 0); self.assertEqual(self.chk(ME, "wrong"), 1)
         self.assertEqual(unit("verify", KEY, ME, "right", new).returncode, 0)
         self.shadow(ME, plain)                                                              # attacker puts the unpeppered hash back
-        self.assertEqual(self.chk(ME, "right"), 1)                                          # listed account: downgrade refused
+        self.assertEqual(self.chk(ME, "wrong"), 1)                                          # a plain hash in a listed account: the wrong password is refused
+        self.assertEqual(self.chk(ME, "right"), 0)                                          # the right one is accepted once (review H1) ...
+        self.assertNotEqual(open(self.root + "/etc/shadow").read().split(":")[1], plain)     # ... and the hash is peppered again
 
     def test_rotation_moves_account(self):
         self.pepper(hexkey="cd" * 32, ver=2)
@@ -339,9 +341,11 @@ class TestReview(Fake):
         code2 = S.encode(bytes.fromhex(KEY), 2); code1 = S.encode(bytes.fromhex(KEY), 1)
         shutil.rmtree(self.root + "/" + SECURE + "/pepper.d"); self.acc("%s 2\n" % ME)
         self.assertEqual(self.s.recover(code2), 2)                               # the version is inside the code
-        with self.assertRaises(SecureError): self.s.recover(code2)               # never overwritten
+        self.assertEqual(self.s.recover(code2), 2)                                # the same key again: nothing to do
         with self.assertRaises(SecureError): self.s.recover(code1, 2)            # a v1 code cannot be imported as v2
         self.assertEqual(self.s.recover(code1), 1)
+        kp = self.root + "/" + SECURE + "/pepper.d/v1.key"; os.unlink(kp); open(kp, "w").write("00" * 32 + "\n")
+        with self.assertRaises(SecureError): self.s.recover(code1)               # a DIFFERENT key under that version is never overwritten
 
     def test_apply_pam_remove_refused_while_peppered(self):
         os.makedirs(self.root + "/etc/pam.d"); open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)

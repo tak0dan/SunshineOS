@@ -326,4 +326,23 @@ Tests now: 75 unit tests (host, gcc+clang builds), 150 randomised ASAN+UBSAN run
 
 Services that call `pam_unix` directly (not through `system-auth`) cannot reach a peppered account, because their `pam_unix` compares the raw password with the hash of the pre-hash. Handling, in order of preference: (1) `apply-pam` inserts the pepper line (plus a `pam_permit` after `pam_unix`, because Linux-PAM answers "Permission denied" when a jump leaves a stack without a verdict) into `su`, `su-l`, `chsh`, `chfn` and `vlock` when their `auth` line is `required`/`requisite pam_unix.so`; `su`/`su-l` refuse the whole edit when it differs, the others are skipped; (2) `sunshine-secure doctor` names every other file in `/etc/pam.d` that calls `pam_unix` directly (cups, samba, ...) so the owner can either switch it to `auth include system-auth` or leave it: a peppered user then cannot authenticate through it, and nothing else is weakened (it fails closed, never open). Fedora ships such services through `system-auth`/`password-auth` includes, and systemd-homed uses its own PAM module in front of `pam_unix` with the same jump pattern, which is why the jump-count adjustment exists. (Stated from memory of those distributions, not re-checked in this session.)
 
-Tests now: 79 unit tests, 48 real-binary container checks.
+
+### 9.5 Round 5: third review (diff e915e46d..a7379d67)
+
+No authentication bypass and no lock-order deadlock were found. Findings and disposition:
+
+| id | finding | disposition |
+|---|---|---|
+| H1 | root `passwd` on a pending/unlisted account, user logs in during the prompt: both passwords refused | **fixed**: the module asks for the new password first and decides after; the checker accepts the right password against a plain hash in a listed account and stores it peppered again (this also covers `usermod -p`). Cost: a rolled-back shadow with an old plain hash accepts the old password once (the F5 backup caveat, nothing new) |
+| H2 | `reset` left the account unlisted on Ctrl-C, missing `passwd`, lock timeout, or non-zero rc after a changed hash | **fixed**: SIGINT ignored in the parent, the decision comes from comparing the shadow hash before/after, second lock waits 40 s, a repair command is printed if even that fails; tested (missing passwd, changed hash + rc 1) |
+| H3 | `enable` after lost keys numbers a new pepper v1 and the real code (v1) is then refused | **fixed**: numbering is above every version named anywhere (key files, `current`, accounts, `vault-version`); recover is idempotent for the same key and gives a precise message for a different key |
+| H4 | `reset` with the current key missing locked the user out | **fixed**: `migrate()` verifies the plain hash first and logs in even when the pepper cannot be loaded (account stays pending); torn-state repair tries every installed version; doctor fails when `current` has no key |
+| M1 | torn-state repair did not re-check under the lock | **fixed**: shadow hash and account state are compared under the lock |
+| M2 | pepper files written without a lock | **fixed**: number selection and exclusive create (`link`) under `.lock` |
+| M3 | gate "after rotate/disable" checks were vacuous (accounts empty) | **fixed**: gate re-enables alice after the lost keys and asserts the accounts file before/after each step |
+| L1 | helper/passwd env overrides live on a real root | **fixed**: honoured only when the root is not `/` (gate puts a `passwd` wrapper first in PATH instead) |
+| L3 | doctor/`_simple` regex missed bracketed controls | **fixed** for the regexes; `_simple` still does not adjust jumps of other lines (L4, fail closed) |
+| L2, L4, L5, L7 | old 55-character codes rejected; no jump adjustment in `_simple`; rewrap before the password change refused; OLDAUTHTOK stays the pre-hash | **open, documented** (no build ever shipped, so no old codes exist; the others fail closed) |
+| L6 | key not wiped on prehash failure | **fixed** |
+
+Tests: 85 unit tests, container gate (real sudo/su/passwd/sshd/pkexec) re-run after these fixes: 54 checks, ALL-GATE-OK. The display-manager/locker/reboot VM gate was **not run**: host load stayed above the 8 limit.

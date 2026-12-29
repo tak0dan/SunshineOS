@@ -86,17 +86,23 @@ rm -f /etc/sunshine/secure/pepper.d/v2.key
 su alice -c "echo forced-new-pw-5 | sudo -S -k id -u" >/dev/null 2>&1; no $? "pepper lost: alice cannot log in (fail closed)"
 su bob -c "echo bob-pw-1 | sudo -S -k id -u" >/dev/null 2>&1; no $? "bob still refused (not sudoer), root login unaffected:"
 $PD forced-new-pw-5 -- su alice -c true >/dev/null 2>&1; ok $? "root can still su (no password needed)"
-printf '#!/bin/sh\nexec python /usr/local/bin/ptydrive.py alice-recovered-4 alice-recovered-4 -- passwd "$1"\n' > /usr/local/bin/pwreset; chmod +x /usr/local/bin/pwreset
-SUNSHINE_SECURE_PASSWD=/usr/local/bin/pwreset sunshine-secure reset alice >/dev/null 2>&1; ok $? "reset alice (root sets a new password)"
-sunshine-secure rotate >/dev/null 2>&1
+printf '#!/bin/sh\nexec python /usr/local/bin/ptydrive.py alice-recovered-4 alice-recovered-4 -- /usr/bin/passwd "$1"\n' > /usr/local/bin/passwd; chmod +x /usr/local/bin/passwd   # first in PATH: what `reset` runs
+sunshine-secure reset alice >/dev/null 2>&1; ok $? "reset alice (root sets a new password)"; rm -f /usr/local/bin/passwd
+sunshine-secure enable --user alice >/dev/null 2>&1; ok $? "enable again after the keys were lost (new pepper, alice pending)"
+grep -q '^alice pending$' /etc/sunshine/secure/accounts; ok $? "alice is listed as pending"
 rb
 su alice -c "echo alice-recovered-4 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "alice logs in after reset (pending -> peppered)"
+grep -Eq '^alice [0-9]+$' /etc/sunshine/secure/accounts; ok $? "alice is peppered now"
+V0=$(awk '$1=="alice"{print $2}' /etc/sunshine/secure/accounts)
 sunshine-secure rotate >/dev/null 2>&1; rb
+[ "$(cat /etc/sunshine/secure/pepper.d/current)" -gt "$V0" ]; ok $? "rotation created a newer pepper than alice's"
 su alice -c "$PD alice-recovered-4 after-rotate-pw-7 after-rotate-pw-7 -- passwd" >/dev/null 2>&1; ok $? "first passwd right after a rotation (the check rotates the account)"
 rb; su alice -c "echo after-rotate-pw-7 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "password set after rotation works"
+[ "$(awk '$1=="alice"{print $2}' /etc/sunshine/secure/accounts)" = "$(cat /etc/sunshine/secure/pepper.d/current)" ]; ok $? "alice is on the current pepper after that passwd"
 sunshine-secure disable >/dev/null 2>&1; rb
 su alice -c "$PD after-rotate-pw-7 after-disable-pw-8 after-disable-pw-8 -- passwd" >/dev/null 2>&1; ok $? "first passwd right after disable (the check un-peppers the account)"
 rb; su alice -c "echo after-disable-pw-8 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "password set after disable works"
+! grep -q '^alice ' /etc/sunshine/secure/accounts; ok $? "alice is no longer listed (plain hash)"
 rb
 su alice -c "echo after-disable-pw-8 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "login after disable (plain hash again)"
 sunshine-secure apply-pam --remove >/dev/null 2>&1; ok $? "apply-pam --remove allowed once nobody is peppered"

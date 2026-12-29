@@ -69,7 +69,7 @@ def main(argv=None):
         elif args.cmd == "disable":
             n = s.disable(args.force); print(tr("%d accounts will get a plain hash at their next login; then run: sunshine-secure apply-pam --remove") % n)
         elif args.cmd == "reset":
-            s.reset(args.user, [os.environ["SUNSHINE_SECURE_PASSWD"], args.user] if os.environ.get("SUNSHINE_SECURE_PASSWD") else None)
+            s.reset(args.user, [os.environ["SUNSHINE_SECURE_PASSWD"], args.user] if os.environ.get("SUNSHINE_SECURE_PASSWD") and args.root != "/" else None)
         elif args.cmd == "scrub":
             s.scrub(); print("done")
         elif args.cmd == "rotate":

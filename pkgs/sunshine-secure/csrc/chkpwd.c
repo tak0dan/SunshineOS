@@ -126,10 +126,14 @@ static void bo_end(int fd, int rc)
     flock(fd, LOCK_UN);
 }
 
-static void set_account_locked(const char *user, const char *state)
+/* repair of a torn state: only if, under the lock, shadow still holds the hash that was verified and the account entry is still what it was (review M1) */
+static void set_account_locked(const char *user, const char *state, const char *verified, int acc_before)
 {
+    char cur[512];
     int lk = lock_secure();
-    if (lk >= 0) { sp_set_account(user, state); close(lk); }
+    if (lk < 0) return;
+    if (sp_read_shadow_hash(user, cur, sizeof cur) == 0 && sp_streq_ct(cur, verified) && sp_account(user, NULL) == acc_before) sp_set_account(user, state);
+    close(lk);
 }
 
 /* the account is still hashed the plain way: verify that hash, then store the peppered one */
@@ -138,25 +142,24 @@ static int migrate(const char *user, const char *pw, size_t pwlen, const char *s
     unsigned char key[SP_KEYLEN];
     unsigned cur = sp_current_version();
     int rc = ERR;
-    if (!cur || sp_load_pepper(cur, key)) return ERR;
-    if (stored[0] != '$') { rc = BAD; goto out; }
+    if (stored[0] != '$') return BAD;
     struct crypt_data *cd = calloc(1, sizeof *cd);
-    if (!cd) goto out;
+    if (!cd) return ERR;
     char *h = crypt_r(pw, stored, cd);
     int ok = h && h[0] != '*' && sp_streq_ct(h, stored);
     explicit_bzero(cd, sizeof *cd); free(cd);
     if (!ok) {
         /* torn state of an earlier run (shadow already peppered, account file still "pending"): repair it, never lock out */
-        if (sp_verify(key, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", cur); set_account_locked(user, s2); rc = OK; }
-        else rc = BAD;
-        goto out;
+        rc = BAD;
+        for (unsigned v = 1; v <= 64 && rc == BAD; v++)
+            if (sp_load_pepper(v, key) == 0 && sp_verify(key, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", v); set_account_locked(user, s2, stored, SP_ACC_PENDING); rc = OK; }
+        explicit_bzero(key, sizeof key);
+        return rc;
     }
+    rc = OK;                                       /* the plain hash verified: whatever fails below leaves the account "pending", never a lockout */
+    if (!cur || sp_load_pepper(cur, key)) return rc;   /* pepper of the current version unavailable: log in, migrate later (review H4) */
     char nh[512], st[16];
-    rc = OK;                                       /* the plain hash verified: a failed rewrite leaves the account "pending", never a lockout */
-    if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh)) goto out;
-    snprintf(st, sizeof st, "%u", cur);
-    commit(user, stored, nh, st);
-out:
+    if (sp_hash(key, user, pw, pwlen, sp_read_cost(), nh, sizeof nh) == 0) { snprintf(st, sizeof st, "%u", cur); commit(user, stored, nh, st); }
     explicit_bzero(key, sizeof key);
     return rc;
 }
@@ -261,9 +264,19 @@ int main(int argc, char **argv)
             unsigned char k2[SP_KEYLEN];
             for (unsigned v2 = 1; v2 <= 64 && rc == BAD; v2++) {
                 if (v2 == ver || sp_load_pepper(v2, k2)) continue;
-                if (sp_verify(k2, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", v2); set_account_locked(user, s2); rc = OK; }
+                if (sp_verify(k2, user, pw, pwlen, stored) == 1) { char s2[16]; snprintf(s2, sizeof s2, "%u", v2); set_account_locked(user, s2, stored, SP_ACC_PEPPERED); rc = OK; }
             }
             explicit_bzero(k2, sizeof k2);
+        }
+        if (rc == BAD && stored[0] == '$') {           /* a plain hash in a listed account (usermod -p, a password set while the account was pending): accept
+                                                        * the right password once and store it peppered. The pepper protects the hash file against theft,
+                                                        * not against someone who can already write it (review H1/M1/H2). */
+            struct crypt_data *cd = calloc(1, sizeof *cd);
+            if (cd) { char *h = crypt_r(pw, stored, cd); int ok = h && h[0] != '*' && sp_streq_ct(h, stored);
+                      explicit_bzero(cd, sizeof *cd); free(cd);
+                      if (ok) { rc = OK; unsigned cur = sp_current_version(); unsigned char k3[SP_KEYLEN]; char nh[512], st[16];
+                                if (cur && sp_load_pepper(cur, k3) == 0 && sp_hash(k3, user, pw, pwlen, sp_read_cost(), nh, sizeof nh) == 0) { snprintf(st, sizeof st, "%u", cur); commit(user, stored, nh, st); }
+                                explicit_bzero(k3, sizeof k3); } }
         } else if (rc == OK) rehash(user, pw, pwlen, ver, stored);   /* a failure here never fails the login */
     }
 

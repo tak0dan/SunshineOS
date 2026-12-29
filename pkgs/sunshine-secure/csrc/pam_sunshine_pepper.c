@@ -88,9 +88,10 @@ PAM_EXTERN int pam_sm_chauthtok(pam_handle_t *h, int flags, int argc, const char
     unsigned ver = 0;
     int acc = sp_account(user, &ver);
     if (acc < 0) return PAM_AUTHTOK_ERR;
-    /* not listed, or not migrated yet (the next login re-hashes with the pepper): the plain way */
-    if (acc == SP_ACC_NONE || acc == SP_ACC_PENDING) return PAM_IGNORE;
-    if (geteuid() != 0) return PAM_AUTHTOK_ERR;  /* only root-run passwd/chpasswd can write the shadow file anyway */
+    /* not listed, or not migrated yet (the next login re-hashes with the pepper): the plain way. In the UPDATE phase the new password is
+     * asked for first and the state re-read afterwards, so that a login or `enable` during root's prompt cannot change the answer (review H1) */
+    if ((acc == SP_ACC_NONE || acc == SP_ACC_PENDING) && !(flags & PAM_UPDATE_AUTHTOK)) return PAM_IGNORE;
+    if (geteuid() != 0 && acc != SP_ACC_NONE && acc != SP_ACC_PENDING) return PAM_AUTHTOK_ERR;  /* only root-run passwd/chpasswd can write the shadow file anyway */
     unsigned char key[SP_KEYLEN]; char pre[SP_PREHASH_LEN + 1];
     int rc = PAM_AUTHTOK_ERR;
     if (flags & PAM_PRELIM_CHECK) {
@@ -108,7 +109,8 @@ PAM_EXTERN int pam_sm_chauthtok(pam_handle_t *h, int flags, int argc, const char
         if (pam_get_authtok(h, PAM_AUTHTOK, &nw, NULL) != PAM_SUCCESS || !nw) return PAM_AUTHTOK_ERR;
         acc = sp_account(user, &ver);               /* re-read after the prompt: root may have changed the account meanwhile (review N13) */
         if (acc == SP_ACC_NONE || acc == SP_ACC_PENDING) return PAM_IGNORE;
-        if (acc < 0 || strlen(nw) < 8 || sp_load_pepper(ver, key) || sp_prehash(key, SP_KEYLEN, user, nw, strlen(nw), pre)) return PAM_AUTHTOK_ERR;
+        if (geteuid() != 0) return PAM_AUTHTOK_ERR;
+        if (acc < 0 || strlen(nw) < 8 || sp_load_pepper(ver, key) || sp_prehash(key, SP_KEYLEN, user, nw, strlen(nw), pre)) { explicit_bzero(key, sizeof key); explicit_bzero(pre, sizeof pre); return PAM_AUTHTOK_ERR; }
         char *keep = strdup(nw);
         if (keep && pam_set_data(h, "sunshine_pepper_orig", keep, wipe_cb) == PAM_SUCCESS &&
             pam_set_item(h, PAM_AUTHTOK, pre) == PAM_SUCCESS) rc = PAM_SUCCESS;

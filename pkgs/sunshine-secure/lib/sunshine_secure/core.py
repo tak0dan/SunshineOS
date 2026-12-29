@@ -37,8 +37,8 @@ def tr(text):
 
 class _Lock:
     """the same locks as the setuid checker: <secure>/.lock (flock) and, on a real root, the shadow-utils lock (lckpwdf = fcntl on /etc/.pwd.lock)"""
-    def __init__(self, s, shadow=False):
-        self.s, self.shadow, self.fds = s, shadow, []
+    def __init__(self, s, shadow=False, wait=5):
+        self.s, self.shadow, self.fds, self.wait = s, shadow, [], wait
 
     def __enter__(self):
         import fcntl, time
@@ -48,7 +48,7 @@ class _Lock:
             paths.append(("/etc/.pwd.lock", fcntl.lockf, fcntl.LOCK_EX | fcntl.LOCK_NB))
         for path, fn, mode in paths:
             fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
-            for _ in range(50):
+            for _ in range(int(self.wait * 10)):
                 try:
                     fn(fd, mode); break
                 except OSError:
@@ -65,8 +65,8 @@ class _Lock:
 
 
 class S:
-    def lock(self, shadow=False):
-        return _Lock(self, shadow)
+    def lock(self, shadow=False, wait=5):
+        return _Lock(self, shadow, wait)
 
     def __init__(self, root="/"):
         self.root = root
@@ -101,15 +101,36 @@ class S:
         body = version.to_bytes(2, "big") + key
         return base64.b32encode(body + hashlib.sha256(body).digest()[:2]).decode().rstrip("=")
 
+    def _next_version(self):
+        """above everything that is named anywhere: key files, `current`, the accounts, the vault version (a lost key must never be re-numbered)"""
+        named = list(self.versions()) + [self.current()]
+        for st in self.accounts().values():
+            m = re.fullmatch(r"(?:unpepper:)?(\d+)", st)
+            if m: named.append(int(m.group(1)))
+        try: named.append(int(open(self.p(SECURE + "/pepper.d/vault-version")).read().strip()))
+        except (OSError, ValueError): pass
+        return max(named + [0]) + 1
+
     def new_pepper(self, key=None, version=None):
-        """generate (or import: recovery) a pepper version; returns (version, recovery code)"""
+        """generate (or import: recovery) a pepper version; returns (version, recovery code). The version file is created exclusively under the lock"""
         key = key or secrets.token_bytes(32)
-        v = version or (self.versions() or [0])[-1] + 1
-        os.makedirs(self.p(SECURE + "/pepper.d"), mode=0o700, exist_ok=True)
-        os.chmod(self.p(SECURE), 0o700); os.chmod(self.p(SECURE + "/pepper.d"), 0o700)
-        self._write_secret(SECURE + "/pepper.d/v%d.key" % v, key.hex() + "\n", 0o400)
-        if v >= self.current():
-            self._write_secret(SECURE + "/pepper.d/current", "%d\n" % v, 0o600)
+        with self.lock():
+            v = version or self._next_version()
+            os.makedirs(self.p(SECURE + "/pepper.d"), mode=0o700, exist_ok=True)
+            os.chmod(self.p(SECURE), 0o700); os.chmod(self.p(SECURE + "/pepper.d"), 0o700)
+            final = self.p(SECURE + "/pepper.d/v%d.key" % v); tmp = final + ".new"
+            if os.path.lexists(tmp): os.unlink(tmp)
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o400)
+            with os.fdopen(fd, "w") as f:
+                f.write(key.hex() + "\n"); f.flush(); os.fsync(f.fileno())
+            try:
+                os.link(tmp, final)                      # fails if the version exists: never replaced
+            except FileExistsError:
+                raise SecureError("pepper v%d exists already: not overwritten" % v)
+            finally:
+                os.unlink(tmp)
+            if v >= self.current():
+                self._write_secret(SECURE + "/pepper.d/current", "%d\n" % v, 0o600)
         return v, self.encode(key, v)
 
     # ---- accounts
@@ -176,8 +197,11 @@ class S:
         v_code, key = int.from_bytes(body[:2], "big"), body[2:]
         if v_code < 1 or (version is not None and version != v_code):
             raise SecureError("this code is for pepper v%d, not v%s" % (v_code, version))
-        if os.path.exists(self.p(SECURE + "/pepper.d/v%d.key" % v_code)):
-            raise SecureError("pepper v%d exists already: not overwritten" % v_code)
+        have = self.p(SECURE + "/pepper.d/v%d.key" % v_code)
+        if os.path.exists(have):
+            if open(have).read().strip() == key.hex():
+                return v_code                            # the same key is already there: nothing to do
+            raise SecureError("pepper v%d exists with a DIFFERENT key (enable ran again after the keys were lost?). Move %s away and run recover again, or `reset` the accounts" % (v_code, have))
         v = self.new_pepper(key, v_code)[0]
         if not os.path.exists(self.p(SECURE + "/pepper.d/vault-version")):
             self._write_secret(SECURE + "/pepper.d/vault-version", "%d\n" % v, 0o600)
@@ -219,20 +243,33 @@ class S:
 
     def reset(self, user, passwd_cmd=None):
         """pepper lost or password forgotten: drop the account from the list, let root set a password the plain way, list it again as pending.
-        If passwd fails the previous entry is put back (an account must never be left unlisted with a peppered hash by our own doing)"""
+        Whatever happens in between (Ctrl-C, no passwd, a failed lock), the decision is made from the shadow hash: unchanged = the old entry is
+        put back, changed = the account is listed as pending"""
+        import signal
         if user not in self.shadow():
             raise SecureError("no such account")
+        before = self.shadow()[user]
         with self.lock():
             acc = self.accounts(); prev = acc.pop(user, None); self._set_accounts(acc)
-        rc = subprocess.run(passwd_cmd or ["passwd", user]).returncode
-        with self.lock():
-            acc = self.accounts()                        # re-read: other accounts may have changed while passwd ran
-            if rc:
-                if prev is not None: acc[user] = prev
-                self._set_accounts(acc)
-                raise SecureError("passwd failed: the entry of %s was restored" % user)
-            if self.versions():
-                acc[user] = "pending"; self._set_accounts(acc)
+        old = signal.signal(signal.SIGINT, signal.SIG_IGN)       # the child gets the interrupt; we must reach the restore code
+        try:
+            try:
+                subprocess.run(passwd_cmd or ["passwd", user])
+            except OSError:
+                pass
+        finally:
+            signal.signal(signal.SIGINT, old)
+            changed = self.shadow().get(user) != before
+            try:
+                with self.lock(wait=40):                         # the checker may hold it while it waits for the shadow lock (up to 15 s)
+                    acc = self.accounts()                        # re-read: other accounts may have changed while passwd ran
+                    if changed and self.versions(): acc[user] = "pending"
+                    elif not changed and prev is not None: acc[user] = prev
+                    self._set_accounts(acc)
+            except SecureError:
+                print("sunshine-secure: could not update the account list; run: sunshine-secure enable --user %s" % user, file=sys.stderr)
+        if not changed:
+            raise SecureError("the password did not change: the entry of %s was restored" % user)
 
     def scrub(self):
         """/etc/shadow- keeps the previous shadow file: after migration it still holds the plain hashes. Make it equal to the current file."""
@@ -250,7 +287,9 @@ class S:
         os.replace(tmp, dst)
 
     def tune(self, target_ms=500):
-        helper = self.p(os.environ.get("SUNSHINE_SECURE_HELPER", HELPER))
+        helper = self.p(HELPER)
+        if os.path.realpath(self.root) != "/" and os.environ.get("SUNSHINE_SECURE_HELPER", "").startswith("/"):
+            helper = os.environ["SUNSHINE_SECURE_HELPER"]       # tests with a fake root only
         pick = 11
         for c in range(3, 12):
             ms = int(subprocess.run([helper, "--bench", str(c)], capture_output=True, text=True, check=True).stdout.strip())
@@ -294,7 +333,7 @@ class S:
         text = re.sub(r"(?m)^%s\n.*?^%s\n" % (re.escape(BEGIN), re.escape(END)), "", text, flags=re.S)
         if not remove:
             lines = text.splitlines(keepends=True)
-            ai = next((i for i, l in enumerate(lines) if re.match(r"auth\s+\S+\s+pam_unix\.so", l)), None)
+            ai = next((i for i, l in enumerate(lines) if re.match(r"auth\s+(\[[^\]]*\]|\S+)\s+pam_unix\.so", l)), None)
             if ai is None:
                 return                                   # this file does not authenticate with pam_unix directly (it includes system-auth)
             if not re.match(r"auth\s+(required|requisite)\s+pam_unix\.so", lines[ai]):
@@ -395,6 +434,7 @@ class S:
             if m is None or m & 0o077:
                 add("pepper-mode", "fail", "pepper v%d readable by others (%s)" % (v, oct(m or 0)))
         acc, sh, cur = self.accounts(), self.shadow(), self.current()
+        if cur and cur not in self.versions(): add("current-key-missing", "fail", "current pepper v%d has no key file: logins of accounts on it fail closed (run: sunshine-secure recover, or reset)" % cur)
         for u, s in sorted(acc.items()):
             if s == "pending": add("pending:" + u, "warn", tr("%s will be protected at the next login") % u)
             elif s.startswith("unpepper:"): add("unpepper:" + u, "warn", tr("%s will get a plain hash again at the next login") % u)
@@ -415,7 +455,7 @@ class S:
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             try: t = open(os.path.join(d, f)).read()
             except OSError: continue
-            if f != "system-auth" and re.search(r"(?m)^auth\s+\S+\s+pam_unix\.so", t) and "pam_sunshine_pepper.so" not in t:
+            if f != "system-auth" and re.search(r"(?m)^auth\s+(\[[^\]]*\]|\S+)\s+pam_unix\.so", t) and "pam_sunshine_pepper.so" not in t:
                 add("pam-direct:" + f, "warn", tr("/etc/pam.d/%s calls pam_unix directly: peppered accounts cannot log in through it") % f)
         add("pam", "ok" if "pam_sunshine_pepper.so" in pam else "fail", (tr("PAM stack contains the pepper module") if "pam_sunshine_pepper.so" in pam else tr("PAM stack does NOT contain the pepper module")))
         try:
