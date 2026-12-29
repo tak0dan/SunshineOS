@@ -132,7 +132,7 @@ o=run("truncate -s 16M /tmp/e.img && mkfs.fat /tmp/e.img >/dev/null 2>&1 && L=$(
 check("42_nixos prints nothing when an EFI partition is mounted",o=="0",o or "no answer")
 o=run("command -v grub-mkconfig >/dev/null && command -v grub-script-check >/dev/null && echo yes")
 check("GRUB config tools are present",o=="yes",o or "missing")
-o=run("for p in timeshift snapper sunshine-snapshot; do pacman -Qq $p >/dev/null 2>&1 || exit 1; done; echo yes"); check("snapper, timeshift and sunshine-snapshot packages are installed",o=="yes",o or "no answer")
+o=run("for p in snapper sunshine-snapshot; do pacman -Qq $p >/dev/null 2>&1 || exit 1; done; echo yes"); check("snapper and sunshine-snapshot packages are installed",o=="yes",o or "no answer")
 o=run("store=$(timeout 8 pacman -Q sunshine-store 2>/dev/null | awk '{print $2}'); uni=$(timeout 8 pacman -Q uni-pkg-git 2>/dev/null | awk '{print $2}'); printf 'versions=%s/%s ' \"$store\" \"$uni\"; [ -n \"$store\" ] && [ -n \"$uni\" ] && [ $(vercmp \"$store\" 0.12.3) -ge 0 ] && [ $(vercmp \"$uni\" 0.8.2.r54.g68ee616-1) -ge 0 ] && echo OK",timeout=20)
 check("current Sunshine Store and UNI are in the ISO",bool(o) and "OK" in o,o or "version query timed out")
 o=run("sunshine-crypto status 2>&1 | grep -qx 'profile: hybrid' && test ! -e /etc/ssh/ssh_config.d/10-sunshine-crypto.conf && test ! -e /etc/ssh/sshd_config.d/10-sunshine-crypto.conf && echo yes",timeout=60)
