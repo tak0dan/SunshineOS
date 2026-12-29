@@ -383,7 +383,7 @@ def find(cfg, rid):
     return r
 
 
-def enable(rid, level=None):
+def enable(rid, level=None, record=True):
     cfg = load()
     if rid in cfg["always_on"]:
         say(f"{rid} is always enabled.")
@@ -408,7 +408,8 @@ def enable(rid, level=None):
     except Fail as e:
         open(CONF, "w").write(backup)
         raise Fail(f"the database sync failed, pacman.conf was put back: {e}")
-    save_optional(sorted(set(optional_enabled()) | {rid}))
+    if record:           # `sun apply` is the Sun's own wish, not the user's choice: it is not remembered as optional=
+        save_optional(sorted(set(optional_enabled()) | {rid}))
     ui.ok(f"{r['name']} enabled ({', '.join(n for n, _ in sects)}).")
 
 
@@ -501,7 +502,7 @@ def sun_cmd(args):
         return
     for rid in wanted:
         if rid not in on:
-            enable(rid)
+            enable(rid, record=False)
     if DRY:
         ui.ok("Dry run: nothing was changed.")
         return

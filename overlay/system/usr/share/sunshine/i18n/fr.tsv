@@ -1325,3 +1325,6 @@ Review	Récapitulatif
 ☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Composer un Soleil\nMélangez modules, couleurs et logo en votre propre Soleil
 Sunshine Ferum carries the Rust versions of the Sunshine tools (<tool>-rust). They are alpha: the original tools stay installed and keep working.	Sunshine Ferum fournit les versions en Rust des outils Sunshine (<tool>-rust). Elles sont en alpha : les outils d'origine restent installés et continuent de fonctionner.
 Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood). They are alpha: the original tools stay installed and keep working.	Sunshine Sangvine fournit les versions en Blood des outils Sunshine (<tool>-blood). Elles sont en alpha : les outils d'origine restent installés et continuent de fonctionner.
+repositories	dépôts
+overrides	remplacements
+repository no longer enabled	dépôt n'est plus activé

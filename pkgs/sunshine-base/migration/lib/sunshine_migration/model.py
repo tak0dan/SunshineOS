@@ -8,6 +8,13 @@ So by construction a sun is the union of its features and its look; the tests ch
   add-on keys: id name description packages sunshine apps files rest requires conflicts{id: why} services{enable,disable}
                commands{enable,disable,before_leave} config[{file,key,value,off}] warn_leave network
   flavor key `base`: arch (default) | nixos | gentoo | templeos ... : only arch suns can be migrated to or built from.
+
+Inheritance (docs/EDITIONS.md): a sun may name a `parent` (another sun). Its own lists are DELTAS: the parent's features are not copied, they stay the
+parent's features (one stable id, `source` = the sun that defines them) and a feature knows every sun that contains it (`of`). So a child's composition is
+its own features plus every feature of its parent chain, each once. `overrides` [{feature, replace, with}] swaps one package of an inherited feature for
+another: it becomes the feature `override-<with>` (source = the child, requires the inherited feature, `replaces` = [package], `provenance` =
+"overrides <parent>:<package> with <package>"); the inherited feature itself is untouched, so the parent is still exactly itself. `repos` (family
+repositories the sun switches on) and `repo_order` (permutation of the family sections) are inherited from the nearest sun that has them.
 """
 import json
 import os
@@ -36,6 +43,32 @@ def load_suns(path):
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return dict(sorted(out.items(), key=lambda kv: kv[1].get("order", 99)))
+
+
+def chain(suns, sid):
+    """[sid, parent, grandparent ...]: an unknown parent or a cycle ends the chain (never an error)."""
+    out = []
+    while sid in suns and sid not in out and len(out) < 8:
+        out.append(sid)
+        sid = suns[sid].get("parent")
+    return out
+
+
+def family_repos(suns, sid):
+    """Family repository ids (ferum, sangvine) the sun and its parents switch on, once each."""
+    out = []
+    for s in chain(suns, sid):
+        out += [r for r in suns[s].get("repos", []) if isinstance(r, str) and r not in out]
+    return out
+
+
+def family_order(suns, sid, default):
+    """Section order of the family: the nearest `repo_order` of the chain that is a permutation of `default`, else `default` (same rule as repo_order.py)."""
+    for s in chain(suns, sid):
+        want = suns[s].get("repo_order")
+        if isinstance(want, list) and len(want) == len(default) and set(want) == set(default):
+            return list(want)
+    return list(default)
 
 
 def base_of(sun):
@@ -131,14 +164,29 @@ def derive(suns, path):
             f["apps"] = list(m.get("apps", []))
             f["moon"] = m["id"]
             add(f)
+    for sid, sun in suns.items():                # overrides: a feature of the child that swaps a package of an inherited feature
+        for ov in sun.get("overrides", []) if migratable(sun)[0] else []:
+            try:
+                target = feats[ov["feature"]]
+                old, new = ov["replace"], ov["with"]
+            except (KeyError, TypeError):
+                continue
+            if target["source"] not in chain(suns, sun.get("parent")) or old not in target["packages"] or not NAME.fullmatch(str(new)):
+                continue
+            fid = f"override-{new}" if f"override-{new}" not in feats else f"{sid}-override-{new}"
+            f = blank(fid, sid, "feature", f"{new} instead of {old}", f"{sid} overrides {target['source']}:{old} with {new}")
+            f["packages"], f["replaces"], f["overrides"], f["requires"] = [new], [old], ov["feature"], [ov["feature"]]
+            f["provenance"] = f"overrides {target['source']}:{old} with {new}"
+            add(f)
     for f in feats.values():
         f.pop("_prefixes", None)
+        f["of"] = [sid for sid in suns if f["source"] in chain(suns, sid)]       # every sun whose composition contains this feature
     return feats
 
 
 def sun_features(feats, sun_id):
     """The non-look, non-moon features that make up a sun."""
-    return [f["id"] for f in feats.values() if f["source"] == sun_id and f["kind"] == "feature"]
+    return [f["id"] for f in feats.values() if f["kind"] == "feature" and sun_id in f.get("of", [f["source"]])]
 
 
 def moons_of(feats, sun_id):

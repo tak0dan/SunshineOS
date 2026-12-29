@@ -155,6 +155,7 @@ class FamilyMembers(Base):
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("wants : sangvine ferum", r.stdout); self.assertEqual(self.conf(), CONF)
         self.assertEqual(self.run_tool("sun", "apply").returncode, 0)
         self.assertEqual(self.order()[5:], ["sunshine-sangvine", "sunshine-ferum", "sunshine"])
+        self.assertFalse((self.t / "etc/repos.conf").exists(), "the Sun's own repositories are not remembered as the user's optional= choice")
         once = self.conf(); self.assertEqual(self.run_tool("sun", "apply").returncode, 0); self.assertEqual(self.conf(), once)
         self.assertEqual(self.run_tool("sun", "apply", "sol").returncode, 0)             # applying another Sun's wishes never switches anything off
         self.assertIn("[sunshine-ferum]", self.conf())

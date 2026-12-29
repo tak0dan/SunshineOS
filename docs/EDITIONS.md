@@ -52,6 +52,19 @@ Vega, Deneb and Arcturus from the first proposal are moons too: the names above 
 - Packaging rule: a `sunshine-*` package ships only Sunshine-specific files and depends only on other `sunshine-*` packages; upstream applications are listed in the JSON.
 
 
+## Child Suns: `parent`, `overrides`, `repos`, `repo_order`
+
+A Sun may be the child of another Arch Sun (Sangvinius is the child of Ferruginea: it inherits everything and replaces, tool by tool, the Rust versions by Blood ones). The flavor JSON keys (all optional; the resolver is `model.py` of `sunshine-migration`, the repository side is `repo_order.py`, both tested):
+
+| Key | Meaning |
+|---|---|
+| `parent` | id of another Sun. The child's own lists (`packages`, `sunshine`, `apps`, `addons`, `moons`) are **deltas**: nothing of the parent is copied. An unknown parent or a cycle ends the chain; it is never an error. |
+| `overrides` | `[{"feature": "<inherited feature id>", "replace": "<package>", "with": "<package>"}]`. Becomes the child's feature `override-<with>` (it `requires` the inherited feature, `replaces` the package, `provenance` = `overrides ferruginea:<package> with <package>`). The inherited feature is not edited, so the parent stays exactly itself. An override that names a feature outside the parent chain or a package the feature does not have is ignored. |
+| `repos` | family repositories the Sun switches on (`ferum`, `sangvine`); inherited, each once. |
+| `repo_order` | permutation of the family sections; the nearest one in the chain that is a permutation wins (docs/REPOSITORIES.md). |
+
+Features keep one stable id and `source` = the Sun that defines them; each also lists in `of` every Sun whose composition contains it, so `sun_features(child)` is the parent's features plus the child's own, each once, and a set of features equals a Sun only when it is exactly that Sun's set. A migration Ferruginea <-> Sangvinius therefore only touches the overridden packages (the plan of the test: one feature added, one package installed, one removed), the visual look and the repository set. `plan` shows `overrides`, `repos` (`order`, `enabled_before`, `enabled_after`, `switch_on`, `switch_off`) and `packages_repo_lost` (installed packages from a repository that would no longer be enabled: refused until `--keep-repo-packages`). Repositories the user switched on by hand (`optional=` in `/etc/sunshine/repos.conf`) are kept. Visual inheritance (palette deltas on the parent's art) is not part of this resolver yet: a child has its own `sunshine-art-*` package.
+
 ## More Suns on the Starmap
 
 | Sun | Purpose | State |
