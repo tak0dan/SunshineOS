@@ -14,7 +14,7 @@ license=('GPL-3.0-or-later' 'LGPL-3.0-or-later')   # tools GPL, include/cursed.h
 makedepends=('gcc' 'make')
 options=('!debug')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/tak0dan/cursedc/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('aa98226fed19e733747d085f9615fc34f851f5ad95eefcf1f07cdad13ac1b2f5')
+sha256sums=('8393ddb741771338f5c8062bac91693098162d49038a28ea0f221e3152fd1e65')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver"
