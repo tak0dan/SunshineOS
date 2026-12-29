@@ -1,0 +1,10 @@
+[Unit]
+Description=Clean up modules from old kernels
+ConditionPathExistsGlob=/usr/lib/modules/[0-9]*
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sunshine-modules-cleanup --running-kernel %v
+
+[Install]
+WantedBy=basic.target

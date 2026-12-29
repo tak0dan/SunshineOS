@@ -103,6 +103,7 @@
 /usr/local/lib/sunshine/i18n.py
 /usr/local/lib/sunshine/if-sunshine
 /usr/local/lib/sunshine/initcpio-dropins.sh
+/usr/local/lib/sunshine/kernel-dirs.sh
 /usr/local/lib/sunshine/nvidia.sh
 /usr/local/lib/sunshine/repo_order.py
 /usr/local/lib/sunshine/sunshine_news.py
@@ -376,6 +377,7 @@
 /usr/share/sunshine/migrations/0025-vbox-modules-quiet.sh
 /usr/share/sunshine/migrations/0026-sunshine-marker.sh
 /usr/share/sunshine/migrations/0027-stale-boot-leftovers.sh
+/usr/share/sunshine/migrations/0028-ioscheduler-rule-disks-only.sh
 /usr/share/sunshine/news.json
 /usr/share/sunshine/pacman-replaces.tsv
 /usr/share/sunshine/repos.toml
