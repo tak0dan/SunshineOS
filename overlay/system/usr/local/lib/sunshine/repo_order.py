@@ -2,7 +2,7 @@
 """The one place that knows the order of the repositories in pacman.conf (and the only code that reorders them).
 
 Order, top to bottom:  [options], repositories that sunshine-repos put on top on purpose (CachyOS optimized builds),
-core, extra, multilib, chaotic-aur, sunshine, then every other repository (garuda, athena, a user's own ...) in the order it already had.
+core, extra, multilib, chaotic-aur when present, BlackArch when present, sunshine, then every other repository (garuda, athena, a user's own ...) in the order it already had.
 pacman takes a package from the FIRST repository that has it, so this order decides who wins. A listed repository that is missing
 stays missing (this module never adds one); the others keep the same relative order. Whole blocks move: the lines of the section
 (Server, Include, SigLevel, Usage ...) and the comment lines right above its header.
@@ -20,11 +20,11 @@ import subprocess
 import sys
 import tempfile
 
-CANON = ("core", "extra", "multilib", "chaotic-aur", "sunshine")
+CANON = ("core", "extra", "multilib", "chaotic-aur", "blackarch", "sunshine")
 DEFAULT_TOP = ("cachyos",)          # shortcut: fallback when repos.toml cannot be read; the real list is every place = "top" there
 REPOS_TOML = "/usr/share/sunshine/repos.toml"
 OLD_COMMENT = re.compile(r"^# The Sunshine repository is last[^\r\n]*", re.M)
-NEW_COMMENT = ("# The Sunshine repository comes after core, extra, multilib and Chaotic-AUR and before any other repository: "
+NEW_COMMENT = ("# The Sunshine repository comes after core, extra, multilib, Chaotic-AUR and BlackArch and before any other repository: "
                "the same package name there never wins over Arch")
 HEADER = re.compile(r"^\s*\[([^\]\s][^\]]*)\]\s*$")
 COMMENTED_CONFIG = re.compile(r"^\s*#\s*(\[|[A-Za-z]+\s*=)")      # "#[multilib-testing]", "#Include = ..." are not a header's own comment

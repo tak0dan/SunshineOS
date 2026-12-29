@@ -97,7 +97,7 @@ def _repo_order_applies(ctx):
 
 
 @check("repo-order", "Repository order", "repositories",
-       "the order of the repositories in pacman.conf: core, extra, multilib, chaotic-aur, sunshine, then the others (decided by repo_order.py)",
+       "the order of the repositories in pacman.conf: core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others (decided by repo_order.py)",
        "pacman takes a package from the first repository that has it, so the order decides which one wins", 8, _repo_order_applies,
        lambda c, r: [Step(["python3", repo_order_path(c), "fix", "--quiet"], "put the repositories in the canonical order (a backup FILE.pre-repo-order is made)")])
 def repo_order(ctx):

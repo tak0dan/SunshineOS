@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""repo_order.py: core, extra, multilib, chaotic-aur, sunshine, then the others. Table-driven, on fake pacman.conf files."""
+"""repo_order.py: core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others. Table-driven, on fake pacman.conf files."""
 import importlib.util, os, pathlib, shutil, stat, subprocess, sys, tempfile, unittest
 
 SRC = pathlib.Path(__file__).resolve().parent.parent
@@ -16,6 +16,7 @@ def sec(name, body="Include = /etc/pacman.d/mirrorlist"):
 
 S = sec("sunshine", "SigLevel = PackageRequired DatabaseOptional\nServer = https://example.invalid/repo")
 C = sec("chaotic-aur", "Include = /etc/pacman.d/chaotic-mirrorlist")
+B = sec("blackarch", "Server = https://blackarch.example/$repo/os/$arch")
 G = sec("garuda", "Include = /etc/pacman.d/chaotic-mirrorlist")
 OWN = sec("mine", "Server = file:///srv/mine")
 ARCH = sec("core") + sec("extra") + sec("multilib")
@@ -23,10 +24,13 @@ ARCH = sec("core") + sec("extra") + sec("multilib")
 CASES = [
     # name, input, expected repo order
     ("all in order", OPT + ARCH + C + S, ["core", "extra", "multilib", "chaotic-aur", "sunshine"]),
+    ("blackarch after chaotic", OPT + ARCH + C + B + S, ["core", "extra", "multilib", "chaotic-aur", "blackarch", "sunshine"]),
+    ("blackarch moves after multilib when chaotic is missing", OPT + S + B + ARCH, ["core", "extra", "multilib", "blackarch", "sunshine"]),
+    ("blackarch before sunshine when chaotic is missing", OPT + ARCH + S + B, ["core", "extra", "multilib", "blackarch", "sunshine"]),
     ("sunshine before chaotic", OPT + sec("core") + sec("extra") + sec("multilib") + S + C, ["core", "extra", "multilib", "chaotic-aur", "sunshine"]),
     ("missing multilib", OPT + sec("core") + sec("extra") + S + C, ["core", "extra", "chaotic-aur", "sunshine"]),
     ("missing chaotic-aur", OPT + S + ARCH, ["core", "extra", "multilib", "sunshine"]),
-    ("garuda before sunshine", OPT + ARCH + C + G + S, ["core", "extra", "multilib", "chaotic-aur", "sunshine", "garuda"]),
+    ("garuda before sunshine", OPT + ARCH + C + B + G + S, ["core", "extra", "multilib", "chaotic-aur", "blackarch", "sunshine", "garuda"]),
     ("garuda above core", OPT + G + ARCH + C + S, ["core", "extra", "multilib", "chaotic-aur", "sunshine", "garuda"]),
     ("custom repos keep their relative order", OPT + OWN + sec("zzz") + ARCH + S + sec("aaa"), ["core", "extra", "multilib", "sunshine", "mine", "zzz", "aaa"]),
     ("options only", OPT, []),
@@ -84,7 +88,7 @@ class Table(unittest.TestCase):
         text = OPT + "# The Sunshine repository is last: the same package name in any other repository wins\n" + S.replace("\n\n", "\n\n", 1) + sec("core")
         new, _ = ro.reorder(text)
         self.assertNotIn("is last", new)
-        self.assertIn("comes after core, extra, multilib and Chaotic-AUR", new)
+        self.assertIn("comes after core, extra, multilib, Chaotic-AUR and BlackArch", new)
 
     def test_cachyos_group_placed_on_top_stays_on_top(self):
         grp = "# >>> sunshine-repos: cachyos\n[cachyos-v3]\nInclude = m\n\n[cachyos-core-v3]\nInclude = m\n# <<< sunshine-repos: cachyos\n\n"

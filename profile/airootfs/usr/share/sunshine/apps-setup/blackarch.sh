@@ -19,4 +19,5 @@ for FPR in "${SIGNERS[@]}"; do
 done
 grep -q '^\[blackarch\]' "$PACMAN_CONF" ||
   printf '\n[blackarch]\nServer = https://ftp.halifax.rwth-aachen.de/blackarch/$repo/os/$arch\n' >> "$PACMAN_CONF"
+sunshine-repo order fix --quiet || { echo "BlackArch was added, but pacman.conf repository order could not be fixed"; exit 1; }
 pacman -Sy --noconfirm || exit 1

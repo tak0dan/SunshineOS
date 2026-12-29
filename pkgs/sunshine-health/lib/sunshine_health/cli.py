@@ -39,6 +39,7 @@ def parser():
     p.add_argument("--dry-run", action="store_true", help="with --fix: show the exact commands, change nothing")
     p.add_argument("--yes", action="store_true", help="allow the risky repair steps without asking")
     p.add_argument("--ask", action="store_true", help="ask before every repair step")
+    p.add_argument("--non-interactive", action="store_true", help="never prompt on stdin; skip repairs that need confirmation")
     p.add_argument("--confirm", metavar="TEXT", help="the typed confirmation some repairs need (e.g. 'repair /dev/sdb2')")
     p.add_argument("--json", action="store_true", help="machine-readable output (same content)")
     p.add_argument("--brief", action="store_true", help="one line per check")
@@ -195,7 +196,7 @@ def main(argv=None):
         say = (lambda *_: None) if o.json else print
         if not o.json:
             print(render(before, color, True, True))
-        ask = (lambda q: input("  " + q + " ")) if sys.stdin.isatty() and not o.json else None
+        ask = (lambda q: input("  " + q + " ")) if sys.stdin.isatty() and not o.json and not o.non_interactive else None
         outcomes = apply_fixes(ctx, rep, {"dry_run": o.dry_run, "yes": o.yes, "ask": o.ask}, say, ask, o.confirm)
         if o.dry_run:
             return rep.exit_code()

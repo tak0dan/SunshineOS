@@ -81,8 +81,16 @@ case "$cmd" in
     left=0 hard=0   # exit 0 all done, 75 something waits (password, network, helper): not a failed boot service, 1 something failed
     for f in "$PEND"/*; do
       [ -e "$f" ] || break; id=$(basename "$f"); [ -n "$(field "$id" id)" ] || { rm -f "$f"; continue; }
-      missing=0; for p in $(field $id pkgs); do pacman -Qq "$p" >/dev/null 2>&1 || missing=1; done
-      [ $missing = 0 ] || { log "$id: its packages are not installed yet: kept in the queue"; continue; }
+      missing_pkgs=(); for p in $(field "$id" pkgs); do pacman -Qq "$p" >/dev/null 2>&1 || missing_pkgs+=("$p"); done
+      if [ ${#missing_pkgs[@]} -gt 0 ]; then
+        if ! online; then log "$id: packages are not installed and the system is offline: kept in the queue"; continue; fi
+        log "$id: installing selected packages that are still missing: ${missing_pkgs[*]}"
+        if ! pacman -S --needed --noconfirm "${missing_pkgs[@]}" >>"$LOG" 2>&1; then
+          log "$id: package installation failed: kept in the queue"; continue
+        fi
+        missing=0; for p in "${missing_pkgs[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || missing=1; done
+        [ $missing = 0 ] || { log "$id: packages are still not installed: kept in the queue"; continue; }
+      fi
       ok=1; aur=$(field $id aur); setup=$(field $id setup)
       if [ -n "$aur" ]; then
         h=$(aur_helper)

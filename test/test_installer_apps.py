@@ -529,6 +529,41 @@ class FirstUpdate(unittest.TestCase):
         self.assertFalse(self.done())
 
 
+class ApplyMissingSelectedPackages(unittest.TestCase):
+    def setUp(self):
+        self.r = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.r)
+        for d in ("bin", "fake", "var/lib/sunshine/pending", "usr/share/sunshine/apps-setup"):
+            (self.r / d).mkdir(parents=True)
+        (self.r / "usr/share/sunshine/catalogue.toml").write_text(
+            '[[app]]\nid="blackarch"\nsunshine=["sunshine-blackarch-repo"]\nsetup="blackarch"\n')
+        (self.r / "usr/share/sunshine/apps-setup/blackarch.sh").write_text(
+            '#!/bin/sh\necho "$*" > "$SUNSHINE_APPS_ROOT/fake/setup"\n')
+        (self.r / "usr/share/sunshine/apps-setup/blackarch.sh").chmod(0o755)
+        (self.r / "var/lib/sunshine/pending/blackarch").touch()
+        scripts = {
+            "curl": "#!/bin/sh\nexit 0\n",
+            "pacman": '''#!/bin/sh
+if [ "$1" = -Qq ]; then grep -qx "$2" "$SUNSHINE_APPS_ROOT/fake/installed" 2>/dev/null; exit $?; fi
+if [ "$1" = -S ]; then for p in "$@"; do case "$p" in -*) ;; *) echo "$p" >> "$SUNSHINE_APPS_ROOT/fake/installed";; esac; done; exit 0; fi
+exit 2
+'''
+        }
+        for name, body in scripts.items():
+            f = self.r / "bin" / name
+            f.write_text(body)
+            f.chmod(0o755)
+
+    def test_apply_installs_missing_selected_repo_package_before_setup(self):
+        env = dict(os.environ, SUNSHINE_APPS_ROOT=str(self.r), APPS_USER="tester",
+                   PATH=f"{self.r}/bin:{os.environ['PATH']}")
+        result = subprocess.run(["bash", str(APPS), "apply"], env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("sunshine-blackarch-repo", (self.r / "fake/installed").read_text())
+        self.assertTrue((self.r / "fake/setup").exists())
+        self.assertFalse((self.r / "var/lib/sunshine/pending/blackarch").exists())
+
+
 class AurPassword(unittest.TestCase):
     """B5 of research/210: an update must never stop in the middle at an unexplained sudo password prompt."""
     def setUp(self):
