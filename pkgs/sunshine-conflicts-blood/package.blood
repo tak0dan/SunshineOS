@@ -1,0 +1,5 @@
+Package {
+    name: "sunshine_conflicts_blood"
+    version: "0.1.0"
+    entry: "sunshine_conflicts_blood.main"
+}

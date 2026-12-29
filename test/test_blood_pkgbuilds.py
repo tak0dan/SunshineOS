@@ -1,0 +1,57 @@
+"""The <tool>-blood packages: structure of the PKGBUILDs and the shared sources. Needs no toolchain."""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space")
+PINNED_SHA = "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6"   # blood-0.0.26-linux-x86_64.tar.gz from SHA256SUMS.txt
+
+
+class Blood(unittest.TestCase):
+    def pkgbuild(self, tool):
+        return (ROOT / "pkgs" / f"{tool}-blood" / "PKGBUILD").read_text()
+
+    def test_each_tool_has_its_own_package_beside_the_original(self):
+        for t in TOOLS:
+            text = self.pkgbuild(t)
+            self.assertIn(f"pkgname={t}-blood\n", text)
+            self.assertIn(f'install -Dm755 "$srcdir/{t}-blood" "$pkgdir/usr/bin/{t}-blood"', text)
+            self.assertTrue((ROOT / "overlay/system/usr/local/bin" / t).exists(), t)
+            self.assertNotRegex(text, r"(?m)^(conflicts|replaces|provides)=", f"{t}-blood must not touch the original")
+
+    def test_compiler_is_pinned_by_version_and_sha256(self):
+        for t in TOOLS:
+            text = self.pkgbuild(t)
+            self.assertRegex(text, r"(?m)^_blood=\d+\.\d+\.\d+$")
+            self.assertIn(PINNED_SHA, text)
+            self.assertIn("BLOOD_TOOLCHAIN=local", text)
+            self.assertIn("BLOOD_CPU=generic", text)   # the default x86-64-v3 needs AVX2
+
+    def test_licences_and_notices(self):
+        for t in TOOLS:
+            text = self.pkgbuild(t)
+            self.assertIn("license=('GPL-3.0-or-later' 'MIT')", text)
+            for n in ("BLOOD-LICENSE-MIT", "THIRD-PARTY-NOTICES.md", "UNICODE-LICENSE.txt"):
+                self.assertIn(n, text)
+            for f in ("main.blood", "common.blood"):
+                self.assertTrue((ROOT / "pkgs" / f"{t}-blood" / f).read_text().startswith("// SPDX-License-Identifier: GPL-3.0-or-later"), f"{t} {f}")
+
+    def test_opt_in_not_in_base_or_iso(self):
+        base = (ROOT / "pkgs/sunshine-base/PKGBUILD").read_text()
+        for t in TOOLS:
+            self.assertNotIn(f"{t}-blood", base)
+            for lst in list((ROOT / "profile").glob("packages*")) + [ROOT / "components.toml"]:
+                self.assertNotIn(f"{t}-blood", lst.read_text(), lst.name)
+
+    def test_shared_common_source_is_identical(self):
+        texts = {t: re.sub(r"(?m)^namespace .*$", "", (ROOT / "pkgs" / f"{t}-blood" / "common.blood").read_text()) for t in TOOLS}
+        self.assertEqual(len(set(texts.values())), 1)
+
+    def test_no_secrets_or_networking_at_install(self):
+        for t in TOOLS:
+            self.assertNotRegex(self.pkgbuild(t), r"(?m)^post_install|^install=")
+
+
+if __name__ == "__main__":
+    unittest.main()

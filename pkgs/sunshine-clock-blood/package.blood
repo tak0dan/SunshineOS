@@ -1,0 +1,5 @@
+Package {
+    name: "sunshine_clock_blood"
+    version: "0.1.0"
+    entry: "sunshine_clock_blood.main"
+}

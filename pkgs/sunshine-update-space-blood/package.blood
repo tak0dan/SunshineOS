@@ -1,0 +1,5 @@
+Package {
+    name: "sunshine_update_space_blood"
+    version: "0.1.0"
+    entry: "sunshine_update_space_blood.main"
+}

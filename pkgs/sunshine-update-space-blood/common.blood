@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// loc() and a small process runner. loc() is the word lists of /usr/local/lib/sunshine/ui.sh in Blood (same lookup, same quirks). Shared by the sunshine-*-blood tools.
+namespace sunshine_update_space_blood
+
+pub struct Words {
+    lang: str
+    keys: Vec<str>
+    vals: Vec<str>
+}
+
+fn env_or(name: str, fallback: str) -> str needs { std.sys.Env } {
+    let v = std.sys.Env.var(name) ?? ""
+    if v.is_empty() { fallback } else { v }
+}
+
+fn conf_value(path: str, key: str) -> str needs { std.sys.Fs } {
+    // sed -n "s/^key=//p" | tail -1: the last matching line
+    let text = try { std.sys.Fs.read_text(path)? } catch { _ => "" }
+    let prefix = "$key="
+    let found = ""
+    for line in text.split("\n") {
+        if line.starts_with(prefix) { found = line[prefix.len()..line.len()].clone() }
+    }
+    found
+}
+
+fn readable(path: str) -> bool needs { std.sys.Fs } {
+    try { let _ = std.sys.Fs.read_text(path)?; true } catch { _ => false }
+}
+
+fn user_conf() -> str needs { std.sys.Env, std.sys.Process } {
+    let xdg = std.sys.Env.var("XDG_CONFIG_HOME") ?? ""
+    let base = if !xdg.is_empty() {
+        xdg
+    } else {
+        let sudo_user = std.sys.Env.var("SUDO_USER") ?? ""
+        let from_getent = if sudo_user.is_empty() { "" } else { home_of(sudo_user) }
+        if !from_getent.is_empty() { "$from_getent/.config" } else { "${env_or("HOME", "/root")}/.config" }
+    }
+    "$base/sunshine/tools.conf"
+}
+
+fn home_of(user: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command("getent")
+    std.sys.arg(mut cmd, "passwd")
+    std.sys.arg(mut cmd, user)
+    let out = try { std.sys.Process.run(cmd)? } catch { _ => return "" }
+    let fields = out.stdout.trim().split(":")
+    if fields.len() > 5 { fields[5].clone() } else { "" }
+}
+
+/// Reads tools.conf (user, then system) and the word list of the selected language.
+pub fn load_words() -> Words needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    // ui.sh missing: `loc` is the identity, as in the shell tools
+    if !readable("/usr/local/lib/sunshine/ui.sh") { return Words { lang: "en", keys: [], vals: [] } }
+    let lang = ""
+    for f in [user_conf(), "/etc/sunshine/tools.conf"] {
+        if lang.is_empty() { lang = conf_value(f, "language") }
+    }
+    if lang.is_empty() { lang = "auto" }
+    let dir = env_or("SUNSHINE_I18N", "/usr/share/sunshine/i18n")
+    if lang == "auto" {
+        lang = "en"
+        let l = std.sys.Env.var("LC_ALL") ?? ""
+        if l.is_empty() { l = std.sys.Env.var("LC_MESSAGES") ?? "" }
+        if l.is_empty() { l = std.sys.Env.var("LANG") ?? "" }
+        let two = if l.len() >= 2 { l[0..2].clone() } else { l.clone() }
+        if !two.is_empty() && two != "en" && readable("$dir/$two.tsv") { lang = two }
+        let loc_file = try { std.sys.Fs.read_text("/etc/sunshine/install-location")? } catch { _ => "" }
+        for line in loc_file.split("\n") {
+            let low = std.text.ascii_lower_str(line)
+            if low.starts_with("city=") && low.contains("toulouse") { lang = "uk" }
+        }
+    }
+    let w = Words { lang: lang.clone(), keys: [], vals: [] }
+    if lang != "en" {
+        let text = try { std.sys.Fs.read_text("$dir/$lang.tsv")? } catch { _ => "" }
+        // `while read` drops a last line without a newline: so does this
+        let lines = text.split("\n")
+        for i in 0..lines.len() {
+            if i + 1 == lines.len() { break }
+            let line = lines[i]
+            let tab = line.find("\t") ?? line.len()
+            let k = line[0..tab].clone()
+            let rest = if tab < line.len() { line[tab + 1..line.len()].clone() } else { "".clone() }
+            // IFS=tab: leading and trailing tabs around the value are dropped
+            let v = trim_tabs(rest)
+            if !k.is_empty() && !k.starts_with("#") {
+                w.keys.push(k.clone())
+                w.vals.push(v.clone())
+            }
+        }
+    }
+    w
+}
+
+fn trim_tabs(s: str) -> str {
+    let a: u64 = 0
+    let b: u64 = s.len()
+    while a < b && s.byte(a) == 9 { a += 1 }
+    while b > a && s.byte(b - 1) == 9 { b -= 1 }
+    s[a..b].clone()
+}
+
+/// loc "English text": exact match, or a "prefix*" entry (the rest of the text is kept).
+pub fn loc(w: Words, s: str) -> str {
+    if w.lang == "en" { return s.clone() }
+    for i in 0..w.keys.len() {
+        if w.keys[i] == s { return w.vals[i].clone() }
+    }
+    for i in 0..w.keys.len() {
+        let k = w.keys[i]
+        if k.ends_with("*") {
+            let p = k[0..k.len() - 1]
+            if s.starts_with(p) {
+                let v = w.vals[i].clone()
+                let head = if v.ends_with("*") { v[0..v.len() - 1].clone() } else { v.clone() }
+                return "$head${s[p.len()..s.len()]}"
+            }
+        }
+    }
+    s.clone()
+}
+
+/// What a child process printed and how it ended; `started` is false when it could not run (or timed out).
+pub struct Ran {
+    started: bool
+    code: u8
+    out: str
+}
+
+/// Runs `program args` once. `c_locale` sets LC_ALL=C; `merge` folds stderr into stdout (2>&1); stderr is dropped otherwise.
+pub fn run(program: str, args: Vec<str>, c_locale: bool, merge: bool, timeout_ns: u64) -> Ran needs { std.sys.Env, std.sys.Process } {
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a) }
+    if timeout_ns > 0 { std.sys.timeout(mut cmd, timeout_ns) }
+    if merge { cmd.stderr = std.sys.Stream.MergeStdout } else { cmd.stderr = std.sys.Stream.Null }
+    if c_locale {
+        let env: Vec<str> = []
+        for kv in std.sys.Env.vars() {
+            if kv.0 != "LC_ALL" { env.push("${kv.0}=${kv.1}") }
+        }
+        env.push("LC_ALL=C")
+        cmd.env = .Some(env)
+    }
+    try {
+        let o = std.sys.Process.run_status(cmd)?
+        let code: u8 = match o.status {
+            .Code { code } => code
+            _ => 255
+        }
+        Ran { started: true, code: code, out: o.stdout.clone() }
+    } catch { _ => Ran { started: false, code: 127, out: "" } }
+}
+
+/// `$(...)`: trailing newlines removed.
+pub fn trim_nl(s: str) -> str {
+    let b: u64 = s.len()
+    while b > 0 && s.byte(b - 1) == 10 { b -= 1 }
+    s[0..b].clone()
+}
+
+/// stdout; a closed pipe is ignored like `echo` does.
+pub fn out(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out(s)? }
+}
