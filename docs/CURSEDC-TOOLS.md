@@ -18,6 +18,9 @@ Each directory has the C core (`X.c`), fixtures (`X_test.c`), the hand-checked g
 ## Translators in C (this PR)
 The Python translators are gone from the build and test path: `holyc2c` and `c2holyc` are C11 programs (own lexer, parser and emitter, arena allocator, no libraries), built by `make` in the cursedc repo and packaged as the opt-in package `pkgs/cursedc` (makedepends `gcc make`, GPL-3.0-or-later and LGPL-3.0-or-later for `cursed.h`; in no base or ISO list). The three Temple tool packages do not need it at run time: they ship the generated `.HC` and the `.c`. The translated HolyC of the three cores is byte-identical to what the Python translator produced; `test/test_cursedc_tools.py::test_translated_holyc_is_current` checks it with the C binary. Parity numbers, subset and fuzz runs: `docs/translators.md` in the cursedc repo.
 
+## CursedC-core
+The three cores are written in CursedC-core, the common subset of C, C++ and HolyC (`docs/CURSEDC-CORE.md` in the cursedc repo): `cursedc --check-core` accepts them, they build as C++17 with `-Wall -Wextra -Werror` and print the same output (`test_core_conformance_and_cxx`). The cursedc repo also carries core versions of SHA-256 and `UrlParse`; the survey of which other Temple tools fit is in that document.
+
 ## Verification
 - Host: the fixtures built with gcc equal the golden files (read by hand against the HolyC original); pytest `test/test_cursedc_tools.py`: 13 passed, 1 skipped (guest run, opt-in), `-Wall -Wextra -Werror` clean CLIs.
 - Guest: `temple/cursedc/run_guest.py` translates the three tools with `c2holyc` (CURSEDC_BIN or PATH), builds a RedSea CD, boots a clean TempleOS V5.03 (QEMU/KVM, 1 GB, 2 vCPU, under the VM lock), runs them and compares COM1 output with the host output. See the result block at the end of this file. It also runs the ORIGINAL `SunWord` and `SunParent` from `Sunshine.HC` on the same inputs and compares.
