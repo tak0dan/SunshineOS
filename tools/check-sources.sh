@@ -81,7 +81,9 @@ for p in "${pkgs[@]}"; do
   aur=$(curl -fsS "https://aur.archlinux.org/rpc/v5/info?arg[]=$name" 2>/dev/null | python3 -c 'import sys,json;r=json.load(sys.stdin)["results"];print(r[0]["Version"] if r else "")' 2>/dev/null)
   fi
   saur=${SAUR[$name]:-}
-  if [ -n "$saur" ]; then
+  # Names in ambiguous-aur.txt intentionally take the AUR recipe for the ISO;
+  # the older Sunshine-repository copy must not veto an AUR update.
+  if [ -n "$saur" ] && ! grep -Fxq "$name" tools/ambiguous-aur.txt 2>/dev/null; then
     if [ -n "$aur" ]; then
       saur_pkgver=${saur%-*}
       [ "$(vercmp "$ver" "$saur_pkgver")" -le 0 ] || msg="${msg:+$msg; }NEWER than the SAUR: pkgver $ver here, $saur_pkgver in the Sunshine repository (publish to the SAUR first)"
