@@ -91,12 +91,15 @@ def localize(flavor, lang=None):
 
 def flavors():
     out = {}
-    for path in glob.glob(f"{DIR}/*.json"):
+    # custom suns registered by sunshine-migration after a verified migration (never override a shipped flavor)
+    extra = os.environ.get("SUNSHINE_FLAVORS_EXTRA", "/etc/sunshine/flavors.d" if DIR == "/usr/share/sunshine/flavors" else "")
+    for path in sorted(glob.glob(f"{DIR}/*.json")) + (sorted(glob.glob(f"{extra}/*.json")) if extra else []):
         try:
             with open(path) as f:
                 data = json.load(f)
             if NAME.fullmatch(data["id"]) and valid_moons(data) and valid_backend(data) and all(k not in data or names(data[k]) for k in LISTS):
-                out[data["id"]] = data
+                if not (path.startswith(DIR + "/") is False and data["id"] in out):
+                    out[data["id"]] = data
             else:
                 raise ValueError("malformed")
         except (OSError, ValueError, KeyError, TypeError):

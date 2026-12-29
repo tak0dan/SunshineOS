@@ -1193,3 +1193,45 @@ Dry run: nothing was changed. This would be added:	Simulation : rien n'a été m
 Dry run: nothing was changed. The section would be removed.	Simulation : rien n'a été modifié. La section serait retirée.
 Sunshine testing is on (alpha repository)	Sunshine testing est activé (dépôt alpha)
 Sunshine testing is off (alpha repository)	Sunshine testing est désactivé (dépôt alpha)
+from	de
+to	vers
+look	apparence
+add-ons added	modules ajoutés
+add-ons removed	modules retirés
+packages to install	paquets à installer
+packages to remove	paquets à supprimer
+services to enable	services à activer
+services to disable	services à désactiver
+configuration	configuration
+files copied	fichiers copiés
+kept	conservé
+visual	visuel
+wallpapers	fonds d’écran
+logo	logo
+identity	identité
+read-only afterwards	lecture seule ensuite
+yes	oui
+no	non
+unknown	inconnu
+download/size	téléchargement/taille
+network	réseau
+needed	nécessaire
+not needed	inutile
+risk	risque
+note	note
+steps	étapes
+refused	refusé
+apply this? [y/N] 	appliquer ? [y/N] 
+your file kept as	votre fichier est conservé comme
+left in place (you changed it)	laissé en place (vous l’avez modifié)
+done	terminé
+Undo with	Annuler avec
+restore point before	point de restauration avant
+after	après
+sun	Soleil
+add-ons	modules
+(base)	(base)
+recorded by sunshine-migration	enregistré par sunshine-migration
+inferred from the installed sun	déduit du Soleil installé
+unfinished run	exécution inachevée
+inherited from	hérité de

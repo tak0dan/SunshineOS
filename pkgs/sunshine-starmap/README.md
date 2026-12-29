@@ -35,3 +35,9 @@ Eirwen fetches its pinned artwork from sunshineos-wallpapers during the online i
 Priorus is a Stable Sun and can only be selected when the installer has internet access. Its Portage setup runs in a separate fail-fast Calamares step after the shared flavor setup so a failed Gentoo tree sync or ownership check cannot be reported as a successful installation.
 
 Midra is a roadmap entry for a Gentoo Stage 3 system with a pacman-style command interpreter backed by Portage. It is intentionally marked unavailable in the map and cannot be selected by the installer. Its toxic sulfur-yellow palette, black-centered eclipse, and frenzy-flame artwork are being developed before a later release.
+
+## Custom suns
+
+`sunshine-flavor` also reads `/etc/sunshine/flavors.d/*.json` (override: `SUNSHINE_FLAVORS_EXTRA`) after the shipped flavors; a shipped id is never overridden.
+`sunshine-migration` writes `custom.json` there after a verified migration: the same keys as a flavor plus `"custom": true`, `"inherited_from": {add-on id: sun}`
+(every add-on once). Shipped flavor files must not carry `custom`.

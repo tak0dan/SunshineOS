@@ -1,0 +1,3 @@
+docker: Error response from daemon: invalid volume specification: '/home/tak/shrimp-work/updfix:/work/..': invalid mount config for type "bind": invalid specification: destination can't be '/'
+
+Run 'docker run --help' for more information
