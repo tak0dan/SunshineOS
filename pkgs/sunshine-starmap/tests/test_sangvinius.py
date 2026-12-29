@@ -98,7 +98,9 @@ class Packages(unittest.TestCase):
 
     def test_blood_lang_is_opt_in_only(self):
         f = flavor()
-        self.assertNotIn("sunshine-blood-lang", f["sunshine"])
+        # a member of the Sun's list (the schema wants addon packages listed) but only installed with its own addon
+        self.assertIn("sunshine-blood-lang", f["sunshine"])
+        self.assertEqual([a["id"] for a in f["addons"] if a.get("rest")], ["blood-tools"])
         self.assertEqual([a["sunshine"] for a in f["addons"] if a["id"] == "blood-lang"], [["sunshine-blood-lang"]])
         self.assertTrue(os.path.exists(f"{REPO}/pkgs/sunshine-blood-lang/PKGBUILD"))
 
