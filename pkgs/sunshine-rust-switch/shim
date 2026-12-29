@@ -1,0 +1,31 @@
+#!/bin/bash
+# Ferruginea shim: /usr/lib/sunshine/ferruginea/bin/<tool> -> this file. Runs the first working port of <tool> from the chain
+# (/etc/sunshine/ports.chain, default "rust"; Sangvinius: "blood rust"), else the shell original found on PATH without this directory.
+# A port that is missing, not executable, or exits 126/127 (could not start) is skipped; ports never use those codes themselves.
+# Off switches: SUNSHINE_PORTS=off, ~/.config/sunshine/rust-off, /etc/sunshine/rust-off (see sunshine-rust-switch).
+tool=${0##*/}
+self=$(dirname -- "$0")
+original() {
+  local d IFS=:
+  for d in $PATH; do
+    [ -n "$d" ] || d=.
+    [ "$d" -ef "$self" ] && continue
+    [ -f "$d/$tool" ] && [ -x "$d/$tool" ] && exec "$d/$tool" "$@"
+  done
+  echo "$tool: original not found" >&2; exit 127
+}
+off=
+[ "${SUNSHINE_PORTS:-}" = off ] && off=1
+[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/rust-off" ] && off=1
+[ -e /etc/sunshine/rust-off ] && off=1
+[ -z "$off" ] || original "$@"
+chain=rust
+[ -r /etc/sunshine/ports.chain ] && chain=$(sed -e 's/#.*//' /etc/sunshine/ports.chain | tr -s ' \t\n' ' ')
+for impl in $chain; do
+  case $impl in rust|blood) ;; *) continue ;; esac
+  bin=/usr/lib/sunshine/$impl/$tool
+  [ -x "$bin" ] || continue
+  "$bin" "$@"; rc=$?
+  case $rc in 126|127) continue ;; *) exit $rc ;; esac
+done
+original "$@"
