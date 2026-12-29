@@ -700,7 +700,11 @@ if [ -d /usr/lib/modules ] && ! [ -d "/usr/lib/modules/$(uname -r)" ]; then
 fi
 reasons=$(ul_reboot_reasons); [ -z "$reasons" ] || printf '%s%s%s\n' "$Y" "$(loc "Restart recommended:") $(echo "$reasons" | head -3 | paste -sd';')" "$N"
 if [ -n "$(ul_held)" ]; then held_waiting=$( (sudo -u "${REAL_USER:-nobody}" checkupdates 2>/dev/null || true) | ul_held_report); [ -z "$held_waiting" ] || { printf '%s\n' "$(loc "Held back by you (sunshine-update-run --unhold PKG to release):")"; echo "$held_waiting"; }; fi
-if [ -z "$UNATTENDED" ]; then offer_service_restart; else ul_journal services restart-deferred "$(ul_stale_units | paste -sd' ')"; fi
+if [ -z "$UNATTENDED" ]; then
+  offer_service_restart
+else
+  ul_journal services restart-deferred "$(ul_stale_units | paste -sd' ')"
+fi
 trim_restore_points() {   # every rebuilt package adds a before/after pair: one update can end far over the limit that sunshine-doctor states
   [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] && [ -e "${SUNSHINE_SNAPPER_CONF:-/etc/snapper/configs/root}" ] || return 0
   command -v snapper >/dev/null || return 0

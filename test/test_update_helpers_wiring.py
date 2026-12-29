@@ -126,7 +126,7 @@ class Wiring(unittest.TestCase):
             self.assertIn("sshd.service", r.stdout)
             self.assertIn("RC 0", r.stdout)
             self.assertEqual(calls, "list --mark\n")
-            self.assertIn("\noffer_service_restart\n", UPDATER)
+            self.assertRegex(UPDATER, r"(?m)^\s*offer_service_restart$")
 
     def test_doctor_reports_services(self):
         self.assertIn("sunshine-services list", (ISO / "sunshine-doctor").read_text())
