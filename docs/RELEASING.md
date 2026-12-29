@@ -107,3 +107,20 @@ google-chrome-stable --headless=new --virtual-time-budget=12000 --dump-dom https
 | API rate limit in a local run of the generator | Set `GITHUB_TOKEN` (for example `GITHUB_TOKEN=$(gh auth token)`); the workflow always has one. |
 
 The Worker (`worker/iso-download.js`) is deployed by hand in the Cloudflare dashboard. Deploy it when its code changes: the site’s in-page downloader uses the `compression` and `part` query parameters to stream each part into a local file. The primary button continues to use the Worker’s combined ISO stream.
+
+## Package repositories (the Sunshine repository family)
+
+Design: [REPOSITORIES.md](REPOSITORIES.md). The converter repository (`sunshineos-repo`) builds every member into an empty directory and verifies each signature with the public key alone; **building never publishes**. Needs a checkout of `sunshine-keyring` (`SUNSHINE_KEYRING_SRC`) and the private key directory.
+
+| Member | Build | Publish (by hand, after review) |
+|---|---|---|
+| `sunshine-repo` (Arch, `repo-2026d` + `tools-2026d`) | `scripts/release-channels.sh --key-dir K --src SUNSHINEOS --out OUT` | `scripts/publish.sh OUT/repo-2026d`, `tools/publish-tools.sh --publish OUT/tools-2026d` (unchanged) |
+| `sunshine-repo-gentoo` | `scripts/release-channels.sh --repo gentoo --key-dir K --out OUT` | commit `OUT/repo-gentoo-2026d/sunshine-gentoo` into `tak0dan/sunshine-repo-gentoo` with a **signed** commit, signed tag `repo-gentoo-2026d`, attach the tarball and its `.sig`; run `ebuild ... manifest` for each package first (the Manifest needs the distfile, so it is made at release time, not stored in the template) |
+| `sunshine-repo-nix` | `scripts/release-channels.sh --repo nix --key-dir K --out OUT` | same, repository `tak0dan/sunshine-repo-nix`, tag `repo-nix-2026d` |
+| `sunshine-repo-testing` | `scripts/release-channels.sh --repo testing --key-dir K --out OUT [--packages ALPHA_PKGS --stable-packages STABLE_PKGS]` | one repository `tak0dan/sunshine-repo-testing`: commit the tree `OUT/repo-testing-2026d/sunshine-testing` (portage overlay and flake in one root), and upload every other file of `OUT/repo-testing-2026d` to its release `repo-testing-2026d` (that release is the pacman `[sunshine-testing]` repository) |
+
+**What "testing" means.** Alpha packages (Blood ports `<tool>-blood`, CursedC ports `<tool>-cursedc`, experiments): the build refuses a package whose description does not start with `[alpha]`, or whose name or files collide with a stable package. Nothing enables it by default; users opt in with `sudo sunshine-repo testing enable`. It is never in an ISO package list, a mirrorlist or a flavor file. With no packages the build still produces a valid, signed, empty repository, so `enable` works before the first alpha package exists. To promote a package: publish it in the stable repository, then build the next testing release without it.
+
+The existing gate keeps working: `tools/check-sources.sh` compares only against `[sunshine]`, a testing-only name is unknown to it, and `scripts/check-channels.sh` additionally checks that the `testing` entry of `repos.toml` names a pinned key and that a testing address can be derived from `channels.conf`.
+
+**What was validated (2026-12-29, containers deleted afterwards).** Gentoo stage3 container: `ebuild ... manifest` fetched the real distfile and wrote the `DIST` line (24497 bytes, same sha256 as the PKGBUILD); `egencache --update` generated the metadata cache for `sunshine-gentoo` (both ebuilds) and `sunshine-testing`; `emerge --pretend` resolves the package and masks it by `~amd64`, so a system needs `app-admin/sunshine-tools-gentoo ~amd64` in `package.accept_keywords` (the ebuilds are not stable-keyworded). The signed-commit sync (`sync-git-verify-commit-signature`) was **not** exercised (no git repository exists yet); the option is present in portage's git sync module. Nix container: all files parse and `nix flake show` evaluates the flake and builds the package list (`sunshine-tools-nixos-0.1.1`); no build, no cache, not run on Eirwen.
