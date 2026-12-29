@@ -89,7 +89,7 @@ After installation, choose **Restore visuals** in Sunshine Welcome to apply the 
 
 **Download size.** The published 13.4.8.1.19 images (2026-12-25) are 8.32 GB (Standard, Zstd 15) and 8.36 GB (Performance, Zstd 11); the Alpha (Testing, Zstd 1) is 9.41 GB. They carry the packages every Arch Sun needs to install offline, which is why they are about twice the size of 13.4.8.1.18 (3.88 GB Standard, 3.68 GB Compact, 3.89 GB Performance, 4.36 GB Alpha, published 2026-12-23). **An 8 GB USB stick is not enough: use 16 GB or more.**
 
-**Offline installation.** Since 13.4.8.1.19 every Arch Sun installs from the image, online first when the network works (`tools/offline-required.py` derives the package list the image must carry; `profile/packages.x86_64` grew to match). Compact (Zstd 22) of 13.4.8.1.19 is not published yet; `tools/release-budget.json` holds the older estimate for it (about 8.6 GB).
+**Offline and online installation.** The next ISO profile includes SunshineOS and Sun tools, minimal XFCE, full KDE and Hyprland, Firefox, Kate, Dolphin, Okular and Tor Browser. Optional apps and desktops are listed in `profile/airootfs/usr/share/sunshine/offline-payload.txt`; Calamares installs selected packages online, while offline selections are applied by `sunshine-apps first-update`. This keeps the optional package pool out of `profile/packages.x86_64` and reduces image growth.
 
 **The four ISO compression profiles** (sizes of 13.4.8.1.19 as published; Compact is not published yet, so it shows the budget estimate. The build times are "about" values from a dry run of `tools/mkiso-profiles.sh` on the smaller 13.4.8.1.18 content, kept in `tools/release-budget.json`; the real ones are longer and were not measured):
 
