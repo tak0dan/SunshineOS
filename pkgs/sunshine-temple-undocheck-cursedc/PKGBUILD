@@ -1,0 +1,25 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Opt-in, installed next to the originals (sunshine-tools-temple stays the HolyC tool): the Undo.HC restore-step scanner of the Temple doctor,
+# rewritten in CursedC (C subset). Ships a host command and the HolyC that CursedC (c2hc) produced for TempleOS.
+# Source of truth: temple/cursedc/undocheck/ in the SunshineOS repository (a test keeps these copies identical). See docs/CURSEDC-TOOLS.md.
+pkgname=sunshine-temple-undocheck-cursedc
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='the Undo.HC restore-step scanner of the Temple doctor, rewritten in CursedC (opt-in, beside the HolyC original)'
+arch=('x86_64')
+url='https://github.com/tak0dan/cursedc'
+license=('GPL-3.0-or-later')
+makedepends=('gcc')
+options=('!debug')
+source=('undocheck.c' 'undocheck_cli.c' 'undocheck.HC')
+sha256sums=('2a7ad260b9f6d57a34288d6d884e078499bf8e13fd5fcba26f146b9a95f6981e' '3f65e79f37967a7a5cf3f3c7d42995c97014a0cc73f440c2290abfa264121a09' 'b974d3d99b84232739f0892d46997f293844a90c6ad0f1c697c9e1f71b9717b3')
+
+build() {
+  gcc ${CFLAGS} ${LDFLAGS} -I"$srcdir" -o "$srcdir/cli" "$srcdir/undocheck_cli.c"
+}
+
+package() {
+  install -Dm755 "$srcdir/cli" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 "$srcdir/undocheck.HC" "$pkgdir/usr/share/sunshine/temple/cursedc/undocheck.HC"
+  install -Dm644 "$srcdir/undocheck.c" "$pkgdir/usr/share/sunshine/temple/cursedc/undocheck.c"
+}

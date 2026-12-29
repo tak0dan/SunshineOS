@@ -1,0 +1,15 @@
+line 1 [/Sun/A.HC] next 10
+line 2 [/Sun/B.HC] next 20
+line 3 [] next 21
+line 4 [/Home/C.HC] next 31
+cut [long] 15
+class 1 0 2 2
+parent [C:/Sun/Backup/3/Files/Sun/A.HC] -> [C:/Sun/Backup/3/Files/Sun]
+parent [C:/A.HC] -> [C:]
+parent [noslash] -> []
+parent [C:/] -> [C:]
+parent [/x] -> []
+mkdir [C:/Sunshine] 12
+mkdir [C:/Sunshine/Backup] 19
+mkdir [C:/Sunshine/Backup/4] 21
+mkdir [C:/Sunshine/Backup/4/Home] 26

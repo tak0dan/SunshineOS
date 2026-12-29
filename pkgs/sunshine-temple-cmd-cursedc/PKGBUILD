@@ -1,0 +1,25 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# Opt-in, installed next to the originals (sunshine-tools-temple stays the HolyC tool): the Sunshine("...") command parser of the Temple sun,
+# rewritten in CursedC (C subset). Ships a host command and the HolyC that CursedC (c2hc) produced for TempleOS.
+# Source of truth: temple/cursedc/cmd/ in the SunshineOS repository (a test keeps these copies identical). See docs/CURSEDC-TOOLS.md.
+pkgname=sunshine-temple-cmd-cursedc
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='the Sunshine("...") command parser of the Temple sun, rewritten in CursedC (opt-in, beside the HolyC original)'
+arch=('x86_64')
+url='https://github.com/tak0dan/cursedc'
+license=('GPL-3.0-or-later')
+makedepends=('gcc')
+options=('!debug')
+source=('cmd.c' 'cmd_cli.c' 'cmd.HC')
+sha256sums=('283b62e93c4d730101b60e73e6c0d5392414ec4d52dbe6e2ddda690e103b6683' '15a26b9c9ee60a7ba8aabda87c90cfa538254cf057bd93b74caf8a9686a0a753' 'a28afa05a7cdaa1e87f05807da5c1388c8aa5506a0470c53e4f0655d30742f2c')
+
+build() {
+  gcc ${CFLAGS} ${LDFLAGS} -I"$srcdir" -o "$srcdir/cli" "$srcdir/cmd_cli.c"
+}
+
+package() {
+  install -Dm755 "$srcdir/cli" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 "$srcdir/cmd.HC" "$pkgdir/usr/share/sunshine/temple/cursedc/cmd.HC"
+  install -Dm644 "$srcdir/cmd.c" "$pkgdir/usr/share/sunshine/temple/cursedc/cmd.c"
+}

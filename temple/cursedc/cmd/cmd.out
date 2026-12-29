@@ -1,0 +1,14 @@
+[doctor] 1 0
+[doctor extra] 1 0
+[backup] 2 0
+[backup list] 3 0
+[backup restore 12] 4 12
+[backup restore   7] 4 7
+[backup restore] 0 0
+[backup nonsense] 0 0
+[update] 5 0
+[update run] 6 0
+[update now] 5 0
+[undo] 7 0
+[help] 0 0
+[] 0 0
