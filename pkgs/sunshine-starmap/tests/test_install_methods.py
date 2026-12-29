@@ -24,6 +24,7 @@ class InstallMethods(unittest.TestCase):
         self.assertEqual(manifest["suns"]["eirwen"], ["online"])
         self.assertEqual(manifest["suns"]["sirius"], ["online"])
         self.assertEqual(manifest["suns"]["priorus"], ["online"])
+        self.assertEqual(manifest["suns"]["ferruginea"], ["online"])
         for sun, methods in manifest["suns"].items():
             self.assertTrue(methods, sun)
             self.assertTrue(set(methods) <= {"online", "offline"}, sun)

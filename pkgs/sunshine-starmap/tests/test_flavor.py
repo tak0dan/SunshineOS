@@ -102,6 +102,10 @@ class Flavors(unittest.TestCase):
         self.assertEqual(priorus["desktop_selection"], {"primary": "desktop-plasma", "additional": ["desktop-hyprland"]})
         self.assertIn("sunshine-portage", priorus["sunshine"])
         self.assertIn("sunshine-art-priorus", priorus["sunshine"])
+        fe = flavors["ferruginea"]   # alpha, online-only, child-ready: Sangvinius connects to it later
+        self.assertTrue(fe["available"] and fe["network_required"] and fe["stability"] == "alpha")
+        self.assertEqual(fe["connected_to"], ["sol"])
+        self.assertIn("sunshine-art-ferruginea", fe["sunshine"])
 
     def test_every_arch_sun_preselects_one_primary_desktop(self):
         # the Calamares apps page refuses to go on without it ("This Sun needs exactly one preselected primary desktop")
