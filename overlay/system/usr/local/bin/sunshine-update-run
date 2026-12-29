@@ -297,8 +297,9 @@ base_adoption_args() {
 }
 self_update() {
   [ -z "${SUN_SELF_UPDATED:-}" ] || return 0
-  [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] || return 0
-  local own up=()
+  ul_self_update_off && return 0
+  local own up=() newer old_ver
+  old_ver=$(pacman -Q sunshine-update 2>/dev/null)
   if ! ul_sync; then
     bad "$(loc "The package databases could not be refreshed: the updater is not updated first; the update below tries again.")"
     return 0
@@ -308,6 +309,9 @@ self_update() {
   done
   if [ "${#up[@]}" -gt 0 ]; then
     say "$(loc "The updater itself")"
+    if newer=$(ul_self_update_newer); then   # "OLD NEW" of sunshine-update
+      ul_self_update_line "${newer% *}" "${newer#* }"
+    fi
     local log ow=() rc dl=1; log=$(mktemp)
     # The download comes first, in the open (its progress stays visible: through a pipe pacman shows none) and bounded in time: a slow or
     # stalled mirror must not freeze the update of everything else. The installation then runs from the cache.
@@ -324,9 +328,10 @@ self_update() {
     [ "$rc" = 0 ] || bad "$(loc "The updater could not be updated first: going on with the installed one.")"
     fi
   fi
-  [ "$(sha256sum < "$SELF" 2>/dev/null)" != "$SELF_HASH" ] || return 0
+  # the new copy runs when the runner file changed or sunshine-update itself got a new version
+  [ "$(sha256sum < "$SELF" 2>/dev/null)" != "$SELF_HASH" ] || [ "$(pacman -Q sunshine-update 2>/dev/null)" != "$old_ver" ] || return 0
   ok "$(loc "The updater was updated: starting again with the new one")"
-  export SUN_SELF_UPDATED=1
+  export SUN_SELF_UPDATED=1 SUNSHINE_UPDATE_REEXECED=1
   exec "$SELF" "${SUN_ARGS[@]}"
 }
 offer_report() {   # at the moment something failed: say where the help is, and make the report if asked

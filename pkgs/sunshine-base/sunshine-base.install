@@ -60,7 +60,9 @@ _adopt_existing() {
   mkdir -p /var/lib/sunshine && echo sol > /var/lib/sunshine/flavor
 }
 
-post_upgrade() { _adopt_existing; _drop_fastfetch_link; _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
+_enable_modules_cleanup() { systemctl --root="${INSTALL_ROOT:-/}" enable linux-modules-cleanup.service >/dev/null 2>&1 || true; }
+
+post_upgrade() { _enable_modules_cleanup; _adopt_existing; _drop_fastfetch_link; _restore_rescue; _move_store_timer; _unshadow_tools; _wire_initcpio_dropins; }
 
 # also after an upgrade that was cut off and is installed again from scratch
-post_install() { _adopt_existing; _restore_rescue; _unshadow_tools; }
+post_install() { _enable_modules_cleanup; _adopt_existing; _restore_rescue; _unshadow_tools; }

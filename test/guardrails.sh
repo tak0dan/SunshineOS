@@ -71,6 +71,7 @@ echo ok
 # --- the updater updates itself first, then starts again from the new copy, once
 eval "$(sed -n '/^base_adoption_args()/,/^}/p;/^self_update()/,/^}/p' "$src")"
 say() { :; }; exec() { echo "EXEC $*" >> "$T/exec"; }
+ul_self_update_off() { return 1; }; ul_self_update_newer() { return 1; }; ul_self_update_line() { :; }   # tested with real lib code in test_self_update.py
 ul_sync() { pacman -Sy --noconfirm; }
 SELF=$T/self; echo v1 > "$SELF"; SELF_HASH=$(sha256sum < "$SELF"); SUN_ARGS=(--x)
 mkpac() {   # mkpac DB_OK UPGRADABLE_NAMES REPLACE_SELF
