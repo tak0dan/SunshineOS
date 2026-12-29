@@ -170,7 +170,7 @@ def start(iso, bios):
     if display == "gtk":
         subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
                         'workspace = "9 silent", fullscreen = true })'], capture_output=True)
-    subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", "4",
+    subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", os.environ.get("QVM_SMP", "4"),
                     "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
                     "-drive", f"file={D}/target.qcow2,if=virtio,discard=unmap", *media,
                     "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n,id=net0",
