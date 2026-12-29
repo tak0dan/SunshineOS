@@ -40,7 +40,7 @@ Boot-path, root-writing and pacman-hook tools have **no Rust port yet**: none wa
 
 Sangvinius is the child Sun: it inherits Ferruginea (repo order `sangvine -> ferum -> base`) and replaces Rust tools by Blood ones where a Blood port exists. The override is recorded in `tools.json`
 (`blood_override`, text `overrides ferruginea:<tool>-rust with <tool>-blood`) and becomes effective through its `ports.chain` (`blood rust`). Rust stays installed as the next fallback.
-Today the Blood ports are clock, conflicts, update-space (here) and prompt (branch `shrimp/sangvinius`, not merged): `blood_override` is `null` for all until the Sangvinius Sun lands.
+The four Blood ports (clock, conflicts, update-space, prompt) are in `pkgs/sunshine-*-blood` and `blood_override` is set for each; `docs/SANGVINIUS.md` describes the Sun. Its chain is a drop-in, `/etc/sunshine/ports.chain.d/50-blood.chain`, so no file is shared with `sunshine-rust-switch`.
 
 ## Tests (real numbers)
 

@@ -11,7 +11,7 @@ arch=('x86_64')
 url='https://github.com/tak0dan/SunshineOS'
 # the program is GPL-3.0-or-later; the compiled binary also contains Blood's standard library and runtime (MIT, plus the notices in THIRD-PARTY-NOTICES.md)
 license=('GPL-3.0-or-later' 'MIT')
-depends=('glibc' 'pacman' 'util-linux' 'coreutils')
+depends=('glibc' 'pacman' 'util-linux' 'coreutils' 'sunshine-rust-switch')
 makedepends=('clang>=16' 'tar')
 optdepends=('sunshine-base: translated messages (the word lists and ui.sh of the Sunshine tools)'
             'btrfs-progs: free space of a Btrfs root')
@@ -52,6 +52,10 @@ check() {
 
 package() {
   install -Dm755 "$srcdir/sunshine-update-space-blood" "$pkgdir/usr/bin/sunshine-update-space-blood"
+  # reached through the ports shim of Ferruginea's sunshine-rust-switch (chain "blood rust" on Sangvinius); the original is never touched
+  install -Dm755 "$srcdir/sunshine-update-space-blood" "$pkgdir/usr/lib/sunshine/blood/sunshine-update-space"
+  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
+  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-update-space"
   install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
   install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
   install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"

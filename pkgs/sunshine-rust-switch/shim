@@ -21,6 +21,8 @@ off=
 [ -z "$off" ] || original "$@"
 chain=rust
 [ -r /etc/sunshine/ports.chain ] && chain=$(sed -e 's/#.*//' /etc/sunshine/ports.chain | tr -s ' \t\n' ' ')
+# drop-ins of other packages (Sangvinius ships 50-blood.chain: "blood rust"); the last one in name order wins, the base file stays the package's own
+for f in /etc/sunshine/ports.chain.d/*.chain; do [ -r "$f" ] && chain=$(sed -e 's/#.*//' "$f" | tr -s ' \t\n' ' '); done
 for impl in $chain; do
   case $impl in rust|blood) ;; *) continue ;; esac
   bin=/usr/lib/sunshine/$impl/$tool

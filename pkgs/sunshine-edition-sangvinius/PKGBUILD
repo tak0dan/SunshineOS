@@ -1,0 +1,15 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-edition-sangvinius
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Sunshine OS Sangvinius: edition identity of the Sun with Blood tools (red, velvet red, black); puts the Blood ports first in the tool chain'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'sunshine-art-sangvinius' 'sunshine-rust-switch')
+
+package() {
+  cd "$startdir"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 50-blood.chain "$pkgdir/etc/sunshine/ports.chain.d/50-blood.chain"
+}

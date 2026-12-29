@@ -95,7 +95,8 @@ class Shipped(unittest.TestCase):
         self.assertNotIn("parent", d)
         self.assertEqual(list(ro.repo_order_for_sun("ferruginea", TOML, (str(SHIPPED),))), EXPECT["ferruginea"])
         orders = {json.loads(p.read_text())["order"] for p in SHIPPED.glob("*.json")}
-        self.assertNotIn(14, orders, "order 14 is reserved for Sangvinius, the child of Ferruginea")
+        self.assertEqual(json.loads((SHIPPED / "sangvinius.json").read_text())["order"], 14)   # the slot that was reserved for the child of Ferruginea
+        self.assertEqual(orders, set(range(1, 15)))
 
 
 class Inheritance(Scratch):

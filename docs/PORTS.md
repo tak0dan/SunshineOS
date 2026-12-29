@@ -64,7 +64,7 @@ Shared mechanism (details in `docs/FERRUGINEA.md`):
 | `sunshine-fetch-temple-assets` | shell | user | 27 | portable | none | no privileged commands found by grep: candidate for the next round |
 | `sunshine-fix` | shell | root-writing | 204 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-fix-pacman` | shell | boot | 92 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
-| `sunshine-flavor` | python | root-writing | 614 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
+| `sunshine-flavor` | python | root-writing | 629 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-flavor-install` | shell | boot | 87 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-game-run` | shell | user | 12 | never | none | thin launcher (exec of another program): nothing to port |
 | `sunshine-gaming` | shell | root-writing | 83 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
@@ -109,13 +109,13 @@ Shared mechanism (details in `docs/FERRUGINEA.md`):
 | `sunshine-polaris-genmon` | shell | root-writing | 21 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-post-install` | shell | boot | 81 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-priorus-preflight` | shell | user | 19 | portable | none | no privileged commands found by grep: candidate for the next round |
-| `sunshine-prompt` | shell | user | 12 | exists | pending | ported, differential-tested against the shell original (preview until a VM run) |
+| `sunshine-prompt` | shell | user | 12 | exists | exists | ported, differential-tested against the shell original (preview until a VM run) |
 | `sunshine-readonly` | shell | root-writing | 20 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-reboot-recommended` | shell | hook | 33 | portable | none | hook: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-register-base` | shell | boot | 40 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-repair-mode` | shell | boot | 44 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
-| `sunshine-repo` | shell | root-writing | 95 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
-| `sunshine-repos` | python | root-writing | 486 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
+| `sunshine-repo` | shell | root-writing | 99 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
+| `sunshine-repos` | python | root-writing | 552 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-rescue` | shell | boot | 427 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-rescue-boot` | shell | boot | 248 | portable | none | boot: port only with restore-point protection, shell fallback and VM evidence, marked preview |
 | `sunshine-reset-plasma` | shell | root-writing | 26 | portable | none | root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview |
@@ -155,7 +155,7 @@ Shared mechanism (details in `docs/FERRUGINEA.md`):
 | `sunshine-visuals` | python | root-writing | 757 | blocked | none | uses third-party Python libraries (Rust would need crates or bindings) |
 | `sunshine-visuals-gui` | python+gui | user | 343 | blocked | none | graphical (Qt/GTK/dialog): std-only Rust has no toolkit; a Qt crate would be a large vendored dependency |
 | `sunshine-webapp` | shell | user | 44 | portable | none | no privileged commands found by grep: candidate for the next round |
-| `sunshine-welcome` | python+gui | root-writing | 432 | blocked | none | graphical (Qt/GTK/dialog): std-only Rust has no toolkit; a Qt crate would be a large vendored dependency |
+| `sunshine-welcome` | python+gui | root-writing | 433 | blocked | none | graphical (Qt/GTK/dialog): std-only Rust has no toolkit; a Qt crate would be a large vendored dependency |
 | `sunshine-xfce-setup` | shell | user | 15 | portable | none | no privileged commands found by grep: candidate for the next round |
 
 Totals (rust status): blocked 8, exists 4, never 6, portable 115; 133 tools.

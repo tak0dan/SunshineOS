@@ -60,7 +60,7 @@ class Clock(Twin):
 
     def test_ensure_is_not_ported(self):
         a, b = twin("sunshine-clock", self.fixture(), ("ensure", "--wait", "1"))
-        self.assertEqual(b[0], 64)
+        self.assertEqual(b[0], 127)   # the ports shim treats 127 as "not handled here" and runs the next port or the original
         self.assertIn("use sunshine-clock ensure", b[2])
 
     @unittest.skipUnless(UI, "needs the real ui.sh (translations are only used when it is readable)")
@@ -197,11 +197,11 @@ class Prompt(Twin):
     """sunshine-prompt: same exit code, stdout, stderr (success paths) and the same resulting files."""
 
     def snapshot(self, tool, args, files, env=None):
-        from blood_diff import build
-        from stubs import BIN, run
         import tempfile
+        from portdiff import binaries
+        from stubs import run
         out = []
-        for exe in (BIN / tool, build(tool)):
+        for exe in binaries(tool, ("shell", "blood")).values():
             with tempfile.TemporaryDirectory() as d:
                 for rel, text in files.items():
                     put(f"{d}/{rel}", text)

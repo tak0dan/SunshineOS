@@ -1,6 +1,6 @@
 # SunshineOS tools per sun
 
-Which Sunshine tool works where. Repos: [`sunshine-tools-nixos`](https://github.com/tak0dan/sunshine-tools-nixos) (Sirius, Eirwen), [`sunshine-tools-gentoo`](https://github.com/tak0dan/sunshine-tools-gentoo) (Midra, Priorus next to the Arch tools), [`sunshine-tools-temple`](https://github.com/tak0dan/sunshine-tools-temple) (Temple, HolyC). Sol and the Arch suns (Betelgeuse, Capella, Polaris, Canopus, Eliz, Ferruginea: until `sunshine-ferum` publishes a Rust build of a tool, the Sol tool is used) keep the tools in this repository.
+Which Sunshine tool works where. Repos: [`sunshine-tools-nixos`](https://github.com/tak0dan/sunshine-tools-nixos) (Sirius, Eirwen), [`sunshine-tools-gentoo`](https://github.com/tak0dan/sunshine-tools-gentoo) (Midra, Priorus next to the Arch tools), [`sunshine-tools-temple`](https://github.com/tak0dan/sunshine-tools-temple) (Temple, HolyC). Sol and the Arch suns (Betelgeuse, Capella, Polaris, Canopus, Eliz, Ferruginea: until `sunshine-ferum` publishes a Rust build of a tool, the Sol tool is used; Sangvinius: Blood, then Rust, then the Sol tool, see docs/PORTS.md) keep the tools in this repository.
 
 Legend: **=** works as is · **A** adapted (own implementation, same command name and look) · **N** native (the OS already does it another way, see note) · **-** meaningless here.
 

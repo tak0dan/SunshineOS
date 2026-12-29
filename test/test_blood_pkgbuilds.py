@@ -21,6 +21,23 @@ class Blood(unittest.TestCase):
             self.assertTrue((ROOT / "overlay/system/usr/local/bin" / t).exists(), t)
             self.assertNotRegex(text, r"(?m)^(conflicts|replaces|provides)=", f"{t}-blood must not touch the original")
 
+    def test_ports_are_reached_through_the_shim_and_never_replace_the_original(self):
+        for t in TOOLS:
+            text = self.pkgbuild(t)
+            self.assertIn(f'"$pkgdir/usr/lib/sunshine/blood/{t}"', text)
+            self.assertIn(f'ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/{t}"', text)
+            self.assertRegex(text, r"(?m)^depends=\(.*'sunshine-rust-switch'")
+            self.assertNotIn("/usr/local/bin", text)
+
+    def test_blood_lang_is_pinned_and_not_a_dependency_of_a_tool(self):
+        text = (ROOT / "pkgs/sunshine-blood-lang/PKGBUILD").read_text()
+        self.assertIn(PINNED_SHA, text)
+        self.assertRegex(text, r"(?m)^_blood=0\.0\.26$")
+        self.assertIn("license=('MIT')", text)
+        self.assertIn("[alpha]", text)
+        for t in TOOLS:
+            self.assertNotIn("sunshine-blood-lang", self.pkgbuild(t))
+
     def test_compiler_is_pinned_by_version_and_sha256(self):
         for t in TOOLS:
             text = self.pkgbuild(t)

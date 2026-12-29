@@ -1,0 +1,78 @@
+{
+ "id": "sangvinius",
+ "name": "Sangvinius",
+ "tagline": "Ferruginea, with Blood instead of Rust",
+ "available": true,
+ "stability": "alpha",
+ "network_required": true,
+ "order": 14,
+ "color": "#8f1530",
+ "accent": "#e1676b",
+ "x": 0.65,
+ "y": 0.44,
+ "magnitude": 0.65,
+ "desktop_selection": {
+  "primary": "desktop-plasma",
+  "additional": [
+   "desktop-hyprland"
+  ]
+ },
+ "description": "Alpha, first step. A child Sun of Ferruginea: it has everything Ferruginea has (the Sol system, the Rust tools, their package source) and then replaces a Sunshine tool with its Blood version wherever one exists. Blood is a young language (version 0.0.26, no compatibility promise before 1.0), so only small read-only or user-level tools are ported so far: four, each tested against the shell original with the same fixtures. Order of the package sources: sunshine-sangvine (Blood tools) first, then sunshine-ferum (Rust), then sunshine. The tool order at run time is Blood, then Rust, then the original, and a Blood tool that cannot start falls through to the next; root, boot and pacman-hook paths always use the originals. One command, sunshine-rust-switch off, brings back the originals. The Blood package source is not published yet, so today the Sun installs as Ferruginea with its own red, velvet and black artwork and waits for the tools. Needs an internet connection to install. Not tested on real hardware.",
+ "features": [
+  "Everything Ferruginea has, inherited once: Sol system, Rust tools, their package source",
+  "Blood tools in front of the Rust ones: clock check, conflicts, update space and prompt style, each differential-tested against the shell original",
+  "Fallback chain Blood, Rust, original; root, boot and hook paths never use a port",
+  "Red, velvet red and black artwork: five procedural wallpapers and a logo (a blood drop with a velvet fold)"
+ ],
+ "sunshine": [
+  "sunshine-art-sangvinius",
+  "sunshine-edition-sangvinius",
+  "sunshine-clock-blood",
+  "sunshine-conflicts-blood",
+  "sunshine-update-space-blood",
+  "sunshine-prompt-blood"
+ ],
+ "packages": [],
+ "parent": "ferruginea",
+ "repos": [
+  "sangvine"
+ ],
+ "repo_order": [
+  "sunshine-sangvine",
+  "sunshine-ferum",
+  "sunshine"
+ ],
+ "connected_to": [
+  "ferruginea"
+ ],
+ "needs_network": "An internet connection is required to select and install Sangvinius: its Blood tools come from the sunshine-sangvine package source and the Rust tools of its parent from sunshine-ferum.",
+ "palette": {
+  "hues": {
+   "crimson": 20.09,
+   "velvet": 15.85,
+   "bright": 29.23,
+   "blood": 17.97
+  },
+  "chroma": 0.1546,
+  "gray_chroma": 0.02,
+  "ramp_source": "tools/make-sangvinius-art.py",
+  "color_role": "the seed (velvet red, tokens.py input)",
+  "accent_role": "crimson 400"
+ },
+ "addons": [
+  {
+   "id": "blood-lang",
+   "name": "Blood language",
+   "description": "The Blood compiler (0.0.26, MIT, pinned by checksum) built from the release archive, to write Blood programs. Alpha: pre-release language, no compatibility promise.",
+   "sunshine": [
+    "sunshine-blood-lang"
+   ],
+   "network": true,
+   "commands": {
+    "enable": [],
+    "disable": []
+   },
+   "warn_leave": "The compiler stays installed until you remove the package sunshine-blood-lang."
+  }
+ ]
+}

@@ -45,12 +45,8 @@ def build(tool):
 
 
 def twin(tool, setup, args=(), env=None):
-    """Runs the shell original and the Blood build on two identical fixtures; returns both results (rc, stdout, stderr, log)."""
-    results = []
-    for exe in (BIN / tool, build(tool)):
-        with tempfile.TemporaryDirectory() as d:
-            extra = setup(Path(d)) or {}
-            r = run(d, [exe, *args], env={**(env or {}), **extra})
-            log = Path(d, "calls")
-            results.append((r.returncode, r.stdout, r.stderr, log.read_text() if log.exists() else ""))
-    return results
+    """Runs the shell original and the Blood build on two identical fixtures; returns both results (rc, stdout, stderr, log).
+    One harness for all ports: test/portdiff.py (the Rust tests use the same; shell == blood and shell == rust gives rust == blood)."""
+    import portdiff
+    r = portdiff.twin(tool, setup, args, env, impls=("shell", "blood"))
+    return [r["shell"], r["blood"]]

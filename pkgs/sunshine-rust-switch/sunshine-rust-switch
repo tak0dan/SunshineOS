@@ -20,6 +20,7 @@ case ${args[0]:-} in
   status|"")
        off=no; for f in "${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/rust-off" /etc/sunshine/rust-off; do [ -e "$f" ] && off="yes ($f)"; done
        chain=rust; [ -r /etc/sunshine/ports.chain ] && chain=$(sed -e 's/#.*//' /etc/sunshine/ports.chain | tr -s ' \t\n' ' ')
+       for f in /etc/sunshine/ports.chain.d/*.chain; do [ -r "$f" ] && chain=$(sed -e 's/#.*//' "$f" | tr -s ' \t\n' ' '); done
        echo "off: $off"; echo "chain: ${chain% }, then the shell original"
        [ -d "$dir" ] || { echo "no ports installed"; exit 0; }
        for t in "$dir"/*; do
