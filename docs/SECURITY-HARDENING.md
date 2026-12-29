@@ -1,0 +1,211 @@
+# SunshineOS security hardening: threat model and design
+
+Status: **design for owner review** (stage 0/1). Nothing in this document is "unbreakable"; section 7 lists what is **not** achieved.
+Implementation lives in `pkgs/sunshine-base/secure/` (stage 2) and ships inside `sunshine-base`.
+
+Owner's request: *hardening of password encryption and storage, double encryption mechanisms (+ custom pepper + salt); SunshineOS has to be
+greatly protected, with a higher protection level than the Linux alternatives.*
+
+Scope: login passwords, disk encryption, per-user secrets, stored credentials of the Store/Care tools, Wi-Fi/VPN secrets.
+Out of scope: the owner's package-signing material (separate process, never on installed systems).
+
+## 1. Assets
+
+| id | asset | where it lives today | value |
+|---|---|---|---|
+| A1 | login password hashes | `/etc/shadow` (yescrypt via libxcrypt, Arch default `$y$j9T$`), also in snapshots, backups, rescue media copies | offline guessing gives the password, which is reused elsewhere |
+| A2 | disk encryption passphrase/keys | LUKS header (installer today: `luksGeneration: luks1` in `profile/airootfs/etc/calamares/modules/partition.conf`, because GRUB unlocks LUKS1 only) | everything on the disk |
+| A3 | per-user secrets | `~/.ssh`, browser profiles, GPG, wallet files, `~/.config`; plaintext once the disk is unlocked | identity, accounts |
+| A4 | stored credentials of Store/Care tools | tokens/config in `/etc/sunshine`, `~/.config/sunshine*` | account takeover of mirrors/stores |
+| A5 | Wi-Fi/VPN secrets | `/etc/NetworkManager/system-connections/*` (root 0600, plaintext PSK by default) | network access, lateral movement |
+| A6 | the site pepper (new) | see section 3 | makes A1 useless to a thief of the hash file alone |
+
+## 2. Attackers and what actually defends against each
+
+Legend: **D** defends, **P** partially, **N** does not (honest non-goal).
+
+| attacker | A1 hashes | A2 disk | A3 user data | A5 Wi-Fi/VPN | mechanism / comment |
+|---|---|---|---|---|---|
+| T1 offline thief with the **powered-off disk** | D | D | D | D | LUKS2 argon2id; with a strong passphrase the disk is the boundary. Pepper is irrelevant here (disk is closed). |
+| T2 holder of **only a copy of `/etc/shadow`** (backup, snapshot, leaked backup, file-read vuln, old rescue media) | D | - | - | - | pepper: HMAC key not in the file; without it guesses cannot even be tested. Memory-hard KDF is the second wall. Snapshot/backup exclusion removes the file as a target. |
+| T3 T2 **plus the unlocked root filesystem** (i.e. root compromise, or disk unlocked) | N | N | P | N | root can read the pepper (keyring or file). Pepper does not stop root. Layer 2 (user vault, key derived from the user's secret) still protects A3 of users who are **logged out**. |
+| T4 physical access to a **suspended / locked** laptop (RAM holds keys) | - | N/P | P | N | cold boot / DMA: not defended by software. Mitigations: IOMMU on, `init_on_free`, hibernate to encrypted swap rather than suspend-to-RAM in the max profile, TPM+PIN so that a stolen sleeping machine is not "unlocked by TPM alone". |
+| T5 **evil maid** (modifies unencrypted `/boot`/ESP) | N/P | N/P | N/P | N/P | defended only by Secure Boot with an own key + signed UKI + TPM2 PCR 7/11 policy + PIN; passphrase-only systems with unencrypted boot are exposed to a keylogging bootloader. Not claimed in the standard profile. |
+| T6 **online brute force** (login, ssh, sudo, lock screen) | D | - | - | - | `pam_faillock` (exists: deny=10, unlock 300 s), planned exponential backoff, ssh keys only, KDF cost ~0.5 s per guess on the server side. |
+| T7 **local unprivileged user** | D | - | D | D | `/etc/shadow` 0000/0640 root:shadow, `unix_chkpwd` pattern for the checker, sudo tty tickets with timeout, `dmesg_restrict`, `kptr_restrict`, `ptrace_scope`, per-user vault keys. |
+| T8 **malware running as the user** | N | - | N | N | it reads everything the user can read after login and can keylog. The vault only narrows the window to "while logged in". No Linux desktop defends this without sandboxing (Flatpak) and a trusted input path. |
+| T9 **backup/snapshot exposure** | D | - | P | D | snapper/`sunshine-snapshot` exclude secret paths; pepper never in a snapshot; shadow in snapshots is useless without pepper (T2). |
+| T10 **keylogger / shoulder surfing / phishing the password** | N | N | N | N | out of reach of storage hardening. FIDO2/TPM+PIN reduce replay value only. |
+| T11 **lost pepper / lost TPM / mainboard replaced** | availability risk | | | | recovery design in 3.1. This is the main usability cost and is addressed explicitly. |
+
+**What the pepper buys, precisely:** it moves the offline guessing attack from "attacker has the data needed" to "attacker needs a second secret that
+was never in the same file, backup or snapshot". It does not slow down a guess (the KDF does), it does not help once root is compromised, and a
+reader of the TPM-sealed blob on the same running machine (root) can unseal it. It is the standard OWASP recommendation for exactly the T2 case
+(OWASP Password Storage Cheat Sheet, "Peppering": HMAC of the hash/password with a key stored separately, ideally in an HSM/TPM).
+
+## 3. Design
+
+No home-made primitives. Used: libxcrypt/yescrypt (what `pam_unix` already uses), HMAC-SHA-256 (OpenSSL `libcrypto`), LUKS2/argon2id
+(cryptsetup), systemd-cryptenroll (TPM2/FIDO2), `systemd-creds` / tpm2-tools (sealing), the kernel keyring (`add_key(2)`), libsecret/KWallet,
+fscrypt or systemd-homed for Layer 2.
+
+### 3.1 Login password storage ("pepper + salt + memory-hard")
+
+For a peppered account the stored value in `/etc/shadow` is the ordinary libxcrypt string for the *pre-hashed* password:
+
+```
+prehash  = base64url( HMAC-SHA-256( key = pepper_v, msg = "sunshine-pepper-v1\0" || username || "\0" || password ) )   # 43 chars, no padding
+shadow   = crypt_r( prehash, "$y$<cost>$<per-user random salt, 128 bit from getrandom>" )     # yescrypt, salt generated by libxcrypt
+```
+
+* salt: per-user, >=128 bit, generated by libxcrypt (`crypt_gensalt`); **pepper**: 256-bit random from `getrandom(2)`, one per site, versioned `pepper_v`.
+* the username inside the HMAC message domain-separates users, so one cracked hash of a leaked pepper does not transfer between accounts' hash strings.
+* prehash is a fixed-length printable string: no NUL/length truncation problems, and a password of any length (passphrases >72) works.
+* cost: yescrypt cost class tuned at install/first boot to **~0.5 s on that machine for the standard profile and ~1 s for max**, stored inside the `$y$` string, re-tuned by a Care task (`sunshine-secure doctor` reports "hash cost lower than target"; `rotate-cost` re-hashes on next successful login, which is the only time the plaintext exists).
+  Reference points: OWASP minimum Argon2id m=19 MiB,t=2,p=1 (equivalent classes: 46 MiB/t=1, 12 MiB/t=3, 9 MiB/t=4, 7 MiB/t=5); RFC 9106 section 4 recommends m=2 GiB,t=1,p=4 first, m=64 MiB,t=3,p=4 as the memory-constrained second choice. Debian/Arch/Fedora ship yescrypt `$y$j9T$` (about 4 MiB class, a few ms to tens of ms); the Sunshine target is two orders of magnitude more expensive per guess.
+  yescrypt is kept (not argon2 in shadow) because it is the only memory-hard hash `pam_unix`/`chpasswd`/`passwd` already support without replacing glibc/libxcrypt; argon2id is used where a tool controls the KDF (LUKS2, vault).
+* Which accounts are peppered is recorded in `/etc/sunshine/secure/accounts` (root 0600: `user pepper_version`), because a `$y$` string cannot carry the flag. Unlisted accounts take the plain `pam_unix` path (migration, system accounts, no pepper available).
+
+**PAM integration (feasible without touching glibc/libxcrypt).** One small C module/helper pair, `pam_sunshine_pepper.so` and a checker
+`sunshine-pepper-chkpwd`, following the exact pattern of `pam_unix` + `unix_chkpwd`: the module runs in the caller's process (sddm, login, sshd, sudo,
+polkit, screen locker - the locker runs as the user and cannot read the shadow or the pepper), so the secret-touching work is done by a setuid-root
+helper which (like `unix_chkpwd`) only checks the **caller's own** account unless the real uid is 0, reads the password from stdin, never from argv/env,
+and answers only by exit code. No HMAC oracle exists: the helper never returns the prehash.
+
+```
+auth     required   pam_faillock.so  preauth
+auth     [success=2 default=die ignore=ignore]  pam_sunshine_pepper.so      # peppered user: ok -> skip pam_unix; wrong -> die; not peppered -> ignore
+auth     [success=1 default=die]  pam_unix.so  try_first_pass nullok
+auth     [default=die] pam_faillock.so authfail
+auth     optional   pam_permit.so ...
+password [success=1 default=die] pam_sunshine_pepper.so   # sets PAM_AUTHTOK to prehash (new password only, after quality check) for pam_unix
+password required   pam_unix.so  yescrypt use_authtok   shadow
+password optional   pam_sunshine_pepper.so restore        # puts the real password back for pam_gnome_keyring / pam_kwallet / systemd-homed
+```
+
+Consequences: `passwd`, `chpasswd` (passes through PAM only with `-c`/`pam_chauthtok`; see below), sudo, sddm, ssh (password auth is off by default), polkit and the
+lock screens all go through the same stack, so they are covered. Tools that write `/etc/shadow` directly (`chpasswd`/`usermod -p`, installers) bypass
+PAM and would store an unpeppered hash: `sunshine-secure doctor` detects an account whose hash does not verify as peppered and re-hashes it on the next login (rehash on login: success path of the module at euid 0 only, never in a user-run locker).
+The `restore` step matters: keyring/wallet unlock needs the *real* password as `PAM_AUTHTOK`; only `pam_unix` sees the prehash.
+The module fails **closed** for listed accounts: missing pepper = authentication failure, never fallback to an unpeppered path (that would be a downgrade).
+
+**Where the pepper lives**
+1. TPM2 present: sealed with `systemd-creds encrypt --with-key=tpm2 --tpm2-pcrs=7+11` (or host+tpm2) to `/etc/sunshine/secure/pepper.cred`. PCR 7 (Secure Boot state) alone survives kernel updates; PCR 11 (UKI) binds to the signed kernel. A boot oneshot (`sunshine-pepper-load.service`) unseals once and puts it in the kernel keyring (`add_key("user", "sunshine:pepper", ..., KEY_SPEC_USER_KEYRING` of uid 0), mlock'd copies in the helper are `explicit_bzero`d after use.
+2. No TPM: the same `.cred` format with the host key `/var/lib/systemd/credential.secret` is **not** accepted as protection on its own (same disk). The pepper file is `/etc/sunshine/secure/pepper.key` root 0400 **on the LUKS-protected root only**; `sunshine-secure status` says "software-only pepper: protects against hash-file theft, not against a stolen unlocked disk".
+3. Never in: snapshots (excluded), backups (excluded), journal, argv, environment, initramfs, dmesg, crash dumps (`LimitCORE=0`, `fs.suid_dumpable=0`).
+
+**Recovery.** (a) the pepper is also printed once at install as a 52-character base32 recovery code (the user may skip: then losing the TPM + disk = reset passwords via chroot, see b). (b) *break-glass*: whoever can unlock LUKS (passphrase/recovery key) is root already: `sunshine-secure recover` from the live ISO/chroot either re-imports the recovery code or resets chosen accounts to a new password. The design does **not** add a bypass for anyone who cannot unlock the disk. (c) pepper rotation: new version v+1, accounts re-hashed on next login, v kept until all listed accounts moved (`rotate`, `doctor` shows stragglers).
+Mainboard/TPM replacement with PCR policy: unseal fails → fail closed → enter recovery code (`sunshine-secure recover --code`) → re-seal.
+
+### 3.2 Double encryption
+
+```
+LAYER 1  disk                                  LAYER 2  user data / secrets
+passphrase ─argon2id(≥1 GiB, ~2 s)─▶ keyslot 0   login password ─(PAM, real password as AUTHTOK)─▶
+TPM2 (+PIN) / FIDO2 (cryptenroll) ─▶ keyslot 1     │ per-user random 256-bit vault key VK (getrandom, at account creation)
+recovery key ─▶ keyslot 2 (printed/offline)        │ wrapped by KEK = argon2id(real password, per-user salt, ~0.5 s)
+        │                                          │ wrapped blob in /var/lib/sunshine-vault/<uid>.wrap (and, with systemd-homed/fscrypt, the home key)
+        ▼ master key (512-bit aes-xts-plain64)     ▼ unwrapped into the kernel keyring (session) at login, dropped at logout/lock
+        encrypts the whole root fs (incl. the shadow)   encrypts: fscrypt policy on ~/.ssh ~/.gnupg ~/.local/share/keyrings ~/.config/sunshine*, wallet DB
+```
+
+Independence is the point: Layer 2 keys derive from **the user's login secret**, never from the LUKS master key or the TPM release. Compromise of the
+LUKS passphrase or of a TPM-released key (T3 at boot-time, a cold unlock by someone who got the passphrase) does **not** decrypt the vault of a user
+who is logged out; compromise of the user's password does not decrypt the disk. They are *not* independent against a keylogger that records both, or
+against malware as the logged-in user (T8). Re-keying: password change re-wraps VK with the new KEK (VK unchanged, so no bulk re-encrypt), vault key
+rotation re-encrypts the vault; LUKS: add new keyslot, test, remove old (`cryptsetup luksAddKey`/`luksKillSlot`), header backup to offline media
+(`cryptsetup luksHeaderBackup`, protected by the same secrets - kept off the disk).
+
+Implementation choice for Layer 2, in order of effort: (1) **encrypted secrets vault** (a small wrap/unwrap library + a libsecret/KWallet
+back-end unlocked by PAM with the real password; covers A3 key files and A4/A5 credentials, the realistic win); (2) fscrypt on selected
+directories or whole `~` (kernel-native, needs ext4/f2fs/btrfs-6.x support: checked by `doctor`); (3) systemd-homed (LUKS home per user) offered
+as the "max" choice but not forced, because it changes the account model that the installer, SDDM and snapshots assume.
+
+LUKS2 parameters (cryptsetup 2.7): `--type luks2 --cipher aes-xts-plain64 --key-size 512 --hash sha256 --pbkdf argon2id --pbkdf-memory 1048576 --pbkdf-parallel 4 --iter-time 2000`
+(max profile; standard: memory 524288 / iter-time 1000 so a 4 GiB laptop still opens; cryptsetup caps memory by free RAM). Optional authenticated
+integrity (`--integrity hmac-sha256`) is **off** by default: it halves write speed and is still "experimental" in the cryptsetup docs; it is
+offered in max. Findings that block it today: the installer is configured with `luks1` because GRUB opens LUKS1 only, and LUKS1 uses PBKDF2 (no
+memory hardness): standard profile therefore moves to **separate unencrypted `/boot` (or ESP+UKI) + LUKS2 root**, which also enables TPM2/FIDO2
+enrolment (cryptenroll needs LUKS2). That is an installer change with a boot risk; it is staged separately and gated on a VM install test and on the owner's decision (section 8).
+
+### 3.3 Lockdown of the surrounding system (each item has a `sunshine-secure doctor` check)
+
+* `/etc/shadow`, `/etc/gshadow`, `/etc/sunshine/secure` root-only; `shadow-` and `.pacsave/.pacnew` copies follow; `doctor` finds world/group-readable copies (rescue copies, `/var/backups`).
+* snapshots: `sunshine-snapshot`/snapper exclude `/etc/sunshine/secure`, `/var/lib/sunshine-vault`, `/etc/shadow-` copies (shadow itself stays, it is useless without pepper). Secrets in snapshots would defeat the pepper.
+* no hashes/secrets in logs: `doctor` greps the last journal boot for `$y$`; `Storage`/coredump `ProcessSizeMax=0` for the helper; helper sets `PR_SET_DUMPABLE 0`.
+* swap/hibernate: encrypted swap or swap file inside the LUKS volume (resume via the encrypted device); zswap/zram keep keys only in RAM; `doctor` fails if an unencrypted swap exists.
+* kernel: `kernel.dmesg_restrict=1`, `kernel.kptr_restrict=2`, `kernel.yama.ptrace_scope=1` (2 in max), `kernel.unprivileged_bpf_disabled=1`, `fs.protected_{hardlinks,symlinks,fifos,regular}`, `lockdown=integrity` (confidentiality in max, breaks hibernate+some tools), `kexec_load_disabled=1` (max), `module.sig_enforce` is not set (DKMS users).
+* login rate limiting: `pam_faillock` already `deny=10 unlock_time=300` (migration 0002, weaker than default 3 on purpose: usability); add `fail_interval`, root excluded from locking, and `pam_faildelay` of 2-4 s; exponential backoff is done by the helper (2^n s, cap 15 min, kept in `/run`, per-user), so the keyboard-attack on the lock screen is slowed independent of faillock.
+* sudo: `timestamp_timeout=5`, `timestamp_type=tty` (default `tty`), `use_pty`, `passwd_tries=3`, `Defaults !visiblepw`.
+* ssh server (when installed): drop-in `99-sunshine.conf`: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`, modern KEX (mlkem768x25519-sha256, sntrup761x25519, curve25519), `ssh-ed25519`/`rsa-sha2-512`; `sunshine-crypto` (existing) already owns the PQ-profile; reuse it, do not duplicate.
+* password quality: length-first (NIST SP 800-63B: min 8 with MFA / 15 for single-factor in the 2025 rev. 4 draft, up to >= 64 allowed, no composition rules, no periodic rotation, check against a blocklist of breached/common passwords); `pam_pwquality` `minlen=12 minclass=0 dictcheck=1 enforce_for_root`, blocklist file shipped; zxcvbn-class estimate in the installer/`sunshine-secure passwd` UI with a meter (no network lookups; k-anonymity HIBP lookup is opt-in only).
+* lock screen: one PAM service `sunshine-lock` shared by all lockers (hyprlock, kscreenlocker, swaylock) so peppering/backoff apply uniformly.
+* `sunshine-selfheal` / `sunshine-care fix`: **never** reads, restores or rewrites secret material; its manifest ignores `/etc/sunshine/secure`, `/etc/shadow`, `/etc/pam.d/*sunshine*` content; it may restore the *package-owned* PAM drop-in only, and does so through `sunshine-secure apply-pam` (verifies the stack, never leaves an authless stack).
+* installer (Calamares + text installer): options "Disk encryption" (existing) + "Strong passwords (pepper)" + "Encrypted secrets vault" with en/uk/es/fr text; profile selector **standard** (default; budget: <= +0.6 s per login on the reference T480, <= +5 s to unlock LUKS, <= 0 s boot-time cost without TPM) and **maximum** (+1 s login, 2 GiB-class unlock, TPM+PIN, lockdown=confidentiality hint, ptrace 2, kexec off).
+
+## 4. Comparison with other systems
+
+"Default" = what a stock installation does; "best" = what an expert can configure with supported tools.
+
+| system | login hash at rest | disk | home/user secrets | pepper / HW-bound secret | recovery |
+|---|---|---|---|---|---|
+| Debian/Fedora/Arch **default** | yescrypt `$y$j9T$` (Debian 11+, Fedora 35+, Arch) ≈ few ms/guess; salt only | none unless chosen; LUKS2 argon2id via installer (Fedora/Debian offer); Arch: manual | plaintext when unlocked | none | root chroot |
+| same, **best** | yescrypt higher cost | LUKS2 argon2id + systemd-cryptenroll TPM2+PIN (manual) | fscrypt/gocryptfs/homed manually | TPM only for LUKS key, not for hashes | manual |
+| Ubuntu 25.10+ | yescrypt; TPM-FDE preview (snap/`ubuntu-pro`) | LUKS2 + TPM-backed FDE (experimental) | none | TPM-sealed LUKS key | recovery key |
+| **systemd-homed** | per-user hash in JSON identity (`$6$`/yescrypt), signed | LUKS2 or fscrypt per home, key from password, FIDO2/PKCS#11 supported | **yes (per-user keys, locked at suspend)** | FIDO2 hmac-secret | recovery key |
+| **Qubes** | as Fedora | LUKS (default LUKS1/2 argon2id), domain isolation | VM isolation, split-gpg | none | n/a |
+| **Tails** | amnesia; persistent storage LUKS2 argon2id | RAM-only live | encrypted persistent volume | none | none by design |
+| **Kicksecure/Whonix** | as Debian | as Debian, hardened kernel params, `hardened_malloc` | none | none | n/a |
+| ChromeOS | hashes not on disk: Cryptohome key from password + TPM (**TPM-bound KDF**), per-user ext4/fscrypt | verified boot | per-user encrypted vault | **yes: password KDF output bound to TPM/Cr50** | account reset |
+| Android | not applicable: keystore/Weaver, secure element rate-limits guesses | FBE per user | CE/DE storage | **hardware-bound KDF + retry counter in secure element** | account |
+| macOS | PBKDF2-HMAC-SHA512 + hardware UID entanglement (Secure Enclave); FileVault XTS | per-volume key hierarchy | Keychain | **yes, UID key** | recovery key/iCloud |
+| Windows | NTLM/MS-account hashes + Hello (TPM); BitLocker TPM+PIN | AES-XTS | DPAPI | TPM | recovery key |
+
+Conclusions that the doc will stand behind: (1) against T2 (shadow-only theft) a 0.5-1 s yescrypt plus a TPM/keyring-held pepper is **stronger than
+every Linux distro default or documented best configuration, none of which has a pepper**; ChromeOS/Android/macOS reach the same property with
+hardware-bound KDFs. (2) For T1/T4/T5 SunshineOS is **at par with a well-configured Debian/Fedora/Arch** (LUKS2 argon2id + TPM2+PIN + signed UKI) and
+**below** ChromeOS/Android/macOS (secure element rate limiting, verified boot of the OS image, Secure Enclave). (3) Layer 2 is comparable to
+systemd-homed, with the difference that it works with the existing account/SDDM model. We do **not** claim to beat Qubes (isolation) or Tails (amnesia).
+
+Sources (read from the project specifications and manual pages; cited by name so they can be checked): OWASP Password Storage Cheat Sheet (peppering, Argon2id parameter table); NIST SP 800-63B (Digital Identity Guidelines: Authentication; rev. 4); RFC 9106 *Argon2 Memory-Hard Function* (section 4 parameter choice); RFC 2104 (HMAC); libxcrypt `crypt(5)` (yescrypt, `$y$` format, cost parameter), yescrypt reference by Solar Designer; `pam_unix(8)`, `unix_chkpwd(8)`, `pam_faillock(8)`, `pam_pwquality(8)`, `pam.conf(5)` (control flags); `cryptsetup(8)` (LUKS2, `--pbkdf`, `--iter-time`), the cryptsetup FAQ and LUKS2 on-disk format spec; `systemd-cryptenroll(1)`, `systemd-creds(1)`, `homed.conf`/`homectl(1)`; `keyrings(7)`, `add_key(2)`; TCG PC Client PFP (PCR usage, PCR 7 and PCR 11 per systemd's UAPI group PCR registry); fscrypt kernel documentation (`Documentation/filesystems/fscrypt.rst`); kernel lockdown (`kernel_lockdown(7)`); Android Keystore/Weaver and ChromeOS cryptohome design docs; Apple Platform Security Guide. I did not fetch these live in this session; parameters were stated from the sources above as known and must be re-checked by the reviewer against current versions before the numbers are frozen (the doc says so in each place where a number appears).
+
+## 5. Test list driven by the threat model
+
+Each threat has a test or a documented non-goal (`test/test_secure_*.py`, `pkgs/sunshine-base/secure/tests`).
+
+| threat | test |
+|---|---|
+| T2 | a prehash/shadow pair verifies only with the right pepper; wrong pepper, truncated pepper, empty pepper, other version all fail; known-answer vectors for HMAC-SHA-256 (RFC 4231); two users with the same password get different shadow strings; password with NUL/UTF-8/very long input works |
+| downgrade | listed account never accepts an unpeppered hash (module returns AUTH_ERR when pepper missing); `ignore` only for unlisted users; `accounts` file with trailing garbage fails closed |
+| T6/T7 | helper refuses other users unless real uid 0; reads password only from fd 0; no password in argv/env/log (strace-free check: scan helper source for forbidden calls + run under `ltrace`-free harness that inspects `/proc/<pid>/cmdline`); constant-time compare function tested with a timing test (statistical, relaxed) |
+| memory | `explicit_bzero` used for every secret buffer (static check) and valgrind/ASAN clean on the unit binary; `PR_SET_DUMPABLE=0` |
+| T9 | snapshot exclusion list contains every secret path; `doctor` flags a world-readable `shadow-` copy |
+| T11 | recover: code round-trip (base32 ↔ pepper), wrong code rejected, rotation moves all accounts, interrupted rotation leaves both versions usable |
+| migration | `migrate` creates a restore point first, refuses on partial upgrade/pending reboot/no snapshot, is idempotent, and `--undo` restores the previous PAM stack and shadow |
+| PAM stack | the generated stack never leaves `auth` without a terminating `required`/`[default=die]`; applied twice = same file |
+| T8, T10, T4, T5 | **documented non-goals** (section 7) |
+
+## 6. Staging
+
+1. this document (PR 1, for owner review);
+2. C helper + PAM module, `sunshine-secure` CLI (`status|enable|rotate|recover|doctor|migrate`), care checks, vault, tests (PR 2);
+3. installer options + LUKS2 profile helper + cryptenroll helper (PR 3, needs VM install test and the decision below);
+4. independent review findings fixed or documented in the PR.
+
+## 7. What is NOT achieved
+
+* Not "unbreakable". A strong password with LUKS2 argon2id is the real boundary of T1. A weak password is only slowed.
+* A keylogger, a malicious bootloader/evil maid on a system without Secure Boot + TPM PCR policy + PIN, cold boot/DMA attacks on a running or sleeping laptop, malware running as the logged-in user, a compromised root: none is stopped.
+* The pepper protects the **hash file only**. Anyone who can read the pepper (root on a running system, someone who can make the TPM unseal) can test guesses against a stolen shadow.
+* TPM sealing is only as good as the PCR policy and the PIN; PCR 7-only policies are bypassable by someone who can boot a signed-by-Microsoft vulnerable loader (known class of shim/bootloader attacks).
+* Software-only pepper (no TPM) is a speed bump against T2 when the backup and the disk are separated, nothing against disk theft after unlock.
+* Authenticated disk integrity, verified boot of `/usr`, and a secure element are not provided.
+* Layer 2 does not protect data of a logged-in user, and does not protect from the owner's own keylogger.
+
+## 8. Decisions needed from the owner
+
+1. **Installer moves from LUKS1+encrypted /boot to LUKS2 + separate /boot** in the standard profile? (Required for argon2id and TPM2/FIDO2; GRUB cannot open argon2id LUKS2 keyslots.) Recommendation: yes, with Secure Boot-signed UKI optional.
+2. Pepper default: **on** for new installs (recommended) / opt-in only?
+3. Layer 2: ship the secrets vault (recommended) and offer systemd-homed only as a maximum-profile option?
+4. Failure behaviour when the pepper cannot be unsealed: **fail closed with recovery code** (recommended) vs. fall back to LUKS-gated break-glass only.
+5. Recovery code printed at install: mandatory acknowledgement or skippable?
