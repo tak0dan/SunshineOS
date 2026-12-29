@@ -78,7 +78,7 @@ docker run --rm ${SUNSHINE_DOCKER_ARGS:-} --network host -e HOST_UID="$(id -u)" 
       local_nodeps=0
       [ -f .nodeps ] && local_nodeps=1
       if [ -d /pkgs/$p ] && grep -q sunshine-base PKGBUILD; then local_nodeps=1; fi
-      if [ $local_nodeps = 1 ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi
+      if [ \${local_nodeps} = 1 ]; then ( . ./PKGBUILD; [ \${#makedepends[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm \"\${makedepends[@]}\" ) >/dev/null; flags+=(--nodeps); fi
       # Only local Sunshine-owned recipes retain normal release versions. Every
       # third-party prepacked copy keeps its name with a lower package release.
       if { [ -d /pkgs/$p ] && ! grep -qx $p /tools/ambiguous-aur.txt 2>/dev/null; } || [ -d /pkgs-override/$p ]; then
