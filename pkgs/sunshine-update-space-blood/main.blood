@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// sunshine-update-space-blood [pacman -Su options]: sunshine-update-space in Blood. Is the system disk large enough for the pending update?
+// Needed = download + growth of the installed size, plus a margin of max(1 GiB, 10 %), never less than 1.5 GB. It only reports.
+// Exit 0: enough (or it cannot be told); 2: probably not enough.
+namespace sunshine_update_space_blood
+
+const MIB: u64 = 1048576
+const GIB: u64 = 1073741824
+
+/// awk's `printf "%.0f"` for a non-negative double (ties to even).
+pub fn round0(x: f64) -> u64 {
+    let t: u64 = x.to_u64()
+    let frac: f64 = x - t.to_f64()
+    if frac > 0.5 || (frac == 0.5 && t % 2 == 1) { t + 1 } else { t }
+}
+
+/// `printf "%.1f GiB"` of b / 2^30, exact: b is an integer, so the decimal expansion is finite.
+pub fn gib(b: u64) -> str {
+    let n: u64 = b * 10
+    let q: u64 = n / GIB
+    let r: u64 = n % GIB
+    if r * 2 > GIB || (r * 2 == GIB && q % 2 == 1) { q += 1 }
+    "${q / 10}.${q % 10} GiB"
+}
+
+/// awk's default field splitting: runs of blanks (space, tab, CR, FF, VT).
+fn fields(line: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let start: u64 = 0
+    let inside = false
+    for i in 0..line.len() {
+        let c = line.byte(i)
+        let blank = c == 32 || c == 9 || c == 13 || c == 12 || c == 11
+        if blank {
+            if inside { out.push(line[start..i].clone()) }
+            inside = false
+        } else if !inside {
+            start = i
+            inside = true
+        }
+    }
+    if inside { out.push(line[start..line.len()].clone()) }
+    out
+}
+
+fn unit_of(u: str) -> f64 {
+    if u == "B" { 1.0 } else if u == "KiB" { 1024.0 } else if u == "MiB" { 1048576.0 } else if u == "GiB" { 1073741824.0 } else { 0.0 }
+}
+
+/// The awk `installed_size`: the sum of every "Installed Size" line; None when fewer than `want` had one.
+pub fn installed_size(text: str, want: u64) -> Option<u64> {
+    let sum: f64 = 0.0
+    let seen: u64 = 0
+    for line in text.split("\n") {
+        if !line.starts_with("Installed Size") { continue }
+        let rest = line[14..line.len()].clone()
+        let k: u64 = 0
+        while k < rest.len() && rest.byte(k) == 32 { k += 1 }
+        if k >= rest.len() || rest.byte(k) != 58 { continue }
+        let f = fields(line)
+        let u = unit_of(f[f.len() - 1])
+        if f.len() < 2 || u == 0.0 { continue }
+        let v: f64 = try { std.num.parse_f64(f[f.len() - 2])? } catch { _ => 0.0 }
+        sum += v * u
+        seen += 1
+    }
+    if seen < want { .None } else { .Some(round0(sum)) }
+}
+
+/// A line of `pacman -Sup --print-format '%r/%n %s'`: `repo/name size`.
+pub fn plan_line(line: str) -> Option<(str, f64)> {
+    let parts = line.split(" ")
+    if parts.len() != 2 { return .None }
+    let name = parts[0].clone()
+    let size = parts[1].clone()
+    let slash = name.find("/") ?? 0
+    if slash == 0 || slash + 1 >= name.len() || size.is_empty() { return .None }
+    for i in 0..size.len() { if size.byte(i) < 48 || size.byte(i) > 57 { return .None } }
+    let n: f64 = try { std.num.parse_f64(size)? } catch { _ => return .None }
+    .Some((name, n))
+}
+
+/// `grep -qvE '^(::.*| there is nothing to do)?$'`: some line is something else.
+fn has_other_line(out: str) -> bool {
+    for line in out.split("\n") {
+        if !(line.is_empty() || line.starts_with("::") || line == " there is nothing to do") { return true }
+    }
+    false
+}
+
+fn free_bytes() -> Option<u64> needs { std.sys.Env, std.sys.Process } {
+    let fs = trim_nl(run("findmnt", ["-no", "FSTYPE", "/"], false, false, 0).out)
+    let v = ""
+    if fs == "btrfs" {
+        let o = run("btrfs", ["filesystem", "usage", "-b", "/"], true, false, 0).out
+        let found = false
+        for line in o.split("\n") {
+            if !found && line.contains("Free (estimated):") {
+                found = true   // awk prints $3 of the first match and exits
+                let f = fields(line)
+                if f.len() >= 3 { v = f[2].clone() }
+            }
+        }
+    }
+    if !all_digits(v) {
+        let o = run("df", ["--output=avail", "-B1", "/"], false, false, 0).out
+        let lines = trim_nl(o).split("\n")
+        let last = if lines.len() > 0 { lines[lines.len() - 1].clone() } else { "" }
+        v = ""
+        for i in 0..last.len() { if last.byte(i) != 32 { v.push(last[i..i + 1]) } }
+    }
+    if all_digits(v) { .Some(try { std.num.parse_u64(v)? } catch { _ => 0 }) } else { .None }
+}
+
+fn all_digits(s: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0..s.len() { if s.byte(i) < 48 || s.byte(i) > 57 { return false } }
+    true
+}
+
+/// Bytes the transaction adds to the disk. Err(3): nothing to do; Err(1): pacman cannot say for every package.
+fn transaction_bytes(extra: Vec<str>) -> Result<u64, u8> needs { std.sys.Env, std.sys.Process } {
+    let args: Vec<str> = ["-Sup", "--print-format", "%r/%n %s"]
+    for a in extra { args.push(a.clone()) }
+    let r = run("pacman", args, true, false, 0)
+    if !r.started || r.code != 0 { return .Err(1) }
+    let plan: Vec<str> = []
+    let names: Vec<str> = []
+    let stripped: Vec<str> = []
+    let total: f64 = 0.0
+    for line in r.out.split("\n") {
+        match plan_line(line) {
+            .Some(p) => {
+                plan.push(line.clone())
+                names.push(p.0.clone())
+                total += p.1
+                // sed 's|.*/||': up to the last slash
+                let cut = p.0.clone()
+                while cut.contains("/") { cut = cut[(cut.find("/") ?? 0) + 1..cut.len()].clone() }
+                stripped.push(cut)
+            }
+            .None => {}
+        }
+    }
+    if plan.is_empty() { return if has_other_line(trim_nl(r.out)) { .Err(1) } else { .Err(3) } }
+    let si: Vec<str> = ["-Si"]
+    for n in names { si.push(n.clone()) }
+    let ri = run("pacman", si, true, false, 0)
+    // pipefail: a failing `pacman -Si` fails the whole substitution
+    if !ri.started || ri.code != 0 { return .Err(1) }
+    let new = match installed_size(ri.out, plan.len()) {
+        .Some(n) => n
+        .None => return .Err(1)
+    }
+    let qi: Vec<str> = ["-Qi"]
+    for n in stripped { qi.push(n.clone()) }
+    let rq = run("pacman", qi, true, false, 0)
+    let old: u64 = if rq.started { installed_size(rq.out, 0) ?? 0 } else { 0 }
+    let growth: u64 = if new > old { new - old } else { 0 }
+    .Ok(round0(total + growth.to_f64()))
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let args = std.os.args()
+    if args.len() > 0 && (args[0] == "-h" || args[0] == "--help") {
+        out("sunshine-update-space [pacman -Su options]: is there enough disk space for the pending update? Exit 0 enough, 2 probably not.\n")
+        return 0
+    }
+    let free = match free_bytes() {
+        .Some(f) => f
+        .None => return 0
+    }
+    let required: u64 = 1500 * MIB
+    match transaction_bytes(args) {
+        .Ok(needed) => {
+            let margin = needed / 10
+            if margin < GIB { margin = GIB }
+            if needed + margin > required { required = needed + margin }
+        }
+        .Err(c) => { if c == 3 { return 0 } }
+    }
+    if free >= required { return 0 }
+    let w = load_words()
+    out("${loc(w, "The system disk may not have enough free space for this update. You can free some space first (sunshine-cleanup).")}\n")
+    out("  ${loc(w, "Free:")} ${gib(free)}\n  ${loc(w, "Needed:")} ${gib(required)}\n")
+    2
+}
+
+test "gib rounds like printf" {
+    assert gib(3758096384) == "3.5 GiB"
+    assert gib(1073741824 * 4) == "4.0 GiB"
+    assert gib(0) == "0.0 GiB"
+}
+
+test "installed_size sums the units" {
+    let t = "Name : a\nInstalled Size  : 2048.00 MiB\nInstalled Size  : 1.00 GiB\n"
+    assert match installed_size(t, 2) { .Some(n) => n == 3 * GIB, .None => false }
+    assert match installed_size(t, 3) { .Some(_) => false, .None => true }
+}
+
+test "plan_line only takes repo/name size" {
+    assert match plan_line("core/a 123") { .Some(p) => p.0 == "core/a", .None => false }
+    assert match plan_line(":: Starting") { .Some(_) => false, .None => true }
+    assert match plan_line("a 123") { .Some(_) => false, .None => true }
+}

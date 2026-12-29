@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// sunshine-clock-blood [check] [--wait SECONDS]: the read-only `check` of sunshine-clock, in Blood.
+//   0: synchronised or plausible; 1: nothing to compare with; 2: wrong (behind the installed packages)
+// `ensure` (switches time synchronisation on) changes the system and stays in sunshine-clock.
+namespace sunshine_clock_blood
+
+/// A `%BUILDDATE%` and whether the package has a verified signature, from one pacman `desc` file.
+pub struct Built {
+    date: u64
+    signed: bool
+}
+
+/// awk's `$0 + 0`: the leading digits of a line, 0 when there are none.
+pub fn leading_number(s: str) -> u64 {
+    let n: u64 = 0
+    let i: u64 = 0
+    while i < s.len() && (s.byte(i) == 32 || s.byte(i) == 9) { i += 1 }
+    while i < s.len() && s.byte(i) >= 48 && s.byte(i) <= 57 {
+        n = n * 10 + (s.byte(i) - 48).to_u64()
+        i += 1
+    }
+    n
+}
+
+fn is_key(line: str) -> bool {
+    if line.len() < 3 || line.byte(0) != 37 || line.byte(line.len() - 1) != 37 { return false }
+    for i in 1..line.len() - 1 {
+        let c = line.byte(i)
+        if !((c >= 65 && c <= 90) || (c >= 48 && c <= 57)) { return false }
+    }
+    true
+}
+
+/// The build date and signature state of one `desc` (None without a build date).
+pub fn parse_desc(text: str) -> Option<Built> {
+    let key = ""
+    let built: u64 = 0
+    let signed = false
+    for line in text.split("\n") {
+        if is_key(line) {
+            key = line.clone()
+        } else if key == "%BUILDDATE%" && !line.is_empty() {
+            built = leading_number(line)
+        } else if key == "%VALIDATION%" && line == "pgp" {
+            signed = true
+        }
+    }
+    if built == 0 { .None } else { .Some(Built { date: built, signed: signed }) }
+}
+
+/// The third newest build date of the signed packages (all of them when none is signed); None without any.
+pub fn lower_bound(all: Vec<Built>) -> Option<u64> {
+    let dates: Vec<u64> = []
+    let any_signed = false
+    for b in all { if b.signed { any_signed = true } }
+    for b in all { if b.signed || !any_signed { dates.push(b.date) } }
+    if dates.is_empty() { return .None }
+    dates.sort()
+    let at = if dates.len() >= 3 { dates.len() - 3 } else { 0 }
+    .Some(dates[at])
+}
+
+/// timedatectl's NTPSynchronized: 0 yes, 1 not yet, 2 cannot tell.
+fn synced() -> u8 needs { std.sys.Process } {
+    let cmd = std.sys.command("timedatectl")
+    for a in ["show", "-p", "NTPSynchronized", "--value"] { std.sys.arg(mut cmd, a) }
+    std.sys.timeout(mut cmd, 5000000000)
+    try {
+        let o = std.sys.Process.run_status(cmd)?
+        let ok = match o.status {
+            .Code { code } => code == 0
+            _ => false
+        }
+        if !ok { 2 } else if trim_nl(o.stdout) == "yes" { 0 } else { 1 }
+    } catch { _ => 2 }
+}
+
+fn collect(root: str) -> Vec<Built> needs { std.sys.Fs } {
+    let base = "$root/var/lib/pacman/local"
+    let out: Vec<Built> = []
+    let entries = try { std.sys.Fs.list(base)? } catch { _ => return out }
+    for e in entries {
+        if e.name.starts_with(".") { continue }
+        let text = try { std.sys.Fs.read_text("$base/${e.name}/desc")? } catch { _ => continue }
+        match parse_desc(text) {
+            .Some(b) => out.push(b)
+            .None => {}
+        }
+    }
+    out
+}
+
+fn verdict(w: Words) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    if synced() == 0 { return 0 }
+    let bound = match lower_bound(collect(std.sys.Env.var("SUNSHINE_ROOT") ?? "")) {
+        .Some(b) => b
+        .None => {
+            std.sys.Stdio.eprintln(loc(w, "The clock could not be checked (no time synchronisation, nothing to compare with)."))
+            return 1
+        }
+    }
+    let now_text = trim_nl(run("date", ["+%s"], false, false, 0).out)
+    let now = try { std.num.parse_u64(now_text)? } catch { _ => return 0 }
+    // `[ "$now" -lt $((bound - 86400)) ] || return 0`
+    let limit: i64 = bound.to_i64() - 86400
+    if now.to_i64() >= limit { return 0 }
+    let shown = trim_nl(run("date", ["-d", "@$now", "+%F %T"], false, false, 0).out)
+    let msg = loc(w, "The clock of this computer is wrong: installed software is newer than today's date.")
+    let l2 = "  ${loc(w, "The clock shows:")} $shown"
+    let l3 = "  ${loc(w, "Connect to the internet, or set the time yourself:")}"
+    let l4 = "  sudo timedatectl set-ntp false && sudo timedatectl set-time 'YYYY-MM-DD HH:MM:SS'"
+    std.sys.Stdio.eprintln("$msg\n$l2\n$l3\n$l4")
+    2
+}
+
+fn all_digits(s: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0..s.len() { if s.byte(i) < 48 || s.byte(i) > 57 { return false } }
+    true
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let args = std.os.args()
+    let ensure = false
+    let i: u64 = 0
+    while i < args.len() {
+        let a = args[i].clone()
+        if a == "check" {
+            ensure = false
+        } else if a == "ensure" {
+            ensure = true
+        } else if a == "--wait" {
+            let v = if i + 1 < args.len() { args[i + 1].clone() } else { "" }
+            if !all_digits(v) {
+                std.sys.Stdio.eprintln("sunshine-clock: --wait needs seconds")
+                return 64
+            }
+            i += 1
+        } else {
+            std.sys.Stdio.eprintln("usage: sunshine-clock [check|ensure] [--wait SECONDS]")
+            return 64
+        }
+        i += 1
+    }
+    if ensure {
+        std.sys.Stdio.eprintln("sunshine-clock-blood: ensure changes the system; use sunshine-clock ensure")
+        return 64
+    }
+    verdict(load_words())
+}
+
+test "leading_number reads digits like awk" {
+    assert leading_number("1767225600") == 1767225600
+    assert leading_number("12abc") == 12
+    assert leading_number("x") == 0
+}
+
+test "parse_desc takes the build date and a pgp validation" {
+    let b = parse_desc("%NAME%\np\n\n%BUILDDATE%\n100\n\n%VALIDATION%\nsha256\npgp\n")
+    assert match b { .Some(x) => x.date == 100 && x.signed, .None => false }
+    assert match parse_desc("%NAME%\np\n%VALIDATION%\npgp\n") { .Some(_) => false, .None => true }
+}
+
+test "lower_bound is the third newest signed date" {
+    let v: Vec<Built> = [Built { date: 5, signed: true }, Built { date: 9, signed: true }, Built { date: 7, signed: true }, Built { date: 1, signed: true }, Built { date: 99, signed: false }]
+    assert match lower_bound(v) { .Some(x) => x == 5, .None => false }
+    let u: Vec<Built> = [Built { date: 3, signed: false }]
+    assert match lower_bound(u) { .Some(x) => x == 3, .None => false }
+}

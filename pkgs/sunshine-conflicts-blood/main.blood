@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// sunshine-conflicts-blood [pacman -Su options]: sunshine-conflicts in Blood. Looks ahead at `pacman -Su` for package conflicts and
+// compares them with the table of known replacements. Exit 0: no conflict; 10: all known (stdout "--ask 4"); 11: an unknown pair (stdout lists them).
+namespace sunshine_conflicts_blood
+
+/// `s/^:: ([^ ]+) and ([^ ]+) are in conflict.*/\1 \2/`: the pair a pacman line names.
+pub fn conflict_pair(line: str) -> Option<(str, str)> {
+    if !line.starts_with(":: ") { return .None }
+    let rest = line[3..line.len()].clone()
+    let sp1 = rest.find(" ") ?? 0
+    if sp1 == 0 { return .None }
+    let a = rest[0..sp1].clone()
+    let after = rest[sp1..rest.len()].clone()
+    if !after.starts_with(" and ") { return .None }
+    let rest2 = after[5..after.len()].clone()
+    let sp2 = rest2.find(" ") ?? 0
+    if sp2 == 0 { return .None }
+    let b = rest2[0..sp2].clone()
+    if !rest2[sp2..rest2.len()].starts_with(" are in conflict") { return .None }
+    .Some((a, b))
+}
+
+/// `IFS=$'\t' read -r old new _`: tab is IFS whitespace, so runs of tabs are one separator.
+pub fn table_fields(line: str) -> (str, str) {
+    let parts: Vec<str> = []
+    for p in line.split("\t") { if !p.is_empty() { parts.push(p.clone()) } }
+    let old = if parts.len() > 0 { parts[0].clone() } else { "" }
+    let new = if parts.len() > 1 { parts[1].clone() } else { "" }
+    (old, new)
+}
+
+fn installed(pkg: str) -> bool needs { std.sys.Env, std.sys.Process } {
+    let r = run("pacman", ["-Q", pkg.clone()], false, false, 0)
+    r.started && r.code == 0
+}
+
+fn known(table: str, a: str, b: str) -> bool needs { std.sys.Env, std.sys.Process } {
+    for line in table.split("\n") {
+        let f = table_fields(line)
+        if f.0.is_empty() || f.0.starts_with("#") { continue }
+        let pair = "${f.0} ${f.1}"
+        if (pair == "$a $b" || pair == "$b $a") && installed(f.0) { return true }
+    }
+    false
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let table_path = std.sys.Env.var("SUNSHINE_REPLACES_TABLE") ?? ""
+    if table_path.is_empty() { table_path = "/usr/share/sunshine/pacman-replaces.tsv" }
+    let args: Vec<str> = ["-Su", "--print", "--noconfirm"]
+    for a in std.os.args() { args.push(a.clone()) }
+    let r = run("pacman", args, true, true, 0)
+    let pairs: Vec<(str, str)> = []
+    for line in r.out.split("\n") {
+        match conflict_pair(line) {
+            .Some(p) => pairs.push(p)
+            .None => {}
+        }
+    }
+    if pairs.is_empty() { return 0 }
+    let table = try { std.sys.Fs.read_text(table_path)? } catch { _ => "" }
+    let unknown = ""
+    for p in pairs {
+        if !known(table, p.0, p.1) { unknown.push("${p.0} and ${p.1}\n") }
+    }
+    if !unknown.is_empty() {
+        out(unknown)
+        return 11
+    }
+    out("--ask 4\n")
+    10
+}
+
+test "conflict_pair reads the :: line" {
+    assert match conflict_pair(":: a and b are in conflict. Remove b?") { .Some(p) => p.0 == "a" && p.1 == "b", .None => false }
+    assert match conflict_pair(":: a and b and c are in conflict") { .Some(_) => false, .None => true }
+    assert match conflict_pair("error: x") { .Some(_) => false, .None => true }
+}
+
+test "table_fields collapses runs of tabs like read" {
+    let f = table_fields("old\t\tnew\tsince")
+    assert f.0 == "old" && f.1 == "new"
+}

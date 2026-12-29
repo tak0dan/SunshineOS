@@ -1,0 +1,58 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-update-space-blood: sunshine-update-space written in Blood (https://blood-lang.org), installed ALONGSIDE the shell original as /usr/bin/sunshine-update-space-blood.
+# Opt-in: not part of sunshine-base and not on the ISO. Blood is pre-alpha (no compatibility before 1.0): the compiler is pinned
+# below by version and sha256, and the binary is built here from source with it (see docs/BLOOD-TOOLS.md for why not a prebuilt blob).
+pkgname=sunshine-update-space-blood
+pkgver=0.1.0
+pkgrel=1
+_blood=0.0.26
+pkgdesc='Is the system disk large enough for the pending update? Reports only (Blood port; the shell original stays the supported tool)'
+arch=('x86_64')
+url='https://github.com/tak0dan/SunshineOS'
+# the program is GPL-3.0-or-later; the compiled binary also contains Blood's standard library and runtime (MIT, plus the notices in THIRD-PARTY-NOTICES.md)
+license=('GPL-3.0-or-later' 'MIT')
+depends=('glibc' 'pacman' 'util-linux' 'coreutils')
+makedepends=('clang>=16' 'tar')
+optdepends=('sunshine-base: translated messages (the word lists and ui.sh of the Sunshine tools)'
+            'btrfs-progs: free space of a Btrfs root')
+options=('!debug')
+source=('package.blood' 'common.blood' 'main.blood'
+        "blood-$_blood-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$_blood/blood-$_blood-linux-x86_64.tar.gz")
+noextract=("blood-$_blood-linux-x86_64.tar.gz")
+sha256sums=('a75ab5209523ea96b8748718799b804bb22bc43aa208ffa15260056cd64cdd22'
+            'a0fc93516b2512d89b6c50081113b116e676db3789532b9a3ef0d936fd2a57ca'
+            '9b990d18bcee36152d62e746e5d01cc4a4cb005010a323c1484ec9a60ca80fdf'
+            '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6')
+
+prepare() {
+  mkdir -p "$srcdir/toolchain"
+  tar -xzf "$srcdir/blood-$_blood-linux-x86_64.tar.gz" -C "$srcdir/toolchain"
+  [ "$("$srcdir/toolchain/blood" --version | cut -d' ' -f2)" = "$_blood" ]
+}
+
+_blood_env() {
+  # hermetic: the pinned toolchain only, its store and cache inside $srcdir, a portable CPU (the default x86-64-v3 needs AVX2)
+  export HOME="$srcdir/home" BLOOD_TOOLCHAIN=local BLOOD_DB="$srcdir/db" XDG_CACHE_HOME="$srcdir/cache" BLOOD_CPU=generic
+  mkdir -p "$HOME"
+}
+
+build() {
+  _blood_env
+  mkdir -p "$srcdir/app"   # store and cache must lie outside the checkout
+  cp -L "$srcdir"/package.blood "$srcdir"/common.blood "$srcdir"/main.blood "$srcdir/app/"
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" build -o "$srcdir/sunshine-update-space-blood"
+}
+
+check() {
+  _blood_env
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" test
+}
+
+package() {
+  install -Dm755 "$srcdir/sunshine-update-space-blood" "$pkgdir/usr/bin/sunshine-update-space-blood"
+  install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
+  install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"
+}

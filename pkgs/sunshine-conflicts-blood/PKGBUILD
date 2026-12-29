@@ -1,0 +1,57 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-conflicts-blood: sunshine-conflicts written in Blood (https://blood-lang.org), installed ALONGSIDE the shell original as /usr/bin/sunshine-conflicts-blood.
+# Opt-in: not part of sunshine-base and not on the ISO. Blood is pre-alpha (no compatibility before 1.0): the compiler is pinned
+# below by version and sha256, and the binary is built here from source with it (see docs/BLOOD-TOOLS.md for why not a prebuilt blob).
+pkgname=sunshine-conflicts-blood
+pkgver=0.1.0
+pkgrel=1
+_blood=0.0.26
+pkgdesc='Looks ahead at the coming pacman -Su for package conflicts and compares them with the table of known replacements (Blood port; the shell original stays the supported tool)'
+arch=('x86_64')
+url='https://github.com/tak0dan/SunshineOS'
+# the program is GPL-3.0-or-later; the compiled binary also contains Blood's standard library and runtime (MIT, plus the notices in THIRD-PARTY-NOTICES.md)
+license=('GPL-3.0-or-later' 'MIT')
+depends=('glibc' 'pacman')
+makedepends=('clang>=16' 'tar')
+optdepends=('sunshine-base: translated messages (the word lists and ui.sh of the Sunshine tools)')
+options=('!debug')
+source=('package.blood' 'common.blood' 'main.blood'
+        "blood-$_blood-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$_blood/blood-$_blood-linux-x86_64.tar.gz")
+noextract=("blood-$_blood-linux-x86_64.tar.gz")
+sha256sums=('87aa7f815b44efa928c7d7076f2960a9761de77f38fed9803ac9b726d87b16ae'
+            '526176ef9e08cf4790e5532fcf369edd009bb5accfbc2ba651e5fbe013bf9fb2'
+            '6be93934e139afa45889375afe6fd3dd8ddd2cc75580a6bca61c8c23ddebd31f'
+            '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6')
+
+prepare() {
+  mkdir -p "$srcdir/toolchain"
+  tar -xzf "$srcdir/blood-$_blood-linux-x86_64.tar.gz" -C "$srcdir/toolchain"
+  [ "$("$srcdir/toolchain/blood" --version | cut -d' ' -f2)" = "$_blood" ]
+}
+
+_blood_env() {
+  # hermetic: the pinned toolchain only, its store and cache inside $srcdir, a portable CPU (the default x86-64-v3 needs AVX2)
+  export HOME="$srcdir/home" BLOOD_TOOLCHAIN=local BLOOD_DB="$srcdir/db" XDG_CACHE_HOME="$srcdir/cache" BLOOD_CPU=generic
+  mkdir -p "$HOME"
+}
+
+build() {
+  _blood_env
+  mkdir -p "$srcdir/app"   # store and cache must lie outside the checkout
+  cp -L "$srcdir"/package.blood "$srcdir"/common.blood "$srcdir"/main.blood "$srcdir/app/"
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" build -o "$srcdir/sunshine-conflicts-blood"
+}
+
+check() {
+  _blood_env
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" test
+}
+
+package() {
+  install -Dm755 "$srcdir/sunshine-conflicts-blood" "$pkgdir/usr/bin/sunshine-conflicts-blood"
+  install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
+  install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"
+}
