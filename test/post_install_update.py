@@ -33,8 +33,10 @@ def qkk_problems(text: str, package: str = "sunshine-base") -> list[str]:
     return bad
 
 
-def check_text(text: str) -> bool:
-    return not re.search(r"Traceback|command not found|No such file or directory", text)
+def check_text(text: str, code: int = 0) -> bool:
+    # The discovery report is JSON that legitimately quotes probe failures ("[Errno 2] No such file or directory: 'sunshine'"
+    # for optional tools), so only a non-zero exit, a traceback or a shell "command not found" counts as an error.
+    return code == 0 and not re.search(r"Traceback|command not found", text)
 
 
 def versions_command() -> str:
@@ -71,7 +73,7 @@ def run(env, case, password, luks_password, artifact_dir: pathlib.Path, *, qvm, 
 
     try:
         code, out = step("check", "sunshine-update --check", 600)
-        if not check_text(out):
+        if not check_text(out, code):
             return False, "sunshine-update --check printed an error (update-check.log)"
         code, out = step("syu", "pacman -Syu --noconfirm", UPDATE_TIMEOUT)
         if code:

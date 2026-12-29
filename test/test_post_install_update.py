@@ -1,3 +1,4 @@
+import unittest
 import pathlib
 import subprocess
 import sys
@@ -63,3 +64,12 @@ def test_altered_file_fails(tmp_path):
 
     ok, detail = pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None)
     assert not ok and "altered" in detail
+
+
+class CheckTextTest(unittest.TestCase):
+    def test_probe_errors_quoted_in_the_report_are_not_failures(self):
+        from post_install_update import check_text
+        report = '"sunshine --version: unavailable ([Errno 2] No such file or directory: \'sunshine\')"'
+        self.assertTrue(check_text(report, 0))
+        self.assertFalse(check_text(report, 1))
+        self.assertFalse(check_text("Traceback (most recent call last)", 0))
