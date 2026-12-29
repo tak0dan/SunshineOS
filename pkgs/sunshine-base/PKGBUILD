@@ -1,7 +1,7 @@
 # Maintainer: tak0dan
 pkgname=sunshine-base
 pkgver=0.9
-pkgrel=106
+pkgrel=107
 pkgdesc="Sunshine OS tools, hooks, identity, store and package lists for an Arch based system"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"
@@ -20,4 +20,6 @@ noextract=(sunshine-base-src.tar.zst)
 package() {
   tar --zstd -xf "$srcdir/sunshine-base-src.tar.zst" -C "$pkgdir" --no-same-owner
   chmod 755 "$pkgdir"/usr/bin/sunshine-* "$pkgdir"/etc/grub.d/{09_sunshine_kernelcheck,11_sunshine_modes,42_nixos,90_sunshine_power}
+  # A build dir with a restrictive default ACL/umask once shipped 518 files as 640 (0.9-106): refuse such a package.
+  if find "$pkgdir" -type f ! -perm -o+r | grep -q .; then echo "files without world-read: the build host's ACL/umask leaked into the package (build in a plain dir such as /tmp)" >&2; return 1; fi
 }
