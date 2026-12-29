@@ -39,6 +39,15 @@ def check_text(text: str, code: int = 0) -> bool:
     return code == 0 and not re.search(r"Traceback|command not found", text)
 
 
+def raw_syu_ok(code: int, text: str) -> bool:
+    """Contract of a plain `pacman -Syu` on a 13.4.8.1.19 image: it passes, or it stops with pacman's file-conflict message naming only
+    sunshine-base files that no package owned (copied from the live root); nothing was upgraded then. sunshine-update-run adopts those files."""
+    if code == 0:
+        return True
+    lines = [line for line in text.splitlines() if line.endswith(" exists in filesystem")]
+    return "conflicting files" in text and bool(lines) and all(line.startswith("sunshine-base: /") for line in lines)
+
+
 def versions_command() -> str:
     parts = []
     for name, minimum in MINIMUM.items():
@@ -60,6 +69,7 @@ def run(env, case, password, luks_password, artifact_dir: pathlib.Path, *, qvm, 
         boot_wait: int = 90, unlock_wait: int = 20) -> tuple[bool, str]:
     """Returns (ok, detail). Evidence goes to artifact_dir/update-*.log; never raises for a failed step."""
     artifact_dir.mkdir(parents=True, exist_ok=True)
+    run.raw = None
 
     def step(name, command, timeout, sudo=True):
         wrapped = "sudo -n bash -lc " + shlex.quote(command) if sudo else "bash -lc " + shlex.quote(command)
@@ -75,9 +85,13 @@ def run(env, case, password, luks_password, artifact_dir: pathlib.Path, *, qvm, 
         code, out = step("check", "sunshine-update --check", 600)
         if not check_text(out, code):
             return False, "sunshine-update --check printed an error (update-check.log)"
+        # 1. what a person running raw pacman gets (a failed transaction changes nothing), 2. the supported updater, which must succeed
         code, out = step("syu", "pacman -Syu --noconfirm", UPDATE_TIMEOUT)
+        run.raw = (raw_syu_ok(code, out), f"raw pacman -Syu exit {code}" + ("" if code == 0 else ": sunshine-base file conflict, as documented"
+                                                                          if raw_syu_ok(code, out) else ": unexpected failure (update-syu.log)"))
+        code, out = step("update-run", "sunshine-update-run --yes", UPDATE_TIMEOUT)
         if code:
-            return False, f"pacman -Syu exit {code} (update-syu.log)"
+            return False, f"sunshine-update-run --yes exit {code} (update-update-run.log)"
         code, out = step("versions", versions_command(), 120)
         if code:
             return False, "package versions after update (update-versions.log)"

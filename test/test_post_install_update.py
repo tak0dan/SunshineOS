@@ -40,19 +40,43 @@ def test_full_path_order_and_success(tmp_path):
     assert pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None) == (True, "")
     ssh = [c[1] for c in calls if c[0] == "ssh"]
     assert "sunshine-update --check" in ssh[0]
-    assert "pacman -Syu --noconfirm" in ssh[1]
-    assert "pacman -Qkk sunshine-base" in ssh[3]
-    assert "systemctl reboot" in ssh[4]
+    assert "pacman -Syu --noconfirm" in ssh[1]          # raw pacman first, for the contract row
+    assert "sunshine-update-run --yes" in ssh[2]        # then the supported updater
+    assert "pacman -Qkk sunshine-base" in ssh[4]
+    assert "systemctl reboot" in ssh[5]
     assert ["user-ssh", "pw"] in calls
     assert (tmp_path / "installed-2nd-login.png").parent == tmp_path
 
 
+CONFLICT = ("error: failed to commit transaction (conflicting files)\n"
+            "sunshine-base: /usr/share/sunshine/temple/vm.py exists in filesystem\n")
+
+
+def test_raw_pacman_contract():
+    assert pu.raw_syu_ok(0, "")
+    assert pu.raw_syu_ok(1, CONFLICT)                                              # the documented 1.19 conflict
+    assert not pu.raw_syu_ok(1, CONFLICT + "other: /etc/x exists in filesystem\n")  # a foreign file conflicts too
+    assert not pu.raw_syu_ok(1, "error: failed retrieving file\n")
+
+
+def test_raw_conflict_is_a_pass_row_when_the_supported_updater_succeeds(tmp_path):
+    def fake(args, env, timeout=0):
+        if args[0] == "ssh" and "pacman -Syu" in args[1]:
+            return done(CONFLICT, 1)
+        if args[0] == "ssh" and "kernel verify" in args[1]:
+            return done("k=0\ns=0\n")
+        return done("ok")
+
+    assert pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None) == (True, "")
+    assert pu.run.raw[0] is True and "file conflict" in pu.run.raw[1]
+
+
 def test_syu_failure_stops_before_reboot(tmp_path):
     def fake(args, env, timeout=0):
-        return done("conflict", 1) if args[0] == "ssh" and "-Syu" in args[1] else done("ok")
+        return done("conflict", 1) if args[0] == "ssh" and "update-run" in args[1] else done("ok")
 
     ok, detail = pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None)
-    assert not ok and "-Syu" in detail
+    assert not ok and "update-run" in detail
     assert not (tmp_path / "update-reboot.log").exists()
 
 
