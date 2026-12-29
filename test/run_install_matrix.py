@@ -13,7 +13,9 @@ import shlex
 import signal
 import subprocess
 import sys
+import queue
 import tempfile
+import threading
 import time
 import boot_metrics
 from matrix_schema import load_cases
@@ -338,6 +340,50 @@ def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
     return outcome == "PASS"
 
 
+def second_guest_ok(load_limit=10.0, mem_gb=None):
+    """The second guest starts only when the 1-minute load average is under the limit and RAM is free for it plus 3 GB for the host."""
+    if mem_gb is None:
+        text = os.environ.get("QVM_MEM", "4G").upper()   # qemu -m syntax: 3072 (MiB) or 3G
+        mem_gb = (float(text[:-1]) if text.endswith("G") else float(text) / 1024) + 3
+    with open("/proc/meminfo") as stream:
+        avail = next(int(line.split()[1]) for line in stream if line.startswith("MemAvailable:")) / 1048576
+    return os.getloadavg()[0] < load_limit and avail >= mem_gb
+
+
+def run_pool(iso, cases, boot_wait, results, cross_firmware, locks, ok_for_second=second_guest_ok, sleep=time.sleep):
+    """Two workers share one queue: the first uses locks[0] always, the second locks[1] and only while ok_for_second() says the host can bear it
+    (otherwise the first does everything: one guest). Each case holds its lock for the whole guest run. Returns (passed, failed)."""
+    todo = queue.Queue()
+    for case in cases:
+        todo.put(case)
+    tally = {"pass": 0, "fail": 0}
+    guard = threading.Lock()
+
+    def worker(lock_path, second):
+        while True:
+            if second and not ok_for_second():
+                if todo.empty():
+                    return
+                sleep(60)
+                continue
+            try:
+                case = todo.get_nowait()
+            except queue.Empty:
+                return
+            with open(lock_path, "a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                passed = attempt_case(iso, case, boot_wait, results, cross_firmware)
+            with guard:
+                tally["pass" if passed else "fail"] += 1
+
+    threads = [threading.Thread(target=worker, args=(path, index == 1)) for index, path in enumerate(locks)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return tally["pass"], tally["fail"]
+
+
 def interrupt(signum, _frame):
     raise KeyboardInterrupt(f"received signal {signum}")
 
@@ -355,6 +401,8 @@ def main():
     parser.add_argument("--boot-wait", type=int, default=75, help="seconds for the live desktop to start")
     parser.add_argument("--cross-firmware", action="store_true",
                         help="after the native installed boot, reboot each positive case with the opposite firmware")
+    parser.add_argument("--two-guests", action="store_true",
+                        help="a second guest (lock vm2.lock) runs alongside while the 1-minute load is under 10 and RAM allows; one guest otherwise")
     parser.add_argument("--results", type=pathlib.Path,
                         help="append one JSON result per case here; cases already PASS/FAIL there are skipped")
     args = parser.parse_args()
@@ -387,6 +435,11 @@ def main():
     done = passed_ids(args.results)
     cases = [case for case in cases if case["id"] not in done]
     passed = failed = 0
+    if args.two_guests:
+        lock_dir = pathlib.Path(os.environ.get("SUNSHINE_LOCK_DIR", "/home/tak/shrimp-work/locks"))
+        passed, failed = run_pool(args.iso.resolve(), cases, args.boot_wait, args.results, args.cross_firmware,
+                                  (lock_dir / "vm.lock", lock_dir / "vm2.lock"))
+        cases = []
     for case in cases:
         if attempt_case(args.iso.resolve(), case, args.boot_wait, args.results, args.cross_firmware):
             passed += 1

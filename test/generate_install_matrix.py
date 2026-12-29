@@ -136,7 +136,59 @@ def generate(count=400):
     return unique[:count]
 
 
+STABLE_GAPS = (   # stable-criteria cases first (docs/STABLE-CRITERIA.md): Sol BIOS ext4, Polaris both, then BIOS of the beta suns, then the unproven suns
+    ("sol", "bios", "ext4"), ("polaris", "bios", "ext4"), ("polaris", "uefi", "btrfs"), ("betelgeuse", "bios", "ext4"),
+    ("eliz", "bios", "ext4"), ("capella", "uefi", "btrfs"), ("canopus", "uefi", "btrfs"), ("sirius", "uefi", "btrfs"),
+    ("priorus", "uefi", "btrfs"), ("capella", "bios", "ext4"), ("canopus", "bios", "ext4"), ("sirius", "bios", "ext4"),
+    ("priorus", "bios", "ext4"),
+)
+INSTALLABLE = [sun for sun in OPTIONS["sun"] if sun not in ("temple", "asmodeus", "eirwen")]
+BASE = {"encryption": "off", "swap": "none", "password": "long", "disk_size": "80", "moons": "none"}
+
+
+def row_for(sun, firmware, filesystem, **over):
+    return validate({"sun": sun, "firmware": firmware, "filesystem": filesystem, **{**BASE, **over}})
+
+
+def maximal():
+    """Every useful combination, best evidence first. Tier 1 stable-criteria gaps, 2 every Sun UEFI+btrfs, 3 every Sun BIOS+ext4,
+    4 encryption per Sun, 5 negative cases, 6 the rest of the cross product (swap file, special/short password, 40 GiB, Moons).
+    zram equals 'none' for the installer (zram only) so it is not a separate case. Returns rows with a 'tier' field, deduplicated."""
+    tiers = [[row_for(*gap) for gap in STABLE_GAPS]]
+    tiers.append([row_for(sun, "uefi", "btrfs") for sun in INSTALLABLE])
+    tiers.append([row_for(sun, "bios", "ext4") for sun in INSTALLABLE])
+    tiers.append([row_for(sun, fw, fs, encryption="on") for sun in INSTALLABLE for fw, fs in (("uefi", "btrfs"), ("bios", "ext4"))])
+    neg = [row_for(sun, "uefi", "btrfs") for sun in OPTIONS["sun"] if sun not in INSTALLABLE]
+    neg += [row_for(sun, "uefi", "btrfs", password="empty") for sun in INSTALLABLE]
+    neg += [row_for(sun, "uefi", "btrfs", disk_size="20") for sun in INSTALLABLE]
+    neg += [row_for("midra", "uefi", "btrfs", encryption="on")]
+    neg += [row_for("betelgeuse", "uefi", "ext4", moons=MOONS[-1], disk_size="40", swap="file")]
+    tiers.append(neg)
+    rest = [row_for(sun, fw, fs, swap=sw, password=pw, disk_size=ds)
+            for sun in INSTALLABLE for fw in OPTIONS["firmware"] for fs in OPTIONS["filesystem"]
+            for sw in ("none", "file") for pw in ("long", "special", "short") for ds in ("80", "40")]
+    rest += [row_for("betelgeuse", "uefi", "btrfs", moons=moons) for moons in MOONS[1:]]
+    tiers.append(rest)
+    seen, out = set(), []
+    for number, tier in enumerate(tiers, 1):
+        for row in tier:
+            key = tuple(row[name] for name in (*OPTIONS, "moons"))
+            if key not in seen:
+                seen.add(key)
+                out.append({**row, "tier": number})
+    return out
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--maximal":
+        out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "test/install-matrix-maximal.jsonl")
+        rows = maximal()
+        with out.open("w") as stream:
+            for index, row in enumerate(rows, 1):
+                stream.write(json.dumps({"id": f"max-{index:04d}", **row}, sort_keys=True) + "\n")
+        print(f"{len(rows)} cases written to {out} (tiers: " + ", ".join(
+            f"{t}={sum(r['tier'] == t for r in rows)}" for t in range(1, 7)) + ")")
+        return
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "test/install-matrix.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = generate()

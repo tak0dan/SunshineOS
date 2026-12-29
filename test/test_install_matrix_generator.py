@@ -94,3 +94,17 @@ def test_40_gib_ext4_with_every_moon_is_a_negative_package_size_boundary():
     row.update(sun="betelgeuse", moons=GEN.MOONS[-1], disk_size="40", filesystem="ext4", password="long")
     assert GEN.validate(row)["expected"] == "failure"
     assert row["reason"] == "selected-packages-too-large"
+
+
+def test_maximal_matrix_is_ordered_deduplicated_and_valid():
+    rows = GEN.maximal()
+    assert rows == GEN.maximal()
+    keys = [tuple(r[n] for n in (*GEN.OPTIONS, "moons")) for r in rows]
+    assert len(keys) == len(set(keys))
+    assert [r["tier"] for r in rows] == sorted(r["tier"] for r in rows)
+    first = rows[0]
+    assert (first["sun"], first["firmware"], first["filesystem"]) == ("sol", "bios", "ext4")
+    assert {"priorus", "midra"} <= {r["sun"] for r in rows if r["expected"] == "success"}
+    assert {r["reason"] for r in rows if r["expected"] == "failure"} >= {"empty-password", "disk-too-small", "midra-encryption", "calamares-only"}
+    assert all(r["tier"] <= 3 or r["tier"] > 3 for r in rows) and max(r["tier"] for r in rows) == 6
+    assert all(GEN.validate(dict(r)) for r in rows)
