@@ -102,6 +102,10 @@ class Flavors(unittest.TestCase):
         self.assertEqual(priorus["desktop_selection"], {"primary": "desktop-plasma", "additional": ["desktop-hyprland"]})
         self.assertIn("sunshine-portage", priorus["sunshine"])
         self.assertIn("sunshine-art-priorus", priorus["sunshine"])
+        fe = flavors["ferruginea"]   # alpha, online-only, child-ready: Sangvinius connects to it later
+        self.assertTrue(fe["available"] and fe["network_required"] and fe["stability"] == "alpha")
+        self.assertEqual(fe["connected_to"], ["sol"])
+        self.assertIn("sunshine-art-ferruginea", fe["sunshine"])
 
     def test_every_arch_sun_preselects_one_primary_desktop(self):
         # the Calamares apps page refuses to go on without it ("This Sun needs exactly one preselected primary desktop")
@@ -349,7 +353,7 @@ class Flavors(unittest.TestCase):
     # Run at the end (the Sunshine meta packages are written in parallel to the data): every `sunshine` name needs pkgs/<name>/PKGBUILD.
     def test_zz_sunshine_meta_packages_have_a_pkgbuild(self):
         if not os.path.isdir(f"{REPO}/pkgs"): self.skipTest("Sunshine meta package recipes live in the SunshineOS checkout")
-        allowed = set()   # names that may lack a PKGBUILD directory (none: add a name here with a reason if one is built elsewhere)
+        allowed = {"sunshine-ferum-tools"}   # names that may lack a PKGBUILD directory: sunshine-ferum-tools is the Rust tool meta-package built in its own change; drop it here when that lands
         for name, p in self.parts():
             for pkg in p.get("sunshine", []):
                 if pkg not in allowed: self.assertTrue(os.path.isfile(f"{REPO}/pkgs/{pkg}/PKGBUILD"), f"{name}: pkgs/{pkg}/PKGBUILD is missing")

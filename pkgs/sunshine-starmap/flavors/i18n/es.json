@@ -153,5 +153,16 @@
    "Pensado para pasar a CursedC paso a paso; nada se declara antes de superar las suites de Temple",
    "Arte carmesí y púrpura: cinco fondos de pantalla y un logotipo (provisionales por ahora)"
   ]
+ },
+ "ferruginea": {
+  "tagline": "Sol, reescrito en Rust",
+  "description": "Alfa, primer paso. Todo lo de Sol sobre la misma base de Arch, con las herramientas de línea de comandos de Sunshine procedentes del lenguaje Rust: tienen su propia fuente de paquetes, sunshine-ferum, que se consulta antes que sunshine-sangvine y que el repositorio principal sunshine, de modo que la versión en Rust de una herramienta gana donde exista y la herramienta de Sol se mantiene donde todavía no hay ninguna. Es la Sun madre de Sangvinius, que sustituirá las herramientas en Rust por herramientas en Blood. La fuente de paquetes de Rust aún no está publicada, así que hoy la Sun se instala como Sol con su propio arte de óxido y hierro y espera a las herramientas; cada herramienta se da por Rust solo cuando su paquete pasa las mismas pruebas que la herramienta de Sol. Necesita conexión a internet para instalarse. No probada en hardware real.",
+  "needs_network": "Se necesita conexión a internet para seleccionar e instalar Ferruginea: sus herramientas en Rust vienen de la fuente de paquetes sunshine-ferum.",
+  "features": [
+   "Base Arch, Plasma e Hyprland, puntos de restauración, Sunshine Toolbox y Store: todo lo que tiene Sol",
+   "Fuentes de paquetes consultadas en orden: sunshine-ferum (herramientas en Rust), luego sunshine-sangvine y luego sunshine",
+   "Cada herramienta en Rust sustituye a su gemela de Sol solo tras pasar las mismas pruebas; nada se afirma antes",
+   "Arte en rojo, naranja oxidado, naranja, gris y óxido: cinco fondos de pantalla procedurales y un logotipo"
+  ]
  }
 }

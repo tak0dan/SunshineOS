@@ -1,0 +1,69 @@
+{
+ "id": "ferruginea",
+ "name": "Ferruginea",
+ "tagline": "Sol, rewritten in Rust",
+ "available": true,
+ "stability": "alpha",
+ "network_required": true,
+ "order": 13,
+ "color": "#b65d00",
+ "accent": "#9e8f8a",
+ "x": 0.64,
+ "y": 0.62,
+ "magnitude": 0.7,
+ "desktop_selection": {
+  "primary": "desktop-plasma",
+  "additional": [
+   "desktop-hyprland"
+  ]
+ },
+ "description": "Alpha, first step. Everything in Sol on the same Arch base, with the Sunshine command-line tools coming from the Rust language: a package source of their own, sunshine-ferum, is searched before sunshine-sangvine and before the main sunshine repository, so a Rust build of a tool wins wherever one exists and the Sol tool stays wherever none exists yet. It is the parent of Sangvinius, which will replace the Rust tools with Blood ones. The Rust package source is not published yet, so today the Sun installs as Sol with its own rust-and-iron artwork and waits for the tools; each tool is claimed as Rust only when its package passes the same tests as the Sol tool. Needs an internet connection to install. Not tested on real hardware.",
+ "features": [
+  "Arch base, Plasma and Hyprland, restore points, Sunshine Toolbox and Store: everything Sol has",
+  "Package sources searched in order: sunshine-ferum (Rust tools), then sunshine-sangvine, then sunshine",
+  "Each Rust tool replaces its Sol twin only after it passes the same tests; nothing is claimed before",
+  "Red, rusted orange, orange, gray and rust artwork: five procedural wallpapers and a logo"
+ ],
+ "sunshine": [
+  "sunshine-art-ferruginea",
+  "sunshine-edition-ferruginea",
+  "sunshine-ferum-tools"
+ ],
+ "packages": [],
+ "repo_order": [
+  "sunshine-ferum",
+  "sunshine-sangvine",
+  "sunshine"
+ ],
+ "connected_to": [
+  "sol"
+ ],
+ "needs_network": "An internet connection is required to select and install Ferruginea: its Rust tools come from the sunshine-ferum package source.",
+ "palette": {
+  "hues": {
+   "red": 29.23,
+   "orange": 70.67,
+   "rust": 39.51,
+   "rusted_orange": 55.09
+  },
+  "chroma": 0.1625,
+  "gray_chroma": 0.02,
+  "ramp_source": "tools/make-ferruginea-art.py",
+  "color_role": "rusted_orange 500",
+  "accent_role": "gray 400"
+ },
+ "addons": [
+  {
+   "id": "ferum-tools",
+   "name": "Rust tools",
+   "description": "The Sunshine command-line tools built in Rust, from the sunshine-ferum package source, placed before the Sol tools in the package order.",
+   "rest": true,
+   "network": true,
+   "commands": {
+    "enable": [],
+    "disable": []
+   },
+   "warn_leave": "Rust tools already installed stay on disk; the Sol tools of the same name come back only when you reinstall them."
+  }
+ ]
+}
