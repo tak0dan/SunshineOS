@@ -170,13 +170,29 @@ def start(iso, bios):
     if display == "gtk":
         subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
                         'workspace = "9 silent", fullscreen = true })'], capture_output=True)
-    subprocess.run(["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", os.environ.get("QVM_SMP", "4"),
-                    "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
-                    "-drive", f"file={D}/target.qcow2,if=virtio,discard=unmap", *media,
-                    "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n,id=net0",
-                    "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-display", display,
-                    "-serial", f"file:{D}/serial.log", "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"],
-                   check=True)
+    cache = os.environ.get("QVM_CACHE") or ("unsafe" if os.environ.get("QVM_RESET_DISK") == "1" else "writeback")   # unsafe only for a throwaway matrix disk
+    command = ["qemu-system-x86_64", "-name", "sunshine-test-qvm", "-enable-kvm", "-cpu", "host", "-smp", os.environ.get("QVM_SMP", "4"),
+               "-m", os.environ.get("QVM_MEM", "4G"), "-machine", "q35", *firmware,
+               "-object", "iothread,id=io0", "-drive", f"file={D}/target.qcow2,if=none,id=d0,discard=unmap,cache={cache}",
+               "-device", "virtio-blk-pci,drive=d0,iothread=io0", *media,
+               "-netdev", f"user,id=n,hostfwd=tcp:127.0.0.1:{PORT}-:22", "-device", "virtio-net-pci,netdev=n,id=net0",
+               "-device", "qemu-xhci", "-device", "usb-tablet",
+               "-serial", f"file:{D}/serial.log", "-qmp", f"unix:{D}/qmp,server,nowait", "-pidfile", f"{D}/pid", "-daemonize"]
+    node = gpu_node()
+    if node:   # host GPU through virgl, no window: the guest's Mesa renders on the Intel iGPU instead of llvmpipe
+        gl = ["-device", "virtio-vga-gl", "-display", f"egl-headless,rendernode={node}" if display == "none" else f"{display},gl=on"]
+        if subprocess.run(command + gl, capture_output=True).returncode == 0:
+            return
+        print(f"qvm: GPU start failed on {node}, falling back to software rendering", file=sys.stderr)
+    subprocess.run(command + ["-device", "virtio-vga", "-display", display], check=True)
+
+
+def gpu_node():
+    """The DRM render node for accelerated guests, or None: QVM_GPU=0 switches it off, QVM_RENDERNODE picks another node."""
+    if os.environ.get("QVM_GPU", "1") == "0":
+        return None
+    node = os.environ.get("QVM_RENDERNODE", "/dev/dri/renderD128")
+    return node if os.access(node, os.R_OK | os.W_OK) else None
 
 
 def live_ssh(password=None):

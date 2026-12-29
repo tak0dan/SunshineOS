@@ -50,10 +50,11 @@ def test_qvm_disk_size_defaults_to_80g_and_rejects_malformed_sizes(tmp_path, mon
     monkeypatch.setattr(QVM.subprocess, "run", lambda args, **kwargs: calls.append(args))
     monkeypatch.setenv("QVM_DISK_SIZE", "20G")
     monkeypatch.setenv("QVM_RESET_DISK", "1")
+    monkeypatch.setenv("QVM_GPU", "0")
     monkeypatch.setattr(QVM.pathlib.Path, "write_bytes", lambda *_: 1)
     QVM.start("/tmp/test.iso", True)
     assert calls[1][-1] == "20G"
-    assert "id=net0" in calls[3][calls[3].index("-device") + 1]
+    assert any("id=net0" in arg for arg in calls[3])
 
     monkeypatch.setenv("QVM_DISK_SIZE", "20T; rm -rf /")
     try:
@@ -154,3 +155,52 @@ def test_user_ssh_fails_without_retyping_when_the_bootstrap_never_arrives(tmp_pa
     typed, _ = _fake_desktop(monkeypatch, [], password="secret", request_after=QVM.LIVE_SSH_ATTEMPTS + 1)
     with pytest.raises(SystemExit, match="bootstrap command was not received"):
         QVM.live_ssh("secret")
+
+
+def _start_calls(tmp_path, monkeypatch, gpu_returncodes):
+    """Run start() with a fake qemu; each launch returns the next code in gpu_returncodes. Returns the qemu command lines."""
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setattr(QVM, "alive", lambda: False)
+    monkeypatch.setattr(QVM.pathlib.Path, "write_bytes", lambda *_: 1)
+    monkeypatch.setenv("QVM_DISPLAY", "none")
+    monkeypatch.setenv("QVM_RESET_DISK", "1")
+    (tmp_path / "key").touch()
+    codes, launches = iter(gpu_returncodes), []
+
+    def run(args, **kwargs):
+        if args[0] == "qemu-system-x86_64":
+            launches.append(args)
+            return type("R", (), {"returncode": next(codes)})()
+        return type("R", (), {"returncode": 0})()
+
+    monkeypatch.setattr(QVM.subprocess, "run", run)
+    QVM.start("/tmp/test.iso", False)
+    return launches
+
+
+def test_gpu_is_the_default_headless_and_the_disk_is_fast(tmp_path, monkeypatch):
+    node = tmp_path / "renderD128"
+    node.touch()
+    monkeypatch.setenv("QVM_RENDERNODE", str(node))
+    monkeypatch.delenv("QVM_GPU", raising=False)
+    (launch,) = _start_calls(tmp_path, monkeypatch, [0])
+    assert "virtio-vga-gl" in launch and f"egl-headless,rendernode={node}" in launch
+    assert "virtio-vga" not in launch
+    assert any(arg.startswith("file=") and "cache=unsafe" in arg for arg in launch)   # throwaway matrix disk
+    assert "iothread,id=io0" in launch
+
+
+def test_gpu_off_missing_node_or_failed_start_falls_back_to_software(tmp_path, monkeypatch):
+    monkeypatch.setenv("QVM_GPU", "0")
+    (launch,) = _start_calls(tmp_path, monkeypatch, [0])
+    assert "virtio-vga" in launch and "virtio-vga-gl" not in launch
+    monkeypatch.delenv("QVM_GPU")
+    monkeypatch.setenv("QVM_RENDERNODE", str(tmp_path / "missing"))
+    (launch,) = _start_calls(tmp_path / "b", monkeypatch, [0]) if (tmp_path / "b").mkdir() is None else None
+    assert "virtio-vga" in launch and "virtio-vga-gl" not in launch
+    node = tmp_path / "node"
+    node.touch()
+    monkeypatch.setenv("QVM_RENDERNODE", str(node))
+    (tmp_path / "c").mkdir()
+    gpu, software = _start_calls(tmp_path / "c", monkeypatch, [1, 0])   # egl-headless could not start: second launch without the GPU
+    assert "virtio-vga-gl" in gpu and "virtio-vga" in software and "virtio-vga-gl" not in software
