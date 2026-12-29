@@ -72,6 +72,15 @@ skel_logo=$ROOT/overlay/skel/.config/fastfetch/logo/current
 [ -L "$skel_logo" ] || { echo "sunshine-base: required fastfetch skeleton link is missing: $skel_logo" >&2; exit 1; }
 mkdir -p "$B/etc/skel/.config/fastfetch/logo"
 cp -a "$skel_logo" "$B/etc/skel/.config/fastfetch/logo/current"
+# kernel-modules-hook replacement (formerly the sunshine-modules-cleanup package): keeps the running kernel's modules across updates
+MC=$ROOT/pkgs/sunshine-base/modules-cleanup
+install -Dm755 "$MC/sunshine-modules-cleanup" "$B/usr/bin/sunshine-modules-cleanup"
+install -Dm644 "$MC/10-sunshine-modules-pre.hook" "$B/usr/share/libalpm/hooks/10-sunshine-modules-pre.hook"
+install -Dm644 "$MC/10-sunshine-modules-post.hook" "$B/usr/share/libalpm/hooks/10-sunshine-modules-post.hook"
+install -Dm644 "$MC/linux-modules-cleanup.service" "$B/usr/lib/systemd/system/linux-modules-cleanup.service"
+install -Dm644 "$MC/linux-modules-cleanup.conf" "$B/usr/lib/tmpfiles.d/linux-modules-cleanup.conf"
+install -Dm644 "$MC/README.md" "$B/usr/share/doc/sunshine-base/modules-cleanup.md"
+install -Dm644 "$MC/LICENSE" "$B/usr/share/licenses/sunshine-base/modules-cleanup.LICENSE"
 # keys, pins, channel addresses and the key check are the sunshine-keyring package, never part of sunshine-base
 install -m755 "$A/etc/grub.d/42_nixos" "$B/etc/grub.d/42_nixos"
 for d in libalpm aurorae color-schemes icons pixmaps plasma sddm wallpapers; do [ -d "$A/usr/share/$d" ] && cp -a "$A/usr/share/$d" "$B/usr/share/"; done

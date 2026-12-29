@@ -578,3 +578,5 @@ sunshine-fix-pacman did not finish: the reset goes on with what works	sunshine-f
 sunshine-health is missing: restoring it	sunshine-health fehlt: ich stelle es wieder her
 the reset did not finish; the restore point made first brings the old state back (sunshine-snapshot list)	das Zurücksetzen wurde nicht fertig; der zuvor angelegte Wiederherstellungspunkt bringt den alten Zustand zurück (sunshine-snapshot list)
 working	läuft
+updating itself first, then continuing	aktualisiert sich zuerst selbst und macht dann weiter
+a newer sunshine-update is available	Eine neuere Version von sunshine-update ist verfügbar

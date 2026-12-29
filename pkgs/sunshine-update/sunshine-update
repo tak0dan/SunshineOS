@@ -175,6 +175,8 @@ for a in "${args[@]}"; do
 done
 
 case $mode in ''|--apply|--repair) run_pre_update_hooks ;; esac
+# the dry modes only report a newer sunshine-update (the update itself updates the updater first: sunshine-update-run)
+case $mode in --check|--plan) for _ul in /usr/lib/sunshine/update-lib.sh; do [ -r "$_ul" ] && ( . "$_ul" && ul_self_update_report ) 2>/dev/null; done ;; esac
 
 if [ -n "$mode" ]; then
   run_engine "${args[@]}"

@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "pkgs/sunshine-modules-cleanup/sunshine-modules-cleanup"
+SCRIPT = ROOT / "pkgs/sunshine-base/modules-cleanup/sunshine-modules-cleanup"
 
 
 def run_cleanup(root: pathlib.Path, running: str, *, rsync: str | None = None):

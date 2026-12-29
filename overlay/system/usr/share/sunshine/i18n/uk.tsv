@@ -1186,3 +1186,5 @@ Nothing to fix	Нічого виправляти
 nothing to repair	нічого ремонтувати
 no integrity manifest installed (reinstall sunshine-base)	маніфест цілісності не встановлено (перевстановіть sunshine-base)
 no packaged fallback payload	у пакеті немає резервного набору файлів
+updating itself first, then continuing	оновлює себе першим, потім продовжує
+a newer sunshine-update is available	доступна новіша версія sunshine-update

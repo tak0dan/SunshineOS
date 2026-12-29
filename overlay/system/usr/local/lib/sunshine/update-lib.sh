@@ -36,6 +36,31 @@ ul_conf() {   # /etc/sunshine/care.conf [update] first, update.conf as the fallb
   printf '%s' "${v:-$2}"
 }
 
+# --- the updater updates itself first (called by sunshine-update-run right after the database sync) ---
+# ul_self_update_off: 0 = do not update the updater now (switched off by self_update=0 in care.conf/update.conf, the one restart already
+# happened, or this is the live/rescue system).
+ul_self_update_off() {
+  [ -z "${SUNSHINE_UPDATE_REEXECED:-}" ] || return 0
+  case $(ul_conf self_update 1) in 0|no|off|false) return 0;; esac
+  [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] || return 0
+  return 1
+}
+# ul_self_update_newer: prints "OLD NEW" and returns 0 when the repositories (never the AUR) hold a newer sunshine-update than the installed one.
+ul_self_update_newer() {
+  local old new
+  old=$(pacman -Q sunshine-update 2>/dev/null | awk '{print $2}'); [ -n "$old" ] || return 1
+  new=$(pacman -Si sunshine-update 2>/dev/null | awk -F': *' '$1 ~ /^Version/ {print $2; exit}'); [ -n "$new" ] || return 1
+  [ "$(vercmp "$new" "$old" 2>/dev/null)" = 1 ] || return 1
+  printf '%s %s' "$old" "$new"
+}
+ul_self_update_line() { ul_say "sunshine-update $1 -> $2: $(loc "updating itself first, then continuing")"; }
+# ul_self_update_report: the dry-run/--check modes only say that a newer updater exists; nothing is synced or installed.
+ul_self_update_report() {
+  ul_self_update_off && return 0
+  local n; n=$(ul_self_update_newer) || return 0
+  printf 'sunshine-update %s -> %s: %s\n' "${n% *}" "${n#* }" "$(loc "a newer sunshine-update is available")" >&2
+}
+
 # --- journal: the event stream of FRAMEWORK-SPEC sec 7.2/8, one JSON line per event, one file per run ---
 # ul_journal STAGE STATE [DETAIL] [SECONDS]. STAGE is one of: preflight trust mirrors news snapshot download install migrations foreign verify
 # restart-check health (any other name is written as is). STATE: running succeeded failed skipped verified unverified manual rolled-back.
