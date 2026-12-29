@@ -1237,3 +1237,89 @@ recorded by sunshine-migration	записано sunshine-migration
 inferred from the installed sun	визначено за встановленим Сонцем
 unfinished run	незавершений запуск
 inherited from	успадковано від
+Compose a Sun	Створити власне Сонце
+Back	Назад
+Next	Далі
+Search add-ons	Пошук додатків
+Add-ons	Додатки
+Name of your Sun	Назва вашого Сонця
+Main colour (#rrggbb or a Sun name)	Основний колір (#rrggbb або назва Сонця)
+Choose…	Обрати…
+Second colour (optional)	Другий колір (необов'язково)
+Repaint the logo of	Перефарбувати логотип Сонця
+Main colour	Основний колір
+Choose a file…	Обрати файл…
+Art of which Sun? (login screen, boot menu, wallpapers; independent of the add-ons)	Оформлення якого Сонця? (екран входу, меню завантаження, шпалери; незалежно від додатків)
+Cancel	Скасувати
+Undo	Скасувати зміни
+The migration did not finish	Міграція не завершилась
+Apply	Застосувати
+Pick add-ons and moons from any Sun. Each add-on is listed once, with the Sun it comes from.	Оберіть додатки та місяці з будь-якого Сонця. Кожен додаток показано один раз, разом із Сонцем, звідки він.
+Your Sun so far	Ваше Сонце наразі
+These cannot be combined	Їх не можна поєднати
+Two login screens are wanted; only one can be used. Which one wins?	Обрано два екрани входу, працювати може лише один. Який залишити?
+Name	Назва
+Logo	Логотип
+Generate a mark	Створити знак
+Repaint	Перефарбувати
+You can also drop a PNG, SVG or text-art file on this window.	Можна також перетягнути у це вікно файл PNG, SVG або текстову графіку.
+Colours, derived and checked	Кольори: обчислені й перевірені
+Logo sizes	Розміри логотипа
+No logo chosen: the plain mark of the art Sun is used.	Логотип не обрано: буде простий знак Сонця-джерела оформлення.
+Boot menu	Меню завантаження
+Login screen	Екран входу
+Icon	Піктограма
+Text art: used in the terminal only.	Текстова графіка: лише для терміналу.
+Preview (nothing is changed)	Попередній перегляд (нічого не змінюється)
+Steps	Кроки
+The run gave no result; look at /var/log/sunshine/migration.log	Запуск не дав результату; дивіться /var/log/sunshine/migration.log
+Your Sun is ready	Ваше Сонце готове
+Nothing is registered.	Нічого не зареєстровано.
+Cancelling: the run stops before its next step and is rolled back.	Скасування: запуск зупиниться перед наступним кроком і буде відкочений.
+Pick at least one add-on.	Оберіть хоча б один додаток.
+Choose a winner for each conflict.	Оберіть переможця для кожного конфлікту.
+Note	Примітка
+Text on dark	Текст на темному
+Text on light	Текст на світлому
+Button	Кнопка
+Wallpapers	Шпалери
+would refuse now	зараз було б відхилено
+A restore point is made first	Спершу створюється точка відновлення
+The run could not start	Запуск не вдалося почати
+Not a usable colour	Непридатний колір
+Inherited from	Успадковано від
+These add-ons are exactly one Sun: the system becomes that Sun, not a custom one	Ці додатки — рівно одне Сонце: система стане саме ним, а не власним
+Verification	Перевірка
+Registered	Зареєстровано
+Not registered	Не зареєстровано
+Name your Sun.	Назвіть своє Сонце.
+Keep	Залишити
+Add-ons added	Додано додатки
+Undone	Скасовано
+moon	місяць
+required	потрібен
+Your Sun is registered in the Starmap.	Ваше Сонце зареєстровано в Зоряній карті.
+It is not registered in the Starmap.	Не зареєстровано в Зоряній карті.
+A restore point is made first; undo with: sunshine-migration undo	Спершу створюється точка відновлення; скасувати: sunshine-migration undo
+Continue?	Продовжити?
+the plain mark of the art Sun	простий знак Сонця-джерела оформлення
+generate a mark in your colour	створити знак у вашому кольорі
+repaint the logo of a Sun	перефарбувати логотип Сонця
+choose a file (PNG, SVG or text art)	обрати файл (PNG, SVG або текстова графіка)
+numbers, comma separated (empty = keep the *)	числа через кому (порожньо = залишити відмічені *)
+Keep which one?	Яке залишити?
+Path of the logo file	Шлях до файлу логотипа
+Add-ons removed	Вилучено додатки
+Packages to install	Пакети для встановлення
+Packages to remove	Пакети для вилучення
+Services to enable	Служби для вмикання
+Services to disable	Служби для вимикання
+Configuration	Налаштування
+Files copied	Скопійовано файлів
+Visual	Оформлення
+conflict	конфлікт
+display managers	менеджери входу
+Sources	Джерела
+Visuals	Оформлення
+Review	Огляд
+☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Створити власне Сонце\nПоєднайте додатки, кольори й логотип у своє Сонце

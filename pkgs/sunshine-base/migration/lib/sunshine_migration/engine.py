@@ -39,6 +39,10 @@ class Ctx:
         self.tools = os.environ.get("SUNSHINE_MIGRATION_TOOLS", "")
         self.log = []
         self.txn = None
+        self.cancel = False                      # set by the compose screens (a "cancel" line on stdin): the run stops before the next step and rolls back
+
+    def event(self, ev):
+        """Progress events for the screens (`--events`); the default does nothing."""
 
     def p(self, rel):
         return os.path.join(self.root, rel.lstrip("/"))
@@ -202,14 +206,14 @@ def protected(ctx):
 
 # ---- look records ----------------------------------------------------------------------------------------------------------
 
-def make_look(ctx, suns, feats, look_id, name=None, primary=None, accent=None, logo=None, repaint=None):
+def make_look(ctx, suns, feats, look_id, name=None, primary=None, accent=None, logo=None, repaint=None, art=None):
     """The look record of look-<sun> (the sun's own art and colour) or look-custom (name, colours, logo of the user)."""
     if look_id != "look-custom":
         sid = look_id[5:]
         if look_id not in feats:
             raise Refuse(f"unknown look {look_id!r}")
-        if primary or name or logo or repaint:
-            raise Refuse("--name/--primary/--logo/--repaint belong to the custom look: use --look custom")
+        if primary or name or logo or repaint or art:
+            raise Refuse("--name/--primary/--logo/--repaint/--art belong to the custom look: use --look custom")
         rec = {"id": look_id, "kind": "sun", "sun": sid, "name": suns[sid].get("name", sid), "primary": suns[sid].get("color")}
         if not suns[sid].get("default") and suns[sid].get("color"):   # the default sun keeps the packaged boot colour of the identity
             rec["ansi"] = lk.derive(suns[sid]["color"])["ansi"]
@@ -219,6 +223,10 @@ def make_look(ctx, suns, feats, look_id, name=None, primary=None, accent=None, l
         nm = lk.check_name(name, builtin)
         palettes = {i: s["color"] for i, s in suns.items() if s.get("color")}
         base_sun = "sol"
+        if art:                                    # the login screen, boot menu and wallpaper art of this sun, independent of the add-ons and of the logo
+            if art not in suns:
+                raise lk.LookError(f"--art: {art!r} is not a sun")
+            base_sun = art
         if repaint:
             if repaint not in suns:
                 raise lk.LookError(f"--repaint: {repaint!r} is not a sun")
@@ -361,15 +369,35 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
             "risks": risks, "notes": notes, "steps": steps, "sources": sorted({feats[f]["source"] for f in order})}
 
 
-def dm_choice(ctx, units):
-    """Units that are display managers (Alias=display-manager.service in their unit file, found on this system, not by name).
-    Two of them cannot both be the login screen: --dm UNIT says the winner, otherwise the plan refuses and names them."""
+def dm_units(ctx, units):
     found = []
     for u in dict.fromkeys(units):
         for d in ("usr/lib/systemd/system", "etc/systemd/system"):
             if re.search(r"^Alias=display-manager\.service", read_text(ctx, f"{d}/{u}"), re.M):
                 found.append(u)
                 break
+    return found
+
+
+def check_composition(ctx, suns, feats, wanted):
+    """What the compose screens need before a plan: the full set (requires added), conflicts with both sides, display managers, provenance."""
+    errors = []
+    known = [w for w in dict.fromkeys(wanted) if w in feats and feats[w]["kind"] != "look"]
+    errors += [f"unknown add-on {w!r}" for w in wanted if w not in feats]
+    order, errs = model.resolve(feats, known)
+    conflicts = model.conflict_pairs(feats, order)
+    errors += [e for e in errs if " conflicts with " not in e]
+    dms = dm_units(ctx, [u for f in order for u in feats[f]["services"]["enable"]])
+    return {"order": order, "required": [f for f in order if f not in known], "conflicts": conflicts, "errors": errors,
+            "display_managers": dms, "needs_dm_choice": len(dms) > 1,
+            "inherited": {f: feats[f]["source"] for f in order if feats[f]["kind"] == "feature"},
+            "moons": [f for f in order if feats[f]["kind"] == "moon"], "notes": combination_notes(order)}
+
+
+def dm_choice(ctx, units):
+    """Units that are display managers (Alias=display-manager.service in their unit file, found on this system, not by name).
+    Two of them cannot both be the login screen: --dm UNIT says the winner, otherwise the plan refuses and names them."""
+    found = dm_units(ctx, units)
     want = ctx.f.get("dm")
     if len(found) > 1:
         if not want:
@@ -997,18 +1025,25 @@ def run_txn(ctx, txn, say=print):
     for st in txn["steps"]:
         if st["status"] == "done":
             continue
+        ctx.event({"type": "step", "id": st["id"], "title": st["title"], "state": "running", "n": txn["steps"].index(st) + 1, "of": len(txn["steps"])})
         say(f"  {st['id']}  {st['title']}")
         jlog(ctx, "step", f"{st['id']} {st['title']}")
         try:
+            if ctx.cancel:
+                raise StepError("cancelled by the user")
             st["undo_rec"] = STEPS[st["kind"]](ctx, st)
             st["status"] = "done"
+            ctx.event({"type": "step", "id": st["id"], "title": st["title"], "state": "done"})
             jlog(ctx, "step-done", f"{st['id']}" + (f": {st['note']}" if st.get("note") else ""))
             ctx.write_json("journal.json", txn)
+            if os.environ.get("SUNSHINE_MIGRATION_STEP_DELAY"):      # test hook: slow steps, so a cancel can arrive mid-run
+                time.sleep(float(os.environ["SUNSHINE_MIGRATION_STEP_DELAY"]))
             if os.environ.get("SUNSHINE_MIGRATION_FAIL_AFTER") == st["id"]:
                 raise StepError("injected failure (test)")
         except (StepError, Refuse, OSError) as e:
             st["status"] = "failed"
             st["error"] = str(e)
+            ctx.event({"type": "step", "id": st["id"], "title": st["title"], "state": "failed", "error": str(e)})
             txn["error"] = f"{st['id']}: {e}"
             jlog(ctx, "step-failed", txn["error"])
             ctx.write_json("journal.json", txn)

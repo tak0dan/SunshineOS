@@ -1,0 +1,661 @@
+#!/usr/bin/env python3
+"""Sunshine OS: compose your own Sun. Five steps: Sources (add-ons from any Sun), Identity (name, colour, logo), Visuals (the art), Review (the exact plan),
+Apply (progress, undo). A window over `sunshine-migration`, which decides everything; the window only asks it and shows its answers.
+Applying runs `sunshine-migration compose ... --yes --events` through pkexec; this process never does privileged work."""
+import os
+import sys
+
+if {"-h", "--help"} & set(sys.argv[1:]):   # before Qt is imported: help works on a system whose Qt is broken
+    print((__doc__ or "").strip())
+    raise SystemExit(0)
+
+from PyQt6.QtCore import QProcess, QTimer, Qt
+from PyQt6.QtGui import QColor, QKeySequence, QPixmap, QShortcut
+from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                             QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
+
+for _p in (os.environ.get("SUNSHINE_LIB", ""), "/usr/lib/sunshine", "/usr/local/lib/sunshine"):
+    if _p and os.path.isdir(_p):
+        sys.path.insert(0, _p)
+_here = os.path.dirname(os.path.realpath(__file__))
+for _p in (os.path.join(_here, "..", "lib"), "/usr/lib/sunshine-migration"):
+    if os.path.isdir(os.path.join(_p, "sunshine_migration")):
+        sys.path.insert(0, _p)
+        break
+
+import sunshine_qt as sq  # noqa: E402
+from i18n import tr  # noqa: E402
+from sunshine_migration import compose_model as cm  # noqa: E402
+
+STEP_NAMES = ("Sources", "Identity", "Visuals", "Review", "Apply")
+
+
+def heading(text):
+    b = QLabel(text)
+    b.setObjectName("heading")
+    return b
+
+
+def wrap(text, name=""):
+    b = QLabel(text)
+    b.setWordWrap(True)
+    if name:
+        b.setObjectName(name)
+    return b
+
+
+def clear(layout):
+    while layout.count():
+        w = layout.takeAt(0).widget()
+        if w:
+            w.setParent(None)
+            w.deleteLater()
+
+
+class Swatch(QLabel):
+    """A colour with its text on it and the measured contrast: the number and a word, so a colour is never the only signal."""
+
+    def __init__(self, bg, fg, label, ratio):
+        ok = ratio >= 4.5
+        super().__init__(f"{label}   {ratio:.2f}:1  {'AA ✔' if ok else '✘'}")
+        self.setObjectName("swatch")
+        self.setStyleSheet(f"QLabel#swatch {{ background: {bg}; color: {fg}; padding: 8px 12px; border-radius: 6px; }}")
+        self.setAccessibleName(f"{label} {ratio:.2f} to 1, {'passes' if ok else 'fails'}")
+
+
+class Compose(QWidget):
+    def __init__(self, backend=None, start=True):
+        super().__init__()
+        self.t = t = sq.theme_of()
+        self.be = backend or cm.Backend()
+        self.wiz = cm.Wizard()
+        self.index = 0
+        self.feats, self.suns, self.check, self.plan, self.proc, self.result = [], [], {}, {}, None, None
+        self.name_ok = self.colour_ok = False
+        self.tmp = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", f"sunshine-compose-{os.getpid()}")
+        self.setWindowTitle(tr("Compose a Sun"))
+        self.setAcceptDrops(True)
+        self.resize(1000, 640)
+        c = t.c
+        self.setStyleSheet(t.qss() + f"""
+QLabel#chip {{ background: {c['surface_overlay']}; border-radius: {t.radius(1)}px; padding: 2px 8px; }}
+QListWidget {{ background: {c['surface_inset']}; border: none; border-radius: {t.radius(-1)}px; }}
+QListWidget::item {{ padding: 6px; min-height: {t.tokens['control']['height'] - 12}px; }}
+QListWidget::item:selected {{ background: {c['surface_overlay']}; color: {c['text']}; }}
+QListWidget::item:focus {{ border: 2px solid {c['accent_ui']}; }}
+QLineEdit, QComboBox {{ background: {c['surface_inset']}; border: 1px solid {c['ui']}; border-radius: {t.radius(-1)}px; padding: 0 {t.space(-1)}px; min-height: {t.tokens['control']['height']}px; }}
+QLineEdit:focus, QComboBox:focus {{ border: 2px solid {c['accent_ui']}; }}
+QTabBar::tab {{ padding: 8px 16px; }} QTabBar::tab:selected {{ border-bottom: 2px solid {c['accent_ui']}; }}
+QScrollArea {{ border: none; }}
+""")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(*(t.space(1),) * 4)
+        outer.setSpacing(t.space(0))
+        top = QHBoxLayout()
+        self.hero = sq.Hero(t)
+        top.addWidget(self.hero)
+        txt = QVBoxLayout()
+        self.title = QLabel(tr("Compose a Sun"))
+        self.title.setObjectName("title")
+        self.rail = QLabel("")
+        self.rail.setObjectName("muted")
+        txt.addWidget(self.title)
+        txt.addWidget(self.rail)
+        top.addLayout(txt, 1)
+        outer.addLayout(top)
+        self.pages = QStackedWidget()
+        self.builders = (self.page_sources, self.page_identity, self.page_visuals, self.page_review, self.page_apply)
+        self.page = []
+        for b in self.builders:
+            w = QWidget()
+            w.setLayout(QVBoxLayout())
+            w.layout().setContentsMargins(0, 0, 0, 0)
+            self.page.append(w)
+            self.pages.addWidget(w)
+        outer.addWidget(self.pages, 1)
+        row = QHBoxLayout()
+        self.hint = QLabel("")
+        self.hint.setObjectName("caption")
+        self.hint.setWordWrap(True)
+        row.addWidget(self.hint, 1)
+        self.back = self.btn(tr("Back"), self.go_back)
+        self.next = self.btn(tr("Next"), self.go_next, primary=True)
+        self.cancel = self.btn(tr("Close"), self.close)
+        for b in (self.back, self.next, self.cancel):
+            row.addWidget(b)
+        outer.addLayout(row)
+        QShortcut(QKeySequence("Alt+Left"), self, activated=self.go_back)
+        QShortcut(QKeySequence("Alt+Right"), self, activated=self.go_next)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(300)
+        self.timer.timeout.connect(self.validate_identity)
+        if start:
+            self.load()
+
+    def btn(self, text, fn, primary=False):
+        b = QPushButton(text)
+        b.setMinimumWidth(b.sizeHint().width())
+        if primary:
+            b.setObjectName("primary")
+        b.clicked.connect(lambda checked=False: fn())
+        return b
+
+    # ---- flow --------------------------------------------------------------------------------------------------------------
+    def load(self):
+        feats, suns = self.be.features(), self.be.suns()
+        self.feats = [f for f in feats if f.get("kind") in ("feature", "moon")] if isinstance(feats, list) else []
+        self.suns = [s for s in suns if s.get("offered")] if isinstance(suns, list) else []
+        self.sun_names = {s["id"]: s["name"] for s in self.suns}
+        self.builders_run = [False] * 5
+        self.show_step(0)
+
+    def show_step(self, i):
+        self.index = i
+        self.pages.setCurrentIndex(i)
+        lay = self.page[i].layout()
+        clear(lay)
+        self.builders[i](lay)
+        self.rail.setText("  ›  ".join((f"[{tr(n)}]" if k == i else ("✔ " if k < i else "") + tr(n)) for k, n in enumerate(STEP_NAMES)))
+        self.back.setVisible(0 < i < 4)
+        self.next.setVisible(i < 4)
+        self.next.setText(tr("Apply") if i == 3 else tr("Next"))
+        self.refresh()
+
+    def refresh(self):
+        ok, why = self.can_next()
+        self.next.setEnabled(ok)
+        self.hint.setText("" if ok else why)
+
+    def can_next(self):
+        i = self.index
+        if i == 0:
+            c = self.check
+            if not self.wiz.features:
+                return False, tr("Pick at least one add-on.")
+            if c.get("errors"):
+                return False, "; ".join(c["errors"])
+            if c.get("conflicts"):
+                return False, tr("Choose a winner for each conflict.")
+            if c.get("needs_dm_choice") and not self.wiz.dm:
+                return False, tr("Two login screens are wanted; only one can be used. Which one wins?")
+        elif i == 1:
+            if not self.name_ok:
+                return False, self.name_msg if getattr(self, "name_msg", "") else tr("Name your Sun.")
+            if not self.colour_ok:
+                return False, tr("Not a usable colour")
+        elif i == 3:
+            if not self.plan.get("steps"):
+                return False, "; ".join(self.plan.get("refused") or [self.plan.get("error", "")])
+            if cm.blockers(self.plan):
+                return False, cm.blockers(self.plan)[0]
+        return True, ""
+
+    def go_next(self):
+        if not self.next.isEnabled() or not self.next.isVisible():
+            return
+        if self.index == 3:
+            self.show_step(4)
+            self.start_apply()
+        else:
+            self.show_step(self.index + 1)
+
+    def go_back(self):
+        if self.back.isVisible():
+            self.show_step(self.index - 1)
+
+    # ---- 1 Sources ---------------------------------------------------------------------------------------------------------
+    def page_sources(self, lay):
+        lay.addWidget(wrap(tr("Pick add-ons and moons from any Sun. Each add-on is listed once, with the Sun it comes from."), "muted"))
+        row = QHBoxLayout()
+        left = QVBoxLayout()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(tr("Search add-ons"))
+        self.search.setAccessibleName(tr("Search add-ons"))
+        self.search.textChanged.connect(self.filter_list)
+        left.addWidget(self.search)
+        self.flist = QListWidget()
+        self.flist.setAccessibleName(tr("Add-ons"))
+        for f in self.feats:
+            it = QListWidgetItem(f"{f['name']}   ·   {f['source_name']}" + (f"   ({tr('moon')})" if f["kind"] == "moon" else ""))
+            it.setData(Qt.ItemDataRole.UserRole, f["id"])
+            it.setToolTip(f["description"])
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Checked if f["id"] in self.wiz.features + self.wiz.moons else Qt.CheckState.Unchecked)
+            self.flist.addItem(it)
+        self.flist.itemChanged.connect(self.picked)
+        left.addWidget(self.flist, 1)
+        row.addLayout(left, 3)
+        box = QWidget()
+        right = QVBoxLayout(box)
+        right.setContentsMargins(0, 0, 0, 0)
+        right.addWidget(heading(tr("Your Sun so far")))
+        self.chips = QVBoxLayout()
+        right.addLayout(self.chips)
+        self.notes = QVBoxLayout()
+        right.addLayout(self.notes)
+        right.addStretch(1)
+        sc = QScrollArea()
+        sc.setWidgetResizable(True)
+        sc.setWidget(box)
+        row.addWidget(sc, 2)
+        lay.addLayout(row, 1)
+        self.cards = QVBoxLayout()               # conflicts and the login-screen choice: full width, never squeezed
+        lay.addLayout(self.cards)
+        self.recheck()
+
+    def filter_list(self, text):
+        q = text.strip().lower()
+        for i in range(self.flist.count()):
+            it = self.flist.item(i)
+            f = next(x for x in self.feats if x["id"] == it.data(Qt.ItemDataRole.UserRole))
+            it.setHidden(bool(q) and q not in (f["name"] + f["description"] + f["source_name"] + f["id"]).lower())
+
+    def picked(self, item):
+        fid = item.data(Qt.ItemDataRole.UserRole)
+        moon = next(f for f in self.feats if f["id"] == fid)["kind"] == "moon"
+        self.wiz.toggle(fid, item.checkState() == Qt.CheckState.Checked, moon=moon)
+        self.recheck()
+
+    def set_checked(self, fid, on):
+        for i in range(self.flist.count()):
+            it = self.flist.item(i)
+            if it.data(Qt.ItemDataRole.UserRole) == fid:
+                it.setCheckState(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+
+    def recheck(self):
+        """Ask the backend about the picked set: what is added by requirement, conflicts with both sides, display managers, provenance."""
+        w = self.wiz
+        self.check = self.be.call("compose", "--check", *w.source_args(dm=False)) if w.features or w.moons else {}
+        if not isinstance(self.check, dict) or "order" not in self.check:
+            self.check = {"errors": [str((self.check or {}).get("error", ""))]} if self.check else {}
+        clear(self.chips)
+        clear(self.cards)
+        clear(self.notes)
+        inh = self.check.get("inherited", {})
+        for fid in self.check.get("order", []):
+            f = next((x for x in self.feats if x["id"] == fid), None)
+            if f is None:
+                continue
+            chip = QLabel(f"{f['name']} — {tr('inherited from')} {f['source_name']}" + (f" ({tr('required')})" if fid in self.check.get("required", []) else ""))
+            chip.setObjectName("chip")
+            chip.setWordWrap(True)
+            self.chips.addWidget(chip)
+        for cf in self.check.get("conflicts", []):
+            card = sq.Card("warn", tr("These cannot be combined"), f"{cf['a']} / {cf['b']}\n{cf['why']}")
+            for keep, drop in ((cf["a"], cf["b"]), (cf["b"], cf["a"])):
+                card.add_action(f"{tr('Keep')} {keep}", lambda d=drop: (self.set_checked(d, False)))
+            self.cards.addWidget(card)
+        if self.check.get("needs_dm_choice"):
+            card = sq.Card("warn", tr("Two login screens are wanted; only one can be used. Which one wins?"), ", ".join(self.check["display_managers"]))
+            for u in self.check["display_managers"]:
+                card.add_action(f"{tr('Keep')} {u}", lambda u=u: self.choose_dm(u), primary=u == self.wiz.dm)
+            self.cards.addWidget(card)
+        else:
+            self.wiz.dm = None
+        for n in self.check.get("notes", []):
+            self.notes.addWidget(wrap(n, "caption"))
+        if inh:
+            self.notes.addWidget(wrap(cm.provenance_line(inh, self.sun_names, tr)))
+        self.refresh()
+
+    def choose_dm(self, unit):
+        self.wiz.dm = unit
+        self.recheck()
+
+    # ---- 2 Identity --------------------------------------------------------------------------------------------------------
+    def page_identity(self, lay):
+        w = self.wiz
+        tabs = QHBoxLayout()
+        form = QVBoxLayout()
+        form.addWidget(heading(tr("Name")))
+        self.name = QLineEdit(w.name)
+        self.name.setMaxLength(24)
+        self.name.setAccessibleName(tr("Name of your Sun"))
+        self.name.textChanged.connect(lambda _t: self.timer.start())
+        form.addWidget(self.name)
+        self.name_note = wrap("", "caption")
+        form.addWidget(self.name_note)
+        form.addWidget(heading(tr("Main colour")))
+        crow = QHBoxLayout()
+        self.primary = QLineEdit(w.primary)
+        self.primary.setAccessibleName(tr("Main colour (#rrggbb or a Sun name)"))
+        self.primary.textChanged.connect(lambda _t: self.timer.start())
+        pick = self.btn(tr("Choose…"), self.pick_colour)
+        crow.addWidget(self.primary, 1)
+        crow.addWidget(pick)
+        form.addLayout(crow)
+        form.addWidget(heading(tr("Second colour (optional)")))
+        self.accent = QLineEdit(w.accent)
+        self.accent.setAccessibleName(tr("Second colour (optional)"))
+        self.accent.textChanged.connect(lambda _t: self.timer.start())
+        form.addWidget(self.accent)
+        form.addWidget(heading(tr("Logo")))
+        lrow = QHBoxLayout()
+        lrow.addWidget(self.btn(tr("Choose a file…"), self.pick_logo))
+        lrow.addWidget(self.btn(tr("Generate a mark"), self.gen_logo))
+        form.addLayout(lrow)
+        rrow = QHBoxLayout()
+        self.repaint = QComboBox()
+        self.repaint.setAccessibleName(tr("Repaint the logo of"))
+        for s in self.suns:
+            self.repaint.addItem(s["name"], s["id"])
+        rrow.addWidget(self.repaint, 1)
+        rrow.addWidget(self.btn(tr("Repaint"), self.repaint_logo))
+        form.addLayout(rrow)
+        form.addWidget(wrap(tr("You can also drop a PNG, SVG or text-art file on this window."), "caption"))
+        form.addStretch(1)
+        tabs.addLayout(form, 2)
+        pv = QVBoxLayout()
+        pv.addWidget(heading(tr("Colours, derived and checked")))
+        self.pal = QVBoxLayout()
+        pv.addLayout(self.pal)
+        pv.addWidget(heading(tr("Logo sizes")))
+        self.logos = QHBoxLayout()
+        pv.addLayout(self.logos)
+        self.logo_note = wrap("", "caption")
+        pv.addWidget(self.logo_note)
+        pv.addStretch(1)
+        tabs.addLayout(pv, 3)
+        lay.addLayout(tabs, 1)
+        self.validate_identity()
+        self.show_logo()
+
+    def validate_identity(self):
+        if not hasattr(self, "name") or self.index != 1:
+            return
+        r = self.be.check_name(self.name.text())
+        self.name_ok = bool(r.get("ok"))
+        self.name_msg = "" if self.name_ok else (r.get("error") or (r.get("refused") or [""])[0]) if self.name.text().strip() else ""
+        self.name_note.setText(f"✔ {r['name']}" if self.name_ok else self.name_msg or cm.NAME_HELP)
+        self.name_note.setProperty("state", "succeeded" if self.name_ok else "failed")
+        self.name_note.style().unpolish(self.name_note)
+        self.name_note.style().polish(self.name_note)
+        if self.name_ok:
+            self.wiz.name = r["name"]
+        p = self.be.palette(self.primary.text().strip(), self.accent.text().strip() or None)
+        clear(self.pal)
+        self.colour_ok = bool(p.get("ok"))
+        if self.colour_ok:
+            self.wiz.primary, self.wiz.accent = p["primary"], (p["accent"] if self.accent.text().strip() else "")
+            c, dark, light = p["contrast"], self.t.tokens["suns"]["sol"]["dark"]["surface"], "#ffffff"
+            self.pal.addWidget(Swatch("#000000", p["boot"], tr("Text on dark"), c["boot_on_black"]))
+            self.pal.addWidget(Swatch(light, p["light_text"], tr("Text on light"), c["light_text_on_white"]))
+            self.pal.addWidget(Swatch(p["accent_fill"], p["on_accent"], tr("Button"), c["on_accent_on_fill"]))
+            ramp = QLabel(" ".join(p["ramp"][k] for k in ("100", "300", "500", "700", "900")))
+            ramp.setObjectName("caption")
+            self.pal.addWidget(ramp)
+            for n in p["notes"]:
+                self.pal.addWidget(wrap(n, "caption"))
+        else:
+            self.pal.addWidget(wrap(tr("Not a usable colour") + ": " + ((p.get("refused") or [p.get("error", "")])[0]), "caption"))
+        self.refresh()
+
+    def pick_colour(self):
+        col = QColorDialog.getColor(QColor(self.primary.text() or "#4d8bff"), self, tr("Main colour"))
+        if col.isValid():
+            self.primary.setText(col.name())
+
+    def pick_logo(self):
+        path, _f = QFileDialog.getOpenFileName(self, tr("Choose a file…"), "", "Logo (*.png *.svg *.txt *.ans)")
+        if path:
+            self.set_logo(file=path)
+
+    def gen_logo(self):
+        self.set_logo(generate=True)
+
+    def repaint_logo(self):
+        self.set_logo(repaint=self.repaint.currentData())
+
+    def set_logo(self, file=None, generate=False, repaint=None):
+        os.makedirs(self.tmp, exist_ok=True)
+        self.validate_identity()
+        r = self.be.logo_preview(self.tmp, file=file, generate=generate, repaint=repaint, primary=self.wiz.primary)
+        self.logo_res = r
+        if r.get("ok"):
+            self.wiz.logo = {"file": r["source"]} if (generate or file) else {"repaint": repaint}
+            if generate:
+                self.wiz.logo = {"file": r["source"]}
+        self.show_logo()
+
+    def show_logo(self):
+        if not hasattr(self, "logos"):
+            return
+        clear(self.logos)
+        r = getattr(self, "logo_res", None)
+        if not r:
+            self.logo_note.setText(tr("No logo chosen: the plain mark of the art Sun is used."))
+            return
+        if not r.get("ok"):
+            self.logo_note.setText(r.get("error", "?"))
+            self.wiz.logo = None
+            return
+        files = r.get("files", {})
+        for use, label in (("grub", tr("Boot menu")), ("sddm", tr("Login screen")), ("icon", tr("Icon"))):
+            if use in files:
+                col = QVBoxLayout()
+                pm = QLabel()
+                pm.setPixmap(QPixmap(files[use]).scaled(96, 96, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+                pm.setAccessibleName(label)
+                col.addWidget(pm)
+                cap = QLabel(label)
+                cap.setObjectName("caption")
+                col.addWidget(cap)
+                box = QWidget()
+                box.setLayout(col)
+                self.logos.addWidget(box)
+        self.logo_note.setText(tr("Text art: used in the terminal only.") if r["type"] == "txt" else "")
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasUrls():
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        urls = e.mimeData().urls()
+        if self.index == 1 and urls and urls[0].isLocalFile():
+            self.set_logo(file=urls[0].toLocalFile())
+
+    # ---- 3 Visuals ---------------------------------------------------------------------------------------------------------
+    def page_visuals(self, lay):
+        lay.addWidget(wrap(tr("Art of which Sun? (login screen, boot menu, wallpapers; independent of the add-ons)"), "muted"))
+        row = QHBoxLayout()
+        self.arts = QListWidget()
+        self.arts.setAccessibleName(tr("Art of which Sun? (login screen, boot menu, wallpapers; independent of the add-ons)"))
+        for s in self.suns:
+            it = QListWidgetItem(s["name"])
+            it.setData(Qt.ItemDataRole.UserRole, s["id"])
+            self.arts.addItem(it)
+            if s["id"] == self.wiz.art:
+                self.arts.setCurrentItem(it)
+        self.arts.currentItemChanged.connect(lambda cur, _p: self.preview_art(cur.data(Qt.ItemDataRole.UserRole)) if cur else None)
+        row.addWidget(self.arts, 1)
+        right = QVBoxLayout()
+        right.addWidget(heading(tr("Preview (nothing is changed)")))
+        self.art_text = wrap("")
+        right.addWidget(self.art_text)
+        self.art_img = QLabel()
+        right.addWidget(self.art_img)
+        right.addStretch(1)
+        row.addLayout(right, 2)
+        lay.addLayout(row, 1)
+        self.preview_art(self.wiz.art)
+
+    def preview_art(self, sun):
+        self.wiz.art = sun
+        v = self.be.visuals_preview(self.wiz)
+        vis = v.get("visual") if isinstance(v, dict) else None
+        if not vis:
+            self.art_text.setText((v.get("refused") or [v.get("error", "")])[0] if isinstance(v, dict) else "")
+            return
+        self.art_text.setText(f"{tr('Name')}: {vis['name']}\n{tr('Wallpapers')}: {vis['wallpapers']}\n{tr('Logo')}: {vis['logo'].get('mode')}\n{tr('Identity')}: {vis['identity']}")
+        root = self.be.root or "/"
+        img = os.path.join(root, f"usr/share/backgrounds/sunshine-{sun}/sunshine-{sun}-2-1920x1080.jpg")
+        pm = QPixmap(img)
+        self.art_img.setPixmap(pm.scaledToWidth(360, Qt.TransformationMode.SmoothTransformation) if not pm.isNull() else QPixmap())
+
+    # ---- 4 Review ----------------------------------------------------------------------------------------------------------
+    def page_review(self, lay):
+        self.plan = self.be.call(*self.wiz.args("--plan"))
+        pl = self.plan
+        if not pl.get("steps"):
+            lay.addWidget(sq.Card("warn", tr("refused"), "; ".join(pl.get("refused") or [pl.get("error", "")])))
+            return
+        lay.addWidget(wrap(f"{pl['from']['sun']}  →  {pl['to']['sun']}  ({self.wiz.name})", "title"))
+        sc = QScrollArea()
+        sc.setWidgetResizable(True)
+        box = QWidget()
+        bl = QVBoxLayout(box)
+        bl.setSizeConstraint(bl.SizeConstraint.SetMinimumSize)          # a card keeps the height its text needs; the page scrolls instead
+        for k, items in cm.plan_rows(pl, tr):
+            bl.addWidget(heading(k))
+            lab = wrap(", ".join(items) if len(items) > 6 or k == tr("Add-ons added") else "\n".join(items))
+            lab.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            bl.addWidget(lab)
+        bl.addWidget(heading(tr("Steps")))
+        bl.addWidget(wrap("\n".join(f"{s['id']}  {s['title']}" for s in pl["steps"]), "caption"))
+        bl.addWidget(heading(tr("download/size")))
+        bl.addWidget(wrap(f"{cm.human_size(pl['size_bytes'])}   ·   {tr('network')}: {tr('needed') if pl['network'] else tr('not needed')}"
+                          + (f"   ·   {tr('read-only afterwards')}" if pl["read_only_after"] else "")))
+        if pl["to"]["sun"] != "custom":
+            bl.addWidget(sq.Card("warn", tr("Note"), tr("These add-ons are exactly one Sun: the system becomes that Sun, not a custom one") + f": {pl['to']['sun']}"))
+        for b in cm.blockers(pl):
+            bl.addWidget(sq.Card("warn", tr("would refuse now"), b))
+        if any(s["kind"] == "snapshot" for s in pl["steps"]):
+            bl.addWidget(sq.Card("restore", tr("A restore point is made first"), tr("Undo with") + ": sunshine-migration undo"))
+        for r in pl["risks"] + pl["notes"]:
+            bl.addWidget(sq.Card("restart", tr("Note"), r))
+        bl.addStretch(1)
+        sc.setWidget(box)
+        lay.addWidget(sc, 1)
+
+    # ---- 5 Apply -----------------------------------------------------------------------------------------------------------
+    def page_apply(self, lay):
+        self.bar = QProgressBar()
+        self.bar.setTextVisible(False)
+        lay.addWidget(self.bar)
+        self.stepline = wrap(tr("Applying") + "…", "caption")
+        lay.addWidget(self.stepline)
+        self.log = QPlainTextEdit()
+        self.log.setObjectName("well")
+        self.log.setReadOnly(True)
+        self.log.setAccessibleName(tr("Output"))
+        lay.addWidget(self.log, 1)
+        self.outcome = QVBoxLayout()
+        lay.addLayout(self.outcome)
+        row = QHBoxLayout()
+        self.stop = self.btn(tr("Cancel"), self.cancel_apply)
+        self.undo = self.btn(tr("Undo"), self.undo_apply)
+        self.undo.hide()
+        row.addStretch(1)
+        row.addWidget(self.stop)
+        row.addWidget(self.undo)
+        lay.addLayout(row)
+        self.back.hide()
+        self.next.hide()
+        self.cancel.setText(tr("Close"))
+
+    def start_apply(self):
+        self.result, self.buf, self.steps_seen = None, "", 0
+        self.hero.set_state("working", tr("Applying") + "…")
+        self.title.setText(tr("Applying") + "…")
+        self.bar.setRange(0, 0 if not self.t.reduced else 100)
+        argv = cm.apply_argv(self.be, self.wiz)
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self.on_output)
+        self.proc.finished.connect(self.on_done)
+        self.proc.errorOccurred.connect(lambda _e: self.finish_failed(tr("The run could not start")))
+        self.cancel.setEnabled(False)
+        self.proc.start(argv[0], argv[1:])
+
+    def on_output(self):
+        self.buf += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
+        *lines, self.buf = self.buf.split("\n")
+        for line in lines:
+            self.on_event(cm.read_event(line), line)
+
+    def on_event(self, ev, line=""):
+        if ev is None:
+            if line.strip():
+                self.log.appendPlainText(line)
+            return
+        if ev.get("type") == "step":
+            if ev["state"] == "running":
+                self.stepline.setText(f"{ev.get('n', '')}/{ev.get('of', '')}  {ev['title']}")
+                if ev.get("of"):
+                    self.bar.setRange(0, 100)
+                    self.bar.setValue(int(100 * (ev["n"] - 1) / ev["of"]))
+            self.log.appendPlainText(f"{ev['state']:<8} {ev['title']}" + (f"  {ev['error']}" if ev.get("error") else ""))
+        elif ev.get("type") == "result":
+            self.result = ev
+        elif ev.get("type") == "log":
+            self.log.appendPlainText(ev.get("text", ""))
+
+    def on_done(self, code, _status=None):
+        if self.buf.strip():
+            self.on_event(cm.read_event(self.buf), self.buf)
+        self.cancel.setEnabled(True)
+        self.stop.hide()
+        r = self.result
+        if not r:
+            self.finish_failed(tr("The run gave no result; look at /var/log/sunshine/migration.log"))
+            return
+        self.bar.setRange(0, 100)
+        self.bar.setValue(100)
+        if r.get("ok"):
+            bad = [v for v in r.get("verify", []) if not v["ok"]]
+            self.hero.set_state("success" if not bad else "success-with-warnings", tr("done"))
+            self.title.setText(tr("Your Sun is ready"))
+            self.stepline.setText(f"{tr('Verification')}: {len(r.get('verify', [])) - len(bad)} ok, {len(bad)} {tr('failed')}")
+            self.outcome.addWidget(sq.Card("restore", tr("Registered") if r.get("registered") else tr("Not registered"),
+                                           (tr("Your Sun is registered in the Starmap.") if r.get("registered") else tr("It is not registered in the Starmap.")) + "\n" + tr("Undo with") + ": sunshine-migration undo"))
+            self.undo.show()
+        else:
+            self.finish_failed(r.get("message", ""), rolled=True)
+
+    def finish_failed(self, msg, rolled=False):
+        self.cancel.setEnabled(True)
+        self.stop.hide()
+        self.hero.set_state("rolled-back" if rolled else "failed", tr("The migration did not finish"))
+        self.title.setText(tr("The migration did not finish"))
+        self.stepline.setText(msg)
+        self.outcome.addWidget(sq.Card("warn", tr("Nothing is registered."), msg))
+
+    def cancel_apply(self):
+        if self.proc and self.proc.state() != QProcess.ProcessState.NotRunning:
+            if self.proc.state() == QProcess.ProcessState.Starting:
+                self.proc.started.connect(lambda: self.proc.write(b"cancel\n"))
+            else:
+                self.proc.write(b"cancel\n")
+            self.stop.setEnabled(False)
+            self.stepline.setText(tr("Cancelling: the run stops before its next step and is rolled back."))
+
+    def undo_apply(self):
+        self.undo.setEnabled(False)
+        argv = (["pkexec"] if os.geteuid() != 0 and not os.environ.get("SUNSHINE_COMPOSE_NO_PKEXEC") else []) + self.be.argv("undo", "--yes", "--json")
+        self.proc = QProcess(self)
+        self.proc.finished.connect(lambda code, _s=None: (self.hero.set_state("rolled-back" if code == 0 else "failed", tr("Undone") if code == 0 else tr("The migration did not finish")),
+                                                          self.title.setText(tr("Undone") if code == 0 else tr("The migration did not finish"))))
+        self.proc.start(argv[0], argv[1:])
+
+    def closeEvent(self, e):
+        if self.proc and self.proc.state() != QProcess.ProcessState.NotRunning:
+            e.ignore()          # a run in progress is cancelled with the button, never abandoned
+            return
+        super().closeEvent(e)
+
+
+def qa_states():
+    """{name: fn(window)} for tools/visqa/gui_capture.py (window built with start=False)."""
+    return {}
+
+
+def main():
+    app = sq.make_app(sys.argv, "sunshine-compose")
+    w = Compose()
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

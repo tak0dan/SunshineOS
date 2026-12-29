@@ -1237,3 +1237,89 @@ recorded by sunshine-migration	registrado por sunshine-migration
 inferred from the installed sun	deducido del Sol instalado
 unfinished run	ejecución sin terminar
 inherited from	heredado de
+Compose a Sun	Crear un Sol propio
+Back	Atrás
+Next	Siguiente
+Search add-ons	Buscar complementos
+Add-ons	Complementos
+Name of your Sun	Nombre de tu Sol
+Main colour (#rrggbb or a Sun name)	Color principal (#rrggbb o el nombre de un Sol)
+Choose…	Elegir…
+Second colour (optional)	Segundo color (opcional)
+Repaint the logo of	Recolorear el logotipo de
+Main colour	Color principal
+Choose a file…	Elegir un archivo…
+Art of which Sun? (login screen, boot menu, wallpapers; independent of the add-ons)	¿Arte de qué Sol? (pantalla de inicio de sesión, menú de arranque, fondos; independiente de los complementos)
+Cancel	Cancelar
+Undo	Deshacer
+The migration did not finish	La migración no terminó
+Apply	Aplicar
+Pick add-ons and moons from any Sun. Each add-on is listed once, with the Sun it comes from.	Elige complementos y lunas de cualquier Sol. Cada complemento aparece una sola vez, con el Sol de origen.
+Your Sun so far	Tu Sol hasta ahora
+These cannot be combined	No se pueden combinar
+Two login screens are wanted; only one can be used. Which one wins?	Se piden dos pantallas de inicio de sesión y solo se puede usar una. ¿Cuál gana?
+Name	Nombre
+Logo	Logotipo
+Generate a mark	Generar una marca
+Repaint	Recolorear
+You can also drop a PNG, SVG or text-art file on this window.	También puedes soltar en esta ventana un archivo PNG, SVG o arte de texto.
+Colours, derived and checked	Colores, derivados y comprobados
+Logo sizes	Tamaños del logotipo
+No logo chosen: the plain mark of the art Sun is used.	Sin logotipo: se usa la marca sencilla del Sol de arte.
+Boot menu	Menú de arranque
+Login screen	Pantalla de inicio de sesión
+Icon	Icono
+Text art: used in the terminal only.	Arte de texto: solo para el terminal.
+Preview (nothing is changed)	Vista previa (no se cambia nada)
+Steps	Pasos
+The run gave no result; look at /var/log/sunshine/migration.log	La ejecución no dio resultado; mira /var/log/sunshine/migration.log
+Your Sun is ready	Tu Sol está listo
+Nothing is registered.	No se ha registrado nada.
+Cancelling: the run stops before its next step and is rolled back.	Cancelando: la ejecución se detiene antes del siguiente paso y se revierte.
+Pick at least one add-on.	Elige al menos un complemento.
+Choose a winner for each conflict.	Elige un ganador para cada conflicto.
+Note	Nota
+Text on dark	Texto sobre oscuro
+Text on light	Texto sobre claro
+Button	Botón
+Wallpapers	Fondos de pantalla
+would refuse now	se rechazaría ahora
+A restore point is made first	Primero se crea un punto de restauración
+The run could not start	No se pudo iniciar la ejecución
+Not a usable colour	Color no válido
+Inherited from	Heredado de
+These add-ons are exactly one Sun: the system becomes that Sun, not a custom one	Estos complementos son exactamente un Sol: el sistema pasa a ser ese Sol, no uno propio
+Verification	Verificación
+Registered	Registrado
+Not registered	No registrado
+Name your Sun.	Ponle nombre a tu Sol.
+Keep	Conservar
+Add-ons added	Complementos añadidos
+Undone	Deshecho
+moon	luna
+required	necesario
+Your Sun is registered in the Starmap.	Tu Sol está registrado en el Mapa estelar.
+It is not registered in the Starmap.	No está registrado en el Mapa estelar.
+A restore point is made first; undo with: sunshine-migration undo	Primero se crea un punto de restauración; para deshacer: sunshine-migration undo
+Continue?	¿Continuar?
+the plain mark of the art Sun	la marca sencilla del Sol de arte
+generate a mark in your colour	generar una marca en tu color
+repaint the logo of a Sun	recolorear el logotipo de un Sol
+choose a file (PNG, SVG or text art)	elegir un archivo (PNG, SVG o arte de texto)
+numbers, comma separated (empty = keep the *)	números separados por comas (vacío = mantener los *)
+Keep which one?	¿Cuál conservar?
+Path of the logo file	Ruta del archivo del logotipo
+Add-ons removed	Complementos quitados
+Packages to install	Paquetes a instalar
+Packages to remove	Paquetes a quitar
+Services to enable	Servicios a activar
+Services to disable	Servicios a desactivar
+Configuration	Configuración
+Files copied	Archivos copiados
+Visual	Aspecto
+conflict	conflicto
+display managers	gestores de inicio de sesión
+Sources	Fuentes
+Visuals	Aspecto visual
+Review	Revisión
+☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Crear un Sol propio\nMezcla complementos, colores y un logotipo en tu propio Sol

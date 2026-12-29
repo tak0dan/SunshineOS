@@ -77,6 +77,8 @@ MG=$ROOT/pkgs/sunshine-base/migration
 install -Dm755 "$MG/bin/sunshine-migration" "$B/usr/bin/sunshine-migration"
 install -Dm644 -t "$B/usr/lib/sunshine-migration/sunshine_migration" "$MG"/lib/sunshine_migration/*.py
 install -Dm644 "$MG/data/combinations.json" "$B/usr/share/sunshine/migration/combinations.json"
+install -Dm755 "$MG/bin/sunshine-compose-gui" "$B/usr/bin/sunshine-compose-gui"   # the compose window (sunshine-migration compose --gui)
+install -Dm644 "$MG/data/sunshine-compose.desktop" "$B/usr/share/applications/sunshine-compose.desktop"
 install -Dm644 "$MG/README.md" "$B/usr/share/doc/sunshine-base/sunshine-migration.md"
 # kernel-modules-hook replacement (formerly the sunshine-modules-cleanup package): keeps the running kernel's modules across updates
 MC=$ROOT/pkgs/sunshine-base/modules-cleanup

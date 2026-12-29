@@ -283,6 +283,7 @@ class Welcome(QWidget):
             (tr("🔄  Update everything\nSystem, apps and extras"), self.update),
             (tr("🛟  Restore points\nUndo a bad change (snapshots)"), self.snapshots),
             (tr("🎨  Restore visuals\nPull the latest themes and apply them (works offline too)"), lambda: terminal("sunshine-restore-visuals; echo; read -rp 'Press Enter to close.'", "Restore visuals")),
+            *([] if LIVE else [(tr("☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun"), lambda: run(["sunshine-compose-gui"]))]),
             (tr("🌐  Enable Flathub\nThousands more apps"), self.flathub),
             (tr("⚙  Settings\nLook, keyboard, language, network"), settings),
             (tr("🧰  Toolbox\nHealth check, clean up, repair"), lambda: run(["sunshine-toolbox"])),

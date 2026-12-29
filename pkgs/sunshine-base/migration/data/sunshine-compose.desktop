@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Compose a Sun
+Comment=Mix add-ons of any Sun into your own Sun, with your name, colours and logo
+Exec=/usr/bin/sunshine-compose-gui
+Icon=sunshineos
+Categories=System;Settings;
+Keywords=sun;migration;custom;theme;logo;
+Terminal=false
