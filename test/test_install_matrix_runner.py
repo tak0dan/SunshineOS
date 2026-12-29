@@ -168,6 +168,7 @@ def test_positive_case_requires_installed_target_boot(monkeypatch, tmp_path):
         return result(0)
 
     monkeypatch.setattr(RUNNER, "guest", fake_guest)
+    monkeypatch.setattr(RUNNER, "run_install", lambda env, command, case: fake_guest(env, command))
     monkeypatch.setattr(RUNNER, "verify", lambda *_args: result(0))
     monkeypatch.setattr(
         RUNNER, "probe_installed_boot",
@@ -191,6 +192,7 @@ def test_expected_negative_case_never_reboots_target(monkeypatch, tmp_path):
     monkeypatch.setattr(RUNNER, "disk_write_stats", lambda _env: "0 0")
     monkeypatch.setattr(RUNNER, "guest", lambda _env, _command, **_kwargs:
                         subprocess.CompletedProcess([], 1, "Empty password.", ""))
+    monkeypatch.setattr(RUNNER, "run_install", lambda env, command, case: RUNNER.guest(env, command))
     monkeypatch.setattr(RUNNER, "probe_installed_boot", lambda *_args, **_kwargs: False)
     case = {
         "id": "case-0004", "disk_size": "40", "encryption": "off", "expected": "failure",
@@ -259,3 +261,65 @@ def test_pool_uses_both_guests_when_the_host_allows(monkeypatch, tmp_path):
     locks = (tmp_path / "vm.lock", tmp_path / "vm2.lock")
     assert RUNNER.run_pool("iso", cases, 1, None, False, locks, ok_for_second=lambda: True) == (2, 0)
     assert len(set(names)) == 2
+
+
+def poll_reply(rc="", vda=100, cpu=1000, size=10, log="==> Formatting\n"):
+    return subprocess.CompletedProcess([], 0, f"rc={rc}\nvda={vda}\ncpu={cpu}\nsize={size}\n--LOG--\n{log}", "")
+
+
+def watch(replies, case=None, stall=100, poll_s=10, cap=10**6):
+    """Drive run_install with scripted guest replies and a fake clock that advances one poll interval per sleep."""
+    clock = {"t": 0}
+    steps = iter(replies)
+
+    def fake_poll(env, command, timeout=0):
+        if command is RUNNER.POLL_COMMAND:
+            return next(steps)
+        return subprocess.CompletedProcess([], 0, "ps output", "")
+
+    RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS, old = stall, poll_s, (RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS)
+    try:
+        return RUNNER.run_install({}, "sunshine-install", case or {"sun": "sol"}, poll=fake_poll,
+                                  sleep=lambda s: clock.update(t=clock["t"] + s), clock=lambda: clock["t"])
+    finally:
+        RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS = old
+
+
+def test_parse_poll_and_phase():
+    state = RUNNER.parse_poll(poll_reply(rc="0", log="==> Formatting\nCopying\n✔ Copying Sunshine OS to disk\nlast line\n").stdout)
+    assert (state["rc"], state["vda"], state["cpu"], state["size"]) == ("0", 100, 1000, 10)
+    assert RUNNER.phase_of(state["log"]) == "✔ Copying Sunshine OS to disk"
+    assert RUNNER.phase_of("") == "(no output)"
+
+
+def test_slow_but_alive_install_finishes_without_stalling():
+    # the log never grows for 20 polls (200 s > stall 100 s) but the disk keeps being written: alive
+    replies = [poll_reply(vda=100 + 50 * i) for i in range(20)] + [poll_reply(rc="0", vda=5000)]
+    done = watch(replies)
+    assert done.returncode == 0 and done.phase == "==> Formatting"
+
+
+def test_hung_install_fails_early_with_the_step_name_and_evidence():
+    log = "==> Configuring installed system\nConfiguring the installed system ...\n"
+    done = watch([poll_reply(log=log)] * 40)
+    assert done.returncode == 125 and done.phase == "Configuring the installed system ..."
+    assert "stalled" in done.stderr and "ps output" in done.stderr
+
+
+def test_unreachable_guest_is_reported_as_such():
+    bad = subprocess.CompletedProcess([], 255, "", "refused")
+    done = watch([poll_reply()] + [bad] * 40)
+    assert done.returncode == 126 and "guest unreachable" in done.stderr
+
+
+def test_hard_cap_stops_a_busy_install(monkeypatch):
+    monkeypatch.setattr(RUNNER, "INSTALL_TIMEOUT", 50)
+    done = watch([poll_reply(vda=100 + 50 * i, size=10 + i) for i in range(40)])
+    assert done.returncode == 124 and "hard cap" in done.stderr
+
+
+def test_failed_case_row_carries_the_detail(monkeypatch, tmp_path):
+    monkeypatch.setattr(RUNNER, "run_case", lambda *_a: RUNNER.FAIL_INFO.update({"c1": "phase=install; stalled"}) or False)
+    results = tmp_path / "r.jsonl"
+    assert not RUNNER.attempt_case(None, {"id": "c1"}, 0, results)
+    assert "phase=install; stalled" in __import__("json").loads(results.read_text())["detail"]
