@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// sunshine-prompt-blood tokyo|pastel: sunshine-prompt in Blood. Copies the chosen starship style over ~/.config/starship.toml.
+//   0: done; 1: the style is not on this system (or the copy failed); 2: usage
+namespace sunshine_prompt_blood
+
+/// ${NAME:-fallback}: empty counts as unset, like the shell.
+fn env_or(name: str, fallback: str) -> str needs { std.sys.Env } {
+    let v = std.sys.Env.var(name) ?? ""
+    if v == "" { fallback } else { v.clone() }
+}
+
+/// stdout; a closed pipe is ignored like echo would.
+fn out(t: str) needs { std.sys.Stdio } {
+    try { std.sys.Stdio.write_out(t)? } catch { _ => () }
+}
+
+fn is_style(s: str) -> bool { s == "tokyo" || s == "pastel" }
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args = std.os.args()
+    let style = if args.len() > 0 { args[0].clone() } else { "" }
+    if !is_style(style) {
+        out("usage: sunshine-prompt tokyo|pastel\n")
+        return 2
+    }
+    let cfg = env_or("XDG_CONFIG_HOME", "${env_or("HOME", "")}/.config")
+    let src = "$cfg/sunshine/prompts/$style.toml"
+    // an account made before the styles existed has no copy of its own: fall back to the one new accounts get
+    let from = if has_file(src) { src.clone() } else { "${std.sys.Env.var("SUNSHINE_ROOT") ?? ""}/etc/skel/.config/sunshine/prompts/$style.toml" }
+    if !has_file(from) {
+        std.sys.Stdio.eprintln("sunshine-prompt: the '$style' style is not on this system")
+        return 1
+    }
+    let done = try {
+        std.sys.Fs.make_dir_all(cfg)?
+        let bytes = std.sys.Fs.read(from)?
+        std.sys.Fs.write("$cfg/starship.toml", bytes)?
+        true
+    } catch { _ => false }
+    if !done { return 1 }
+    out("Prompt style: $style (open a new terminal)\n")
+    0
+}
+
+/// `[ -f path ]`: a regular file (a symlink to one counts).
+fn has_file(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.read(path)?; true } catch { _ => false }
+}
+
+test "only the two styles are accepted" {
+    assert is_style("tokyo") && is_style("pastel")
+    assert !is_style("") && !is_style("Tokyo") && !is_style("tokyo ")
+}

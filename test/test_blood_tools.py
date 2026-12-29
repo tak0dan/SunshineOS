@@ -193,5 +193,53 @@ class Space(Twin):
                                                                   old=f"Installed Size  : {rng.uniform(0, 5):.2f} MiB"))
 
 
+class Prompt(Twin):
+    """sunshine-prompt: same exit code, stdout, stderr (success paths) and the same resulting files."""
+
+    def snapshot(self, tool, args, files, env=None):
+        from blood_diff import build
+        from stubs import BIN, run
+        import tempfile
+        out = []
+        for exe in (BIN / tool, build(tool)):
+            with tempfile.TemporaryDirectory() as d:
+                for rel, text in files.items():
+                    put(f"{d}/{rel}", text)
+                (Path(d) / "home").mkdir(exist_ok=True)
+                r = run(d, [exe, *args], env={"HOME": f"{d}/home", **{k: v.replace("@D", d) for k, v in (env or {}).items()}})
+                tree = {str(p.relative_to(d)): p.read_text() for p in sorted(Path(d).rglob("*"))
+                        if p.is_file() and not str(p.relative_to(d)).startswith("bin/")}
+                out.append((r.returncode, r.stdout, r.stderr, tree))
+        return out
+
+    def same_prompt(self, args, files, env=None, stderr=True):
+        a, b = self.snapshot("sunshine-prompt", args, files, env)
+        if not stderr:
+            a, b = a[:2] + a[3:], b[:2] + b[3:]
+        self.assertEqual(a, b, f"{args}: shell {a!r} != blood {b!r}")
+        return a
+
+    def test_styles_and_fallbacks(self):
+        mine = {"home/.config/sunshine/prompts/tokyo.toml": "mine\n"}
+        skel = {"etc/skel/.config/sunshine/prompts/pastel.toml": "skel\n"}
+        xdg = {"cfg/sunshine/prompts/tokyo.toml": "xdg\n"}
+        for args, files, env in [(("tokyo",), mine, None), (("pastel",), skel, None), (("tokyo",), {**mine, **skel}, None),
+                                 (("pastel",), {**mine, **skel}, None), (("tokyo", "extra"), mine, None),
+                                 (("tokyo",), xdg, {"XDG_CONFIG_HOME": "@D/cfg"}), (("tokyo",), xdg, {"XDG_CONFIG_HOME": ""}),
+                                 (("tokyo",), {**mine, "home/.config/starship.toml": "old\n"}, None)]:
+            with self.subTest(args=args, files=list(files), env=env):
+                self.same_prompt(args, files, env)
+
+    def test_failures_and_usage(self):
+        for args in ((), ("bogus",), ("Tokyo",), ("",), ("tokyo ",), ("-h",)):
+            with self.subTest(args=args):
+                self.same_prompt(args, {})
+        r = self.same_prompt(("tokyo",), {})   # style missing everywhere
+        self.assertEqual(r[0], 1)
+        # an unwritable target: the exit code is the same (the tools' own error text differs)
+        self.same_prompt(("tokyo",), {"etc/skel/.config/sunshine/prompts/tokyo.toml": "x\n", "cfg": "a file, not a directory\n"},
+                         {"XDG_CONFIG_HOME": "@D/cfg"}, stderr=False)
+
+
 if __name__ == "__main__":
     unittest.main()

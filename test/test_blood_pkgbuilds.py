@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOLS = ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space")
+TOOLS = ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space", "sunshine-prompt")
+WITH_COMMON = tuple(t for t in TOOLS if t != "sunshine-prompt")   # the prompt tool needs no word lists
 PINNED_SHA = "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6"   # blood-0.0.26-linux-x86_64.tar.gz from SHA256SUMS.txt
 
 
@@ -34,7 +35,7 @@ class Blood(unittest.TestCase):
             self.assertIn("license=('GPL-3.0-or-later' 'MIT')", text)
             for n in ("BLOOD-LICENSE-MIT", "THIRD-PARTY-NOTICES.md", "UNICODE-LICENSE.txt"):
                 self.assertIn(n, text)
-            for f in ("main.blood", "common.blood"):
+            for f in ("main.blood", "common.blood")[: 2 if t in WITH_COMMON else 1]:
                 self.assertTrue((ROOT / "pkgs" / f"{t}-blood" / f).read_text().startswith("// SPDX-License-Identifier: GPL-3.0-or-later"), f"{t} {f}")
 
     def test_opt_in_not_in_base_or_iso(self):
@@ -45,7 +46,7 @@ class Blood(unittest.TestCase):
                 self.assertNotIn(f"{t}-blood", lst.read_text(), lst.name)
 
     def test_shared_common_source_is_identical(self):
-        texts = {t: re.sub(r"(?m)^namespace .*$", "", (ROOT / "pkgs" / f"{t}-blood" / "common.blood").read_text()) for t in TOOLS}
+        texts = {t: re.sub(r"(?m)^namespace .*$", "", (ROOT / "pkgs" / f"{t}-blood" / "common.blood").read_text()) for t in WITH_COMMON}
         self.assertEqual(len(set(texts.values())), 1)
 
     def test_no_secrets_or_networking_at_install(self):
