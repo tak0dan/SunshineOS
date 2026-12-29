@@ -1188,3 +1188,45 @@ no integrity manifest installed (reinstall sunshine-base)	маніфест ці�
 no packaged fallback payload	у пакеті немає резервного набору файлів
 updating itself first, then continuing	оновлює себе першим, потім продовжує
 a newer sunshine-update is available	доступна новіша версія sunshine-update
+from	з
+to	до
+look	вигляд
+add-ons added	додатки додано
+add-ons removed	додатки вилучено
+packages to install	пакети для встановлення
+packages to remove	пакети для видалення
+services to enable	служби для вмикання
+services to disable	служби для вимикання
+configuration	налаштування
+files copied	скопійовано файлів
+kept	залишено
+visual	візуальна частина
+wallpapers	шпалери
+logo	логотип
+identity	ідентичність
+read-only afterwards	після цього лише читання
+yes	так
+no	ні
+unknown	невідомо
+download/size	завантаження/розмір
+network	мережа
+needed	потрібна
+not needed	не потрібна
+risk	ризик
+note	примітка
+steps	кроків
+refused	відмовлено
+apply this? [y/N] 	застосувати? [y/N] 
+your file kept as	ваш файл збережено як
+left in place (you changed it)	залишено на місці (ви його змінили)
+done	готово
+Undo with	Скасувати
+restore point before	точка відновлення до
+after	після
+sun	Сонце
+add-ons	додатки
+(base)	(основа)
+recorded by sunshine-migration	записано sunshine-migration
+inferred from the installed sun	визначено за встановленим Сонцем
+unfinished run	незавершений запуск
+inherited from	успадковано від

@@ -72,6 +72,12 @@ skel_logo=$ROOT/overlay/skel/.config/fastfetch/logo/current
 [ -L "$skel_logo" ] || { echo "sunshine-base: required fastfetch skeleton link is missing: $skel_logo" >&2; exit 1; }
 mkdir -p "$B/etc/skel/.config/fastfetch/logo"
 cp -a "$skel_logo" "$B/etc/skel/.config/fastfetch/logo/current"
+# sunshine-migration (formerly its own package, folded in like sunshine-modules-cleanup): move between suns, build a custom sun, change the look
+MG=$ROOT/pkgs/sunshine-base/migration
+install -Dm755 "$MG/bin/sunshine-migration" "$B/usr/bin/sunshine-migration"
+install -Dm644 -t "$B/usr/lib/sunshine-migration/sunshine_migration" "$MG"/lib/sunshine_migration/*.py
+install -Dm644 "$MG/data/combinations.json" "$B/usr/share/sunshine/migration/combinations.json"
+install -Dm644 "$MG/README.md" "$B/usr/share/doc/sunshine-base/sunshine-migration.md"
 # kernel-modules-hook replacement (formerly the sunshine-modules-cleanup package): keeps the running kernel's modules across updates
 MC=$ROOT/pkgs/sunshine-base/modules-cleanup
 install -Dm755 "$MC/sunshine-modules-cleanup" "$B/usr/bin/sunshine-modules-cleanup"
