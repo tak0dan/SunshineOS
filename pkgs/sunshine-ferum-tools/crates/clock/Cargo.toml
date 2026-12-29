@@ -1,0 +1,15 @@
+[package]
+name = "sunshine-clock-rust"
+description = "sunshine-clock in Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "sunshine-clock"
+path = "src/main.rs"
+
+[dependencies]
+ferum-common = { path = "../common" }

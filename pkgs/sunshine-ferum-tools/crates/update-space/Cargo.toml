@@ -1,0 +1,15 @@
+[package]
+name = "sunshine-update-space-rust"
+description = "sunshine-update-space in Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "sunshine-update-space"
+path = "src/main.rs"
+
+[dependencies]
+ferum-common = { path = "../common" }
