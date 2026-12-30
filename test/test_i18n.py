@@ -30,6 +30,12 @@ class Files(unittest.TestCase):
                 self.assertEqual(keys(I18N / f"{lang}.tsv"), base)
         self.assertTrue(set(keys(I18N / "de.tsv")) <= set(base))   # German is older: a missing text shows in English
 
+    def test_tables_have_no_conflict_markers_or_rows_without_a_tab(self):
+        for path in sorted(I18N.glob("*.tsv")):
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertFalse(line.startswith(("<<<<<<<", "=======", ">>>>>>>")), f"{path.name}:{n} git conflict marker")
+                self.assertTrue("\t" in line or not line.strip() or line.startswith("#"), f"{path.name}:{n} no tab separator")
+
     def test_machine_translations_are_tagged_and_really_translated(self):
         for lang in ("es", "de", "fr"):
             lines = (I18N / f"{lang}.tsv").read_text(encoding="utf-8").splitlines()
