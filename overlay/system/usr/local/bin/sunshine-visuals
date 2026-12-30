@@ -145,6 +145,13 @@ def managed_block(existing, start, end, body):
     return (existing + "\n\n" if existing else "") + f"{start}\n{body.rstrip()}\n{end}\n"
 
 
+def in_session(*names):
+    """True when the running session is one of `names` (XDG_CURRENT_DESKTOP tokens, lower case); unknown session: True.
+    Every desktop and window manager owns only its own files: nothing here writes another one's configuration."""
+    tokens = {t for t in re.split(r"[:;]", (os.environ.get("XDG_CURRENT_DESKTOP") or os.environ.get("XDG_SESSION_DESKTOP") or "").lower()) if t}
+    return not tokens or bool(tokens & set(names))
+
+
 def apply_user_palette(sun):
     """Apply the Starmap accent to GTK desktops, bars, and supported tiling-WM borders."""
     color = sun_color(sun)
@@ -161,15 +168,17 @@ def apply_user_palette(sun):
     waybar_block = (f"@define-color sunshine_accent {color};\n"
                     f"window#waybar {{ border-bottom: 2px solid {color}; }}\n"
                     f"#workspaces button.focused, #workspaces button.active {{ color: {color}; }}")
-    write_user_file(waybar, managed_block(read_user_file(waybar), "/* sunshine-palette:begin */",
-                                           "/* sunshine-palette:end */", waybar_block) + "\n")
+    # a style.css that holds only the accent would hide waybar's own style: touch it only where it already exists
+    if os.path.isfile(waybar):
+        write_user_file(waybar, managed_block(read_user_file(waybar), "/* sunshine-palette:begin */",
+                                               "/* sunshine-palette:end */", waybar_block) + "\n")
     sway = os.path.join(home_config, "sway/config")
     client_colors = f"client.focused {color} #211b2c #fff4e8 {color} {color}"
     update_user_block(sway, "# sunshine-palette:begin", "# sunshine-palette:end", client_colors,
-                      "include /etc/sway/config\n" if os.path.isfile("/etc/sway/config") else None)
+                      "include /etc/sway/config\n" if os.path.isfile("/etc/sway/config") and in_session("sway") else None)
     i3 = os.path.join(home_config, "i3/config")
     update_user_block(i3, "# sunshine-palette:begin", "# sunshine-palette:end", client_colors,
-                      "include /etc/i3/config\n" if os.path.isfile("/etc/i3/config") else None)
+                      "include /etc/i3/config\n" if os.path.isfile("/etc/i3/config") and in_session("i3") else None)
     hypr = os.path.join(home_config, "hypr/hyprland.conf")
     rgba = color[1:] + "ff"
     update_user_block(hypr, "# sunshine-palette:begin", "# sunshine-palette:end",
@@ -626,9 +635,9 @@ def set_wallpaper(ident=None, file=None):
 def user_look(sun, with_wallpaper):
     """The parts that belong to the person; accent GTK, bars, and native focus borders from the selected Sun."""
     apply_user_palette(sun)
-    if shutil.which("plasma-apply-colorscheme"):
+    if shutil.which("plasma-apply-colorscheme") and in_session("kde", "plasma"):
         subprocess.run(["plasma-apply-colorscheme", "--accent-color", sun_color(sun)], capture_output=True)
-    if shutil.which("gsettings"):
+    if shutil.which("gsettings") and in_session("gnome", "ubuntu"):
         # GNOME only accepts a named accent. The generated GTK stylesheet retains the exact Sun color.
         named = {"#ffc46b": "orange", "#4d8bff": "blue", "#4cc94c": "green", "#ffd83d": "yellow",
                  "#f4f6ff": "blue", "#a566ff": "purple", "#39cbed": "blue", "#f06fbd": "pink"}.get(sun_color(sun))

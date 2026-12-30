@@ -1374,3 +1374,7 @@ Overrides	Заміни
 Repositories	Репозиторії
 I accept that these packages stay installed and are no longer updated	Я згоден: ці пакети залишаться встановленими без оновлень
 Packages from a repository that is no longer enabled	Пакети з репозиторію, який більше не ввімкнено
+nothing selected: nothing pulled, nothing applied	нічого не вибрано: нічого не завантажено й не застосовано
+Pull and apply the Sunshine visuals for:	Завантажити й застосувати вигляд Sunshine для:
+number to toggle, a=all, n=none, Enter=apply: 	номер — перемкнути, a=усе, n=нічого, Enter=застосувати: 
+not installed	не встановлено

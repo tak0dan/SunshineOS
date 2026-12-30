@@ -1,25 +1,79 @@
 #!/usr/bin/env bash
 # "Restore visuals": pulls the Sunshine themes and configs from the repository into ~/.local/share/sunshine/visuals/<date> and applies them.
-# Offline: applies the ones already on the system. usage: sunshine-restore-visuals [--offline]
+# Offline: applies the ones already on the system.
+# usage: sunshine-restore-visuals [--offline] [--all | --none | --select a,b,..] [--list] [--session]
+#   --all      every installed desktop and window manager, plus the shared assets (the default without a terminal)
+#   --none     pull and apply nothing
+#   --select   only the named ones (plasma gnome xfce cosmic sway niri hyprland lxqt cinnamon mate common); a desktop that
+#              is not installed yet is accepted: its dotfiles are put in place for the day it is installed
+#   (on a terminal, without these options, a checkbox list asks; Enter keeps the installed ones)
+#   --list     show the choices and which are installed
+#   --session  quiet, offline, once per desktop: fill in only the dotfiles of the running session that are still missing
 . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || . "${SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" 2>/dev/null || { sunshine-selfheal repair --quiet --only sunshine-base >/dev/null 2>&1; . "$(dirname "$(readlink -f "$0")")/../lib/sunshine/bootstrap.sh" 2>/dev/null || . "${SUNSHINE_LIB:-/usr/lib/sunshine}/bootstrap.sh" 2>/dev/null || { echo "sunshine: bootstrap.sh is missing; restore: sudo pacman -S sunshine-base" >&2; exit 4; }; }
 sc_need common.sh   # ui.sh or plain fallbacks, and SUDO; a missing library is restored by sunshine-selfheal first
+declare -F loc >/dev/null || loc() { printf "%s" "$*"; }
 REPO=${SUNSHINE_ASSETS_REPO:-https://github.com/tak0dan/sunshineos-assets.git}
 DEST=$HOME/.local/share/sunshine/visuals; STAMP=$(date +%Y%m%d-%H%M%S); NEW=$DEST/$STAMP; mkdir -p "$DEST"
 SKEL=${SUNSHINE_SKEL:-/etc/skel}
 PROFILE_SRC=""
-online=false; [ "${1:-}" != --offline ] && curl -fsI --max-time 6 https://github.com >/dev/null 2>&1 && online=true
+ALL="plasma gnome xfce cosmic sway niri hyprland lxqt cinnamon mate"
+offline=false; mode=""; pick=""; session=false
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --offline) offline=true ;; --all) mode=all ;; --none) mode=none ;; --list) mode=list ;;
+    --session) session=true; offline=true ;;
+    --select) mode=select; pick=${2:-}; shift ;; --select=*) mode=select; pick=${1#--select=} ;;
+    *) echo "usage: sunshine-restore-visuals [--offline] [--all|--none|--select a,b] [--list] [--session]" >&2; exit 2 ;;
+  esac; shift
+done
+# which desktops and window managers are installed: one package each
+declare -A PKG=([plasma]=plasma-workspace [gnome]=gnome-shell [xfce]=xfce4-session [cosmic]=cosmic-session [sway]=sway [niri]=niri [hyprland]=hyprland [lxqt]=lxqt-session [cinnamon]=cinnamon [mate]=mate-session-manager)
+components=()
+for c in $ALL; do pacman -Qq "${PKG[$c]}" >/dev/null 2>&1 && components+=("$c"); done
+if $session; then          # the running session only, from XDG_CURRENT_DESKTOP
+  cur=$(printf '%s' "${XDG_CURRENT_DESKTOP:-${XDG_SESSION_DESKTOP:-}}" | tr 'A-Z:' 'a-z ')
+  mode=select; pick=""
+  for c in $ALL; do case " $cur " in *" $c "*|*" x-$c "*) pick=$c ;; esac; done
+  case " $cur " in *" kde "*) pick=plasma ;; esac
+  # Windfall's autostart file has no session gate (it draws over niri, sway, LXQt, Cinnamon, GNOME, Xfce): a user-level file of the
+  # same name wins over the system one; limit it to the sessions it was made for, never over an existing one
+  if [ -f /etc/xdg/autostart/windfall.desktop ] && [ ! -e "$HOME/.config/autostart/windfall.desktop" ]; then
+    mkdir -p "$HOME/.config/autostart"
+    { sed '/^OnlyShowIn=/d;/^NotShowIn=/d' /etc/xdg/autostart/windfall.desktop; echo 'OnlyShowIn=KDE;Hyprland;'; } > "$HOME/.config/autostart/windfall.desktop"
+  fi
+  [ -n "$pick" ] || exit 0
+  stamp=${XDG_STATE_HOME:-$HOME/.local/state}/sunshine/de-visuals; [ ! -e "$stamp/$pick" ] || exit 0
+fi
+if [ "$mode" = list ]; then
+  for c in $ALL common; do printf '%-9s %s\n' "$c" "$([[ " ${components[*]} common " == *" $c "* ]] && loc installed || echo -)"; done; exit 0
+fi
+[ "$mode" != none ] || { echo "$(loc 'nothing selected: nothing pulled, nothing applied')"; exit 0; }
+if [ -z "$mode" ] && [ -t 0 ] && [ -t 1 ]; then      # checkbox list: type a number to toggle, a = all, n = none, Enter = go
+  sel=" ${components[*]} common "; items=($ALL common)
+  while :; do
+    echo; echo "$(loc 'Pull and apply the Sunshine visuals for:')"
+    i=0; for c in "${items[@]}"; do i=$((i+1)); printf ' %2d) [%s] %s%s\n' "$i" "$([[ "$sel" == *" $c "* ]] && echo x || echo ' ')" "$c" "$([[ " ${components[*]} " == *" $c "* ]] || [ "$c" = common ] || echo "  ($(loc 'not installed'))")"; done
+    read -rp "$(loc 'number to toggle, a=all, n=none, Enter=apply: ')" a || break
+    case "$a" in "") break ;; a) sel=" $ALL common " ;; n) sel=" " ;;
+      *[!0-9]*) ;; *) [ "$a" -ge 1 ] && [ "$a" -le ${#items[@]} ] && { c=${items[$((a-1))]}; [[ "$sel" == *" $c "* ]] && sel=${sel/ $c / } || sel+="$c "; } ;; esac
+  done
+  mode=select; pick=$(echo $sel | tr ' ' ,)
+  [ -n "$pick" ] || { echo "$(loc 'nothing selected: nothing pulled, nothing applied')"; exit 0; }
+fi
+want() { [ "$mode" != select ] || [[ ",$pick," == *",$1,"* ]]; }
+online=false; $offline || ! curl -fsI --max-time 6 https://github.com >/dev/null 2>&1 || online=true
 if $online; then
   sec "Pulling the latest themes and configs"
   if sun_wait "Cloning the Sunshine assets" /dev/null env GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 "$REPO" "$NEW/src"; then
     PROFILE_SRC=$NEW/src
     mkdir -p "$NEW/backup"
     # configs: the replaced files are kept in the backup directory first
-    if [ -d "$NEW/src/config" ]; then
+    if [ -d "$NEW/src/config" ] && want common; then
       for f in "$NEW/src/config"/*; do n=$(basename "$f"); [ -e "$HOME/.config/$n" ] && cp -a "$HOME/.config/$n" "$NEW/backup/" 2>/dev/null; cp -a "$f" "$HOME/.config/"; done
     fi
     # themes: a copy under ~/.local/share hides the packaged one and never updates (that is how the retired splash stayed on systems).
     # With the theme package installed nothing is copied there; without it, never the Global Theme (it holds the splash).
-    if [ -d "$NEW/src/share" ] && ! pacman -Qq sunshine-plasma-theme >/dev/null 2>&1; then
+    if [ -d "$NEW/src/share" ] && want common && ! pacman -Qq sunshine-plasma-theme >/dev/null 2>&1; then
       rm -rf "$NEW/src/share/plasma/look-and-feel"; cp -a "$NEW/src/share/." "$HOME/.local/share/"
     fi
     ok "pulled into $NEW (replaced configs are in $NEW/backup)"
@@ -36,13 +90,10 @@ if [ -z "${PROFILE_SRC:-}" ] || [ ! -d "$PROFILE_SRC/profiles" ]; then
   [ ! -d /usr/share/sunshine/visuals/profiles ] || PROFILE_SRC=/usr/share/sunshine/visuals
 fi
 sec "Applying"
-components=()
-pacman -Qq plasma-workspace >/dev/null 2>&1 && components+=(plasma)
-pacman -Qq gnome-shell >/dev/null 2>&1 && components+=(gnome)
-pacman -Qq xfce4-session >/dev/null 2>&1 && components+=(xfce)
-pacman -Qq cosmic-session >/dev/null 2>&1 && components+=(cosmic)
-pacman -Qq sway >/dev/null 2>&1 && components+=(sway)
-pacman -Qq niri >/dev/null 2>&1 && components+=(niri)
+# the desktops that get their profile: the selected ones (installed or not); without a selection, the installed ones
+if [ "$mode" = select ]; then components=(); for c in $ALL; do want "$c" && components+=("$c"); done; fi
+# environment.d is read by every session of the user, so the Qt-follows-KDE variable goes in only where no desktop with its own Qt theme lives
+foreign=false; for c in lxqt cinnamon mate sway niri hyprland; do pacman -Qq "${PKG[$c]}" >/dev/null 2>&1 && foreign=true; done
 apply_profile_tree() {
   local component=$1 kind=$2 source="$PROFILE_SRC/profiles/$1/$2" target backup entry name
   [ -d "$source" ] || source="$PROFILE_SRC/profiles/desktop-$component/$kind"
@@ -50,12 +101,14 @@ apply_profile_tree() {
   case "$kind" in config) target="$HOME/.config" ;; share) target="$HOME/.local/share" ;; esac
   mkdir -p "$target"
   backup="$NEW/backup/$component/$kind"; mkdir -p "$backup"
+  local cpo=-a; $session && cpo=-an          # first login of a desktop: never over what exists
   for entry in "$source"/*; do
     [ -e "$entry" ] || continue
     name=$(basename "$entry")
+    [ "$name" != environment.d ] || ! $foreign || continue
     [ ! -e "$target/$name" ] || cp -a "$target/$name" "$backup/" 2>/dev/null || true
+    cp $cpo "$entry" "$target/"
   done
-  cp -a "$source/." "$target/"
 }
 if [ -n "${PROFILE_SRC:-}" ] && [ -d "$PROFILE_SRC/profiles" ]; then
   for component in "${components[@]}"; do
@@ -64,12 +117,14 @@ if [ -n "${PROFILE_SRC:-}" ] && [ -d "$PROFILE_SRC/profiles" ]; then
     esac
     apply_profile_tree "$component" config
     [ "$component" = plasma ] || apply_profile_tree "$component" share
-    if [ "$component" = gnome ] && [ -f "$PROFILE_SRC/profiles/gnome/dconf.ini" ] && command -v dconf >/dev/null; then
-      dconf load /org/gnome/ < "$PROFILE_SRC/profiles/gnome/dconf.ini" 2>/dev/null || true
+    case "$component" in gnome) root=/org/gnome/ ;; cinnamon) root=/org/cinnamon/ ;; mate) root=/org/mate/ ;; *) root="" ;; esac
+    if [ -n "$root" ] && [ -f "$PROFILE_SRC/profiles/$component/dconf.ini" ] && command -v dconf >/dev/null; then
+      dconf load "$root" < "$PROFILE_SRC/profiles/$component/dconf.ini" 2>/dev/null || true
     fi
   done
 fi
-# GTK settings: missing files inherit the Sunshine defaults in /etc/skel.
+if $session; then mkdir -p "$stamp"; : > "$stamp/$pick"; exit 0; fi
+# GTK settings: missing files (only for a GTK or Qt desktop that was selected; the files are the baseline every toolkit reads) inherit the Sunshine defaults in /etc/skel.
 for f in gtk-3.0/settings.ini gtk-4.0/settings.ini gtk-3.0/gtk.css gtk-4.0/gtk.css; do
   [ -f "$HOME/.config/$f" ] || { [ -f "$SKEL/.config/$f" ] && install -D -m 644 "$SKEL/.config/$f" "$HOME/.config/$f"; }
 done
@@ -90,9 +145,9 @@ if [[ " ${components[*]} " == *" plasma "* ]]; then
   { [ -f /usr/share/color-schemes/SunshineDark.colors ] || [ -f "$HOME/.local/share/color-schemes/SunshineDark.colors" ]; } || missing+=("colour scheme")
 fi
 grep -q '^gtk-theme-name' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null || missing+=("GTK settings")
-if [ ${#components[@]} -gt 0 ] && [ ${#missing[@]} -eq 0 ]; then
-  ok "visuals restored for: ${components[*]}"; sun_success_anim 2>/dev/null; cozy_done 2>/dev/null
+if { [ ${#components[@]} -gt 0 ] || [ "$mode" = select ]; } && [ ${#missing[@]} -eq 0 ]; then
+  ok "visuals restored for: ${components[*]:-the shared assets}"; sun_success_anim 2>/dev/null; cozy_done 2>/dev/null
 else
-  [ ${#components[@]} -gt 0 ] || missing+=("no supported desktop or window manager is installed")
+  [ ${#components[@]} -gt 0 ] || [ "$mode" = select ] || missing+=("no supported desktop or window manager is installed")
   bad "visuals only partly restored; ${missing[*]}"; exit 1
 fi

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sunshine desktop visuals
+Comment=Fill in the Sunshine dotfiles of the desktop or window manager being used, once
+Exec=/usr/local/bin/sunshine-restore-visuals --session
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

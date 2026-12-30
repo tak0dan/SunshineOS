@@ -18,6 +18,7 @@
 /etc/systemd/system/sunshine-live-setup.service
 /etc/systemd/user/graphical-session.target.wants/sunshine-diagnose.timer
 /etc/systemd/user/plasma-ksplash.service.d/timeout.conf
+/etc/xdg/autostart/sunshine-de-visuals.desktop
 /etc/xdg/autostart/sunshine-user-palette.desktop
 /etc/xdg/mimeapps.list
 /usr/lib/systemd/system/sunshine-btrfs-balance.service
@@ -96,9 +97,6 @@
 /usr/local/bin/sunshine-visuals-gui
 /usr/local/bin/sunshine-xfce-setup
 /usr/local/lib/sunshine/__pycache__/i18n.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_news.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_qt.cpython-314.pyc
-/usr/local/lib/sunshine/__pycache__/sunshine_ui.cpython-314.pyc
 /usr/local/lib/sunshine/bootstrap.sh
 /usr/local/lib/sunshine/care_model.py
 /usr/local/lib/sunshine/care_ui.py
@@ -392,6 +390,7 @@
 /usr/share/sunshine/tools.d/sunshine-readonly.toml
 /usr/share/sunshine/tools.d/sunshine-secureboot.toml
 /usr/share/sunshine/tools.d/sunshine-selfheal.toml
+/usr/share/sunshine/visuals/profiles/cinnamon/dconf.ini
 /usr/share/sunshine/visuals/profiles/cosmic/config/cosmic/com.system76.CosmicAppList/v1/favorites
 /usr/share/sunshine/visuals/profiles/cosmic/config/cosmic/com.system76.CosmicBackground/v1/all
 /usr/share/sunshine/visuals/profiles/cosmic/config/cosmic/com.system76.CosmicPanel.Dock/v1/anchor_gap
@@ -453,6 +452,10 @@
 /usr/share/sunshine/visuals/profiles/cosmic/config/cosmic/com.system76.CosmicTk/v1/show_maximize
 /usr/share/sunshine/visuals/profiles/cosmic/config/cosmic/com.system76.CosmicTk/v1/show_minimize
 /usr/share/sunshine/visuals/profiles/gnome/dconf.ini
+/usr/share/sunshine/visuals/profiles/lxqt/config/lxqt/lxqt.conf
+/usr/share/sunshine/visuals/profiles/lxqt/share/lxqt/themes/sunshine/lxqt-config.qss
+/usr/share/sunshine/visuals/profiles/lxqt/share/lxqt/themes/sunshine/lxqt-panel.qss
+/usr/share/sunshine/visuals/profiles/mate/dconf.ini
 /usr/share/sunshine/visuals/profiles/niri/config/niri/config.kdl
 /usr/share/sunshine/visuals/profiles/niri/config/niri/custom.kdl
 /usr/share/sunshine/visuals/profiles/niri/config/waybar/config.jsonc
