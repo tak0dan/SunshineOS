@@ -4,8 +4,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOLS = ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space", "sunshine-prompt")
-WITH_COMMON = tuple(t for t in TOOLS if t != "sunshine-prompt")   # the prompt tool needs no word lists
+TOOLS = ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space", "sunshine-prompt", "sunshine-gpu-order")
+WITH_COMMON = tuple(t for t in TOOLS if t not in ("sunshine-prompt", "sunshine-gpu-order"))   # these need no word lists
+PREVIEW = ("sunshine-gpu-order",)
+ORIGINAL = {"sunshine-gpu-order": "hyprland/root/usr/local/bin"}   # where the shell original lives when not in the system overlay
 PINNED_SHA = "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6"   # blood-0.0.26-linux-x86_64.tar.gz from SHA256SUMS.txt
 
 
@@ -18,7 +20,7 @@ class Blood(unittest.TestCase):
             text = self.pkgbuild(t)
             self.assertIn(f"pkgname={t}-blood\n", text)
             self.assertIn(f'install -Dm755 "$srcdir/{t}-blood" "$pkgdir/usr/bin/{t}-blood"', text)
-            self.assertTrue((ROOT / "overlay/system/usr/local/bin" / t).exists(), t)
+            self.assertTrue((ROOT / ORIGINAL.get(t, "overlay/system/usr/local/bin") / t).exists(), t)
             self.assertNotRegex(text, r"(?m)^(conflicts|replaces|provides)=", f"{t}-blood must not touch the original")
 
     def test_ports_are_reached_through_the_shim_and_never_replace_the_original(self):
@@ -26,7 +28,8 @@ class Blood(unittest.TestCase):
             text = self.pkgbuild(t)
             self.assertIn(f'"$pkgdir/usr/lib/sunshine/blood/{t}"', text)
             self.assertNotIn("ln -s ../shim", text, f"{t}-blood must not own the shim symlink (it would conflict with the Rust port)")
-            self.assertIn(t, (ROOT / "pkgs/sunshine-rust-switch/tools.list").read_text().split())
+            if t not in PREVIEW:   # preview ports are not wired into tools.list until a release round (docs/FERRUGINEA.md)
+                self.assertIn(t, (ROOT / "pkgs/sunshine-rust-switch/tools.list").read_text().split())
             self.assertRegex(text, r"(?m)^depends=\(.*'sunshine-rust-switch'")
             self.assertNotIn("/usr/local/bin", text)
 

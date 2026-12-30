@@ -1,0 +1,58 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-gpu-order-blood: sunshine-gpu-order (hybrid graphics: the AQ_DRM_DEVICES order) written in Blood (https://blood-lang.org), installed ALONGSIDE the shell original as /usr/bin/sunshine-gpu-order-blood.
+# Opt-in: not part of sunshine-base and not on the ISO. Blood is pre-alpha (no compatibility before 1.0): the compiler is pinned
+# below by version and sha256, and the binary is built here from source with it (see docs/BLOOD-TOOLS.md for why not a prebuilt blob).
+pkgname=sunshine-gpu-order-blood
+pkgver=0.1.0
+pkgrel=1
+_blood=0.0.26
+pkgdesc='[alpha] Hybrid graphics: the AQ_DRM_DEVICES order, integrated card first (Blood port; the shell original stays the supported tool)'
+arch=('x86_64')
+url='https://github.com/tak0dan/SunshineOS'
+# the program is GPL-3.0-or-later; the compiled binary also contains Blood's standard library and runtime (MIT, plus the notices in THIRD-PARTY-NOTICES.md)
+license=('GPL-3.0-or-later' 'MIT')
+depends=('glibc' 'sunshine-rust-switch')
+makedepends=('clang>=16' 'tar')
+options=('!debug')
+source=('package.blood' 'main.blood'
+        "blood-$_blood-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$_blood/blood-$_blood-linux-x86_64.tar.gz")
+noextract=("blood-$_blood-linux-x86_64.tar.gz")
+sha256sums=('81d1ad395a1c53fcd7f2c07dac58f36dea66eeb2c8fbdf269c235beffa6d6894'
+            '6906dc2267b647cdd33c4701c2af65933e7bbceb4c5c20994b1a850b8f457c9b'
+            '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6')
+
+prepare() {
+  mkdir -p "$srcdir/toolchain"
+  tar -xzf "$srcdir/blood-$_blood-linux-x86_64.tar.gz" -C "$srcdir/toolchain"
+  [ "$("$srcdir/toolchain/blood" --version | cut -d' ' -f2)" = "$_blood" ]
+}
+
+_blood_env() {
+  # hermetic: the pinned toolchain only, its store and cache inside $srcdir, a portable CPU (the default x86-64-v3 needs AVX2)
+  export HOME="$srcdir/home" BLOOD_TOOLCHAIN=local BLOOD_DB="$srcdir/db" XDG_CACHE_HOME="$srcdir/cache" BLOOD_CPU=generic
+  mkdir -p "$HOME"
+}
+
+build() {
+  _blood_env
+  mkdir -p "$srcdir/app"   # store and cache must lie outside the checkout
+  cp -L "$srcdir"/package.blood "$srcdir"/main.blood "$srcdir/app/"
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" build -o "$srcdir/sunshine-gpu-order-blood"
+}
+
+check() {
+  _blood_env
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" test
+}
+
+package() {
+  install -Dm755 "$srcdir/sunshine-gpu-order-blood" "$pkgdir/usr/bin/sunshine-gpu-order-blood"
+  # reached through the ports shim of Ferruginea's sunshine-rust-switch (chain "blood rust" on Sangvinius); the original is never touched.
+  # The shim symlink in /usr/lib/sunshine/ferruginea/bin is owned by sunshine-rust-switch (tools.list), so -rust and -blood install together
+  install -Dm755 "$srcdir/sunshine-gpu-order-blood" "$pkgdir/usr/lib/sunshine/blood/sunshine-gpu-order"
+  install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
+  install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"
+}

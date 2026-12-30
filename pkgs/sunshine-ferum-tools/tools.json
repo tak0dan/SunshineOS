@@ -281,6 +281,18 @@
    "blood_override": null
   },
   {
+   "id": "sunshine-deferred-install",
+   "kind": "shell",
+   "risk": "root-writing",
+   "lines": 34,
+   "status": "portable",
+   "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
+   "original": "profile/airootfs/usr/local/bin/sunshine-deferred-install",
+   "rust": null,
+   "blood": null,
+   "blood_override": null
+  },
+  {
    "id": "sunshine-desktops",
    "kind": "shell",
    "risk": "root-writing",
@@ -368,7 +380,7 @@
    "id": "sunshine-drivers",
    "kind": "shell",
    "risk": "root-writing",
-   "lines": 127,
+   "lines": 134,
    "status": "portable",
    "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "overlay/system/usr/local/bin/sunshine-drivers",
@@ -557,8 +569,11 @@
     "installed_as": "/usr/lib/sunshine/rust/sunshine-gpu-order",
     "built_from": "pkgs/sunshine-gpu-order-rust"
    },
-   "blood": null,
-   "blood_override": null
+   "blood": {
+    "package": "sunshine-gpu-order-blood",
+    "source": "pkgs/sunshine-gpu-order-blood"
+   },
+   "blood_override": "overrides ferruginea:sunshine-gpu-order-rust with sunshine-gpu-order-blood"
   },
   {
    "id": "sunshine-grub-sync",
@@ -708,7 +723,7 @@
    "id": "sunshine-install",
    "kind": "shell",
    "risk": "boot",
-   "lines": 773,
+   "lines": 780,
    "status": "portable",
    "reason": "boot: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "profile/airootfs/usr/local/bin/sunshine-install",
@@ -1171,7 +1186,7 @@
    "id": "sunshine-restore-visuals",
    "kind": "shell",
    "risk": "root-writing",
-   "lines": 98,
+   "lines": 154,
    "status": "portable",
    "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "overlay/system/usr/local/bin/sunshine-restore-visuals",
@@ -1199,6 +1214,30 @@
    "status": "portable",
    "reason": "root-writing: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "overlay/system/usr/local/bin/sunshine-sddm-theme",
+   "rust": null,
+   "blood": null,
+   "blood_override": null
+  },
+  {
+   "id": "sunshine-secure",
+   "kind": "python",
+   "risk": "user",
+   "lines": 157,
+   "status": "portable",
+   "reason": "no privileged commands found by grep: candidate for the next round",
+   "original": "pkgs/sunshine-secure/bin/sunshine-secure",
+   "rust": null,
+   "blood": null,
+   "blood_override": null
+  },
+  {
+   "id": "sunshine-secure-setup",
+   "kind": "shell",
+   "risk": "user",
+   "lines": 19,
+   "status": "portable",
+   "reason": "no privileged commands found by grep: candidate for the next round",
+   "original": "profile/airootfs/usr/local/bin/sunshine-secure-setup",
    "rust": null,
    "blood": null,
    "blood_override": null
@@ -1531,7 +1570,7 @@
    "id": "sunshine-update-run",
    "kind": "shell",
    "risk": "boot",
-   "lines": 811,
+   "lines": 812,
    "status": "portable",
    "reason": "boot: port only with restore-point protection, shell fallback and VM evidence, marked preview",
    "original": "overlay/system/usr/local/bin/sunshine-update-run",
@@ -1574,7 +1613,7 @@
    "id": "sunshine-visuals",
    "kind": "python",
    "risk": "root-writing",
-   "lines": 757,
+   "lines": 766,
    "status": "blocked",
    "reason": "uses third-party Python libraries (Rust would need crates or bindings)",
    "original": "overlay/system/usr/local/bin/sunshine-visuals",
@@ -1610,7 +1649,7 @@
    "id": "sunshine-welcome",
    "kind": "python+gui",
    "risk": "root-writing",
-   "lines": 433,
+   "lines": 439,
    "status": "blocked",
    "reason": "graphical (Qt/GTK/dialog): std-only Rust has no toolkit; a Qt crate would be a large vendored dependency",
    "original": "profile/airootfs/usr/local/bin/sunshine-welcome",

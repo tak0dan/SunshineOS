@@ -12,6 +12,7 @@ not on the ISO. The shell tools stay the supported ones.
 | `sunshine-conflicts-blood` | `sunshine-conflicts` | 0 / 10 (`--ask 4`) / 11 (pairs), same table rules | 466 KB |
 | `sunshine-update-space-blood` | `sunshine-update-space` | 0 / 2, same report, same `GiB` rounding | 522 KB |
 | `sunshine-prompt-blood` | `sunshine-prompt` | 0 / 1 / 2, same stdout and resulting files (error text of a failed copy differs) | 195 KB |
+| `sunshine-gpu-order-blood` | `sunshine-gpu-order` | always 0, same stdout (preview, not wired into the shim yet) | about 200 KB |
 
 ## Toolchain
 
@@ -31,7 +32,7 @@ and checksum; a newer Blood needs a new port review.
 | External repos (python, own release) | hwdetect, mirrors, health | not ours to rewrite here |
 
 `sunshine-clock ensure` switches NTP on (changes the system): it is **not** ported; `sunshine-clock-blood ensure` exits 64 and names the original.
-Needs from std: files (`Fs.list/read_text`), processes (`Process.run_status` with timeout, env, stderr merge), env, args, stdout. No JSON/network needed.
+Needs from std: files (`Fs.list/read_text`), processes (`Process.run_status` with timeout, env, stderr merge), env, args, stdout. No JSON/network needed (`std.json` exists in std, and 0.0.28 lists an official `http` package; neither was needed or tried).
 
 ## Behaviour parity
 
@@ -79,7 +80,7 @@ Takeaways: the ports start in about 2 ms and are faster wherever the shell forks
 ## What Blood lacked / risks
 
 - No `exec`, no PATH-free spawn control, no separate stderr passthrough: used `Process.run_status` with `Stream.MergeStdout/Null` instead (enough here).
-- `date` is still spawned for local-time formatting (no timezone-aware formatting in std was found); the clock port keeps that to stay identical to the stubs.
+- `date` is still spawned for local-time formatting (`Clock.zone_offset` gives the UTC offset, but std has no calendar or strftime-style formatting; a hand-written formatter was not worth the risk); the clock port keeps that to stay identical to the stubs.
 - Strict ownership makes every kept slice need `.clone()`; error messages are good, the learning curve is real. No library/FFI interop was needed, so "blood + rust" was **not** tried and nothing is faked.
 - Cold builds take 1 to 2 minutes each (std is compiled into a store first); the `blood` store/cache must be kept out of the checkout.
 - Pre-alpha: syntax and std change between 0.0.x releases, crypto/TLS packages are unaudited (unused here), only Linux x86_64/arm64 and macOS arm64 toolchains exist.

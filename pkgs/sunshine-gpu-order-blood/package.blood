@@ -1,0 +1,5 @@
+Package {
+    name: "sunshine_gpu_order_blood"
+    version: "0.1.0"
+    entry: "sunshine_gpu_order_blood.main"
+}

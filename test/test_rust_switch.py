@@ -126,6 +126,6 @@ class PackageOwnership(unittest.TestCase):
         for pk in sorted((ROOT / "pkgs").glob("sunshine-*-[rb]*/PKGBUILD")):
             if pk.parent.name.endswith(("-rust", "-blood")):
                 self.assertNotIn("ln -s ../shim", pk.read_text(), pk.parent.name)
-                if pk.parent.name == "sunshine-gpu-order-rust":
+                if pk.parent.name in ("sunshine-gpu-order-rust", "sunshine-gpu-order-blood"):
                     continue   # preview port, deliberately not wired into tools.list until a release round (docs/FERRUGINEA.md)
                 self.assertIn(pk.parent.name.rsplit("-", 1)[0], listed)
