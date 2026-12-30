@@ -113,7 +113,10 @@ Welcome to Sunshine OS	Bienvenido a Sunshine OS
 🔄  Update everything\nSystem, apps and extras	🔄  Actualizar todo\nSistema, aplicaciones y extras
 🛟  Restore points\nUndo a bad change (snapshots)	🛟  Puntos de restauración\nDeshaz un cambio malo (instantáneas)
 🎨  Restore visuals\nPull the latest themes and apply them (works offline too)	🎨  Restaurar visuales\nDescarga los últimos temas y aplícalos (funciona también sin conexión)
-🌐  Enable Flathub\nThousands more apps	🌐  Activar Flathub\nMiles de aplicaciones más
+🌐  More apps\nA second app source (Flathub), needs internet	🌐  Más aplicaciones\nOtra fuente de aplicaciones (Flathub), necesita internet
+🧩  Windows programs\nHow to run a .exe file	🧩  Programas de Windows\nCómo ejecutar un archivo .exe
+Windows programs (.exe files) do not run by themselves here.\n\n1. Open Get apps and search for the program: many have a Linux version.\n2. If it has none, install Bottles (or Wine) from Get apps.\n3. Then right-click the .exe file and choose Open With.	Los programas de Windows (archivos .exe) no se ejecutan solos aquí.\n\n1. Abre «Obtener aplicaciones» y busca el programa: muchos tienen versión para Linux.\n2. Si no la tiene, instala Bottles (o Wine) desde «Obtener aplicaciones».\n3. Después haz clic derecho en el archivo .exe y elige «Abrir con».
+Windows programs	Programas de Windows
 ⚙  Settings\nLook, keyboard, language, network	⚙  Ajustes\nAspecto, teclado, idioma, red
 🧰  Toolbox\nHealth check, clean up, repair	🧰  Caja de herramientas\nChequeo de salud, limpieza, reparación
 📱  Phone\nPair a phone: files, notifications	📱  Teléfono\nVincula un teléfono: archivos, notificaciones
