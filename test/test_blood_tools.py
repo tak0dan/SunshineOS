@@ -241,5 +241,42 @@ class Prompt(Twin):
                          {"XDG_CONFIG_HOME": "@D/cfg"}, stderr=False)
 
 
+class GpuOrder(Twin):
+    """sunshine-gpu-order: same stdout and exit code for fake sysfs trees (card numbers, vendors, connectors, nothing at all)."""
+
+    def machine(self, cards, dri="/dev/dri/by-path", extra=None, drm=True):
+        def setup(d):
+            for i, (slot, vendor) in enumerate(cards):
+                dev = d / f"sys/devices/pci0000:00/{slot}"
+                dev.mkdir(parents=True)
+                (dev / "vendor").write_text(vendor)
+                (d / f"sys/class/drm/card{i}").mkdir(parents=True)
+                (d / f"sys/class/drm/card{i}/device").symlink_to(dev)
+                (d / f"sys/class/drm/card{i}-eDP-1").mkdir()
+            if drm:
+                (d / "sys/class/drm").mkdir(parents=True, exist_ok=True)
+            return {"SUNSHINE_SYS": f"{d}/sys", "SUNSHINE_DRI": dri, **(extra or {})}
+        return self.same("sunshine-gpu-order", setup)
+
+    def test_machines(self):
+        nv, intel, amd = "0x10de\n", "0x8086\n", "0x1002\n"
+        for cards in ([("0000:01:00.0", nv), ("0000:00:02.0", intel)], [("0000:05:00.0", amd), ("0000:01:00.0", nv)],
+                      [("0000:01:00.0", nv)], [("0000:00:02.0", intel), ("0000:03:00.0", amd)], [], [("0000:01:00.0", "0x10de\n\n"), ("0000:00:02.0", intel)],
+                      [("0000:01:00.0", nv), ("0000:02:00.0", nv), ("0000:00:02.0", intel), ("0000:03:00.0", amd)]):
+            with self.subTest(cards=cards):
+                self.machine(cards)
+
+    def test_empty_dri_override_means_the_default(self):
+        out = self.machine([("0000:00:02.0", "0x8086\n"), ("0000:01:00.0", "0x10de\n")], dri="")[1]
+        self.assertTrue(out.startswith("/dev/dri/by-path/pci-0000:00:02.0-card:"), out)
+
+    def test_paths_and_missing_tree(self):
+        nv, intel = "0x10de\n", "0x8086\n"
+        two = [("0000:01:00.0", nv), ("0000:00:02.0", intel)]
+        self.machine(two, dri="/tmp/by path")
+        self.machine(two, extra={"SUNSHINE_SYS": "/nonexistent"})
+        self.machine([], drm=False)                             # no class/drm at all
+
+
 if __name__ == "__main__":
     unittest.main()

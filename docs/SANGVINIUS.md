@@ -24,7 +24,7 @@ SDDM, GRUB and fastfetch pick the Sun's art through `sunshineos_suns_logos.json`
 
 ## Tools: which ones are Blood
 
-The one tool table is `docs/PORTS.md` (generated from `pkgs/sunshine-ferum-tools/tools.json`, 133 tools). Blood **exists for 4 of 133 (3 %)**, which are all 4 tools that have a Rust port (4 of 4 Rust twins covered):
+The one tool table is `docs/PORTS.md` (generated from `pkgs/sunshine-ferum-tools/tools.json`, 136 tools). Blood **exists for 5 of 136 (4 %)**, which are all 5 tools that have a Rust port (5 of 5 Rust twins covered; `sunshine-gpu-order-blood` is a preview port, not yet in the shim's `tools.list`, like its Rust twin):
 
 | Tool | Kind | Risk | Blood | Differential test (shell oracle, same fixtures as the Rust port) |
 |---|---|---|---|---|
@@ -32,14 +32,15 @@ The one tool table is `docs/PORTS.md` (generated from `pkgs/sunshine-ferum-tools
 | sunshine-conflicts | reporter | none | exists | Conflicts |
 | sunshine-update-space | reporter | none | exists | UpdateSpace |
 | sunshine-prompt | user config copy | low | exists (new) | Prompt: stdout, stderr, resulting files; a failed copy compares the exit code only |
+| sunshine-gpu-order | sysfs reader | none | exists (preview) | GpuOrder: fake sysfs trees (vendors, card numbers, connectors, empty override, missing tree); the same scenarios run against the Rust port |
 
 All four tests go through `test/portdiff.py` (`blood_diff.twin` delegates to it), so shell == Blood here and shell == Rust in `test_rust_tools.py` give Rust == Blood by transitivity. **Not ported, and why:**
 - Boot path, root writers and pacman hooks (doctor, bootguard, selfheal, kernel, rescue, secureboot, migrate, update-run, pacman-guard, state-hook, reboot-recommended, trust-repair, fix-*, pacnew, readonly, hold-explicit, services, factory-reset): **never** in Blood for now; they stay shell, and no port is ever on their path (the shim is for non-root login sessions only).
 - Reporters with ui.sh formatting plus several spawns (sunshine-info, -sanity, -diagnose): portable once the shared ui.sh row/banner formatting exists in `common.blood`; not started (the research ranking puts sanity and diagnose first).
-- HTTP or JSON (update-check, news, care-show data): **blocked**, Blood std has no HTTP or JSON.
+- HTTP or JSON (update-check, news, care-show data): earlier text here said Blood has neither; that was wrong. `std.json` exists and 0.0.28 lists an official `http` package (client, needs the Net capability; its TLS is marked unaudited). Not tried yet, so these stay `portable`, not ported.
 - Python tools with their own release (hwdetect, mirrors, health) and Qt tools: not ours to rewrite.
 
-What Blood could not do while porting: no `println` (only a fallible `write_out`), no `exec` (the shim runs the port as a child, one extra bash start), no timezone-aware time (`date` is still spawned), no `-f`-style stat that follows
+What Blood could not do while porting: no `println` (only a fallible `write_out`), no `exec` (the shim runs the port as a child, one extra bash start), no local-time formatting (`Clock.zone_offset` gives the offset, but there is no strftime-style formatting, so `date` is still spawned), no `-f`-style stat that follows
 symlinks without an `OsPath` (a regular file is tested by reading it).
 
 ## How it works at run time

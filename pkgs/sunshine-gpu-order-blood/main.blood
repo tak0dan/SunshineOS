@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// sunshine-gpu-order-blood: sunshine-gpu-order in Blood. Prints the AQ_DRM_DEVICES value (integrated cards first, NVIDIA after), or nothing when there is only one
+// kind of card. SUNSHINE_SYS and SUNSHINE_DRI override the paths (tests). Always exits 0.
+namespace sunshine_gpu_order_blood
+
+/// ${NAME:-fallback}: empty counts as unset, like the shell.
+fn env_or(name: str, fallback: str) -> str needs { std.sys.Env } {
+    let v = std.sys.Env.var(name) ?? ""
+    if v == "" { fallback } else { v.clone() }
+}
+
+/// The shell glob `card[0-9]*` minus connectors (`card0-eDP-1`).
+pub fn is_card(name: str) -> bool {
+    name.len() > 4 && name.starts_with("card") && name.byte(4) >= 48 && name.byte(4) <= 57 && !name.contains("-")
+}
+
+/// `$(cat file)`: every trailing newline stripped.
+fn trim_newlines(s: str) -> str {
+    let n: u64 = s.len()
+    while n > 0 && s.byte(n - 1) == 10 { n -= 1 }
+    s[0..n].clone()
+}
+
+/// Vec<str> joined with ":" (no join in std 0.0.26).
+fn join_colon(v: Vec<str>) -> str {
+    let out = ""
+    for i in 0..v.len() {
+        if i > 0 { out = "$out:" }
+        out = "$out${v[i]}"
+    }
+    out
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let sys = env_or("SUNSHINE_SYS", "/sys")
+    let dri = env_or("SUNSHINE_DRI", "/dev/dri/by-path")
+    let first: Vec<str> = []
+    let later: Vec<str> = []
+    let entries = try { std.sys.Fs.list("$sys/class/drm")? } catch { _ => return 0 }
+    for e in entries {
+        if !is_card(e.name) { continue }
+        let dev = "$sys/class/drm/${e.name}/device"
+        let vendor = try { std.sys.Fs.read_text("$dev/vendor")? } catch { _ => continue }
+        let real = try { std.sys.Fs.resolve(dev)? } catch { _ => "" }
+        let parts = real.split("/")
+        let slot = parts[parts.len() - 1].clone()
+        let path = "$dri/pci-$slot-card"
+        if trim_newlines(vendor) == "0x10de" { later.push(path) } else { first.push(path) }
+    }
+    if first.len() > 0 && later.len() > 0 {
+        try { std.sys.Stdio.write_out("${join_colon(first)}:${join_colon(later)}\n")? } catch { _ => () }
+    }
+    0
+}
+
+test "only card directories without a connector suffix count" {
+    assert is_card("card0") && is_card("card12")
+    assert !is_card("card") && !is_card("card0-eDP-1") && !is_card("renderD128") && !is_card("cardx")
+}
+
+test "trailing newlines are stripped like command substitution" {
+    assert trim_newlines("0x10de\n\n") == "0x10de"
+    assert trim_newlines("\n") == ""
+}

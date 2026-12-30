@@ -17,7 +17,7 @@ RUST_DONE = {"sunshine-clock": "pkgs/sunshine-clock-rust", "sunshine-conflicts":
              "sunshine-update-space": "pkgs/sunshine-update-space-rust", "sunshine-prompt": "pkgs/sunshine-prompt-rust",
              "sunshine-gpu-order": "pkgs/sunshine-gpu-order-rust"}
 # Blood ports in this tree (Sangvinius; its chain "blood rust" makes each one override the Rust port of the same tool)
-BLOOD = {t: f"pkgs/{t}-blood" for t in ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space", "sunshine-prompt")}
+BLOOD = {t: f"pkgs/{t}-blood" for t in ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space", "sunshine-prompt", "sunshine-gpu-order")}
 BLOOD_PENDING = {}
 
 # boot path / bootloader / initramfs / installer / disk: a mistake can leave a machine unbootable
