@@ -95,7 +95,9 @@ class Packages(unittest.TestCase):
         self.assertTrue(blood)
         for t in blood:
             self.assertEqual(tools[t]["blood_override"], f"overrides ferruginea:{t}-rust with {t}-blood", t)
-        self.assertEqual({k for k, t in tools.items() if t["blood_override"]}, blood)
+        # a preview port (not yet in the shim's tools.list, docs/SANGVINIUS.md) is not offered by the flavor until a release round
+        wired = set(self.read("pkgs/sunshine-rust-switch/tools.list").split())
+        self.assertEqual({k for k, t in tools.items() if t["blood_override"] and k in wired}, blood)
 
     def test_blood_lang_is_opt_in_only(self):
         f = flavor()

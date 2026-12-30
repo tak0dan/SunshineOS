@@ -40,7 +40,7 @@ class IsoSizeBudget(unittest.TestCase):
 
     def test_the_payload_map_the_installer_prunes_with_matches_the_list(self):
         payload = dict(l.split() for l in req.PAYLOAD.read_text().splitlines())
-        extras = req.extras()
+        extras = req.payload_map()
         self.assertEqual(sorted(payload), sorted(extras))
         self.assertTrue(all(payload[n] == ",".join(sorted(w)) for n, w in extras.items()))
 
@@ -49,7 +49,10 @@ class IsoSizeBudget(unittest.TestCase):
         self.assertTrue(NOT_ON_IMAGE.isdisjoint(req.required()), "a sun or desktop now names it: move it into the image list")
 
     def test_no_sun_identity_package_is_preinstalled_on_every_target(self):
-        self.assertEqual([p for p in live() if p.startswith(("sunshine-edition-", "sunshine-moon-"))], [])
+        # a Sun's own packages are in the image (owner decision, PR #85/#87); only these, exactly as the flavors list them, carry an identity
+        own = set(req.ecosystem())
+        self.assertEqual(sorted(p for p in live() if p.startswith(("sunshine-edition-", "sunshine-moon-")) and p not in own), [])
+        self.assertTrue({p for p in own if p.startswith("sunshine-edition-")} <= set(live()))
 
     def test_no_package_is_listed_twice(self):
         names = live()

@@ -17,6 +17,15 @@ class SplashPlayerTests(unittest.TestCase):
         compile(PLAY.read_text(), str(PLAY), "exec")
 
 
+class NumpyIsOptionalTests(unittest.TestCase):
+    def test_the_splash_is_skipped_without_numpy_and_numpy_is_an_optdepend(self):
+        root = Path(__file__).resolve().parents[1]
+        self.assertIn("python3 -c 'import numpy'", (root / "profile/airootfs/usr/local/bin/sunshine-session").read_text())
+        pkgbuild = (root / "pkgs/sunshine-base/PKGBUILD").read_text()
+        self.assertRegex(pkgbuild, r"(?m)^optdepends=\(.*'python-numpy: ")
+        self.assertNotRegex(pkgbuild, r"(?m)^depends=\(.*python-numpy")
+
+
 def load_anim():
     spec = importlib.util.spec_from_file_location("sunshine_anim", PLAY.with_name("sunshine_anim.py"))
     module = importlib.util.module_from_spec(spec)

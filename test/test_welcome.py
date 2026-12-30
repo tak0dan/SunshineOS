@@ -11,8 +11,10 @@ g = runpy.run_path({str(WELCOME)!r}, run_name="welcome")
 
 
 def python(code, **env):
-    return subprocess.run([sys.executable, "-c", LOAD + code], capture_output=True, text=True, timeout=60,
-                          env={**os.environ, "QT_QPA_PLATFORM": "offscreen", **env})
+    # a scratch HOME/XDG_CONFIG_HOME: with an unwritable one KDE's Qt shows a modal kdialog on the real desktop
+    with tempfile.TemporaryDirectory() as home:
+        return subprocess.run([sys.executable, "-c", LOAD + code], capture_output=True, text=True, timeout=60,
+                              env={**os.environ, "HOME": home, "XDG_CONFIG_HOME": home, "XDG_CACHE_HOME": home, "QT_QPA_PLATFORM": "offscreen", **env})
 
 
 class Autostart(unittest.TestCase):
@@ -57,7 +59,7 @@ buttons = [b.text() for b in w.findChildren(QPushButton)]
 print(any('Support report' in b for b in buttons), any('Drivers' in b for b in buttons))
 w.tips()
 print('Something is wrong' in w.help.findChild(QTextBrowser).toPlainText())
-""", SUNSHINE_HELP_DIR=str(REPO / "docs"), LC_ALL="C.UTF-8", HOME="/nonexistent")
+""", SUNSHINE_HELP_DIR=str(REPO / "docs"), LC_ALL="C.UTF-8")
         self.assertEqual(r.stdout.split(), ["True", "True", "True"], r.stderr)
 
     def test_a_terminal_other_than_konsole_is_used(self):
