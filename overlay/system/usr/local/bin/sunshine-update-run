@@ -684,6 +684,7 @@ if system_update; then ok "System packages are up to date"
   ul_verify_boot || bad "$(loc "The boot files are not complete. Do NOT restart before fixing this (commands above).")"
   # after the full update, never before: packages a flavor is still waiting for, then its remaining setup
   if [ ! -d /run/archiso ] && command -v sunshine-flavor >/dev/null; then sunshine-flavor finish || true; fi
+  if [ ! -d /run/archiso ] && [ -x /usr/local/bin/sunshine-deferred-install ]; then /usr/local/bin/sunshine-deferred-install --regrub || true; fi
   if pacman -Qq sunshine-base >/dev/null 2>&1; then
     base_audit=$(pacman -Qk sunshine-base 2>&1) || { bad "Could not inspect sunshine-base after the update: $base_audit"; finish 1; }
     if grep -q ' is missing' <<< "$base_audit"; then bad "sunshine-base is incomplete after the update:"; printf '%s\n' "$base_audit"; finish 1; fi
