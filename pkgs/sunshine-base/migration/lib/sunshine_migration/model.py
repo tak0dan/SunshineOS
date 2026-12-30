@@ -171,7 +171,7 @@ def derive(suns, path):
                 old, new = ov["replace"], ov["with"]
             except (KeyError, TypeError):
                 continue
-            if target["source"] not in chain(suns, sun.get("parent")) or old not in target["packages"] or not NAME.fullmatch(str(new)):
+            if target["source"] not in chain(suns, sid)[1:] or old not in target["packages"] or not NAME.fullmatch(str(new)):
                 continue
             fid = f"override-{new}" if f"override-{new}" not in feats else f"{sid}-override-{new}"
             f = blank(fid, sid, "feature", f"{new} instead of {old}", f"{sid} overrides {target['source']}:{old} with {new}")
@@ -181,7 +181,7 @@ def derive(suns, path):
     for sid, sun in suns.items():                # `remove` {packages|sunshine: [...]}: the same words as sunshine-flavor; an inherited package leaves the Sun
         gone = [p for k in ("packages", "sunshine") for p in (sun.get("remove") or {}).get(k, [])] if migratable(sun)[0] else []
         for pkg in dict.fromkeys(gone):
-            owner = next((f for f in feats.values() if f["kind"] == "feature" and f["source"] in chain(suns, sun.get("parent")) and pkg in f["packages"]), None)
+            owner = next((f for f in feats.values() if f["kind"] == "feature" and f["source"] in chain(suns, sid)[1:] and pkg in f["packages"]), None)
             if owner is None or not NAME.fullmatch(str(pkg)):
                 continue
             f = blank(f"remove-{pkg}" if f"remove-{pkg}" not in feats else f"{sid}-remove-{pkg}", sid, "feature", f"without {pkg}", f"{sid} removes {owner['source']}:{pkg}")

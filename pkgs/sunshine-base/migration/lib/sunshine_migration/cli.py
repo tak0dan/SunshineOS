@@ -211,7 +211,7 @@ def dispatch(ctx, args):
         return 0
     if c == "features" or (c == "feature" and r[:1] == ["list"]):
         rows = [{**{k: f[k] for k in ("id", "kind", "source", "name", "description", "packages", "requires", "conflicts", "network")},
-                 "services": f["services"]["enable"], "source_name": suns.get(f["source"], {}).get("name", f["source"])} for f in feats.values()]
+                 "services": f["services"]["enable"], "provenance": f.get("provenance", ""), "replaces": f.get("replaces", []), "of": f.get("of", [f["source"]]), "source_name": suns.get(f["source"], {}).get("name", f["source"])} for f in feats.values()]
         out(args, rows, "\n".join(f"  {f['id']:<22} {f['kind']:<8} {f['source']:<11} {f['name']}" for f in rows))
         return 0
     cur = E.current(ctx, suns, feats)

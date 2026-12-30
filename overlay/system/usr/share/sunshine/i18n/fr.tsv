@@ -1341,3 +1341,11 @@ every kernel and initramfs in /boot belong together	chaque noyau et initramfs da
 kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh est absent : les noyaux ne peuvent pas être vérifiés (sudo pacman -S sunshine-base)
 mkinitcpio failed (kept nothing half-written)	mkinitcpio a échoué (rien de à moitié écrit n'a été conservé)
 repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	les dépôts sont dans l'ordre (core, extra, multilib, chaotic-aur, blackarch, sunshine, puis les autres)
+Order	Ordre
+Switched on	Activés
+Switched off	Désactivés
+Parent chain	Chaîne de parents
+Overrides	Remplacements
+Repositories	Dépôts
+I accept that these packages stay installed and are no longer updated	J'accepte que ces paquets restent installés sans mises à jour
+Packages from a repository that is no longer enabled	Paquets d'un dépôt qui n'est plus activé

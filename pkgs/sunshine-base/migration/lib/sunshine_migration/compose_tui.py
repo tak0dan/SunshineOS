@@ -182,6 +182,10 @@ def review(ui, be, wiz):
     if "steps" not in pl:
         ui.msgbox(tr("refused") + ": " + "; ".join(pl.get("refused") or [pl.get("error", "?")]))
         return False
+    if pl["packages_repo_lost"] and not wiz.keep_repo:
+        lost = ", ".join(f"{x['package']} ({x['repo']})" for x in pl["packages_repo_lost"][:8])
+        wiz.keep_repo = ui.yesno(tr("Packages from a repository that is no longer enabled") + f":\n{lost}\n\n" + tr("I accept that these packages stay installed and are no longer updated") + "?")
+        return review(ui, be, wiz) if wiz.keep_repo else False
     lines = [f"{k}: {', '.join(v)}" for k, v in cm.plan_rows(pl, tr)]
     lines.append(f"{tr('download/size')}: {cm.human_size(pl['size_bytes'])}; {tr('network')}: {tr('needed') if pl['network'] else tr('not needed')}")
     lines.append(tr("A restore point is made first; undo with: sunshine-migration undo"))

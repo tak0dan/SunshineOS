@@ -1341,3 +1341,11 @@ every kernel and initramfs in /boot belong together	кожне ядро та ini
 kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh відсутній: ядра не можна перевірити (sudo pacman -S sunshine-base)
 mkinitcpio failed (kept nothing half-written)	mkinitcpio завершився помилкою (нічого напівзаписаного не залишено)
 repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	репозиторії в порядку (core, extra, multilib, chaotic-aur, blackarch, sunshine, потім решта)
+Order	Порядок
+Switched on	Увімкнено
+Switched off	Вимкнено
+Parent chain	Ланцюг батьків
+Overrides	Заміни
+Repositories	Репозиторії
+I accept that these packages stay installed and are no longer updated	Я згоден: ці пакети залишаться встановленими без оновлень
+Packages from a repository that is no longer enabled	Пакети з репозиторію, який більше не ввімкнено

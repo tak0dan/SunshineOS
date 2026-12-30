@@ -18,6 +18,7 @@ sys.path.insert(0, str(LIB))
 sys.path.insert(0, str(MIG / "tests"))
 sys.path.insert(0, str(MIG / "lib"))
 from helpers import Base  # noqa: E402
+import test_inherit as ti  # noqa: E402
 from PyQt6.QtCore import Qt  # noqa: E402
 from PyQt6.QtTest import QTest  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QPushButton  # noqa: E402
@@ -244,6 +245,48 @@ class TestReviewApply(T):
             if self.w.result is not None and self.w.proc.state() == GUI.QProcess.ProcessState.NotRunning:
                 return
         self.fail("the run did not finish")
+
+
+class TestRepoReview(ti.Inherit):
+    """Ferruginea with its family repository on: composing a custom sun leaves it, and the Review step says so and asks."""
+    pick, identity, to_review = T.pick, T.identity, T.to_review
+
+    def setUp(self):
+        super().setUp()
+        self.write("etc/sunshine/repos.conf", "")
+        os.environ["SUNSHINE_MIGRATION_CMD"] = str(MIG / "bin/sunshine-migration")
+        self.w = GUI.Compose(cm.Backend(root=self.root))
+        self.w.resize(1280, 800)
+        self.w.show()
+
+    def tearDown(self):
+        self.w.close()
+        super().tearDown()
+
+    def test_review_shows_repo_change_and_needs_the_acknowledgement(self):
+        self.to_review("tor-bridging")
+        text = " ".join(l.text() for l in self.w.page[3].findChildren(GUI.QLabel))
+        self.assertIn("Switched off: ferum", text)
+        self.assertIn("sunshine-clock-rust (sunshine-ferum)", text)
+        if SHOTS:
+            os.makedirs(SHOTS, exist_ok=True)
+            QTest.qWait(100)
+            self.w.grab().save(os.path.join(SHOTS, "compose-6-review-repos.png"))
+        self.assertFalse(self.w.next.isEnabled())
+        self.assertIn("no longer be enabled", self.w.hint.text())
+        box = self.w.page[3].findChildren(GUI.QCheckBox)[0]
+        box.setChecked(True)
+        QTest.qWait(100)
+        self.assertTrue(self.w.wiz.keep_repo)
+        self.assertTrue(self.w.next.isEnabled())
+        self.assertIn("--keep-repo-packages", self.w.wiz.args())
+
+    def test_sources_show_the_override_provenance(self):
+        names = [self.w.flist.item(i).text() for i in range(self.w.flist.count())]
+        self.assertTrue(any("sunshine-clock-blood instead of sunshine-clock-rust" in n for n in names), names)
+        self.pick("override-sunshine-clock-blood")
+        chips = [self.w.chips.itemAt(i).widget().text() for i in range(self.w.chips.count()) if self.w.chips.itemAt(i).widget()]
+        self.assertTrue(any("overrides ferruginea:sunshine-clock-rust with sunshine-clock-blood" in c for c in chips), chips)
 
 
 class TestKeyboardAndScreens(T):
