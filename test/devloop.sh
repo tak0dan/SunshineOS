@@ -12,6 +12,11 @@ case "${1:-}" in
     for p in "$@"; do bsdtar -xf "$p" -C "$T" --exclude='.*'; done
     mkdir -p "$T/usr"; cp -a "$ROOT/profile/airootfs/usr/." "$T/usr/"   # not its etc: the ISO build rewrites pacman.conf, passwd... after copying
     cp -a "$ROOT/overlay/system/." "$T/"
+    # the installer's own tools live in the sunshine-starmap package, not in the profile: take the same three paths its PKGBUILD installs
+    S=$ROOT/pkgs/sunshine-starmap
+    install -Dm755 "$S/bin/sunshine-flavor" "$T/usr/bin/sunshine-flavor"
+    install -dm755 "$T/usr/share/sunshine"; rm -rf "$T/usr/share/sunshine/flavors"; cp -a "$S/flavors" "$T/usr/share/sunshine/flavors"
+    install -Dm644 "$S/install-methods.json" "$T/usr/share/sunshine/install-methods.json"
     mkdir -p "$T/etc/skel"; cp -a "$ROOT/overlay/skel/." "$T/etc/skel/"
     chmod -R u+rwX,go+rX,go-w "$T"   # a default ACL on the work folder leaves 640 files, which the guest's users cannot read
     ;;
