@@ -54,7 +54,8 @@ SUN_CHECKS = {
     # Sirius (docs/ALTAIR.md section 8): doctor and health clean; the declare cycle after its first-boot Nix channel step settled; no raw errors.
     "sirius": ("sirius", (
         "timeout 600 sunshine-doctor",
-        "timeout 600 sunshine-health",
+        # Health: nothing above "low" and every check ran. Low items (an unmerged .pacnew, a repo sunshine-base newer than the image's) are normal on an image older than the repo; exit 1 alone would fail them.
+        "timeout 600 sunshine-health --json | python3 -c 'import json,sys; s=json.load(sys.stdin)[\"summary\"]; bad={k: v for k, v in s[\"by_severity\"].items() if v and k not in (\"low\", \"info\")}; print(\"health:\", s, flush=True); sys.exit(1 if bad or s[\"could-not-run\"] else 0)'",
         "for i in $(seq 1 120); do [ \"$(systemctl is-active sunshine-declare.service)\" = activating ] || break; sleep 5; done",
         "timeout 900 sunshine-declare plan",
         "timeout 900 sunshine-declare apply",
