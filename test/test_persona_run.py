@@ -5,7 +5,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import persona_run as P
 
 ITEMS = [{"id": 1, "text": "Start", "x": 10, "y": 10}, {"id": 2, "text": "Store", "x": 50, "y": 60}]
-USER = {"name": "x", "shell": False, "body": "", "goals": {}}
+USER = {"name": "x", "shell": False, "sudo": False, "body": "", "goals": {}}
 SHELL = dict(USER, shell=True)
 
 
@@ -16,6 +16,12 @@ class Personas(unittest.TestCase):
         for f in files:
             p = P.parse_persona(f.read_text())
             self.assertTrue(p["goals"] and p["body"], f.name)
+
+    def test_goal_check_command_and_sudo(self):
+        p = P.parse_persona("name: a\nsudo: yes\ngoal: g :: install it :: x|y :: pacman -Q vlc && true\ngoal: h :: look :: z\nbody")
+        self.assertEqual(p["goals"]["g"], ("install it", "x|y", "pacman -Q vlc && true"))
+        self.assertEqual(p["goals"]["h"], ("look", "z", None))
+        self.assertTrue(p["sudo"] and not p["shell"])
 
     def test_missing_goal_rejected(self):
         with self.assertRaises(ValueError):
