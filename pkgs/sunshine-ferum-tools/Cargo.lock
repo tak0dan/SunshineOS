@@ -21,6 +21,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "sunshine-gpu-order-rust"
+version = "0.1.0"
+
+[[package]]
 name = "sunshine-prompt-rust"
 version = "0.1.0"
 

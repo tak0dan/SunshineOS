@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/common", "crates/clock", "crates/conflicts", "crates/update-space", "crates/prompt"]
+members = ["crates/common", "crates/clock", "crates/conflicts", "crates/update-space", "crates/prompt", "crates/gpu-order"]
 
 [workspace.package]
 version = "0.1.0"
