@@ -34,6 +34,7 @@ KEYS = {"enter": "ret", "esc": "esc", "tab": "tab", "super": "meta_l", "alt_spac
         "pgdn": "pgdn", "backspace": "backspace", "delete": "delete"}
 ACTIONS = ("click", "type", "key", "scroll", "wait", "shell", "give_up", "done")
 MAX_LINES = 70
+SHELL_TIMEOUT = int(os.environ.get("PERSONA_SHELL_TIMEOUT", "240"))
 SPEC = """You are role-playing a person using a computer you have never used before, to test whether the system is understandable.
 Stay in character. Use only what a person like this would notice on screen. You cannot see pixels: you get the text found on screen.
 
@@ -67,22 +68,23 @@ Do not run any command, do not write anything else.
 # ---- persona files ---------------------------------------------------------------------------------------------------------------
 
 def parse_persona(text):
-    """Header lines `key: value` (name, shell), `goal: ID :: text :: success regex` lines, everything else is the character sheet."""
+    """Header lines `key: value` (name, shell, sudo), `goal: ID :: text :: success regex [:: guest check command]` lines (a check command run as
+    root in the guest, exit 0 = reached, is stricter than the regex on screen and command output), everything else is the character sheet."""
     meta, goals, body = {}, {}, []
     for line in text.splitlines():
-        m = re.match(r"(name|shell):\s*(.+)$", line)
-        g = re.match(r"goal:\s*(\S+)\s*::\s*(.+?)\s*::\s*(.+)$", line)
+        m = re.match(r"(name|shell|sudo):\s*(.+)$", line)
+        g = re.match(r"goal:\s*(\S+)\s*::\s*(.+?)\s*::\s*(.+?)\s*(?:::\s*(.+))?$", line)
         if g:
-            goals[g[1]] = (g[2], g[3])
+            goals[g[1]] = (g[2], g[3], g[4])
         elif m:
             meta[m[1]] = m[2].strip()
         else:
             body.append(line)
     if "name" not in meta or not goals:
         raise ValueError("persona needs a name: line and at least one goal: ID :: text :: regex line")
-    for _, r in goals.values():
+    for _, r, _ in goals.values():
         re.compile(r)
-    return {"name": meta["name"], "shell": meta.get("shell", "no") == "yes", "body": "\n".join(body).strip(), "goals": goals}
+    return {"name": meta["name"], "shell": meta.get("shell", "no") == "yes", "sudo": meta.get("sudo", "no") == "yes", "body": "\n".join(body).strip(), "goals": goals}
 
 
 # ---- observation: OCR text with ids ----------------------------------------------------------------------------------------------
@@ -228,8 +230,13 @@ def shell(persona, cmd):
     """Terminal people get their own guest account, so parallel runs never share a home directory."""
     user = "persona-" + re.sub(r"[^a-z0-9]", "", persona["name"].lower())[:20]
     prep = f"id {user} >/dev/null 2>&1 || useradd -m {user}; "
-    r = subprocess.run(qvm.SSH + [f"bash -c {shlex.quote(prep + 'su - ' + user + ' -c ' + shlex.quote(cmd))}"],
-                       capture_output=True, text=True, timeout=60)
+    if persona["sudo"]:   # like a desktop install's first user: sudo works, no password prompt can hang the run
+        prep += f"echo '{user} ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/{user}; "
+    try:
+        r = subprocess.run(qvm.SSH + [f"bash -c {shlex.quote(prep + 'su - ' + user + ' -c ' + shlex.quote(cmd))}"],
+                           capture_output=True, text=True, timeout=SHELL_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return f"(still running after {SHELL_TIMEOUT} s, stopped)"
     return ((r.stdout + r.stderr).strip() or "(no output)")[-1200:]
 
 
@@ -259,7 +266,13 @@ def ask(spec, run, n):
 
 def run(persona, goal_id, max_steps):
     P = parse_persona((PERSONAS / f"{persona}.md").read_text())
-    goal, regex = P["goals"][goal_id]
+    goal, regex, verify = P["goals"][goal_id]
+    outs = []   # what the person's terminal commands printed: part of what they "see"
+
+    def reached(text):
+        if verify:
+            return subprocess.run(qvm.SSH + [f"bash -c {shlex.quote(verify)}"], capture_output=True).returncode == 0
+        return bool(re.search(regex, text, re.I | re.M))
     cache = qvm.D / "ocr"
     cache.mkdir(exist_ok=True)
     stamp = time.strftime("%H%M%S")
@@ -287,8 +300,8 @@ def run(persona, goal_id, max_steps):
             stats["other_acts_between"] += len(theirs)
             stats["foreign_changes" if theirs else "self_settled"] += 1
             log("foreign_change" if theirs else "self_settled", by=sorted({e["persona"] for e in theirs}))
-        text = "\n".join(i["text"] for i in items) + "\n" + win
-        if re.search(regex, text, re.I | re.M):
+        text = "\n".join(i["text"] for i in items) + "\n" + win + "\n" + "\n".join(outs)
+        if reached(text):
             result = "reached"
             break
         n += 1
@@ -331,6 +344,8 @@ def run(persona, goal_id, max_steps):
                     continue
                 a["target"] = again
             out = shell(P, a["cmd"]) if a["action"] == "shell" else act(a)
+            if a["action"] == "shell":
+                outs.append(out)
             time.sleep(2 if a["action"] != "wait" else 0)
             items3, _ = observe(cache)
         last_hash = text_hash(items3)
@@ -338,7 +353,7 @@ def run(persona, goal_id, max_steps):
             stats["no_effect"] += 1
         desc = {"click": lambda: f'clicked "{a["target"]["text"]}"', "type": lambda: f'typed "{a["text"]}"', "key": lambda: f'pressed {a["key"]}',
                 "scroll": lambda: f'scrolled {a["direction"]}', "wait": lambda: f'waited {a["seconds"]}s',
-                "shell": lambda: f'ran `{a["cmd"]}` -> {out[:200]}'}[a["action"]]()
+                "shell": lambda: f'ran `{a["cmd"]}` -> {out[:500]}'}[a["action"]]()
         effect = "nothing visibly changed" if last_hash == text_hash(items2) else "the screen changed"
         history.append(f"step {n}: {desc}; {effect}")
         steps.append({"n": n, "action": a["action"], "did": desc, "thought": a["thought"], "effect": effect})
@@ -349,7 +364,7 @@ def run(persona, goal_id, max_steps):
     if result == "claimed_done":   # the claim is checked against the screen, not believed
         with turn():
             items, _ = observe(cache)
-        result = "reached" if re.search(regex, "\n".join(i["text"] for i in items), re.I | re.M) else "claimed_but_not_on_screen"
+        result = "reached" if reached("\n".join(i["text"] for i in items) + "\n".join(outs)) else "claimed_but_not_on_screen"
     rep = {"persona": P["name"], "goal": goal_id, "result": result, "steps": n, "seconds": round(time.time() - t0), "stats": stats,
            "confusions": confusions, "transcript": steps, "last_screen": render(items)}
     (rd / "report.json").write_text(json.dumps(rep, indent=1))
