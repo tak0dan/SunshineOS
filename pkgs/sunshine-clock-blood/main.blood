@@ -144,7 +144,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.St
     }
     if ensure {
         std.sys.Stdio.eprintln("sunshine-clock-blood: ensure changes the system; use sunshine-clock ensure")
-        return 64
+        return 127   // "not handled here": the ports shim then runs the next port or the original (docs/PORTS.md)
     }
     verdict(load_words())
 }

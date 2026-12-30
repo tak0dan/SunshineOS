@@ -87,6 +87,21 @@ class UpdateRun(Case):
         self.assertEqual(run.stdout.split(), ["--overwrite", "usr/share/sunshine/channels.conf",
                                               "--overwrite", "usr/lib/python*/site-packages/*/__pycache__/*.pyc"], run.stderr)
 
+    def test_the_1_19_image_conflict_is_adopted_in_full_and_nothing_else_is(self):
+        """13.4.8.1.19 images hold /usr/share/sunshine/temple copied from the live root, owned by no package; sunshine-base 0.9-107+ ships them.
+        The real pacman output of that update (VM matrix s2-03c) must turn into one exact --overwrite per file, with no glob."""
+        block = self.script[self.script.index('      base_conflicts=$('):self.script.index('      else\n        conflicts=$(')]
+        block = block.replace('[ -e "$path" ] || [ -L "$path" ] || { unknown+="$path (no longer exists)\\n"; continue; }', ":")   # the files exist on the image, not here
+        self.stub("pacman", "exit 1")   # pacman -Qqo: no owner
+        clean = (ROOT / "test/fixtures/syu-conflict-13.4.8.1.19.txt").read_text()
+        run = self.sh('bad() { :; }; log=/dev/null; clean=$1; extra=(); unknown=""; ' + block + '\nfi\nprintf "%s\\n" "${extra[@]}"\necho "unknown=[$unknown]"', clean)
+        out = run.stdout.split("\n")
+        pairs = [x for x in out if x and not x.startswith("unknown")]
+        self.assertEqual(len(pairs), 86, run.stderr)          # 43 files: --overwrite + path each
+        self.assertTrue(all(x == "--overwrite" or x.startswith("usr/share/sunshine/temple/") for x in pairs))
+        self.assertFalse(any("*" in x for x in pairs))
+        self.assertIn("unknown=[]", out)
+
     def test_a_failed_migration_does_not_end_the_update(self):
         line = next(l for l in self.script.splitlines() if "sunshine-migrate run ||" in l)
         self.assertNotIn("finish", line)

@@ -82,7 +82,7 @@ def suns(out):
     out.mkdir(parents=True, exist_ok=True)
     described = []
     for sun, entry in pointers["suns"].items():
-        source = fetch(pointers["base"], entry["logo"])
+        source = fetch(entry.get("base", pointers["base"]), entry["logo"])   # a Sun whose art has its own repository names its pinned base
         (out / f"{sun}-ascii.txt").write_text(ascii_art(source), encoding="utf-8")
         png = out / f"{sun}.png"
         if not png.exists() and not png.is_symlink():

@@ -9,7 +9,7 @@ import sys
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QIcon, QPixmap
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu,
-                             QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget)
+                             QMessageBox, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget)
 
 LIB = os.environ.get("SUNSHINE_LIB", "/usr/local/lib/sunshine/")
 sys.path.insert(0, LIB)
@@ -283,7 +283,9 @@ class Welcome(QWidget):
             (tr("🔄  Update everything\nSystem, apps and extras"), self.update),
             (tr("🛟  Restore points\nUndo a bad change (snapshots)"), self.snapshots),
             (tr("🎨  Restore visuals\nPull the latest themes and apply them (works offline too)"), lambda: terminal("sunshine-restore-visuals; echo; read -rp 'Press Enter to close.'", "Restore visuals")),
-            (tr("🌐  Enable Flathub\nThousands more apps"), self.flathub),
+            *([] if LIVE else [(tr("☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun"), lambda: run(["sunshine-compose-gui"]))]),
+            (tr("🌐  More apps\nA second app source (Flathub), needs internet"), self.flathub),
+            (tr("🧩  Windows programs\nHow to run a .exe file"), self.windows),
             (tr("⚙  Settings\nLook, keyboard, language, network"), settings),
             (tr("🧰  Toolbox\nHealth check, clean up, repair"), lambda: run(["sunshine-toolbox"])),
             (tr("📰  What's new") + (f" ({n})" if (n := news_count()) else "") + "\n" + tr("Sunshine OS and Arch Linux news"), self.whats_new),
@@ -381,6 +383,11 @@ class Welcome(QWidget):
         else:
             terminal("echo 'Restore points are not available here.'; echo; sunshine-snapshot status; echo; "
                      "echo 'Try: sudo sunshine-doctor --fix'; echo; read -rp 'Press Enter to close.'", "Restore points")
+
+    def windows(self):
+        QMessageBox.information(self, tr("Windows programs"), tr(
+            "Windows programs (.exe files) do not run by themselves here.\n\n1. Open Get apps and search for the program: many have a Linux version.\n"
+            "2. If it has none, install Bottles (or Wine) from Get apps.\n3. Then right-click the .exe file and choose Open With."))
 
     def flathub(self):
         terminal("echo 'Enabling Flathub (needs an internet connection)...'; "

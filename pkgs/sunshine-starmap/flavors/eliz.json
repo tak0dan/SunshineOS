@@ -2,6 +2,7 @@
  "id": "eliz",
  "name": "Eliz(Y3l4Z-4V3T4)",
  "tagline": "The easiest, most welcoming way to use SunshineOS",
+ "parent": "sol",
  "available": true,
  "stability": "beta",
  "order": 8,

@@ -30,6 +30,7 @@ MOON = re.compile(r"[a-z0-9-]{1,30}")
 OPTION = re.compile(r"[a-z0-9-]{1,40}")
 APP = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 LISTS = ("packages", "sunshine", "apps")
+OWN = ("sunshine-art-", "sunshine-edition-")       # a Sun's identity packages are never inherited
 BACKENDS = {"arch", "nixos"}
 
 
@@ -104,7 +105,41 @@ def flavors():
                 raise ValueError("malformed")
         except (OSError, ValueError, KeyError, TypeError):
             print(f"sunshine-flavor: ignoring {path}", file=sys.stderr)
-    return dict(sorted(out.items(), key=lambda kv: kv[1].get("order", 99)))
+    return dict(sorted(inherit(out).items(), key=lambda kv: kv[1].get("order", 99)))
+
+
+def inherit(known):
+    """A Sun with a `parent` is the parent plus its own delta: the lists of the whole chain (parent first, each name once) minus the child's own
+    `remove` {packages|sunshine|apps: [...]}, without the parents' identity packages (sunshine-art-*, sunshine-edition-*: the look is the Sun's own), and the parent's desktop_selection / package_backend when the child names none. Nothing else is inherited
+    (colours, art, text are the Sun's own). docs/EDITIONS.md, docs/STABLE-CRITERIA.md."""
+    done = {}
+    for ident in known:
+        eff = dict(known[ident])
+        for k in LISTS:
+            got = [x for i in reversed(chain(known, ident)) for x in known[i].get(k, []) if i == ident or not x.startswith(OWN)]
+            drop = set((known[ident].get("remove") or {}).get(k, []))
+            eff[k] = [x for x in dict.fromkeys(got) if x not in drop]
+        for k in ("desktop_selection", "package_backend"):
+            eff.setdefault(k, next((known[i][k] for i in chain(known, ident) if k in known[i]), None))
+            if eff[k] is None:
+                del eff[k]
+        done[ident] = eff
+    return done
+
+
+LEVELS = ("preview", "alpha", "beta", "stable")
+
+
+def effective_stability(known, ident, evidence, seen=()):
+    """The level a Sun may claim: its own flag, never above its parent's effective level, and `stable` only with evidence on file (docs/STABLE-CRITERIA.md):
+    the root needs a full install `matrix` result, a child needs `delta` tests (its parent's matrix evidence is reused, not repeated)."""
+    own = known[ident].get("stability", "preview")
+    parent = known[ident].get("parent")
+    cap = effective_stability(known, parent, evidence, seen + (ident,)) if parent in known and parent not in seen + (ident,) else "stable"
+    key = "delta" if parent in known else "matrix"
+    if own == "stable" and not (evidence.get(ident) or {}).get(key):
+        own = "beta"
+    return min(own, cap, key=LEVELS.index)
 
 
 def safe_link(inside, target):
@@ -152,6 +187,20 @@ def reachable():
             return True
     print("sunshine-flavor: no internet connection: the packages will be installed at the first update", file=sys.stderr)
     return False
+
+
+def chain(known, ident):
+    """[ident, parent, grandparent ...] by the key `parent`; an unknown parent or a cycle ends it."""
+    out = []
+    while ident in known and ident not in out:
+        out.append(ident)
+        ident = known[ident].get("parent")
+    return out
+
+
+def wants_repos(known, ident):
+    """True when the flavor or one of its parents lists family repositories in `repos`."""
+    return any(known[i].get("repos") for i in chain(known, ident))
 
 
 def in_root(root, *cmd):
@@ -441,6 +490,10 @@ def apply(ident, root, online, moon_ids=(), option_ids=(), app_ids=None):
     packages = list(dict.fromkeys(packages))
     if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):
         enable_multilib(root)   # steam, wine and the lib32 packages live in [multilib]
+    if online and wants_repos(known, ident):
+        # the family repositories this Sun (and its parents) names must be in pacman.conf, in the Sun's order, before its packages are installed
+        if in_root(root, "sunshine-repos", "sun", "apply", ident) != 0:
+            print(f"sunshine-flavor: could not switch on the repositories of {flavor['name']}: their packages will be installed at the first update", file=sys.stderr)
     left = packages
     if packages and online:
         print(f"installing for {flavor['name']}: {' '.join(packages)}")

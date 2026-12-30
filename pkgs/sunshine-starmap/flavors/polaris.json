@@ -2,6 +2,7 @@
   "id": "polaris",
   "name": "Polaris",
   "tagline": "Privacy-hardened, with a pentest lab",
+ "parent": "sol",
   "available": true,
   "stability": "beta",
   "order": 5,

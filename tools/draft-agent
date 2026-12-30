@@ -1,0 +1,27 @@
+#!/bin/bash
+# draft-agent SPEC.md [CONTEXT_FILE...]: delegate bulk DRAFT code to a free model (opencode, DeepSeek) in a sandbox, see docs/DRAFT-AGENT.md.
+# Only the spec and the listed PUBLIC files are copied into a scratch dir; the model runs in a bubblewrap sandbox (no real $HOME, no ssh/gpg/
+# credentials, only the scratch dir writable) and whatever it wrote is left in $OUT (default: runs/<stamp>/out) for REVIEW. Output is untrusted.
+# DRAFT_MODEL overrides the model; DRAFT_ROOT the work dir. Skips (exit 3) when the host load is above 10 or 3 runs are already going.
+set -euo pipefail
+spec=${1:?usage: draft-agent SPEC.md [CONTEXT_FILE...]}; shift
+model=${DRAFT_MODEL:-opencode/deepseek-v4.1-flash-free}
+root=${DRAFT_ROOT:-/home/tak/shrimp-work/draft/runs}
+read -r load _ < /proc/loadavg
+[ "${load%.*}" -le 10 ] || { echo "draft-agent: load $load > 10, skipped" >&2; exit 3; }
+mkdir -p "$root"; exec 9>"$root/.slots"
+n=0; for i in 1 2 3; do exec {fd}>"$root/.slot$i"; flock -n "$fd" && { n=$i; break; }; done
+[ "$n" -gt 0 ] || { echo "draft-agent: 3 runs already going, skipped" >&2; exit 3; }
+run=$root/$(date +%m%d-%H%M%S)-$$; out=${OUT:-$run/out}; mkdir -p "$run/w" "$run/home" "$out"
+cp "$spec" "$run/w/SPEC.md"
+for f in "$@"; do mkdir -p "$run/w/ctx/$(dirname "$f")"; cp "$f" "$run/w/ctx/$f"; done
+( cd "$run/w" && find . -type f | sort > ../before.txt )
+timeout "${DRAFT_TIMEOUT:-900}" bwrap --unshare-all --share-net --die-with-parent \
+  --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \
+  --ro-bind /etc/resolv.conf /etc/resolv.conf --ro-bind /etc/ssl /etc/ssl --ro-bind /etc/ca-certificates /etc/ca-certificates \
+  --proc /proc --dev /dev --tmpfs /tmp --bind "$run/home" /home/draft --bind "$run/w" /work --chdir /work \
+  --clearenv --setenv HOME /home/draft --setenv PATH /usr/bin --setenv TERM dumb \
+  opencode run --standalone --auto -m "$model" "Read SPEC.md in this directory (context files are under ctx/) and do exactly what it says. Write results as files under out/." \
+  > "$run/log.txt" 2>&1 || echo "draft-agent: opencode exit $? (see $run/log.txt)" >&2
+[ -d "$run/w/out" ] && cp -r "$run/w/out/." "$out/"
+echo "draft in $out (log $run/log.txt); UNTRUSTED: review, rewrite, dedupe, test"

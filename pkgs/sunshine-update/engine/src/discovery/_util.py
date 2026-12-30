@@ -62,8 +62,9 @@ def subprocess_execute(command: str, timeout: int = 20) -> tuple[int, str, str]:
             check=False,
         )
         return completed.returncode, completed.stdout or "", completed.stderr or ""
-    except FileNotFoundError as exc:
-        return 127, "", str(exc)
+    except FileNotFoundError:
+        # an optional probe that is not installed is a normal answer: say so, do not quote Python's "[Errno 2] No such file or directory"
+        return 127, "", f"{argv[0]}: not installed"
     except subprocess.TimeoutExpired as exc:
         return 124, "", str(exc)
     except OSError as exc:  # pragma: no cover - unusual exec failures

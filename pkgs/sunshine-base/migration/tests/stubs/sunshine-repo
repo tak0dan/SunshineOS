@@ -1,0 +1,4 @@
+#!/bin/sh
+# test double: only logs the call
+[ -n "$STUB_LOG" ] && echo "sunshine-repo $*" >> "$STUB_LOG"
+exit 0

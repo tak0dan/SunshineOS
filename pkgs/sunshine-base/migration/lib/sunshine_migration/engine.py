@@ -39,6 +39,10 @@ class Ctx:
         self.tools = os.environ.get("SUNSHINE_MIGRATION_TOOLS", "")
         self.log = []
         self.txn = None
+        self.cancel = False                      # set by the compose screens (a "cancel" line on stdin): the run stops before the next step and rolls back
+
+    def event(self, ev):
+        """Progress events for the screens (`--events`); the default does nothing."""
 
     def p(self, rel):
         return os.path.join(self.root, rel.lstrip("/"))
@@ -191,6 +195,50 @@ def feature_packages(ctx, f):
     return list(dict.fromkeys(pk))
 
 
+FAMILY_DEFAULT = ["sunshine", "sunshine-ferum", "sunshine-sangvine"]       # shortcut: repos.toml [family].sections is read first, this is its fallback
+
+
+def family_sections(ctx):
+    try:
+        import tomllib
+        with open(ctx.p("usr/share/sunshine/repos.toml"), "rb") as fh:
+            got = tomllib.load(fh).get("family", {}).get("sections")
+        if got and len(set(got)) == len(got):
+            return list(got)
+    except (OSError, ValueError):
+        pass
+    return list(FAMILY_DEFAULT)
+
+
+def repo_plan(ctx, suns, target, user_kept=None):
+    """The family repositories and their order for the target sun (a built-in id, or "custom"/unknown: the default order, nothing of its own).
+    `enabled_after` = what the target sun names + what the user switched on by hand (optional= in /etc/sunshine/repos.conf) and is on now."""
+    fam = family_sections(ctx)
+    conf = read_text(ctx, "etc/pacman.conf")
+    before = [x[len("sunshine-"):] for x in fam if x != "sunshine" and re.search(rf"^\[{re.escape(x)}\]", conf, re.M)]
+    wanted = model.family_repos(suns, target)
+    own = set()
+    for line in read_text(ctx, "etc/sunshine/repos.conf").splitlines():
+        if line.startswith("optional="):
+            own = set(line.split("=", 1)[1].split())
+    after = [r for r in before + wanted if r in wanted or r in own]
+    after = list(dict.fromkeys(after))
+    return {"order": model.family_order(suns, target, fam), "enabled_before": before, "enabled_after": after,
+            "switch_on": [r for r in after if r not in before], "switch_off": [r for r in before if r not in after]}
+
+
+def repo_lost(ctx, repos):
+    """Installed packages that come from a family repository the migration switches off: [{package, repo}] (pacman -Sl marks them [installed])."""
+    out = []
+    for rid in repos["switch_off"]:
+        r = ctx.pacman("-Sl", f"sunshine-{rid}")
+        for line in (r.stdout if r.returncode == 0 else "").splitlines():
+            m = re.match(r"^\S+ (\S+) \S+ \[installed", line)
+            if m:
+                out.append({"package": m.group(1), "repo": f"sunshine-{rid}"})
+    return out
+
+
 def protected(ctx):
     out = set(PROTECT_ALWAYS)
     r = ctx.pacman("-Qi", "sunshine-base")
@@ -202,14 +250,14 @@ def protected(ctx):
 
 # ---- look records ----------------------------------------------------------------------------------------------------------
 
-def make_look(ctx, suns, feats, look_id, name=None, primary=None, accent=None, logo=None, repaint=None):
+def make_look(ctx, suns, feats, look_id, name=None, primary=None, accent=None, logo=None, repaint=None, art=None):
     """The look record of look-<sun> (the sun's own art and colour) or look-custom (name, colours, logo of the user)."""
     if look_id != "look-custom":
         sid = look_id[5:]
         if look_id not in feats:
             raise Refuse(f"unknown look {look_id!r}")
-        if primary or name or logo or repaint:
-            raise Refuse("--name/--primary/--logo/--repaint belong to the custom look: use --look custom")
+        if primary or name or logo or repaint or art:
+            raise Refuse("--name/--primary/--logo/--repaint/--art belong to the custom look: use --look custom")
         rec = {"id": look_id, "kind": "sun", "sun": sid, "name": suns[sid].get("name", sid), "primary": suns[sid].get("color")}
         if not suns[sid].get("default") and suns[sid].get("color"):   # the default sun keeps the packaged boot colour of the identity
             rec["ansi"] = lk.derive(suns[sid]["color"])["ansi"]
@@ -219,6 +267,10 @@ def make_look(ctx, suns, feats, look_id, name=None, primary=None, accent=None, l
         nm = lk.check_name(name, builtin)
         palettes = {i: s["color"] for i, s in suns.items() if s.get("color")}
         base_sun = "sol"
+        if art:                                    # the login screen, boot menu and wallpaper art of this sun, independent of the add-ons and of the logo
+            if art not in suns:
+                raise lk.LookError(f"--art: {art!r} is not a sun")
+            base_sun = art
         if repaint:
             if repaint not in suns:
                 raise lk.LookError(f"--repaint: {repaint!r} is not a sun")
@@ -259,15 +311,22 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
     owned = set(cur.get("owned", []))
     have = installed_pkgs(ctx)
     prot = protected(ctx)
-    want_pk = {p for f in order for p in feature_packages(ctx, feats[f])}
+    replaced = {p for f in order for p in feats[f].get("replaces", [])}                     # an override swaps these for its own package
+    replaced_before = {p for f in cur["features"] if f in feats for p in feats[f].get("replaces", [])}
+    want_pk = {p for f in order for p in feature_packages(ctx, feats[f]) if p not in replaced}
     art = []
     if look_changed:
         art = [p for p in feats.get(new_look["id"], {}).get("packages", [])] if new_look["kind"] == "sun" else \
               [p for p in feats.get(f"look-{new_look['sun']}", {}).get("packages", [])]
-    install = [p for f in add for p in feature_packages(ctx, feats[f]) if p not in have] + [p for p in art if p not in have]
+    install = [p for f in add for p in feature_packages(ctx, feats[f]) if p not in have and p not in replaced] + [p for p in art if p not in have]
+    install += [p for p in sorted(replaced_before - replaced) if p in want_pk and p not in have]        # an override that ends: the original comes back
     install = list(dict.fromkeys(install))
     cand = [p for f in rem for p in feature_packages(ctx, feats[f]) if p not in want_pk and p in have]
+    cand += [p for p in sorted(replaced) if p in have and p not in want_pk]                               # the replaced original goes when its override comes in
     cand = list(dict.fromkeys(cand))
+    target = new_sun if new_sun in suns else None
+    repos = repo_plan(ctx, suns, target)
+    lost = repo_lost(ctx, repos)
     purge = ctx.f.get("purge")
     remove = [p for p in cand if p not in prot and (purge or p in owned)]
     kept = [{"package": p, "why": "protected: part of the Sunshine base" if p in prot else "not installed by a migration; --purge removes it"}
@@ -286,6 +345,8 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
             S("cmd", f"leaving {f}: {' '.join(argv)}", argv=argv, timeout=300)
     if any(re.match(r"(lib32-|steam$|wine$)", p) for p in install):
         S("multilib", "enable [multilib] in pacman.conf")
+    if repos["switch_on"]:
+        S("cmd", f"switch on {', '.join('[sunshine-' + r + ']' for r in repos['switch_on'])} (checked key)", argv=["sunshine-repos", "sun", "apply"] + ([target] if target else []), timeout=300)
     if install:
         S("pkg_install", f"install {len(install)} package(s)", pkgs=install)
     for f in add:
@@ -322,6 +383,10 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
     if remove:
         S("pkg_remove", f"remove {len(remove)} package(s) (others are kept)", pkgs=remove)
     S("record", "record the composition", sun=new_sun, features=order, look=new_look)
+    for r in repos["switch_off"]:
+        S("cmd", f"switch off [sunshine-{r}]", argv=["sunshine-repos", "disable", r], timeout=300)
+    if repos["switch_on"] or repos["switch_off"] or repos["enabled_before"] != repos["enabled_after"]:
+        S("cmd", "put the repositories in this sun's order", argv=["sunshine-repo", "order", "fix"], timeout=120)
     if look_changed:
         S("look", f"look: {new_look.get('name', new_look['id'])}", look=new_look)
     if look_changed or any(re.fullmatch(r"linux(-[a-z0-9-]+)?|.*-(ucode|firmware)|grub|.*-initcpio.*|mkinitcpio.*", p) for p in install):
@@ -340,6 +405,9 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
             risks.append(f"leaving {f}: {feats[f]['warn_leave']}")
     if "tor-bridging" in add and os.environ.get("SSH_CONNECTION"):
         risks.append("this is an SSH session: Polaris private mode is NOT switched on by the migration; turn it on yourself with sunshine-polaris on --timeout")
+    if lost:
+        risks.append(f"{len(lost)} installed package(s) come from a repository that this sun no longer uses and will not be updated: " + ", ".join(
+            f"{x['package']} ({x['repo']})" for x in lost[:8]) + (" ..." if len(lost) > 8 else "") + "; acknowledge with --keep-repo-packages or remove them first")
     if "immutability" in add:
         risks.append("/usr becomes read-only: pacman still works through its hooks; software that writes into /usr by hand will be refused")
     if any(feats[f]["network"] for f in add) and install:
@@ -358,18 +426,42 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
             "files": [x for s in steps if s["kind"] == "overlay" for x in s["files"]],
             "visual": visual_summary(ctx, new_look, look_changed),
             "read_only_after": read_only_after, "size_bytes": size, "network": any(feats[f]["network"] for f in add) and bool(install),
-            "risks": risks, "notes": notes, "steps": steps, "sources": sorted({feats[f]["source"] for f in order})}
+            "risks": risks, "notes": notes, "steps": steps, "sources": sorted({feats[f]["source"] for f in order}),
+            "repos": repos, "packages_repo_lost": lost,
+            "overrides": [feats[f]["provenance"] for f in order if feats[f].get("provenance")]}
 
 
-def dm_choice(ctx, units):
-    """Units that are display managers (Alias=display-manager.service in their unit file, found on this system, not by name).
-    Two of them cannot both be the login screen: --dm UNIT says the winner, otherwise the plan refuses and names them."""
+def dm_units(ctx, units):
     found = []
     for u in dict.fromkeys(units):
         for d in ("usr/lib/systemd/system", "etc/systemd/system"):
             if re.search(r"^Alias=display-manager\.service", read_text(ctx, f"{d}/{u}"), re.M):
                 found.append(u)
                 break
+    return found
+
+
+def check_composition(ctx, suns, feats, wanted):
+    """What the compose screens need before a plan: the full set (requires added), conflicts with both sides, display managers, provenance."""
+    errors = []
+    known = [w for w in dict.fromkeys(wanted) if w in feats and feats[w]["kind"] != "look"]
+    errors += [f"unknown add-on {w!r}" for w in wanted if w not in feats]
+    order, errs = model.resolve(feats, known)
+    conflicts = model.conflict_pairs(feats, order)
+    errors += [e for e in errs if " conflicts with " not in e]
+    dms = dm_units(ctx, [u for f in order for u in feats[f]["services"]["enable"]])
+    return {"order": order, "required": [f for f in order if f not in known], "conflicts": conflicts, "errors": errors,
+            "display_managers": dms, "needs_dm_choice": len(dms) > 1,
+            "inherited": {f: feats[f]["source"] for f in order if feats[f]["kind"] == "feature"},
+            "moons": [f for f in order if feats[f]["kind"] == "moon"], "notes": combination_notes(order),
+            "repos": repo_plan(ctx, suns, (lambda t: t if t in suns else None)(sun_of(feats, suns, order))),
+            "overrides": [feats[f]["provenance"] for f in order if feats[f].get("provenance")]}
+
+
+def dm_choice(ctx, units):
+    """Units that are display managers (Alias=display-manager.service in their unit file, found on this system, not by name).
+    Two of them cannot both be the login screen: --dm UNIT says the winner, otherwise the plan refuses and names them."""
+    found = dm_units(ctx, units)
     want = ctx.f.get("dm")
     if len(found) > 1:
         if not want:
@@ -443,6 +535,9 @@ def preflight(ctx, pl, resume=False):
         bad.append("held packages (IgnorePkg/HoldPkg in pacman.conf) are part of this change: " + ", ".join(held))
     if pl.get("packages_install") and not resume and outdated(ctx):
         bad.append("the system is not fully up to date (installing now would be a partial upgrade): run sunshine-update first")
+    if pl.get("packages_repo_lost") and not ctx.f.get("keep_repo_packages") and not resume:
+        bad.append("packages installed from a repository that would no longer be enabled: " + ", ".join(
+            f"{x['package']} ({x['repo']})" for x in pl["packages_repo_lost"][:8]) + ". They would stay installed and never be updated: use --keep-repo-packages to accept that, or remove them first")
     j = ctx.read_json("journal.json")
     if j and j.get("status") in ("running", "failed") and not resume:
         bad.append("an earlier migration did not finish: run `sunshine-migration resume` or `sunshine-migration undo`")
@@ -997,18 +1092,25 @@ def run_txn(ctx, txn, say=print):
     for st in txn["steps"]:
         if st["status"] == "done":
             continue
+        ctx.event({"type": "step", "id": st["id"], "title": st["title"], "state": "running", "n": txn["steps"].index(st) + 1, "of": len(txn["steps"])})
         say(f"  {st['id']}  {st['title']}")
         jlog(ctx, "step", f"{st['id']} {st['title']}")
         try:
+            if ctx.cancel:
+                raise StepError("cancelled by the user")
             st["undo_rec"] = STEPS[st["kind"]](ctx, st)
             st["status"] = "done"
+            ctx.event({"type": "step", "id": st["id"], "title": st["title"], "state": "done"})
             jlog(ctx, "step-done", f"{st['id']}" + (f": {st['note']}" if st.get("note") else ""))
             ctx.write_json("journal.json", txn)
+            if os.environ.get("SUNSHINE_MIGRATION_STEP_DELAY"):      # test hook: slow steps, so a cancel can arrive mid-run
+                time.sleep(float(os.environ["SUNSHINE_MIGRATION_STEP_DELAY"]))
             if os.environ.get("SUNSHINE_MIGRATION_FAIL_AFTER") == st["id"]:
                 raise StepError("injected failure (test)")
         except (StepError, Refuse, OSError) as e:
             st["status"] = "failed"
             st["error"] = str(e)
+            ctx.event({"type": "step", "id": st["id"], "title": st["title"], "state": "failed", "error": str(e)})
             txn["error"] = f"{st['id']}: {e}"
             jlog(ctx, "step-failed", txn["error"])
             ctx.write_json("journal.json", txn)

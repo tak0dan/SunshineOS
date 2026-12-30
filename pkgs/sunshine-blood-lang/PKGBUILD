@@ -1,0 +1,31 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-blood-lang: the Blood compiler (https://blood-lang.org, MIT), for people who want to write Blood on Sangvinius. Opt-in addon `blood-lang`;
+# never a dependency of a tool package (those are built from source with the same pinned toolchain, see docs/BLOOD-TOOLS.md).
+# Blood is pre-alpha and has no compatibility promise before 1.0: the release is pinned by version and sha256, a newer one needs a review.
+pkgname=sunshine-blood-lang
+_blood=0.0.26
+pkgver=$_blood
+pkgrel=1
+pkgdesc='[alpha] The Blood programming language: compiler, standard library and tools (pinned release, pre-alpha, no compatibility before 1.0)'
+arch=('x86_64')
+url='https://blood-lang.org'
+license=('MIT')
+depends=('glibc' 'clang>=16')
+options=('!strip' '!debug')
+source=("blood-$_blood-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$_blood/blood-$_blood-linux-x86_64.tar.gz")
+noextract=("blood-$_blood-linux-x86_64.tar.gz")
+sha256sums=('48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6')
+
+package() {
+  # the toolchain finds its standard library next to itself: it is kept whole under /usr/lib and only linked into PATH
+  local d="$pkgdir/usr/lib/sunshine/blood-lang"
+  install -dm755 "$d"
+  tar -xzf "$srcdir/blood-$_blood-linux-x86_64.tar.gz" -C "$d" --no-same-owner
+  [ "$("$d/blood" --version | cut -d' ' -f2)" = "$_blood" ]
+  chmod -R u=rwX,go=rX "$d"
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s ../lib/sunshine/blood-lang/blood "$pkgdir/usr/bin/blood"
+  install -Dm644 "$d/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
+  install -Dm644 "$d/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  install -Dm644 "$d/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"
+}

@@ -113,7 +113,10 @@ Welcome to Sunshine OS	Bienvenue dans Sunshine OS
 🔄  Update everything\nSystem, apps and extras	🔄  Tout mettre à jour\nSystème, applications et extras
 🛟  Restore points\nUndo a bad change (snapshots)	🛟  Points de restauration\nAnnuler un mauvais changement (instantanés)
 🎨  Restore visuals\nPull the latest themes and apply them (works offline too)	🎨  Restaurer les visuels\nRécupérer les derniers thèmes et les appliquer (fonctionne aussi hors ligne)
-🌐  Enable Flathub\nThousands more apps	🌐  Activer Flathub\nDes milliers d'applications en plus
+🌐  More apps\nA second app source (Flathub), needs internet	🌐  Plus d'applications\nUne autre source d'applications (Flathub), demande internet
+🧩  Windows programs\nHow to run a .exe file	🧩  Programmes Windows\nComment lancer un fichier .exe
+Windows programs (.exe files) do not run by themselves here.\n\n1. Open Get apps and search for the program: many have a Linux version.\n2. If it has none, install Bottles (or Wine) from Get apps.\n3. Then right-click the .exe file and choose Open With.	Les programmes Windows (fichiers .exe) ne se lancent pas tout seuls ici.\n\n1. Ouvrez « Obtenir des applications » et cherchez le programme : beaucoup ont une version Linux.\n2. S'il n'en a pas, installez Bottles (ou Wine) depuis « Obtenir des applications ».\n3. Faites ensuite un clic droit sur le fichier .exe et choisissez « Ouvrir avec ».
+Windows programs	Programmes Windows
 ⚙  Settings\nLook, keyboard, language, network	⚙  Paramètres\nApparence, clavier, langue, réseau
 🧰  Toolbox\nHealth check, clean up, repair	🧰  Boîte à outils\nBilan de santé, nettoyage, réparation
 📱  Phone\nPair a phone: files, notifications	📱  Téléphone\nAssocier un téléphone : fichiers, notifications
@@ -1237,3 +1240,104 @@ recorded by sunshine-migration	enregistré par sunshine-migration
 inferred from the installed sun	déduit du Soleil installé
 unfinished run	exécution inachevée
 inherited from	hérité de
+Compose a Sun	Composer un Soleil
+Back	Retour
+Next	Suivant
+Search add-ons	Rechercher des modules
+Add-ons	Modules
+Name of your Sun	Nom de votre Soleil
+Main colour (#rrggbb or a Sun name)	Couleur principale (#rrggbb ou nom d'un Soleil)
+Choose…	Choisir…
+Second colour (optional)	Seconde couleur (facultative)
+Repaint the logo of	Recolorer le logo de
+Main colour	Couleur principale
+Choose a file…	Choisir un fichier…
+Art of which Sun? (login screen, boot menu, wallpapers; independent of the add-ons)	Habillage de quel Soleil ? (écran de connexion, menu de démarrage, fonds d'écran ; indépendant des modules)
+Cancel	Annuler
+Undo	Annuler les changements
+The migration did not finish	La migration ne s'est pas terminée
+Apply	Appliquer
+Pick add-ons and moons from any Sun. Each add-on is listed once, with the Sun it comes from.	Choisissez des modules et des lunes de n'importe quel Soleil. Chaque module n'apparaît qu'une fois, avec le Soleil dont il vient.
+Your Sun so far	Votre Soleil jusqu'ici
+These cannot be combined	Ils ne peuvent pas être combinés
+Two login screens are wanted; only one can be used. Which one wins?	Deux écrans de connexion sont demandés, un seul peut servir. Lequel garder ?
+Name	Nom
+Logo	Logo
+Generate a mark	Générer un emblème
+Repaint	Recolorer
+You can also drop a PNG, SVG or text-art file on this window.	Vous pouvez aussi déposer dans cette fenêtre un fichier PNG, SVG ou un dessin en texte.
+Colours, derived and checked	Couleurs, calculées et vérifiées
+Logo sizes	Tailles du logo
+No logo chosen: the plain mark of the art Sun is used.	Aucun logo choisi : l'emblème simple du Soleil d'habillage est utilisé.
+Boot menu	Menu de démarrage
+Login screen	Écran de connexion
+Icon	Icône
+Text art: used in the terminal only.	Dessin en texte : uniquement pour le terminal.
+Preview (nothing is changed)	Aperçu (rien n'est modifié)
+Steps	Étapes
+The run gave no result; look at /var/log/sunshine/migration.log	L'exécution n'a donné aucun résultat ; voyez /var/log/sunshine/migration.log
+Your Sun is ready	Votre Soleil est prêt
+Nothing is registered.	Rien n'est enregistré.
+Cancelling: the run stops before its next step and is rolled back.	Annulation : l'exécution s'arrête avant l'étape suivante et est annulée.
+Pick at least one add-on.	Choisissez au moins un module.
+Choose a winner for each conflict.	Choisissez un gagnant pour chaque conflit.
+Note	Remarque
+Text on dark	Texte sur fond sombre
+Text on light	Texte sur fond clair
+Button	Bouton
+Wallpapers	Fonds d'écran
+would refuse now	serait refusé maintenant
+A restore point is made first	Un point de restauration est créé d'abord
+The run could not start	L'exécution n'a pas pu démarrer
+Not a usable colour	Couleur inutilisable
+Inherited from	Hérité de
+These add-ons are exactly one Sun: the system becomes that Sun, not a custom one	Ces modules forment exactement un Soleil : le système devient ce Soleil, pas un Soleil personnalisé
+Verification	Vérification
+Registered	Enregistré
+Not registered	Non enregistré
+Name your Sun.	Donnez un nom à votre Soleil.
+Keep	Garder
+Add-ons added	Modules ajoutés
+Undone	Annulé
+moon	lune
+required	requis
+Your Sun is registered in the Starmap.	Votre Soleil est enregistré dans la Carte stellaire.
+It is not registered in the Starmap.	Il n'est pas enregistré dans la Carte stellaire.
+A restore point is made first; undo with: sunshine-migration undo	Un point de restauration est créé d'abord ; pour annuler : sunshine-migration undo
+Continue?	Continuer ?
+the plain mark of the art Sun	l'emblème simple du Soleil d'habillage
+generate a mark in your colour	générer un emblème dans votre couleur
+repaint the logo of a Sun	recolorer le logo d'un Soleil
+choose a file (PNG, SVG or text art)	choisir un fichier (PNG, SVG ou dessin en texte)
+numbers, comma separated (empty = keep the *)	numéros séparés par des virgules (vide = garder les *)
+Keep which one?	Lequel garder ?
+Path of the logo file	Chemin du fichier du logo
+Add-ons removed	Modules retirés
+Packages to install	Paquets à installer
+Packages to remove	Paquets à retirer
+Services to enable	Services à activer
+Services to disable	Services à désactiver
+Configuration	Configuration
+Files copied	Fichiers copiés
+Visual	Apparence
+conflict	conflit
+display managers	gestionnaires de connexion
+Sources	Sources
+Visuals	Apparence
+Review	Récapitulatif
+☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Composer un Soleil\nMélangez modules, couleurs et logo en votre propre Soleil
+Sunshine Ferum carries the Rust versions of the Sunshine tools (<tool>-rust). They are alpha: the original tools stay installed and keep working.	Sunshine Ferum fournit les versions en Rust des outils Sunshine (<tool>-rust). Elles sont en alpha : les outils d'origine restent installés et continuent de fonctionner.
+Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood). They are alpha: the original tools stay installed and keep working.	Sunshine Sangvine fournit les versions en Blood des outils Sunshine (<tool>-blood). Elles sont en alpha : les outils d'origine restent installés et continuent de fonctionner.
+repositories	dépôts
+overrides	remplacements
+repository no longer enabled	dépôt n'est plus activé
+Installing Midra (Gentoo stage3 and KDE Plasma from the binary host: 30 to 90 minutes)	Installation de Midra (Gentoo stage3 et KDE Plasma depuis l'hôte binaire : de 30 à 90 minutes)
+The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back.	L'AUR est inaccessible (erreur réseau) : les paquets AUR n'ont pas été mis à jour, le reste de la mise à jour continue. Relance sunshine-update quand la connexion sera rétablie.
+The package databases could not be refreshed: the updater is not updated first; the update below tries again.	Les bases de données de paquets n'ont pas pu être actualisées : l'outil de mise à jour n'est pas mis à jour en premier ; la mise à jour ci-dessous réessaie.
+Update canceled.	Mise à jour annulée.
+booted from a snapshot (read-only): this start proves nothing about the update, nothing to do	démarré depuis un instantané (lecture seule) : ce démarrage ne prouve rien sur la mise à jour, rien à faire
+booted from a snapshot or the kept copy: no restart watch	démarré depuis un instantané ou la copie conservée : pas de surveillance du redémarrage
+every kernel and initramfs in /boot belong together	chaque noyau et initramfs dans /boot vont ensemble
+kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh est absent : les noyaux ne peuvent pas être vérifiés (sudo pacman -S sunshine-base)
+mkinitcpio failed (kept nothing half-written)	mkinitcpio a échoué (rien de à moitié écrit n'a été conservé)
+repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	les dépôts sont dans l'ordre (core, extra, multilib, chaotic-aur, blackarch, sunshine, puis les autres)

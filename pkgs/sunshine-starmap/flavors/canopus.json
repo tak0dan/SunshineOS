@@ -2,6 +2,7 @@
  "id": "canopus",
  "name": "Canopus",
  "tagline": "For the people who build Sunshine OS",
+ "parent": "sol",
  "available": true,
  "stability": "beta",
  "order": 6,

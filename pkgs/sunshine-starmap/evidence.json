@@ -1,0 +1,50 @@
+{
+ "_note": "Evidence on file for a `stable` flag (docs/STABLE-CRITERIA.md). A Sun without a parent needs `matrix` (full install matrix results); a child needs `delta` (delta-only tests beyond the install: they reuse the parent's matrix evidence). `installs` lists the install(+update) passes that exist so far; they are not enough for `stable` by themselves. Results: shrimp-work/vmtest/results.jsonl, RESULTS.md (ISO live.iso).",
+ "sol": {
+  "matrix": [
+   "rel-01 UEFI btrfs offline PASS",
+   "rel-05 UEFI btrfs encrypted PASS",
+   "s2-01c BIOS ext4 PASS (2360 s)",
+   "s2-01e BIOS ext4 install PASS (5114 s) + update PASS (2420 s)"
+  ]
+ },
+ "canopus": {
+  "installs": [
+   "s2-07c UEFI btrfs install PASS (3916 s) + update PASS (1647 s)"
+  ],
+  "delta": []
+ },
+ "sirius": {
+  "installs": [
+   "s2-08c UEFI btrfs online install PASS (3996 s) + update PASS (1816 s)"
+  ],
+  "delta": []
+ },
+ "priorus": {
+  "installs": [
+   "s2-09c UEFI btrfs online install PASS (4211 s) + update PASS (1848 s)"
+  ],
+  "delta": []
+ },
+ "polaris": {
+  "installs": [
+   "s2-02c BIOS ext4 PASS (2455 s)",
+   "s2-03c UEFI btrfs PASS (2781 s)",
+   "s2-02e BIOS ext4 PASS (5617 s)",
+   "s2-03e UEFI btrfs PASS (4242 s)"
+  ],
+  "delta": []
+ },
+ "eliz": {
+  "installs": [
+   "s2-05c BIOS ext4 PASS (4672 s); update row was a harness false positive (PR #52), raw pacman row PASS"
+  ],
+  "delta": []
+ },
+ "capella": {
+  "installs": [
+   "s2-06c UEFI btrfs PASS (3419 s); update raw row PASS"
+  ],
+  "delta": []
+ }
+}

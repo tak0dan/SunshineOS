@@ -19,7 +19,23 @@ The family keeps these and names them. Nothing is renamed.
 | `sunshine-repo` | Arch (Sol, Betelgeuse, Capella, Polaris, Canopus, Eliz, Priorus' Arch half) | the existing pacman `[sunshine]` repository plus the tools channel | unchanged: `repo-2026d`, `tools-2026d`, section `[sunshine]` | implemented (it is the repository in use) |
 | `sunshine-repo-gentoo` | Gentoo (Midra, Priorus' Portage half) | portage overlay `sunshine-gentoo` | git `tak0dan/sunshine-repo-gentoo` (root = overlay), tag `repo-gentoo-2026d`, signed tarball | skeleton, generator tested; the git repository does not exist yet |
 | `sunshine-repo-nix` | Nix (Eirwen, Sirius) | overlay + flake `sunshine-nix` | git `tak0dan/sunshine-repo-nix` (root = flake), tag `repo-nix-2026d`, signed tarball | skeleton, generator tested; the git repository does not exist yet |
+| `sunshine-ferum` | Arch (Ferruginea; opt-in for every other Arch Sun) | the Rust tools `<tool>-rust` and `sunshine-ferum-*` | git `tak0dan/sunshine-ferum` (README + licence), release `repo-ferum-2026d` is the pacman repository `[sunshine-ferum]` | published and signed: release `repo-ferum-2026d` holds `sunshine-clock-rust`, `sunshine-conflicts-rust`, `sunshine-update-space-rust`, `sunshine-prompt-rust`, `sunshine-rust-switch` and `sunshine-ferum-tools`; address from `repos.toml` `release_repo` |
+| `sunshine-sangvine` | Arch (Sangvinius; opt-in for every other Arch Sun) | the Blood tools `<tool>-blood` and `sunshine-sangvine-*` | git `tak0dan/sunshine-sangvine`, release `repo-sangvine-2026d` is the pacman repository `[sunshine-sangvine]` | published and signed: release `repo-sangvine-2026d` holds `sunshine-clock-blood`, `sunshine-conflicts-blood`, `sunshine-update-space-blood`, `sunshine-prompt-blood` and `sunshine-blood-lang`; address from `repos.toml` `release_repo` |
 | `sunshine-repo-testing` | all | the ALPHA channel: pacman `[sunshine-testing]`, portage overlay `sunshine-testing`, nix flake `sunshine-testing` | one git repository `tak0dan/sunshine-repo-testing`: its root is the overlay and the flake, its release `repo-testing-2026d` is the pacman repository | opt-in command implemented; empty skeleton generator tested; repository does not exist yet |
+
+### The order of the family sections, per Sun
+
+pacman takes a package from the first repository that has it, so the order is who wins. **The order lives in data, not in code:** the flavor JSON key `repo_order` (a permutation of the family sections of `repos.toml` `[family].sections`), found on the Sun or on the nearest Sun of its `parent` chain; a Sun without one uses the order of `repos.toml`. A list that is not a permutation of the family is ignored (never half-applied). `repo_order.py` (`repo_order_for_sun`) is the only code that reads it; `sunshine-repo order|ensure`, the pacman hook `91-sunshine-repo`, `sunshine-repos`, `sunshine-health` (checks `repo-order` and `family-repos`) and the update tools all go through it. core, extra, multilib, chaotic-aur and blackarch always come before the family; every other repository (garuda, athena, a user's own) after it.
+
+| Sun | Order, first wins | On by itself |
+|---|---|---|
+| Sol, Betelgeuse, Capella, Polaris, Canopus, Eliz, Priorus, Sirius, custom Suns, every other Arch Sun | `[sunshine]` -> `[sunshine-ferum]` -> `[sunshine-sangvine]` | only `[sunshine]`; the other two by `sudo sunshine-repo ferum\|sangvine enable` |
+| Ferruginea | `[sunshine-ferum]` -> `[sunshine-sangvine]` -> `[sunshine]` | `[sunshine-ferum]` (flavor `repos: ["ferum"]`); sangvine on request |
+| Sangvinius (child Sun of Ferruginea) | `[sunshine-sangvine]` -> `[sunshine-ferum]` -> `[sunshine]` | `[sunshine-sangvine]` and, through its parent, `[sunshine-ferum]` |
+
+Flavor keys (schema, all optional, tested by `pkgs/sunshine-starmap/tests/test_repo_family.py`): `parent` (id of an existing Sun, no cycle: the Sun inherits the parent's `repos` and `repo_order`), `repos` (ids from `repos.toml`: `ferum`, `sangvine`) and `repo_order`. A new Sun that wants another order adds one line to its own JSON; no code changes. Only Ferruginea and Sangvinius carry these keys today; nothing is enabled for an existing Sun.
+
+Rules that make the order safe: a package name exists in one family repository (`-rust` in ferum, `-blood` in sangvine; the release builder refuses other names and any file that `[sunshine]` owns), so the order only decides ties that the naming rule already forbids, and it cannot make a Rust or Blood tool replace an original by accident. `sunshine-repos sun [status|apply] [SUN]` prints what a Sun wants and switches on what it names (the pinned key is checked first, `pacman.conf` is restored if the database sync fails, `--dry-run` changes nothing); it never switches anything off. The installer (`sunshine-flavor apply`) calls `sunshine-repos sun apply <sun>` before the Sun's packages are installed, online only. A section that the installer or the user wrote by hand counts as on.
 
 ### Names: is `sunshine-repo` a rename?
 
@@ -45,7 +61,8 @@ The rule: **a repository carries the implementation that works on its base, unde
 | the care tools with a per-base implementation: doctor, update, update-check, health, fix, repos, services, drivers, kernel | yes (`sunshine-update`, `sunshine-health`, ...) | `sunshine-tools-gentoo` (ebuild `app-admin/sunshine-tools-gentoo`, **implemented as ebuild, first**) | `sunshine-tools-nixos` (**skeleton** `pkgs/sunshine-tools-nixos.nix`, the same pin as Eirwen) | no |
 | read-only reporters and data without a package-manager dependency: art, icon theme, plasma theme, fastfetch logos, wallpapers, `sunshine-flavor` data | yes | planned (needs a source tag per package; not started) | planned | no |
 | the signing key | package `sunshine-keyring` | ebuild `sec-keys/openpgp-keys-sunshine` (**implemented**, the key file is exported from the pinned keyring by the generator) | the flake tag is verified with `git verify-tag` against the same key (not automated) | same key |
-| Blood ports `<tool>-blood` | no | alpha | alpha | yes, all bases where Blood runs |
+| Rust ports `<tool>-rust` | `sunshine-ferum` (Ferruginea: on by default; others: opt-in) | no | no | no |
+| Blood ports `<tool>-blood` (Arch Suns) | `sunshine-sangvine` (Sangvinius: on by default; others: opt-in) | alpha | alpha | the generic alpha copy of a port that has no Sun yet, and Gentoo/Nix bases where Blood runs |
 | CursedC ports `<tool>-cursedc` (TempleOS suns) | no | no | no | yes; the Temple base has no package manager of the three kinds, so its tools are delivered by the Temple CD converter and the port is also offered as a pacman package for the Arch build host |
 | experiments | no | no | no | yes |
 
@@ -103,16 +120,23 @@ Flavor JSON files already carry `base` (`gentoo`, `nixos`, `templeos`, none for 
 | Sun | `base` | `tools_repo` | Repositories |
 |---|---|---|---|
 | Sol, Betelgeuse, Capella, Polaris, Canopus, Eliz | (none) | (none) | `sunshine-repo` |
+| Ferruginea | (none) | (none) | `sunshine-ferum` (Rust tools, first) + `sunshine-sangvine` + `sunshine-repo`; the order is the flavor field `repo_order` |
 | Priorus | (none) | `sunshine-tools-gentoo` | `sunshine-repo` + `sunshine-repo-gentoo` |
 | Midra | `gentoo` | `sunshine-tools-gentoo` | `sunshine-repo-gentoo` |
 | Sirius, Eirwen | `nixos` (Sirius: Arch with Nix) | `sunshine-tools-nixos` for Eirwen | Eirwen `sunshine-repo-nix`; Sirius `sunshine-repo` (+ `-nix` when its Nix tools are split) |
-| Temple, Asmodeus | `templeos` | (none) | none (`<tool>-cursedc` ports are opt-in testing packages) |
+| Ferruginea | (none) | (none; `parent` none) | `sunshine-repo` + `sunshine-ferum` (first) |
+| Sangvinius | (none) | (none; `parent` `ferruginea`) | `sunshine-repo` + `sunshine-ferum` + `sunshine-sangvine` (sangvine first) |
+| Temple, Asmodeus | `templeos` | (none) | none (the `<tool>-cursedc` Temple tools and the `cursedc` translators are published in `[sunshine]`; experimental ports go to `sunshine-repo-testing`) |
 
 A flavor may later carry an optional `repos` list to override the derived set; **no code reads it today**, and `pkgs/sunshine-starmap/tests/test_repo_family.py` keeps every flavor's `base` inside the table above so a new base cannot appear without a repository decision. The testing repository is never part of a flavor.
 
+## 7b. Moving between Suns (repository side)
+
+`sunshine-migration` decides the repository set and order of the target Sun from the same data (`parent`, `repos`, `repo_order`): the plan lists the family repositories that will be switched on and off, the new order, and **every installed package that comes from a repository that would no longer be enabled** (`pacman -Sl <repo>` marks them `[installed]`). Such packages are never dropped silently: the dry-run diff names them, the run is refused until the user acknowledges them (`--keep-repo-packages`: they stay installed and are updated by nobody until the repository is switched on again) or removes them first. Repositories the user switched on by hand (`/etc/sunshine/repos.conf`, `optional=`) are kept. This step arrives with the migration/compose work of the same series (the inheritance model is shared with the compose screen); `sunshine-repos sun apply` is the part that exists now.
+
 ## 8. Not done, and why
 
-* The three git repositories and their first signed tags do not exist: creating and publishing them is the owner's step.
+* `tak0dan/sunshine-ferum` and `tak0dan/sunshine-sangvine` exist (public, README + GPL-3.0 licence, unsigned first commit) but hold no release: the signed `repo-ferum-2026d` / `repo-sangvine-2026d` are built by `scripts/release-family.sh --repo ferum|sangvine` and published by the owner. The Gentoo, Nix and testing repositories still do not exist.
 * No Gentoo or Nix `sunshine-update` change; the engines are separate projects.
 * No binary cache, no binhost.
 * Store/UNI/health badges for testing packages.

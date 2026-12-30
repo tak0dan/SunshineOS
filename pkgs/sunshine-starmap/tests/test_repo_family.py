@@ -25,6 +25,27 @@ class RepoFamily(unittest.TestCase):
             self.assertNotIn("testing", json.dumps(d.get("repos", [])), name)
             self.assertNotIn("sunshine-testing", json.dumps(d), name)
 
+    FAMILY = ["sunshine", "sunshine-ferum", "sunshine-sangvine"]
+
+    def test_family_keys_are_well_formed(self):
+        """`repos` (ids of repos.toml), `repo_order` (a permutation of the family sections) and `parent` (an existing Sun, no cycle) are the only repository keys of a flavor."""
+        by_id = {d["id"]: d for _, d in self.flavors()}
+        for name, d in self.flavors():
+            self.assertTrue(set(d.get("repos", [])) <= {"ferum", "sangvine"}, f"{name}: repos {d.get('repos')}")
+            if "repo_order" in d:
+                self.assertEqual(sorted(d["repo_order"]), sorted(self.FAMILY), f"{name}: repo_order must be a permutation of {self.FAMILY}")
+            seen, cur = [], d
+            while cur.get("parent"):
+                self.assertIn(cur["parent"], by_id, f"{name}: unknown parent {cur['parent']!r}")
+                self.assertNotIn(cur["parent"], seen + [d["id"]], f"{name}: parent cycle")
+                seen.append(cur["parent"]); cur = by_id[cur["parent"]]
+
+    def test_only_family_suns_change_the_default_order_or_switch_members_on(self):
+        for name, d in self.flavors():
+            if d["id"] not in ("ferruginea", "sangvinius"):
+                self.assertNotIn("repos", d, name)
+                self.assertNotIn("repo_order", d, name)
+
 
 if __name__ == "__main__":
     unittest.main()

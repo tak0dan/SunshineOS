@@ -2,6 +2,7 @@
  "id": "sirius",
  "name": "Sirius",
  "tagline": "Declared, not assembled",
+ "parent": "sol",
  "available": true,
  "stability": "alpha",
  "network_required": true,

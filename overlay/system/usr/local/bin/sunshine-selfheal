@@ -9,11 +9,15 @@
 #   1 pacman cache  2 repositories (pacman -Sw, then the cache)  3 fallback payload /usr/share/sunshine/fallback/framework.tar.zst
 #   4 second copy /var/lib/sunshine/fallback/framework.tar.zst  5 (Sunshine channel: not implemented here)  6 offline payload ($SUNSHINE_PAYLOAD, the live medium)  7 manual
 # Manifests: /usr/share/sunshine/integrity/PACKAGE.manifest (JSON, one file per line). Needs only sh tools, sha256sum and tar. Test seam: SUN_ROOT, SUN_OFFLINE=1.
+# Never act on a half-updated system: pacman unpacks usr/bin before usr/share (the manifest), so a run that starts while a transaction is writing sees new files
+# against the OLD manifest and "repairs" them back to the old version from the cache (seen 2026-12-30, 0.9-108 -> 0.9-109: the path unit started at the
+# transaction). So (1) auto (timer/path entry) waits until pacman's lock /var/lib/pacman/db.lck is gone (SUN_LOCK_WAIT seconds, default 900; then it skips,
+# the post-transaction hook repairs the final state) and (2) repair remembers which manifests it scanned and rescans before writing when one changed.
 set -u
 R=${SUN_ROOT:-}
 MD=$R/usr/share/sunshine/integrity; DD=$R/usr/share/sunshine/tools.d
 STATE=$R/var/lib/sunshine/care; EVENTS=$R/var/lib/sunshine/care/journal/selfheal.jsonl; PAY=usr/share/sunshine/fallback/framework.tar.zst; PAY2=var/lib/sunshine/fallback/framework.tar.zst
-CACHE=${SUN_CACHE:-$R/var/cache/pacman/pkg}
+CACHE=${SUN_CACHE:-$R/var/cache/pacman/pkg}; LOCK=$R/var/lib/pacman/db.lck
 json=0; quiet=0; install=0; only=; onlypkg=; full=0; dry=0
 cmd=${1:-status}; [ $# -gt 0 ] && shift
 args=(); while [ $# -gt 0 ]; do case $1 in --json) json=1;; --quiet|-q) quiet=1;; --install) install=1;; --full) full=1;; --dry-run) dry=1;; --only) shift; onlypkg=$1;; --path) shift; only=${1#/};; *) args+=("$1");; esac; shift; done
@@ -25,6 +29,7 @@ event() { { mkdir -p "$(dirname "$EVENTS")" && printf '{"schema":1,"ts":"%s","ru
 jlist() { local o= i; for i in "$@"; do o+="${o:+,}\"$(esc "$i")\""; done; printf '[%s]' "$o"; }
 hash() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
 manifests() { local f; for f in "$MD"/*.manifest; do [ -f "$f" ] && echo "$f"; done; }
+msig() { local f; for f in $(manifests); do stat -c '%n %i %s %Y' "$f" 2>/dev/null; done; }   # identity of the manifests: pacman replaces a file, so inode and time change
 pkg_of() { sed -n 's/^{"schema":1,"package":"\([^"]*\)".*/\1/p' "$1" | head -1; }
 
 # entries of a manifest: "path sha256 size mode kind repair" per line
@@ -97,16 +102,29 @@ do_verify() {
   [ "$bad" = 0 ]
 }
 do_repair() {
-  full=1; scan; local e fixed=() failed=() src p sha mode path; DL=$(mktemp -d); trap 'rm -rf "$DL"' RETURN
-  for e in "${ENT[@]}"; do
-    IFS='|' read -r p sha mode path <<< "$e"
-    if [ "$dry" = 1 ]; then say "would restore $path (package $p)"; continue; fi
-    if src=$(restore_one "$p" "$sha" "$mode" "$path"); then fixed+=("$path"); say "restored $path from the $src"; event selfheal-repair "$path restored from the $src"
-    else failed+=("$path"); say "could not restore $path: no source has a good copy. Manual: sudo pacman -S $p   or   sudo pacman -U /var/cache/pacman/pkg/$p-*.pkg.tar.zst"; event selfheal-failed "$path: no source has a good copy"; fi
+  full=1; local e fixed=() failed=() src p sha mode path sig pass changed; DL=$(mktemp -d); trap 'rm -rf "$DL"' RETURN
+  for pass in 1 2 3; do
+    scan; sig=$(msig); changed=0
+    [ -n "${SUN_AFTER_SCAN:-}" ] && eval "$SUN_AFTER_SCAN"   # test seam: something happens to the system between the scan and the first write
+    for e in "${ENT[@]}"; do
+      IFS='|' read -r p sha mode path <<< "$e"
+      if [ "$dry" = 1 ]; then say "would restore $path (package $p)"; continue; fi
+      # a package was installed meanwhile: what this scan found is out of date; nothing more is written from it
+      if [ "$(msig)" != "$sig" ]; then changed=1; event selfheal-rescan "the manifests changed during the repair (a package transaction); scanning again"; break; fi
+      if src=$(restore_one "$p" "$sha" "$mode" "$path"); then fixed+=("$path"); say "restored $path from the $src"; event selfheal-repair "$path restored from the $src"
+      else failed+=("$path"); say "could not restore $path: no source has a good copy. Manual: sudo pacman -S $p   or   sudo pacman -U /var/cache/pacman/pkg/$p-*.pkg.tar.zst"; event selfheal-failed "$path: no source has a good copy"; fi
+    done
+    [ "$changed" = 1 ] || break
+    fixed=(); failed=()   # what the stale pass did is checked again by the next full scan
   done
   if [ "$json" = 1 ]; then printf '{"ok":%s,"restored":%s,"failed":%s}\n' "$([ ${#failed[@]} = 0 ] && echo true || echo false)" "$(jlist "${fixed[@]}")" "$(jlist "${failed[@]}")"
   elif [ "${#ENT[@]}" = 0 ]; then say "nothing to repair"; fi
   [ ${#failed[@]} = 0 ]
+}
+wait_pacman() { # a running transaction owns the files: wait for it (the post-transaction hook runs while the lock is still held, and it calls repair, not auto)
+  local n=${SUN_LOCK_WAIT:-900} t=0
+  while [ -e "$LOCK" ] && [ "$t" -lt "$n" ]; do sleep "${SUN_LOCK_POLL:-2}"; t=$((t+${SUN_LOCK_POLL:-2})); done
+  [ ! -e "$LOCK" ] || { event selfheal-skipped "pacman still holds its lock after ${n}s: the post-transaction hook repairs"; return 1; }
 }
 do_status() {
   local n lv= cached=0 f; n=$(manifests | wc -l); [ -f "$STATE/last-verify" ] && lv=$(cat "$STATE/last-verify")
@@ -172,6 +190,7 @@ case $cmd in
   refresh-fallback) do_refresh;;
   manual) do_manual;;
   auto) # timer/path entry: verify, and repair unless care.conf says "auto_selfheal = off" under [automation]
+    wait_pacman || exit 0
     if sed -n '/^\[automation\]/,/^\[/p' "$R/etc/sunshine/care.conf" 2>/dev/null | grep -Eq '^[[:space:]]*auto_selfheal[[:space:]]*=[[:space:]]*"?off'; then quiet=1 do_verify; else do_repair; fi;;
   -h|--help|help) sed -n 2,10p "$0";;
   *) sed -n 2,10p "$0"; exit 2;;

@@ -14,6 +14,73 @@ import time
 import boot_metrics
 
 
+CHAIN_SUNS = {
+    # sun: (repo order of the sunshine* sections in pacman.conf, ports first-choice word, ports in the chain that must be installed)
+    "ferruginea": ("sunshine-ferum sunshine-sangvine sunshine", "rust", ("rust",)),
+    "sangvinius": ("sunshine-sangvine sunshine-ferum sunshine", "blood", ("blood", "rust")),
+}
+
+
+def chain_checks(sun: str) -> list[str]:
+    """Ferruginea/Sangvinius: repository order, the ports chain, `sunshine-rust-switch status`, and a Rust/Blood tool really running."""
+    if sun not in CHAIN_SUNS:
+        return []
+    order, first, ports = CHAIN_SUNS[sun]
+    lines = [
+        f'order=$(sed -n \'s/^\\[\\(sunshine[a-z-]*\\)\\]$/\\1/p\' /etc/pacman.conf | tr \'\\n\' \' \' | sed \'s/ $//\'); '
+        f'[ "$order" = {shlex.quote(order)} ] || {{ echo "repo order: $order (want {order})" >&2; exit 1; }}',
+        'chain=$(cat /etc/sunshine/ports.chain /etc/sunshine/ports.chain.d/*.chain 2>/dev/null | grep -v "^#" | tr -s " \\n" " ")',
+        f'case "$chain" in {first}*|*" {first}"*) ;; *) echo "ports chain: $chain" >&2; exit 1;; esac',
+        "sunshine-rust-switch status",
+    ]
+    for port in ports:
+        lines.append(f"test -x /usr/lib/sunshine/{port}/sunshine-clock || {{ echo 'missing {port} sunshine-clock' >&2; exit 1; }}")
+    lines.append("rc=0; /usr/lib/sunshine/%s/sunshine-clock check >/dev/null 2>&1 || rc=$?; "
+                 "[ \"$rc\" -le 2 ] || { echo \"%s sunshine-clock exit $rc\" >&2; exit 1; }" % (ports[0], ports[0]))
+    return lines
+
+
+def package_set_check(sun: str) -> str:
+    """The Sun's delta over Sol is its own flavor JSON (`packages` + `sunshine`): every name in it must be installed or provided.
+    `pacman -T` lists what no installed package satisfies, provides included; the JSON ships with sunshine-starmap, so no list is kept here."""
+    path = shlex.quote(f"/usr/share/sunshine/flavors/{sun}.json")
+    return (f"missing=$(pacman -T $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); "
+            f"print(*d.get(\"packages\", []), *d.get(\"sunshine\", []))' {path}) || true); "
+            f'[ -z "$missing" ] || {{ echo "{sun}: flavor packages not installed: $missing" >&2; exit 1; }}')
+
+
+SUN_CHECKS = {
+    # sun: (log name, commands that must exit 0; output of all of them goes to one log that is scanned for tracebacks)
+    # Sirius (docs/ALTAIR.md section 8): doctor and health clean; the declare cycle after its first-boot Nix channel step settled; no raw errors.
+    "sirius": ("sirius", (
+        "timeout 600 sunshine-doctor",
+        "timeout 600 sunshine-health",
+        "for i in $(seq 1 120); do [ \"$(systemctl is-active sunshine-declare.service)\" = activating ] || break; sleep 5; done",
+        "timeout 900 sunshine-declare plan",
+        "timeout 900 sunshine-declare apply",
+        "timeout 300 sunshine-declare status --quiet",
+        "timeout 900 sunshine-declare rollback",
+        "timeout 900 sunshine-declare apply",
+        "timeout 300 sunshine-declare status --quiet",
+    )),
+}
+
+
+def sun_checks(sun: str) -> list[str]:
+    if sun not in SUN_CHECKS:
+        return []
+    name, commands = SUN_CHECKS[sun]
+    log = f"/tmp/{name}-checks.log"
+    lines = [f": >{log}"]
+    for command in commands:
+        label = shlex.quote(command[:60])
+        lines.append(f"printf '$ %s\\n' {label} >>{log}; ( {command} ) >>{log} 2>&1 || "
+                     f"{{ echo \"{name}: failed: \"{label}\" (see {log}); last lines:\" >&2; tail -n 20 {log} >&2; exit 1; }}")
+    lines.append(f"! grep -Eq 'Traceback|nix-env: error' {log} || {{ echo '{name}: raw error in output:' >&2; "
+                 f"grep -En 'Traceback|nix-env: error' {log} >&2; exit 1; }}")
+    return lines
+
+
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
     sun = shlex.quote(case["sun"])
     moons = "" if case["moons"] == "none" else " ".join(case["moons"].split(","))
@@ -26,17 +93,27 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         f"test \"$(cat /var/lib/sunshine/flavor)\" = {sun}",
         f"test \"$(tr '\\n' ' ' </var/lib/sunshine/moons | sed 's/ $//')\" = {expected_moons}",
         "pacman -Dk",
-        # A slow first boot (LUKS, many packages) can still be starting units when SSH comes up.
-        "for _ in $(seq 60); do state=$(systemctl is-system-running 2>/dev/null || true); "
-        '[ "$state" = starting ] || [ "$state" = initializing ] || break; sleep 2; done',
+        # Wait for the system to settle (a slow first boot, LUKS, first-boot services): up to 20 minutes, then judge what is left.
+        'state=$(timeout 1200 systemctl is-system-running --wait 2>/dev/null || true); [ -n "$state" ] || state=$(systemctl is-system-running 2>/dev/null || true)',
         '[ "$state" = running ] || [ "$state" = degraded ] || '
-        '{ echo "systemd state: $state" >&2; systemctl list-jobs --no-pager >&2 || true; exit 1; }',
+        '{ echo "systemd state: $state (not settled after 20 minutes; jobs still running or waiting, by name:)" >&2; systemctl list-jobs --no-pager >&2 || true; exit 1; }',
         # With --no-legend the unit name remains the first field.
         "failed=$(systemctl --failed --no-legend --plain | awk '{print $1}')",
         f"allowed={allow_expr}",
         'for unit in $failed; do case " $allowed " in *" $unit "*) ;; *) echo "failed unit: $unit" >&2; exit 1 ;; esac; done',
         'test -d /home/tester',
+        package_set_check(case["sun"]),
+        *chain_checks(case["sun"]),
+        *sun_checks(case["sun"]),
     ))
+
+
+def user_ssh_budget(env: dict[str, str], attempts: int = 3) -> int:
+    """Seconds user-ssh may take. qvm types the ~170-character bootstrap command key by key (QVM_KEY_DELAY seconds each, 0.6 on a loaded host:
+    ~100 s per attempt), then waits 15 s for the host to see the request; a flat 180 s ended s2-02e's second login after two attempts."""
+    delay = float(env.get("QVM_KEY_DELAY", "0.05") or 0.05)
+    per_attempt = 40 + 170 * delay + 15
+    return int(attempts * per_attempt + 45 + 60 + 30)   # + completion wait, sshd wait, slack
 
 
 def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.sleep, boot_wait=90, unlock_wait=20, tag=""):
@@ -82,7 +159,7 @@ def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.s
     for _ in range(2):
         qvm(["key", "alt-f4"], env, timeout=30)
         sleep(2)
-    login = qvm(["user-ssh", password], env, timeout=180)
+    login = qvm(["user-ssh", password], env, timeout=user_ssh_budget(env))
     if login.returncode:
         raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
 
@@ -109,7 +186,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         if started.returncode:
             raise RuntimeError(started.stderr or started.stdout or "QEMU disk boot failed")
         login(env, case, password, luks_password, artifact_dir, qvm=qvm, sleep=sleep, boot_wait=boot_wait, unlock_wait=unlock_wait)
-        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
+        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=1320)
         (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
         if verified.returncode:
             details = qvm(["ssh", "for u in $(systemctl --failed --no-legend --plain | awk '{print $1}') sunshine-apps.service; do "

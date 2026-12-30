@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
-"""Translate the CursedC tool sources with cursedc (C to HolyC), run them on a clean TempleOS in QEMU and compare the serial output
-with the host build (gcc) and with the original HolyC functions.
-usage: CURSEDC_SRC=<cursedc checkout> python3 run_guest.py [--update-hc]   (needs ~/.cache/temple-vm/clean.qcow2, qemu, KVM)
+"""Translate the CursedC tool sources with the C translator c2holyc (C to HolyC), run them on a clean TempleOS in QEMU and compare
+the serial output with the host build (gcc) and with the original HolyC functions.
+usage: CURSEDC_SRC=<cursedc checkout> [CURSEDC_BIN=<dir with c2holyc>] python3 run_guest.py [--update-hc]
+(needs ~/.cache/temple-vm/clean.qcow2, qemu, KVM). c2holyc is taken from CURSEDC_BIN, else from PATH, else CURSEDC_SRC/build.
+CURSEDC_SRC supplies runtime/Libc.HC and tests/temple/Drv.HC. This runner is Python only because the Temple VM tooling (vm.py,
+redsea.py) is; the translator itself needs no Python.
 --update-hc rewrites the committed *.HC translations. The session runs under flock on ~/shrimp-work/locks/vm2.lock, 2 vCPU, 1 GB."""
-import fcntl, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+import fcntl, os, pathlib, shutil, subprocess, sys, tempfile, time
 HERE = pathlib.Path(__file__).resolve().parent
 TOOLS = ["cmd", "undocheck", "updiff"]
-sys.path.insert(0, os.environ["CURSEDC_SRC"])
 sys.path.insert(0, str(HERE.parent))
-from cursedc import c2hc  # noqa: E402
+
+
+def c2holyc():
+    for d in (os.environ.get("CURSEDC_BIN"), os.path.join(os.environ.get("CURSEDC_SRC", ""), "build")):
+        if d and os.access(os.path.join(d, "c2holyc"), os.X_OK):
+            return os.path.join(d, "c2holyc")
+    import shutil as sh
+    return sh.which("c2holyc")
 
 
 def join(tool):
@@ -16,8 +25,10 @@ def join(tool):
 
 
 def translate(tool):
-    src = re.sub(r"/\*.*?\*/", "", join(tool), flags=re.S)  # pycparser takes no comments
-    hc = c2hc.translate(src, "TPrint")
+    with tempfile.TemporaryDirectory() as d:
+        f = pathlib.Path(d) / f"{tool}.c"
+        f.write_text(join(tool))  # comments go in as they are: c2holyc reads them
+        hc = subprocess.run([c2holyc(), "--print", "TPrint", str(f)], capture_output=True, text=True, check=True).stdout
     return hc.replace("CMain", "Main_" + tool.replace("-", "_"))  # one session loads all tools
 
 

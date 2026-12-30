@@ -6,6 +6,32 @@ The commit that flips it links the evidence (matrix result lines, log folder, sc
 
 Levels: `stable` > `beta` > `alpha` > `preview`. `available: false` hides a Sun from selection (the map greys it).
 
+## Derived stability: every Arch Sun is Sol plus a delta
+
+Every Arch Sun names `parent: "sol"` (Sangvinius: `ferruginea`, whose parent is Sol). A Sun file declares only its delta; `sunshine-flavor` computes the effective Sun (`inherit()`: lists of the whole chain, parent first, each name once, minus the child's own `remove`; the parent's `desktop_selection` and `package_backend` when the child names none; identity packages `sunshine-art-*` and `sunshine-edition-*` are never inherited). Tests refuse a child that repeats what an ancestor already brings. The same idea as Ubuntu flavours (one archive, a seed list of added packages), Fedora spins (kickstart `%include` of a base, then only additions and removals) and Manjaro editions (a shared base profile plus an edition overlay).
+
+Stability follows the same shape (`effective_stability()` in `sunshine-flavor`, evidence in `pkgs/sunshine-starmap/evidence.json`, tests in `tests/test_derive.py`):
+
+* a Sun never claims more than its parent's **effective** level;
+* `stable` needs evidence on file: the root (Sol) the full install **matrix** result lines; a child **delta-only** tests, and it re-uses the parent's matrix evidence instead of repeating it. Delta tests never replace the parent's matrix: if Sol loses its stable evidence, every child drops with it;
+* no flag is flipped here: the commit that flips a flag also adds the evidence entry. `priorus` is flagged stable on main without any entry; the test lists it as the one known exception (remove it from `UNEVIDENCED` when evidence lands or the flag returns to beta).
+
+What a delta-only set has to cover, per Sun (the rest is Sol's matrix and is **not** rerun per Sun):
+
+| Sun | Delta | Delta-only tests (one UEFI install with the Sun's defaults unless said) |
+|---|---|---|
+| Betelgeuse | immutability, steam console, 7 moons | install + `sunshine-readonly on/off`; one moon (gaming) install; migration Sol<->Betelgeuse in a container |
+| Capella | developer packages (55) | install; package set present, `sunshine-health` clean; migration |
+| Canopus | builders (49 packages) | install; package set present; migration |
+| Eliz | recovery tools (btrfs, snapper) | install on btrfs; one restore point + rollback; migration |
+| Polaris | XFCE primary, Tor bridging, pentesting moons | install BIOS and UEFI (the failed case is a delta bug until proven otherwise); Tor `--timeout` switch; BlackArch moon install |
+| Sirius | Nix layer, declarative mode | online install; `sunshine-declare` apply and rollback |
+| Priorus | Portage layer | online install; portage map ownership check in the VM |
+| Ferruginea | Rust tools, `sunshine-ferum` first | install; `sunshine-repo order check`; `sunshine-rust-switch status/off/on`; a ported tool vs its original (the differential tests) |
+| Sangvinius | Blood tools overriding Rust ones | Ferruginea's delta tests plus: migration Ferruginea<->Sangvinius (one feature, one package), Blood tool vs original |
+
+Sol itself keeps the full matrix: UEFI and BIOS, offline and online, encryption on and off.
+
 ## Stable (the Arch Suns: Sol, Sirius, Betelgeuse, Capella, Polaris, Canopus, Eliz, Priorus)
 
 All of these, on the ISO that is being released, each with a result line in the matrix results (`results-*.jsonl`) or a log in `docs/team/reports/`:
@@ -46,7 +72,7 @@ Sources: `shrimp-work/release/results-rel*.jsonl`, `shrimp-work/suntest/results/
 | Capella | beta | none | whole matrix (UEFI+BIOS); criteria 2 to 9 |
 | Canopus | beta | none | whole matrix (UEFI+BIOS); criteria 2 to 9 |
 | Polaris | beta | rel-03 BIOS ext4 **FAIL** twice (1218 s, 1606 s; the log holds only `ssh: Connection refused`, cause not found: the same signature as bug 006, the boot probe typed before the desktop was up) | find the cause, rerun BIOS and UEFI; BlackArch note |
-| Sirius | alpha | suntest-03 UEFI ERROR twice (`bootstrap not received`, bug 006, probe wait fixed afterwards, not rerun) | rerun UEFI+BIOS online; criteria 2 to 9; alpha to stable needs the whole list |
+| Sirius | alpha | suntest-03 UEFI: 4 FAIL (matrix, run1-loginclick, run2, matrix3) and 2 ERROR (matrix4, matrix5; `bootstrap not received`, bug 006); later **s2-08c UEFI btrfs online install PASS (3996 s) + update PASS (1816 s)** on the 2026-12-30 ISO (`vmtest/results.jsonl`, RESULTS.md) | BIOS online; the delta checks (doctor, health, `sunshine-declare` apply and rollback); criteria 2 to 9; alpha to stable needs the whole list. This is the gate for Altair (docs/ALTAIR.md section 8) |
 | Priorus | beta | none | whole matrix online; Portage bootstrap and ownership check run in the VM; Portage only ever tested in containers (`shrimp-work/priorus/gentoo-test*.log`) |
 | Eirwen | alpha | none | Calamares run (UEFI+BIOS) and reboot; README itself says "a QEMU install and reboot check is still required" |
 | Temple | beta, `available: false` | none (`temple/README.md`: tested in QEMU only; hosted install "written, not run") | `image.py` end to end (about 15 min, KVM); Calamares path; tiling key binds only partly shown |

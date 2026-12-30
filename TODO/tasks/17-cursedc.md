@@ -8,6 +8,8 @@ Design: `docs/cursedc.md`. Language: repo [cursedc](https://github.com/tak0dan/c
 - `runtime/Libc.HC` and a program translated from C run correctly on stock TempleOS V5.03 in QEMU (SHA-256 digests, libc subset, precedence table).
 - Reuse survey done; table in `docs/cursedc.md` section 6 and in the cursedc repo.
 
+- Both translators rewritten in C (`holyc2c`, `c2holyc`, repo branch `shrimp/c-translators`; `pkgs/cursedc`, opt-in): output byte-identical to the Python versions on the whole corpus, ASan/UBSan clean, libFuzzer runs without crashes; Python kept only as a test oracle in `tools/legacy-python/`.
+
 ## Next, in order
 1. Package a converted tool as a normal Temple package and install it with `Spkg` in QEMU (hash pins), using `pkgrepo.py`.
 2. Run translated Temple code on a host through Aiwnios instead of the declaration-only header.
