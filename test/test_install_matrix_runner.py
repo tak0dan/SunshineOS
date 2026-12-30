@@ -332,3 +332,25 @@ def test_failure_transcript_command_is_valid_shell():
     line = next(l for l in source.splitlines() if "cat /tmp/matrix-install.log 2>/dev/null; echo;" in l)
     command = re.search(r'guest\(env, "(.*)"\)', line).group(1)
     assert subprocess.run(["bash", "-n", "-c", command]).returncode == 0
+
+
+def test_verification_unmount_waits_for_a_transient_holder(tmp_path):
+    """s2-04e: `umount $MNT/boot/efi` said 'target is busy' once after a good install; the check now retries, then names the holders."""
+    script = RUNNER.verification_script({"id": "x", "sun": "sol", "moons": "none", "filesystem": "ext4", "firmware": "bios", "encryption": "off"})
+    body = shlex.split(script)[2]
+    start = body.index("unmount() {")
+    function = body[start:body.index("\n", body.index("fuser", start))]
+    count = tmp_path / "n"
+    for name, text in {
+        "umount": f'#!/bin/bash\nn=$(cat {count} 2>/dev/null || echo 0); echo $((n+1)) > {count}; [ "$n" -ge 2 ]\n',
+        "sleep": "#!/bin/bash\nexit 0\n",
+        "fuser": "#!/bin/bash\necho holder-pid >&2\n",
+    }.items():
+        (tmp_path / name).write_text(text)
+        (tmp_path / name).chmod(0o755)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
+    ok = subprocess.run(["bash", "-c", function + '\nunmount /m'], capture_output=True, text=True, env=env)
+    assert ok.returncode == 0 and count.read_text().strip() == "3"
+    (tmp_path / "umount").write_text("#!/bin/bash\nexit 32\n")
+    bad = subprocess.run(["bash", "-c", function + '\nunmount /m'], capture_output=True, text=True, env=env)
+    assert bad.returncode == 32 and "holders" in bad.stderr and "holder-pid" in bad.stderr

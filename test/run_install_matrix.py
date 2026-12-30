@@ -163,11 +163,13 @@ def verification_script(case):
         'mount /dev/vda1 "$MNT/boot/efi"',
         'test -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI"',
         "sync",
-        'umount "$MNT/boot/efi"',
+        'unmount() { for i in 1 2 3 4 5 6; do umount "$1" 2>/dev/null && return 0; sleep 5; done; '
+        'echo "umount $1 still busy after 30 s; holders:" >&2; fuser -vm "$1" >&2 || true; umount "$1"; }',
+        'unmount "$MNT/boot/efi"',
     ]
     if case["filesystem"] == "btrfs":
-        script.append('umount "$MNT/home"')
-    script.append('umount "$MNT"')
+        script.append('unmount "$MNT/home"')
+    script.append('unmount "$MNT"')
     script.append('rmdir "$MNT"')
     return "bash -c " + shlex.quote("\n".join(script))
 
