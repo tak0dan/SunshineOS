@@ -44,6 +44,8 @@ def enable(s, args, out):
         code_in = os.fdopen(args.recovery_code_fd).read().strip()
         s.decode(code_in)                                          # a bad code stops here, before anything changes
     if not args.yes and code_in is None:
+        if not sys.stdin.isatty():
+            print(tr("Not enabled: this asks for your consent on a terminal. Nothing was changed."), file=sys.stderr); sys.exit(3)
         print(tr("Peppered password storage: your login hash also depends on a secret key kept in /etc/sunshine/secure (and in a recovery code).") + "\n" +
               tr("Stolen password files then cannot be cracked without the key. If BOTH the key and the recovery code are lost, you cannot log in (fail closed)."))
         if not ask(tr("Enable it?")):

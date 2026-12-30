@@ -27,3 +27,4 @@ Recovery code (shown once):	Code de récupération (affiché une fois) :
 The recovery code could not be made here; choose basic protection or try again.	Le code de récupération n’a pas pu être créé ici ; choisissez la protection de base ou réessayez.
 Password: extra protection (pepper), recovery code saved	Mot de passe : protection renforcée (poivre), code de récupération noté
 Password: basic protection	Mot de passe : protection de base
+Not enabled: this asks for your consent on a terminal. Nothing was changed.	Non activé : le consentement se demande dans un terminal. Rien n’a été modifié.

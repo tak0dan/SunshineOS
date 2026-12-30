@@ -64,7 +64,7 @@ yescrypt login hash, no PAM change, no pepper) when the user declines, and that 
   recovery code). The page opens on basic protection (`defaultPeppered: false` in `sunshinesecure.conf`; the protected choice may be made the default
   once the VM gate has run). Disk encryption is offered by the partition page; LUKS2 + a separate unencrypted `/boot` is the recommended encrypted layout
   (section 3.2) and is not forced.
-* **Command line**: `sunshine-secure enable` explains the trade-off and asks (default *no*); without a terminal it refuses unless the caller passes
+* **Command line**: `sunshine-secure enable` explains the trade-off and asks (default *no*); without a terminal it refuses (exit 3) unless the caller passes
   `--yes` together with a recovery code the user already acknowledged (`--recovery-code-fd`). Declining changes nothing.
 * **Acknowledgement and fail-closed apply only after opt-in.** After consent a new pepper's recovery code is shown and the user types its last four
   characters back *before any file is written*; a wrong answer leaves the system untouched. Once enabled, an unavailable pepper refuses the login
@@ -394,3 +394,10 @@ Tests: 85 unit tests, container gate (real sudo/su/passwd/sshd/pkexec) re-run af
 | LUKS2 + separate /boot as an installer choice | **NOT implemented**. Calamares reads `luksGeneration` from `partition.conf` at start-up and creates the encrypted layout itself; another page cannot change it, and GRUB cannot unlock Calamares' default argon2id keyslots. It needs a patch to the partition module (separate `/boot`, LUKS2) plus the UKI/TPM2 enrolment step; planned, untested, owner to schedule |
 | TPM2-sealed pepper | not implemented (unchanged) |
 | VM gate (display manager, locker, reboot) | **not run** (host load 20+, two guests running) |
+
+Tests after round 6: 92 unit tests (the ASAN/UBSAN fuzz included: it ran as part of the suite on the merged tree and passed), real-binary container gate
+(now 61 checks: opt-in, decline, wrong acknowledgement, gen-code/import, plus everything of 9.4/9.5), the offscreen Qt test of the page and the
+install-job test. One load-sensitive timing assertion in the backoff test (a 1 s window) now skips instead of failing when the host is too loaded to
+start the next call within it. `PKGBUILD` runs `clean` and `all` as two `make` calls: with `-j` in `MAKEFLAGS` the single `clean all` call raced and
+produced an empty package. `tests/vm_gate.sh LIVE.iso` is the one-command guest gate (takes the VM lock, checks load/RAM/disk, boots one 3 GB guest
+from an existing live ISO plus a tree; it was **not run**: load stayed above 17 and two guests were already running).

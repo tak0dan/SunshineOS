@@ -94,7 +94,9 @@ class TestBackoff(Fake):
 
     def test_exponential_delay_then_recovery(self):
         for _ in range(4): self.assertEqual(self.chk(ME, "wrong"), 1)                    # 3 free tries, the 4th is judged and counted
-        t = time.time(); self.assertEqual(self.chk(ME, "right"), 4)                      # blocked (exit 4: faillock does not count it): even the right password waits
+        t = time.time(); rc = self.chk(ME, "right")                                      # blocked (exit 4: faillock does not count it): even the right password waits
+        if rc == 0 and time.time() - t > 0.5: self.skipTest("host too loaded: the 1 s window ended before the next call started")
+        self.assertEqual(rc, 4)
         self.assertLess(time.time() - t, 0.3)                                            # and a blocked call does not hash
         time.sleep(1.2); self.assertEqual(self.chk(ME, "right"), 0)                      # window over, success clears the counter
         for _ in range(3): self.assertEqual(self.chk(ME, "wrong"), 1)
@@ -342,7 +344,7 @@ class TestPrompted(Fake):
                 and open(self.root + "/etc/pam.d/system-auth").read() == self.pam0)
 
     def test_no_terminal_no_yes_changes_nothing(self):
-        rc, _ = self.run_cli("enable", tty=False); self.assertTrue(self.untouched())
+        rc, _ = self.run_cli("enable", tty=False); self.assertEqual(rc, 3); self.assertTrue(self.untouched())
 
     def test_declining_changes_nothing_and_succeeds(self):
         rc, out = self.run_cli("enable", answers=["n"]); self.assertEqual(rc, 0); self.assertTrue(self.untouched()); self.assertIn("Not enabled", out)

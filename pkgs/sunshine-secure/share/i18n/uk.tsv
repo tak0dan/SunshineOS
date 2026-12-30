@@ -27,3 +27,4 @@ Recovery code (shown once):	Код відновлення (показано од
 The recovery code could not be made here; choose basic protection or try again.	Код відновлення тут не вдалося створити; оберіть базовий захист або спробуйте ще раз.
 Password: extra protection (pepper), recovery code saved	Пароль: додатковий захист (перець), код відновлення збережено
 Password: basic protection	Пароль: базовий захист
+Not enabled: this asks for your consent on a terminal. Nothing was changed.	Не увімкнено: згоду запитують у терміналі. Нічого не змінено.

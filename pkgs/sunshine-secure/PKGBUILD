@@ -22,7 +22,7 @@ check() {
 
 package() {
   cd "$startdir"
-  make -C csrc clean all   # the test run in check() rebuilds the test binaries
+  make -C csrc clean && make -C csrc all   # the test run in check() rebuilds the test binaries; two calls: with -j in MAKEFLAGS "clean all" runs both at once
   install -Dm4755 csrc/sunshine-pepper-chkpwd "$pkgdir/usr/lib/sunshine/sunshine-pepper-chkpwd"
   install -Dm755 csrc/pam_sunshine_pepper.so "$pkgdir/usr/lib/security/pam_sunshine_pepper.so"
   install -Dm755 bin/sunshine-secure "$pkgdir/usr/bin/sunshine-secure"
