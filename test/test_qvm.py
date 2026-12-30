@@ -235,3 +235,38 @@ def test_wrapped_command_parses_the_same_in_every_login_shell(shell):
     wrapped = QVM.shell_independent([SCRIPT])[0]
     out = subprocess.run([shell, "-c", wrapped], capture_output=True, text=True)    # what sshd does with the remote command
     assert out.stdout.split() == ["u=a", "u=b", "ok"], out.stderr
+
+
+def test_cow_tree_boots_the_iso_kernel_with_the_tree_as_its_writable_layer_and_this_hosts_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA qvm\n")
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        out = "linux /arch/boot/x86_64/vmlinuz-linux archisosearchuuid=2026-01-01-00-00-00-00 x" if args[:2] == ["bsdtar", "-xOf"] else ""
+        return type("R", (), {"returncode": 0, "stdout": out})()
+
+    monkeypatch.setattr(QVM.subprocess, "run", run)
+    extra = QVM.cow_boot("/x.iso", str(tmp_path / "tree"))
+
+    append = extra[extra.index("-append") + 1]
+    assert "archisosearchuuid=2026-01-01-00-00-00-00" in append and "cow_label=sunpersist" in append and "cow_directory=devloop" in append
+    assert extra[extra.index("-kernel") + 1].endswith("vmlinuz-linux")
+    assert any(a[0] == "fakeroot" and "-d" in a for a in calls)   # one ext4 image built from the tree, root-owned in the guest
+    key = tmp_path / "cow-stage/devloop/upperdir/root/.ssh/authorized_keys"
+    assert key.read_text() == "ssh-ed25519 AAAA qvm\n" and key.stat().st_mode & 0o777 == 0o600
+
+
+def test_devloop_tree_overlays_packages_then_checkout_and_leaves_files_world_readable(tmp_path):
+    import subprocess
+    pkg = tmp_path / "p/usr/share/x"
+    pkg.mkdir(parents=True)
+    (pkg / "a").write_text("package")
+    (tmp_path / "p/.PKGINFO").write_text("x")
+    subprocess.run(["bsdtar", "--zstd", "-cf", str(tmp_path / "x.pkg.tar.zst"), "-C", str(tmp_path / "p"), ".PKGINFO", "usr"], check=True)
+    tree = tmp_path / "tree"
+    subprocess.run([str(ROOT / "test/devloop.sh"), "tree", str(tree), str(tmp_path / "x.pkg.tar.zst")], check=True)
+    assert (tree / "usr/share/x/a").read_text() == "package" and not (tree / ".PKGINFO").exists()
+    assert (tree / "usr/local/bin/sunshine-install").is_file()
+    assert all(p.stat().st_mode & 0o004 for p in tree.rglob("*") if not p.is_symlink())
