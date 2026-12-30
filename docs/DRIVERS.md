@@ -50,3 +50,7 @@ NVIDIA with Secure Boot on; Optimus suspend/resume (Turing, Ampere, Ada, Blackwe
 ## Tests
 
 `python3 -m unittest -q tests/test_hwdetect.py` in sunshine-hwdetect (43 tests: machines per generation, fallbacks, rollback, id list hygiene); `tests/check-packages.sh` (container, every package name exists). SunshineOS: `test/test_drivers_plan.py`, `test_nvidia_cleanup.py`, `test_gaming_drivers.py`.
+
+## Real-device note (2026-12-30)
+
+A hybrid laptop (Intel UHD + GTX 1650 Ti Mobile, nvidia-open-dkms 620.85, linux-zen) showed that `linux-firmware-nvidia` was taken for a second driver and blocked the NVIDIA profile (fixed in sunshine-hwdetect 0.1.2). On that machine prime-run offload, modeset and fbdev worked, but nvidia-suspend/resume/hibernate and switcheroo-control were disabled; the plan now offers enabling them (prompted). **Suspend and resume themselves have not been tested on hardware.**
