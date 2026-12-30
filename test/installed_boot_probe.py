@@ -49,6 +49,38 @@ def package_set_check(sun: str) -> str:
             f'[ -z "$missing" ] || {{ echo "{sun}: flavor packages not installed: $missing" >&2; exit 1; }}')
 
 
+SUN_CHECKS = {
+    # sun: (log name, commands that must exit 0; output of all of them goes to one log that is scanned for tracebacks)
+    # Sirius (docs/ALTAIR.md section 8): doctor and health clean; the declare cycle after its first-boot Nix channel step settled; no raw errors.
+    "sirius": ("sirius", (
+        "timeout 600 sunshine-doctor",
+        "timeout 600 sunshine-health",
+        "for i in $(seq 1 120); do [ \"$(systemctl is-active sunshine-declare.service)\" = activating ] || break; sleep 5; done",
+        "timeout 900 sunshine-declare plan",
+        "timeout 900 sunshine-declare apply",
+        "timeout 300 sunshine-declare status --quiet",
+        "timeout 900 sunshine-declare rollback",
+        "timeout 900 sunshine-declare apply",
+        "timeout 300 sunshine-declare status --quiet",
+    )),
+}
+
+
+def sun_checks(sun: str) -> list[str]:
+    if sun not in SUN_CHECKS:
+        return []
+    name, commands = SUN_CHECKS[sun]
+    log = f"/tmp/{name}-checks.log"
+    lines = [f": >{log}"]
+    for command in commands:
+        label = shlex.quote(command[:60])
+        lines.append(f"printf '$ %s\\n' {label} >>{log}; ( {command} ) >>{log} 2>&1 || "
+                     f"{{ echo \"{name}: failed: \"{label}\" (see {log}); last lines:\" >&2; tail -n 20 {log} >&2; exit 1; }}")
+    lines.append(f"! grep -Eq 'Traceback|nix-env: error' {log} || {{ echo '{name}: raw error in output:' >&2; "
+                 f"grep -En 'Traceback|nix-env: error' {log} >&2; exit 1; }}")
+    return lines
+
+
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
     sun = shlex.quote(case["sun"])
     moons = "" if case["moons"] == "none" else " ".join(case["moons"].split(","))
@@ -72,6 +104,7 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         'test -d /home/tester',
         package_set_check(case["sun"]),
         *chain_checks(case["sun"]),
+        *sun_checks(case["sun"]),
     ))
 
 
