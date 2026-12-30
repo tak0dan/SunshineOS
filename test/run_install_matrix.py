@@ -302,13 +302,18 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         if started_vm.returncode != 0:
             raise RuntimeError(started_vm.stderr or started_vm.stdout)
         phase = "live-boot"
-        time.sleep(boot_wait)
+        # QVM_COW_TREE (test/devloop.sh): the key is already in the live image, so wait for sshd instead of typing the bootstrap
+        devloop = bool(os.environ.get("QVM_COW_TREE"))
+        if not devloop:
+            time.sleep(boot_wait)
         # A first boot can spend over a minute bringing up KDE before the
         # helper can type into Konsole and establish SSH. Keep that setup
         # budget separate from the live install timeout.
-        setup = qvm(["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT)
+        setup = qvm(["wait-ssh", str(LIVE_SETUP_TIMEOUT)] if devloop else ["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT + 60)
         if setup.returncode != 0:
             raise RuntimeError(setup.stderr or setup.stdout)
+        if devloop:   # sshd is up long before the keyring is populated (pacman-init): the typed bootstrap used to hide that wait
+            guest(env, "systemctl is-system-running --wait", timeout=LIVE_SETUP_TIMEOUT)
         boot_metrics.save(qvm, env, LOG_ROOT / f"{case['id']}-live-metrics.json")   # live boot time and memory (research/550 #8)
 
         before = disk_write_stats(env) if case["expected"] == "failure" else ""

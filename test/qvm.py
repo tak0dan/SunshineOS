@@ -9,6 +9,8 @@
 Installed systems run no sshd: log in on the display first, then use user-ssh. live-ssh/user-ssh type keys, so never run them while GRUB
 or the login screen has the focus (the letter e in "konsole" opens GRUB's edit mode).
 Coordinates are those of the screenshot. live-ssh opens a terminal in the live session and lets this host in over ssh.
+QVM_COW_TREE=DIR (with iso): boot the ISO's kernel directly and give the live session DIR as its writable layer (archiso cow_label/cow_directory),
+so the live system is the ISO plus that tree, with no ISO rebuild and no key typing (see docs/DEVLOOP.md; DIR is made by test/devloop.sh tree).
 State lives in ~/.cache/sunshine-qvm (SUNSHINE_QVM overrides). QVM_MEM sets memory; QVM_PORT overrides the per-VM SSH port.
 """
 import http.server
@@ -142,6 +144,31 @@ def alive():
         return False
 
 
+def cow_boot(iso, tree):
+    """Direct-kernel boot of the live ISO with TREE as its upper layer: returns the extra qemu arguments. The image is rebuilt on every start, so each run is a fresh copy of the tree."""
+    boot = D / "boot"
+    boot.mkdir(exist_ok=True)
+    subprocess.run(["bsdtar", "-xf", iso, "-C", str(boot), "arch/boot/x86_64/vmlinuz-linux", "arch/boot/x86_64/initramfs-linux.img"], check=True)
+    grub = subprocess.run(["bsdtar", "-xOf", iso, "boot/grub/grub.cfg"], capture_output=True, text=True, check=True).stdout
+    uuid = re.search(r"archisosearchuuid=(\S+)", grub).group(1)
+    stage = D / "cow-stage"
+    subprocess.run(["rm", "-rf", str(stage)], check=True)
+    (stage / "devloop/workdir").mkdir(parents=True)
+    subprocess.run(["cp", "-a", f"{tree}/.", str(stage / "devloop/upperdir")], check=True)
+    ssh = stage / "devloop/upperdir/root/.ssh"   # sshd is already enabled in the live image; only this host's key is missing
+    ssh.mkdir(parents=True, exist_ok=True)
+    (ssh / "authorized_keys").write_text((D / "key.pub").read_text())
+    os.chmod(ssh, 0o700), os.chmod(ssh.parent, 0o700), os.chmod(ssh / "authorized_keys", 0o600)
+    (D / "cow.img").unlink(missing_ok=True)
+    # fakeroot: the tree is made by an ordinary user, but its files must be root-owned in the guest
+    subprocess.run(["fakeroot", "mke2fs", "-q", "-t", "ext4", "-L", "sunpersist", "-d", str(stage), str(D / "cow.img"),
+                    os.environ.get("QVM_COW_SIZE", "4G")], check=True)
+    subprocess.run(["rm", "-rf", str(stage)], check=True)
+    append = f"archisobasedir=arch archisosearchuuid={uuid} cow_label=sunpersist cow_directory=devloop loglevel=3 console=ttyS0"
+    return ["-kernel", str(boot / "arch/boot/x86_64/vmlinuz-linux"), "-initrd", str(boot / "arch/boot/x86_64/initramfs-linux.img"),
+            "-append", append, "-drive", f"file={D}/cow.img,if=virtio,format=raw"]
+
+
 def start(iso, bios):
     if alive():
         raise SystemExit("qvm: already running (test/qvm.py stop)")
@@ -166,6 +193,8 @@ def start(iso, bios):
         (D / "vars.fd").write_bytes(pathlib.Path(VARS).read_bytes())
     firmware = [] if bios else ["-drive", f"if=pflash,format=raw,readonly=on,file={CODE}", "-drive", f"if=pflash,format=raw,file={D}/vars.fd"]
     media = ["-drive", f"file={os.path.abspath(iso)},media=cdrom,readonly=on", "-boot", "d"] if iso else []
+    if iso and os.environ.get("QVM_COW_TREE"):
+        media += cow_boot(iso, os.environ["QVM_COW_TREE"])
     display = os.environ.get("QVM_DISPLAY", "gtk")   # QVM_DISPLAY=none: headless (screendump over QMP still works)
     if display == "gtk":
         subprocess.run(["hyprctl", "eval", 'hl.window_rule({ name = "sunshine-test-vms", match = { class = "^([Qq]emu.*)$" }, '
