@@ -1,0 +1,5 @@
+# Tools that have a port (Rust or Blood): one shim symlink each, owned by this package. Add a line when a port is added.
+sunshine-clock
+sunshine-conflicts
+sunshine-prompt
+sunshine-update-space

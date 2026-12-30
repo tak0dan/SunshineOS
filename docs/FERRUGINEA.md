@@ -27,7 +27,7 @@ Boot-path, root-writing and pacman-hook tools have **no Rust port yet**: none wa
 
 ## How Ferruginea prefers the Rust versions, and the revert
 
-1. The packages install the binary under `/usr/lib/sunshine/rust/<tool>` and a symlink `/usr/lib/sunshine/ferruginea/bin/<tool>` to the shim. The original (`/usr/local/bin/<tool>`) is never touched.
+1. The packages install the binary under `/usr/lib/sunshine/rust/<tool>` and the symlink `/usr/lib/sunshine/ferruginea/bin/<tool>` to the shim is owned by `sunshine-rust-switch` (`tools.list`), so Rust and Blood ports of one tool can be installed together. The original (`/usr/local/bin/<tool>`) is never touched.
 2. `/etc/profile.d/sunshine-ferruginea.sh` prepends `/usr/lib/sunshine/ferruginea/bin` to the PATH of **non-root** users. Root, `sudo` (resets PATH), pacman hooks, systemd units and any absolute path
    keep calling the original. Only login shells read profile.d: a graphical session whose environment does not come from one keeps the originals.
 3. The shim runs the first working member of `/etc/sunshine/ports.chain` (`rust`; Sangvinius ships `blood rust`); a member that is missing, not executable or exits **126/127** is skipped; the last

@@ -115,3 +115,15 @@ class Switch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PackageOwnership(unittest.TestCase):
+    """Rust and Blood ports of one tool must be installable together: the shim symlinks have exactly one owner, sunshine-rust-switch."""
+    def test_only_the_switch_package_owns_shim_symlinks(self):
+        listed = [l for l in (SW / "tools.list").read_text().split("\n") if l and not l.startswith("#")]
+        self.assertTrue(listed)
+        self.assertIn("tools.list", (SW / "PKGBUILD").read_text())
+        for pk in sorted((ROOT / "pkgs").glob("sunshine-*-[rb]*/PKGBUILD")):
+            if pk.parent.name.endswith(("-rust", "-blood")):
+                self.assertNotIn("ln -s ../shim", pk.read_text(), pk.parent.name)
+                self.assertIn(pk.parent.name.rsplit("-", 1)[0], listed)

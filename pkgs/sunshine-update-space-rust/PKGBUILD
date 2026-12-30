@@ -4,7 +4,7 @@
 # Source: ../sunshine-ferum-tools (one Cargo workspace, std only, Cargo.lock committed).
 pkgname=sunshine-update-space-rust
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Is there enough disk space for the pending update? Rust port of sunshine-update-space, preview: tested against the shell original, no VM evidence yet'
 arch=('x86_64')
 url='https://github.com/tak0dan/SunshineOS'
@@ -33,6 +33,4 @@ check() {
 
 package() {
   install -Dm755 "$srcdir/target/release/sunshine-update-space" "$pkgdir/usr/lib/sunshine/rust/sunshine-update-space"
-  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
-  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-update-space"
 }
