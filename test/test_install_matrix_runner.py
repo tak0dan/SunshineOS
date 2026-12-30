@@ -374,3 +374,20 @@ def test_verification_unmount_waits_for_a_transient_holder(tmp_path):
     (tmp_path / "umount").write_text("#!/bin/bash\nexit 32\n")
     bad = subprocess.run(["bash", "-c", function + '\nunmount /m'], capture_output=True, text=True, env=env)
     assert bad.returncode == 32 and "holders" in bad.stderr and "holder-pid" in bad.stderr
+
+
+def test_devloop_lays_the_tree_over_the_installer_source_and_refuses_a_missing_sun(monkeypatch, tmp_path):
+    monkeypatch.setenv("QVM_COW_TREE", str(tmp_path))
+    monkeypatch.setattr(RUNNER, "RUN_ROOT", tmp_path / "runs")
+    monkeypatch.setattr(RUNNER, "LOG_ROOT", tmp_path / "logs")
+    monkeypatch.setattr(RUNNER.time, "sleep", lambda _: None)
+    monkeypatch.setattr(RUNNER, "qvm", lambda *_args, **_kwargs: result(0))
+    monkeypatch.setattr(RUNNER.boot_metrics, "save", lambda *_args: None)
+    installs = []
+    monkeypatch.setattr(RUNNER, "run_install", lambda *_args: installs.append(1))
+    monkeypatch.setattr(RUNNER, "guest", lambda _env, command, timeout=0: result(1 if "test -f /run/archiso/airootfs/usr/share/sunshine/flavors/ferruginea.json" in command else 0))
+    case = {"id": "case-0004", "disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs",
+            "firmware": "uefi", "moons": "none", "password": "short", "sun": "ferruginea", "swap": "none"}
+    assert not RUNNER.run_case(tmp_path / "test.iso", case, 0)
+    assert "findmnt" in RUNNER.DEVLOOP_SRC_PREP and "lowerdir=$up:/run/archiso/airootfs" in RUNNER.DEVLOOP_SRC_PREP
+    assert not installs and "neither the ISO nor the tree" in (tmp_path / "logs/case-0004.log").read_text()

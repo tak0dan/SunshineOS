@@ -1341,3 +1341,36 @@ every kernel and initramfs in /boot belong together	кожне ядро та ini
 kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh відсутній: ядра не можна перевірити (sudo pacman -S sunshine-base)
 mkinitcpio failed (kept nothing half-written)	mkinitcpio завершився помилкою (нічого напівзаписаного не залишено)
 repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	репозиторії в порядку (core, extra, multilib, chaotic-aur, blackarch, sunshine, потім решта)
+SunshineOS is Arch based: %s is not a package manager of this system.	SunshineOS базується на Arch: %s тут не є менеджером пакунків.
+A downloaded .deb or .rpm file is repacked into a normal pacman package instead, after you confirm:	Завантажений файл .deb або .rpm натомість перепаковується у звичайний пакунок pacman після вашого підтвердження:
+Ways to install software here:	Способи встановити програми тут:
+Sunshine Store, the graphical app store: open it from the menu or run `sunshine-store`	Sunshine Store, графічний магазин програм: відкрийте його з меню або запустіть `sunshine-store`
+pacman and paru: Arch repositories and the AUR, for example `paru -S name`	pacman і paru: репозиторії Arch та AUR, наприклад `paru -S name`
+uni: one command for many sources, for example `uni install name`	uni: одна команда для багатьох джерел, наприклад `uni install name`
+Flatpak: `flatpak install flathub name`	Flatpak: `flatpak install flathub name`
+A .deb or .rpm file you downloaded: run it (`chmod +x file.deb && ./file.deb`) or double-click it	Завантажений файл .deb або .rpm: запустіть його (`chmod +x file.deb && ./file.deb`) або двічі клацніть по ньому
+To look for it: `pacman -Ss name`	Щоб знайти це: `pacman -Ss name`
+Guide for newcomers:	Посібник для новачків:
+Press Enter to close.	Натисніть Enter, щоб закрити.
+Not a file:	Це не файл:
+UNVERIFIED THIRD-PARTY PACKAGE	НЕПЕРЕВІРЕНИЙ СТОРОННІЙ ПАКУНОК
+This file was made for Debian, Ubuntu or Fedora, not for SunshineOS.	Цей файл зроблено для Debian, Ubuntu або Fedora, а не для SunshineOS.
+It is repacked as it is into a pacman package. Nothing from it runs during the repack, and its own install scripts are never run.	Його перепаковують як є у пакунок pacman. Під час перепакування нічого з нього не запускається, а його власні скрипти встановлення ніколи не виконуються.
+Once installed it runs with your rights. Install only files from a source you trust.	Після встановлення воно працює з вашими правами. Встановлюйте лише файли з джерела, якому довіряєте.
+Not installed. This file cannot be repacked safely:	Не встановлено. Цей файл не можна безпечно перепакувати:
+Safer ways: the Sunshine Store, a Flatpak or an AppImage from the maker, or `distrobox` with the distribution the file was made for.	Безпечніші способи: Sunshine Store, Flatpak або AppImage від автора, або `distrobox` з дистрибутивом, для якого створено файл.
+Ready to install:	Готово до встановлення:
+Needs:	Потребує:
+The recipe you can read first:	Рецепт, який можна прочитати наперед:
+Build and install it? [y/N] 	Зібрати й встановити? [y/N] 
+Nothing was installed.	Нічого не встановлено.
+Installed. Remove it later with:	Встановлено. Видалити пізніше можна так:
+The build or the install failed; the recipe was kept for a look.	Збирання або встановлення не вдалося; рецепт збережено для перегляду.
+Order	Порядок
+Switched on	Увімкнено
+Switched off	Вимкнено
+Parent chain	Ланцюг батьків
+Overrides	Заміни
+Repositories	Репозиторії
+I accept that these packages stay installed and are no longer updated	Я згоден: ці пакети залишаться встановленими без оновлень
+Packages from a repository that is no longer enabled	Пакети з репозиторію, який більше не ввімкнено

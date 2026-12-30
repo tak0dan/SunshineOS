@@ -159,3 +159,33 @@ role = "pkgs/sunshine-portage"
 name = "sunshine-tools-gentoo"
 url = "https://github.com/tak0dan/sunshine-tools-gentoo"
 role = "pkgs/sunshine-tools-gentoo"
+
+[[repo]]
+name = "cursedc"
+url = "https://github.com/tak0dan/cursedc"
+role = "pkgs/cursedc (the CursedC compiler)"
+
+[[repo]]
+name = "odsync"
+url = "https://github.com/tak0dan/odsync"
+role = "pkgs/odsync"
+
+[[repo]]
+name = "sunshine-art-asmodeus"
+url = "https://github.com/tak0dan/sunshine-art-asmodeus"
+role = "pkgs/sunshine-art-asmodeus"
+
+[[repo]]
+name = "sunshine-art-ferruginea"
+url = "https://github.com/tak0dan/sunshine-art-ferruginea"
+role = "pkgs/sunshine-art-ferruginea"
+
+[[repo]]
+name = "sunshine-art-sangvinius"
+url = "https://github.com/tak0dan/sunshine-art-sangvinius"
+role = "pkgs/sunshine-art-sangvinius"
+
+[[repo]]
+name = "sunshine-care"
+url = "https://github.com/tak0dan/sunshine-care"
+role = "pkgs/sunshine-care"

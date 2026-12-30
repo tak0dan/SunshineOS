@@ -12,9 +12,6 @@ bear capella
 bettercap polaris:polaris-pentest
 binwalk polaris:polaris-pentest
 bleachbit polaris:polaris-pentest
-breeze desktop-gnome,desktop-xfce,polaris:desktop-xfce
-breeze-cursors desktop-gnome,desktop-xfce,polaris:desktop-xfce
-breeze-icons desktop-gnome,desktop-xfce,polaris:desktop-xfce
 caja desktop-mate
 ccache capella
 cinnamon desktop-cinnamon
@@ -61,7 +58,6 @@ exploitdb polaris:polaris-pentest
 fakeroot canopus
 fd capella
 feh desktop-i3
-flat-remix-gtk desktop-gnome,desktop-xfce,polaris:desktop-xfce
 flatpak eliz
 foremost polaris:polaris-pentest
 fzf capella
@@ -153,7 +149,6 @@ pavucontrol eliz
 pcmanfm-qt desktop-lxqt
 perf capella
 picom desktop-i3
-plasma-integration desktop-gnome,desktop-xfce,polaris:desktop-xfce
 pnpm capella
 podman capella
 popsicle desktop-cosmic
@@ -216,13 +211,6 @@ wofi desktop-sway
 wpscan polaris:polaris-pentest
 xdg-desktop-portal-cosmic desktop-cosmic
 xdg-desktop-portal-gnome desktop-gnome,desktop-niri
-xfce4 desktop-xfce,polaris:desktop-xfce
-xfce4-docklike-plugin desktop-xfce,polaris:desktop-xfce
-xfce4-goodies desktop-xfce,polaris:desktop-xfce
-xfce4-notifyd desktop-xfce,polaris:desktop-xfce
-xfce4-power-manager desktop-xfce,polaris:desktop-xfce
-xfce4-pulseaudio-plugin desktop-xfce,polaris:desktop-xfce
-xfce4-screensaver desktop-xfce,polaris:desktop-xfce
 xwayland-satellite desktop-niri
 yara polaris:polaris-pentest
 zaproxy polaris:polaris-pentest

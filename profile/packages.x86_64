@@ -1,4 +1,10 @@
 alsa-utils
+# --- accessibility: the speech / braille boot entries and sunshine-access need these on the live image ---
+orca
+espeak-ng
+espeakup
+brltty
+speech-dispatcher
 amd-ucode
 arch-install-scripts
 archinstall
@@ -317,5 +323,21 @@ gtksourceviewmm
 wlogout
 torbrowser-launcher
 
+# --- full XFCE desktop (catalogue id desktop-xfce) and installer needs: never deferred ---
+breeze
+breeze-cursors
+breeze-icons
+flat-remix-gtk
+ntfs-3g
+os-prober
+pciutils
+plasma-integration
+xfce4
+xfce4-docklike-plugin
+xfce4-goodies
+xfce4-notifyd
+xfce4-power-manager
+xfce4-pulseaudio-plugin
+xfce4-screensaver
 
 # --- Deferred first-update package catalogue; generated metadata is in usr/share/sunshine/offline-payload.txt ---

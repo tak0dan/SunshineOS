@@ -79,6 +79,7 @@ class Wizard:
         self.primary = "#4d8bff"
         self.accent = ""
         self.logo = None           # None | {"file": path} | {"generate": True} | {"repaint": sun}
+        self.keep_repo = False     # the user accepts packages of a repository the new Sun no longer uses (they stay, without updates)
         self.art = "sol"           # the sun whose login screen, boot menu and wallpaper art the custom sun wears
 
     def toggle(self, fid, on=None, moon=False):
@@ -109,7 +110,7 @@ class Wizard:
         return a
 
     def args(self, *extra):
-        return ["compose", *self.source_args(), "--look", "custom", *self.look_args(), *extra]
+        return ["compose", *self.source_args(), "--look", "custom", *self.look_args(), *(["--keep-repo-packages"] if self.keep_repo else []), *extra]
 
 
 def provenance_line(inherited, suns_by_id, tr=lambda s: s):
@@ -122,9 +123,18 @@ def provenance_line(inherited, suns_by_id, tr=lambda s: s):
 
 def plan_rows(pl, tr=lambda s: s):
     """The Review screen's lines, taken only from the backend plan: (label, [items]). The same lines for the window and the terminal."""
-    v = pl["visual"]
-    rows = [(tr("Add-ons added"), pl["features_add"]), (tr("Add-ons removed"), pl["features_remove"]), (tr("Packages to install"), pl["packages_install"]),
-            (tr("Packages to remove"), pl["packages_remove"]), (tr("Services to enable"), pl["services_enable"]), (tr("Services to disable"), pl["services_disable"]),
+    v, inh, rp = pl["visual"], pl.get("inherited", {}), pl.get("repos") or {}
+    given = lambda f: f"{f} ({tr('inherited from')} {inh[f]})" if f in inh else f
+    repos = []
+    if rp.get("switch_on") or rp.get("switch_off"):
+        repos = [f"{tr('Order')}: {', '.join(rp['order'])}"]
+        repos += [f"{tr(k)}: {', '.join(rp[key])}" for k, key in (("Switched on", "switch_on"), ("Switched off", "switch_off")) if rp[key]]
+    rows = [(tr("Parent chain"), [" → ".join(reversed(pl["chain"]))] if len(pl.get("chain", [])) > 1 else []),
+            (tr("Add-ons added"), [given(f) for f in pl["features_add"]]), (tr("Add-ons removed"), pl["features_remove"]), (tr("Overrides"), pl.get("overrides", [])),
+            (tr("Repositories"), repos),
+            (tr("Packages from a repository that is no longer enabled"), [f"{x['package']} ({x['repo']})" for x in pl.get("packages_repo_lost", [])]),
+            (tr("Packages to install"), pl["packages_install"]), (tr("Packages to remove"), pl["packages_remove"]),
+            (tr("Services to enable"), pl["services_enable"]), (tr("Services to disable"), pl["services_disable"]),
             (tr("Configuration"), pl["config"]), (tr("Files copied"), [f"{len(pl['files'])}"] if pl["files"] else []),
             (tr("Visual"), [f"{v['name']}  {v['primary']}", f"{tr('Wallpapers')}: {v['wallpapers']}", f"{tr('Logo')}: {v['logo'].get('mode')}", f"{tr('Identity')}: {v['identity']}"])]
     return [(k, list(i)) for k, i in rows if i]

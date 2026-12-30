@@ -63,10 +63,10 @@ The rule: **a repository carries the implementation that works on its base, unde
 | the signing key | package `sunshine-keyring` | ebuild `sec-keys/openpgp-keys-sunshine` (**implemented**, the key file is exported from the pinned keyring by the generator) | the flake tag is verified with `git verify-tag` against the same key (not automated) | same key |
 | Rust ports `<tool>-rust` | `sunshine-ferum` (Ferruginea: on by default; others: opt-in) | no | no | no |
 | Blood ports `<tool>-blood` (Arch Suns) | `sunshine-sangvine` (Sangvinius: on by default; others: opt-in) | alpha | alpha | the generic alpha copy of a port that has no Sun yet, and Gentoo/Nix bases where Blood runs |
-| CursedC ports `<tool>-cursedc` (TempleOS suns) | no | no | no | yes; the Temple base has no package manager of the three kinds, so its tools are delivered by the Temple CD converter and the port is also offered as a pacman package for the Arch build host |
+| CursedC ports `<tool>-cursedc` (TempleOS suns) | yes: published in stable `[sunshine]` (`cursedc`, `sunshine-temple-cmd-cursedc`, `-undocheck-cursedc`, `-updiff-cursedc`), for the Arch build host | no | no | only a new, unpublished port; the Temple base has no package manager of the three kinds, so its tools are delivered by the Temple CD converter |
 | experiments | no | no | no | yes |
 
-Rules that keep the table true: a package name exists in **one** repository of a base. Testing never uses a stable name: a port is `foo-blood` or `foo-cursedc`, so it cannot shadow `foo`. pacman takes a package from the first repository that has it and `[sunshine-testing]` is placed after `[sunshine]` by `repo_order.py`; `scripts/release-family.sh --repo testing --stable-packages DIR` also refuses a name or a file that the stable repository owns.
+Rules that keep the table true: a package name exists in **one** repository of a base. Testing never uses a stable name: a port is `foo-blood` or `foo-cursedc` (the published CursedC ports have been promoted to `[sunshine]`), so it cannot shadow `foo`. pacman takes a package from the first repository that has it and `[sunshine-testing]` is placed after `[sunshine]` by `repo_order.py`; `scripts/release-family.sh --repo testing --stable-packages DIR` also refuses a name or a file that the stable repository owns.
 
 **Promotion:** publish the package in the stable repository, then drop it from testing in the next testing release. In between, the stable copy wins.
 

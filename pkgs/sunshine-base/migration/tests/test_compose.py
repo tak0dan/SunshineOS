@@ -11,7 +11,8 @@ import threading
 import unittest
 
 from helpers import Base, HERE
-from sunshine_migration import cli, compose_model as cm, compose_tui as tui
+import test_inherit as ti
+from sunshine_migration import cli, compose_model as cm, compose_tui as tui, model
 
 BIN = os.path.join(HERE, "..", "bin", "sunshine-migration")
 
@@ -126,6 +127,59 @@ class Contract(Base):
 
     def test_compose_without_features_is_still_refused_when_not_interactive(self):
         self.run_cli("compose", "--yes", expect=3)
+
+
+class Repos(ti.Inherit):
+    """The system is Ferruginea (family repository ferum on, two packages from it installed): composing a custom sun leaves ferum."""
+    A = ("compose", "--features", "tor-bridging", "--look", "custom", "--name", "Aurora", "--primary", "#4d8bff")
+
+    def test_check_and_plan_say_what_happens_to_the_repositories(self):
+        self.write("etc/sunshine/repos.conf", "")
+        c = self.json("compose", "--check", "--features", "tor-bridging")
+        self.assertEqual((c["repos"]["switch_off"], c["chain"], c["inherited"]), (["ferum"], [], {"tor-bridging": "polaris"}))
+        pl = self.json(*self.A, "--plan")
+        self.assertEqual({x["package"] for x in pl["packages_repo_lost"]}, {"sunshine-clock-rust", "sunshine-conflicts-rust"})
+        self.assertTrue(any("would no longer be enabled" in b for b in pl["would_refuse"]))
+        ok = self.json(*self.A, "--plan", "--keep-repo-packages")
+        self.assertFalse(any("would no longer be enabled" in b for b in ok["would_refuse"]))
+        w = cm.Wizard(); w.features, w.name = ["tor-bridging"], "Aurora"
+        self.assertNotIn("--keep-repo-packages", w.args())
+        w.keep_repo = True
+        self.assertIn("--keep-repo-packages", w.args())
+
+    def test_review_rows_show_repositories_lost_packages_overrides_and_the_chain(self):
+        self.write("etc/sunshine/repos.conf", "")
+        rows = dict(cm.plan_rows(self.json(*self.A, "--plan")))
+        self.assertEqual(rows["Repositories"], ["Order: sunshine, sunshine-ferum, sunshine-sangvine", "Switched off: ferum"])
+        self.assertEqual(sorted(rows["Packages from a repository that is no longer enabled"]), ["sunshine-clock-rust (sunshine-ferum)", "sunshine-conflicts-rust (sunshine-ferum)"])
+        suns, feats = self.feats()
+        sang = ",".join(model.sun_features(feats, "sangvinius"))
+        pl = self.json("compose", "--plan", "--features", sang, "--look", "custom", "--name", "Aurora", "--primary", "#4d8bff")
+        self.assertEqual(pl["to"]["sun"], "sangvinius")
+        rows = dict(cm.plan_rows(pl))
+        self.assertEqual(rows["Parent chain"], ["ferruginea → sangvinius"])
+        self.assertEqual(rows["Overrides"], ["overrides ferruginea:sunshine-clock-rust with sunshine-clock-blood"])
+        self.assertEqual(self.json("features")[[f["id"] for f in self.json("features")].index("override-sunshine-clock-blood")]["provenance"], rows["Overrides"][0])
+
+    def test_tui_review_asks_before_leaving_a_repository(self):
+        self.write("etc/sunshine/repos.conf", "")
+        w = cm.Wizard(); w.features, w.name, w.primary = ["tor-bridging"], "Aurora", "#4d8bff"
+        ui = Scripted(yesno=[True, True])
+        self.assertTrue(tui.review(ui, cm.Backend(cmd=[BIN], root=self.root), w))
+        self.assertTrue(w.keep_repo)
+        self.assertIn("Switched off: ferum", [t for k, t in ui.shown if k == "yesno"][1])
+        ui = Scripted(yesno=[False])
+        w.keep_repo = False
+        self.assertFalse(tui.review(ui, cm.Backend(cmd=[BIN], root=self.root), w))
+
+
+class OneChain(unittest.TestCase):
+    def test_only_model_chain_reads_the_parent_key(self):
+        """Prepared for the multi-parent plan (docs/ALTAIR.md section 6): when `parent` may be a list, model.chain is the only place that changes."""
+        import re
+        lib = os.path.join(HERE, "..", "lib", "sunshine_migration")
+        users = {f: len(re.findall(r'\.get\("parent"\)|\["parent"\]', open(os.path.join(lib, f)).read())) for f in os.listdir(lib) if f.endswith(".py")}
+        self.assertEqual({f: n for f, n in users.items() if n}, {"model.py": 1})
 
 
 class Model(unittest.TestCase):

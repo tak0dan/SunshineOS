@@ -26,7 +26,9 @@ class Staged(unittest.TestCase):
             execs = re.findall(r"(?m)^Exec\s*=\s*(.*)$", h.read_text())
             for e in execs:
                 with self.subTest(hook=h.name):
-                    self.assertTrue(e.startswith((GATE, "/usr/lib/sunshine/hook-run")) or e == "/usr/bin/sync", e)
+                    # the kernel-modules save/restore hooks (folded in from kernel-modules-hook) are deliberately ungated: they only rsync /usr/lib/modules
+                    self.assertTrue(e.startswith((GATE, "/usr/lib/sunshine/hook-run")) or e == "/usr/bin/sync"
+                                    or (h.name.startswith("10-sunshine-modules-") and "rsync" in e and "/usr/lib/modules" in e), e)
 
     def test_no_system_wide_drop_in_is_owned_by_the_package(self):
         with tarfile.open(fileobj=subprocess.Popen(["zstd", "-dc", str(TAR)], stdout=subprocess.PIPE).stdout, mode="r|") as tf:
@@ -81,7 +83,7 @@ class Migration(unittest.TestCase):
         self.assertIn("exit 0   # not a Sunshine system", script)
         inst = (R / "pkgs/sunshine-base/sunshine-base.install").read_text()
         self.assertIn("_adopt_existing", inst)
-        self.assertRegex(inst, r"post_upgrade\(\) \{ _adopt_existing;")
+        self.assertRegex(inst, r"post_upgrade\(\) \{[^}]*_adopt_existing;")
 
 
 if __name__ == "__main__":

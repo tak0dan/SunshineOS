@@ -206,8 +206,15 @@ estimate_flavor_packages() {
   [ "${CLOCK_BAD:-0}" != 1 ] || { FLAVOR_OFFLINE=1; PACKAGE_BYTES=0; return 0; }
   command -v sunshine-flavor >/dev/null || return 0
   [ "$AUTO" = 1 ] || dialog --title "$TITLE" --infobox "Checking internet access and estimating storage for $FLAVOR…\nNo disk changes have been made." 6 72
-  local estimate
-  estimate=$(sunshine-flavor estimate "$FLAVOR" --moons "$MOONS") || die "Could not estimate the selected Sun and Moon packages. No disk changes have been made. Check internet access and try again."
+  local estimate err
+  err=$(mktemp)
+  estimate=$(sunshine-flavor estimate "$FLAVOR" --moons "$MOONS" 2>"$err") || {
+    # an unknown Sun is not a network problem: say so (an ISO older than the Sun, or a Sun that is not released yet)
+    if grep -q "unknown or unreleased Sun" "$err"; then rm -f "$err"; die "The Sun '$FLAVOR' is unknown or not released in this installer image. No disk changes have been made. Use a newer image or another Sun."; fi
+    cat "$err" >&2; rm -f "$err"
+    die "Could not estimate the selected Sun and Moon packages. No disk changes have been made. Check internet access and try again."
+  }
+  rm -f "$err"
   case "$estimate" in
     offline:*) FLAVOR_OFFLINE=1; PACKAGE_BYTES=0 ;;
     online:*) PACKAGE_BYTES=${estimate#online:}; [[ "$PACKAGE_BYTES" =~ ^[0-9]+$ ]] || die "Invalid package-size estimate; no disk changes have been made." ;;

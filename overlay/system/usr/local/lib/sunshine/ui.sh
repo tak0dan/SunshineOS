@@ -308,7 +308,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
      if [ "$SUN_PLAIN" = 1 ]; then case $st in ok) st=WORKED;; verified) st=VERIFIED;; failed|timed-out) st=FAILED;; pending) st="not reached";; esac
        printf '%s %d %s %d: %s: %s%s\n' "$(loc Attempt)" "$i" "$(loc of)" "$n" "$name" "$(loc "$st")" "${tail:+ ($tail)}"; continue; fi
      case $st in ok|verified) mark=${S[glyph.ok]}; col=$OKC ;; failed|timed-out) mark=${S[glyph.bad]}; col=$R ;; *) mark=${S[glyph.skipped]:--}; col=$D ;; esac
-     tag=; [ -n "$kind" ] && tag=" $(loc "$kind")"; room=$((W - 7)); [ "${#tag}" -gt $((room / 3)) ] && tag=
+     tag=; [ -n "$kind" ] && tag=" $(loc "$kind")"; room=$((W - 6 - ${#i})); [ "${#tag}" -gt $((room / 3)) ] && tag=
      if [ "$W" -lt "${S[layout.narrow_below]:-60}" ]; then
        nm=$(_sun_clip "$name" $((room - ${#tag}))); printf '  %s%s%s %d  %s%s%s%s\n' "$col" "$mark" "$N" "$i" "$nm" "$D" "$tag" "$N"
        [ -n "$tail" ] && printf '      %s%s%s\n' "$D" "$(_sun_clip "$tail" $((W - 6)))" "$N"
