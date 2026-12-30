@@ -267,7 +267,7 @@ def poll_reply(rc="", vda=100, cpu=1000, size=10, log="==> Formatting\n"):
     return subprocess.CompletedProcess([], 0, f"rc={rc}\nvda={vda}\ncpu={cpu}\nsize={size}\n--LOG--\n{log}", "")
 
 
-def watch(replies, case=None, stall=100, poll_s=10, cap=10**6):
+def watch(replies, case=None, stall=100, poll_s=10, cap=10**6, host=lambda env: None):
     """Drive run_install with scripted guest replies and a fake clock that advances one poll interval per sleep."""
     clock = {"t": 0}
     steps = iter(replies)
@@ -280,7 +280,7 @@ def watch(replies, case=None, stall=100, poll_s=10, cap=10**6):
     RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS, old = stall, poll_s, (RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS)
     try:
         return RUNNER.run_install({}, "sunshine-install", case or {"sun": "sol"}, poll=fake_poll,
-                                  sleep=lambda s: clock.update(t=clock["t"] + s), clock=lambda: clock["t"])
+                                  sleep=lambda s: clock.update(t=clock["t"] + s), clock=lambda: clock["t"], host=host)
     finally:
         RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS = old
 
@@ -310,6 +310,26 @@ def test_unreachable_guest_is_reported_as_such():
     bad = subprocess.CompletedProcess([], 255, "", "refused")
     done = watch([poll_reply()] + [bad] * 40)
     assert done.returncode == 126 and "guest unreachable" in done.stderr
+
+
+def test_unanswering_guest_whose_qemu_is_busy_is_not_declared_dead():
+    """s2-02f: ssh timed out in the banner exchange for 1231 s while the guest was most likely just starved; qemu's own CPU/IO says so."""
+    bad = subprocess.CompletedProcess([], 255, "", "Connection timed out during banner exchange")
+    ticks = iter(range(10**6))
+    busy = lambda env: (next(ticks) * 1000, 0)          # 1000 jiffies per 10 s poll = a full core
+    done = watch([poll_reply()] + [bad] * 40 + [poll_reply(rc="0", vda=9999)], host=busy)
+    assert done.returncode == 0
+    idle = lambda env: (5, 0)                           # qemu does nothing: really gone
+    done = watch([poll_reply()] + [bad] * 40, host=idle)
+    assert done.returncode == 126 and "qemu CPU" in done.stderr
+
+
+def test_host_activity_reads_the_qemu_process(tmp_path):
+    import os
+    (tmp_path / "pid").write_text(str(os.getpid()))
+    jiffies, io = RUNNER.host_activity({"SUNSHINE_QVM": str(tmp_path)})
+    assert jiffies >= 0 and io > 0
+    assert RUNNER.host_activity({"SUNSHINE_QVM": str(tmp_path / "nope")}) is None
 
 
 def test_hard_cap_stops_a_busy_install(monkeypatch):
