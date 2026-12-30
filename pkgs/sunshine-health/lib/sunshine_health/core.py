@@ -76,8 +76,9 @@ class Check:
     deep: bool = False          # only with --deep (slow or heavy); in a normal run it is reported as not applicable and says so
 
     def explain_applicability(self):
-        doc = (self.applies.__doc__ or "").strip() if self.applies else ""
-        return doc or "always"
+        if not self.applies:
+            return "always"
+        return (self.applies.__doc__ or "").strip() or "when this system has what it checks (the reason is given when it does not)"
 
 
 REGISTRY = []
