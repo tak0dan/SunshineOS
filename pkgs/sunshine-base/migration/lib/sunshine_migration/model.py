@@ -178,6 +178,16 @@ def derive(suns, path):
             f["packages"], f["replaces"], f["overrides"], f["requires"] = [new], [old], ov["feature"], [ov["feature"]]
             f["provenance"] = f"overrides {target['source']}:{old} with {new}"
             add(f)
+    for sid, sun in suns.items():                # `remove` {packages|sunshine: [...]}: the same words as sunshine-flavor; an inherited package leaves the Sun
+        gone = [p for k in ("packages", "sunshine") for p in (sun.get("remove") or {}).get(k, [])] if migratable(sun)[0] else []
+        for pkg in dict.fromkeys(gone):
+            owner = next((f for f in feats.values() if f["kind"] == "feature" and f["source"] in chain(suns, sun.get("parent")) and pkg in f["packages"]), None)
+            if owner is None or not NAME.fullmatch(str(pkg)):
+                continue
+            f = blank(f"remove-{pkg}" if f"remove-{pkg}" not in feats else f"{sid}-remove-{pkg}", sid, "feature", f"without {pkg}", f"{sid} removes {owner['source']}:{pkg}")
+            f["replaces"], f["requires"], f["overrides"] = [pkg], [owner["id"]], owner["id"]
+            f["provenance"] = f"removes {owner['source']}:{pkg}"
+            add(f)
     for f in feats.values():
         f.pop("_prefixes", None)
         f["of"] = [sid for sid in suns if f["source"] in chain(suns, sid)]       # every sun whose composition contains this feature

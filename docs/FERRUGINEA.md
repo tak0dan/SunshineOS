@@ -11,6 +11,7 @@ switch, tests, numbers). The full tool table is shared with Sangvinius: **`docs/
 | `sunshine-conflicts` | `sunshine-conflicts-rust` | `/usr/lib/sunshine/rust/sunshine-conflicts` | no per-row process storm |
 | `sunshine-update-space` | `sunshine-update-space-rust` | `/usr/lib/sunshine/rust/sunshine-update-space` | xargs batching of 128 KiB reproduced |
 | `sunshine-prompt` | `sunshine-prompt-rust` | `/usr/lib/sunshine/rust/sunshine-prompt` | files compared including mode |
+| `sunshine-gpu-order` | `sunshine-gpu-order-rust` | `/usr/lib/sunshine/rust/sunshine-gpu-order` | first Rust port drafted with `tools/draft-agent`; compared on fake sysfs trees (not yet in the `sunshine-ferum-tools` depends: needs a release round) |
 | (mechanism) | `sunshine-rust-switch` | `/usr/bin/sunshine-rust-switch`, shim, profile.d, `/etc/sunshine/ports.chain` | |
 
 Boot-path, root-writing and pacman-hook tools have **no Rust port yet**: none was ported in this PR (see "Not done"). Their status in the table is `portable` with the gate
