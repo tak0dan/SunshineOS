@@ -53,7 +53,9 @@ def versions_command() -> str:
     for name, minimum in MINIMUM.items():
         parts.append(f'v=$(pacman -Q {name} | cut -d" " -f2); echo "{name} $v"; '
                      f'[ "$(vercmp "$v" {minimum})" -ge 0 ] || {{ echo "{name} $v is older than {minimum}" >&2; exit 1; }}')
-    parts.append(f'if pacman -Q {REPLACED} >/dev/null 2>&1; then echo "{REPLACED} still installed" >&2; exit 1; fi')
+    # `pacman -Q NAME` also answers for a package that merely PROVIDES NAME (like `pacman -Q sh` prints bash), and sunshine-base provides
+    # sunshine-modules-cleanup: look for the installed package of that exact name in the local database list instead
+    parts.append(f'if pacman -Qq | grep -qx {REPLACED}; then echo "package {REPLACED} still installed (not replaced)" >&2; exit 1; fi')
     return "set -e\n" + "\n".join(parts)
 
 
