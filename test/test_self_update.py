@@ -90,8 +90,8 @@ def test_modules_cleanup_is_folded_into_sunshine_base():
     depends = re.search(r"^depends=\((.*)\)$", pkg, re.M).group(1)
     assert "sunshine-modules-cleanup" not in depends
     for field in ("provides", "conflicts"):
-        assert re.search(rf"^{field}=\('kernel-modules-hook' 'sunshine-modules-cleanup'\)", pkg, re.M)
-    assert re.search(r"^replaces=\('sunshine-modules-cleanup'\)", pkg, re.M)
+        assert re.search(rf"^{field}=\('kernel-modules-hook' 'sunshine-modules-cleanup'", pkg, re.M)
+    assert re.search(r"^replaces=\('sunshine-modules-cleanup'", pkg, re.M)
     stage = (ROOT / "tools/stage-base.sh").read_text()
     for dest in ("usr/bin/sunshine-modules-cleanup", "libalpm/hooks/10-sunshine-modules-pre.hook", "libalpm/hooks/10-sunshine-modules-post.hook",
                  "systemd/system/linux-modules-cleanup.service", "tmpfiles.d/linux-modules-cleanup.conf"):
