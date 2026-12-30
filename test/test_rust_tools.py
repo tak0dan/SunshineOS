@@ -113,3 +113,32 @@ class Prompt(Same):
         # an unwritable target: the exit code is the same (the tools' own error text differs)
         self.same_prompt(("tokyo",), {"etc/skel/.config/sunshine/prompts/tokyo.toml": "x\n", "cfg": "a file, not a directory\n"},
                          {"XDG_CONFIG_HOME": "@D/cfg"}, stderr=False)
+
+
+class GpuOrder(Same):
+    """sunshine-gpu-order: same stdout and exit code for fake sysfs trees (card numbers, vendors, connectors, nothing at all)."""
+
+    def machine(self, cards, dri="/dev/dri/by-path", extra=None):
+        def setup(d):
+            for i, (slot, vendor) in enumerate(cards):
+                dev = d / f"sys/devices/pci0000:00/{slot}"
+                dev.mkdir(parents=True)
+                (dev / "vendor").write_text(vendor)
+                (d / f"sys/class/drm/card{i}").mkdir(parents=True)
+                (d / f"sys/class/drm/card{i}/device").symlink_to(dev)
+                (d / f"sys/class/drm/card{i}-eDP-1").mkdir()
+            (d / "sys/class/drm").mkdir(parents=True, exist_ok=True)
+            return {"SUNSHINE_SYS": f"{d}/sys", "SUNSHINE_DRI": dri, **(extra or {})}
+        return self.same("sunshine-gpu-order", setup)
+
+    def test_machines(self):
+        nv, intel, amd = "0x10de\n", "0x8086\n", "0x1002\n"
+        for cards in ([("0000:01:00.0", nv), ("0000:00:02.0", intel)], [("0000:05:00.0", amd), ("0000:01:00.0", nv)],
+                      [("0000:01:00.0", nv)], [("0000:00:02.0", intel), ("0000:03:00.0", amd)], [], [("0000:01:00.0", "0x10de\n\n"), ("0000:00:02.0", intel)],
+                      [("0000:01:00.0", nv), ("0000:02:00.0", nv), ("0000:00:02.0", intel), ("0000:03:00.0", amd)]):
+            with self.subTest(cards=cards):
+                self.machine(cards)
+
+    def test_empty_dri_override_means_the_default(self):
+        out = self.machine([("0000:00:02.0", "0x8086\n"), ("0000:01:00.0", "0x10de\n")], dri="")[1]
+        self.assertTrue(out.startswith("/dev/dri/by-path/pci-0000:00:02.0-card:"), out)

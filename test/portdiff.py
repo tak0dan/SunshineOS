@@ -41,7 +41,8 @@ def blood_binary(tool):
 
 
 def binaries(tool, impls):
-    found = {"shell": BIN / tool}
+    # the shell original: overlay first, then the Hyprland layer
+    found = {"shell": next((d / tool for d in (BIN, ROOT / "hyprland/root/usr/local/bin") if (d / tool).exists()), BIN / tool)}
     if "rust" in impls:
         found["rust"] = rust_binary(tool)
     if "blood" in impls:
