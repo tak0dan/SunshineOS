@@ -382,7 +382,7 @@ if [ "$PREPARED" = 1 ]; then
 else
 # ---------- partition ----------
 DUAL_BOOT=1
-info "Partitioning $DISK (BIOS and UEFI)"
+info "Partitioning $DISK (${BOOT^^} boot)"
 # Only what belongs to the target disk is released: the disk, its partitions and what is stacked on them (LUKS, LVM).
 # Mappings, mounts and swap of other disks are never touched.
 on_disk() { # device path

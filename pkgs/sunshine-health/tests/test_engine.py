@@ -52,6 +52,10 @@ class Registry(unittest.TestCase):
                     if kind in ("live", "wsl", "container") and c.category != "memory":
                         self.assertNotEqual(r.status, "issue", (kind, c.id, r.reason))
 
+    def test_every_check_declares_applicability(self):
+        """a check that is always shown must be a deliberate choice: none is registered without an applies predicate"""
+        self.assertEqual([c.id for c in engine.load_checks() if not c.applies], [])
+
     def test_not_applicable_reasons_are_specific(self):
         with Fake() as f:
             f.put("/run/archiso/x")

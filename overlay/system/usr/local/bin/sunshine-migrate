@@ -3,6 +3,7 @@
 # update (a setting that moved, a removed widget, a new default) without touching what you changed yourself. Each script runs once.
 #   sunshine-migrate            run every migration that has not run yet
 #   sunshine-migrate list       all migrations and their state
+#   sunshine-migrate pending    the names of the migrations that would run now (nothing printed = nothing to do)
 #   sunshine-migrate redo NAME  forget that NAME ran, so it runs again next time
 # Scripts live in /usr/share/sunshine/migrations/NNNN-name.sh; the state in /var/lib/sunshine/migrations/ (one file per script: ok or failed:N).
 # A migration may have NNNN-name.check: it must exit 0 afterwards, or the migration is not recorded as done.
@@ -16,6 +17,7 @@ mkdir -p "$ST" "$(dirname "$LOG")"
 state() { cat "$ST/$1" 2>/dev/null || echo new; }
 case "${1:-run}" in
   list) for f in "$DIR"/*.sh; do [ -f "$f" ] || continue; n=$(basename "$f" .sh); printf '  %-40s %s\n' "$n" "$(state "$n")"; done ;;
+  pending) for m in "$DIR"/*.sh; do [ -f "$m" ] || continue; n=$(basename "$m" .sh); case "$(state "$n")" in ok|failed:3) ;; *) echo "$n";; esac; done ;;
   redo) rm -f "$ST/${2:?name}"; ok "$2 $(loc "will run again")" ;;
   run)
     ran=0; failed=0

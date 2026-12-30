@@ -43,8 +43,10 @@ class Checks(unittest.TestCase):
             Path(d, "installed").write_text(installed)
             stubs = {
                 "curl": f'#!/bin/sh\n[ -s {d}/feed ] && cat {d}/feed || exit 22\n',
-                "pacman": f'#!/bin/sh\ncase "$1" in -Qq) if [ -n "$2" ]; then grep -qx "$2" {d}/installed; else cat {d}/installed; fi;; *) exit 1;; esac\n',
+                "pacman": f'#!/bin/sh\ncase "$1" in -Q) sed "s/$/ 1.0-1/" {d}/installed;; -Qq) if [ -n "$2" ]; then grep -qx "$2" {d}/installed; else cat {d}/installed; fi;; *) exit 1;; esac\n',
             }
+            pf = os.path.join(ROOT, "BUILDING_MATERIALS/newpkgs/sunshine-preflight/bin/sunshine-preflight")
+            stubs["sunshine-preflight"] = f'#!/bin/sh\nexec /usr/bin/python3 {pf} "$@"\n'     # the tool of this tree, never the one installed on the host
             for name, code in stubs.items():
                 path = os.path.join(bindir, name); Path(path).write_text(code); os.chmod(path, 0o755)
             script = ('say() { echo "SAY $*"; }; bad() { echo "BAD $*"; }; finish() { echo "FINISH $1"; exit "$1"; }\n'
@@ -88,7 +90,7 @@ class Checks(unittest.TestCase):
 
     def test_nvidia_kernel_without_driver_blocks(self):
         r = self.run_bash('nvidia_pair_check "linux\nfoo"; echo PASSED\n', installed="linux\nnvidia-open\n")
-        self.assertIn("BAD The update has a new linux but not yet a matching nvidia-open", r.stdout)
+        self.assertIn("BAD linux would update without nvidia-open", r.stdout)
         self.assertIn("FINISH 1", r.stdout)
         self.assertNotIn("PASSED", r.stdout)
 

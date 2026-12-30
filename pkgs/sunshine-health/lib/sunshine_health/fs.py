@@ -572,7 +572,9 @@ def _offline_plan(ctx, r):
 
 @check("fs-offline-check", "Offline filesystem check (btrfs check, e2fsck, xfs_repair, fsck.vfat in read-only mode)", "filesystem",
        "the read-only consistency check of each filesystem that is NOT mounted",
-       "this is the only test that can find structural corruption (not just bad data blocks); it must not run on a mounted filesystem", 120, None, _offline_plan, deep=True)
+       "this is the only test that can find structural corruption (not just bad data blocks); it must not run on a mounted filesystem", 120,
+       lambda c: installed_system(c) or (None if _unmounted(c) else f"every filesystem is mounted, including the root: a consistency check of a mounted filesystem is unsafe and is refused. To run it: {RESCUE_HOWTO}"),
+       _offline_plan, deep=True)
 def offline(ctx):
     cand = _unmounted(ctx)
     if not cand:

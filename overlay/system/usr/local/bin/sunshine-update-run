@@ -506,7 +506,7 @@ if command -v sunshine-doctor >/dev/null && [ -z "${SUNSHINE_SKIP_DOCTOR:-}" ] &
 fi
 self_update
 # Known breakage is repaired before pacman touches anything (signed files from the tools release; none ship by default)
-if command -v sunshine-interventions >/dev/null; then
+if command -v sunshine-interventions >/dev/null && ls "${SUNSHINE_INTERVENTIONS_DIR:-/usr/share/sunshine/interventions.d}"/*.sh >/dev/null 2>&1; then   # a stage with nothing to do is not shown
   say "Known fixes before the update"
   sunshine-interventions run || { bad "The update is not started: a known fix failed (see above). Nothing else was changed."; offer_report; finish 1; }
 fi
@@ -528,13 +528,15 @@ arch_news() {   # prints the latest headlines; stops the update (finish) if a re
     read -rp "Have you read it and want to continue anyway? [y/N] " a; [ "${a,,}" = y ] || finish 0
   fi
 }
-nvidia_pair_check() {   # $1: names of the packages with an update. A kernel update without the matching NVIDIA module (prebuilt packages move together) boots to a black screen
-  local pair k n
-  pacman -Qq 2>/dev/null | grep -qE '^nvidia-open(-lts)?$' || return 0
-  for pair in linux:nvidia-open linux-lts:nvidia-open-lts; do k=${pair%%:*}; n=${pair##*:}
-    if grep -qx "$k" <<<"$1" && pacman -Qq "$n" >/dev/null 2>&1 && ! grep -qx "$n" <<<"$1"; then
-      bad "The update has a new $k but not yet a matching $n: the NVIDIA driver would not load. Try again in a few hours (the mirrors are still syncing)."; finish 1; fi
-  done
+nvidia_pair_check() {   # $1: names of the packages with an update. The one check of sunshine-preflight (nvidia-kernel) decides; it is absent without a prebuilt NVIDIA module
+  local msg names=$1
+  [ -n "$names" ] && command -v sunshine-preflight >/dev/null || return 0
+  # shellcheck disable=SC2086
+  msg=$(sunshine-preflight check --json --updates $names 2>/dev/null | python3 -c '
+import json, sys
+for c in json.load(sys.stdin)["checks"]:
+    if c["check"] == "nvidia-kernel" and c["state"] == "block": print(c["message"])' 2>/dev/null)
+  [ -z "$msg" ] || { bad "$msg"; finish 1; }
 }
 arch_news
 say "Checking for updates"
@@ -700,7 +702,7 @@ else bad "The system update did not finish. Nothing is broken by stopping; you c
 
 # Drivers, libraries and firmware this computer needs (sunshine-hwdetect): only after a finished system update, so kernel and modules match.
 # It asks before installing, asks separately for a graphics driver and remembers a "no".
-if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-hwdetect >/dev/null && [ -x /usr/local/bin/sunshine-drivers ]; then
+if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-hwdetect >/dev/null && [ -x /usr/local/bin/sunshine-drivers ] && [ "$(sunshine-hwdetect plan 2>/dev/null)" != "up to date" ]; then
   say "Drivers for this computer"
   /usr/local/bin/sunshine-drivers update || bad "A driver step failed (see above); the system update itself is complete."
 fi
@@ -709,7 +711,7 @@ fi
 # them again here as the updater's explicit completion step: this also covers
 # interrupted/older installs where the hook was absent or disabled. Each
 # migration records its result and is safe to re-run.
-if [ -x /usr/local/bin/sunshine-migrate ]; then
+if [ -x /usr/local/bin/sunshine-migrate ] && [ -n "$(/usr/local/bin/sunshine-migrate pending 2>/dev/null)" ]; then
   say "Applying Sunshine system migrations"
   /usr/local/bin/sunshine-migrate run || { bad "One or more Sunshine migrations need attention (see /var/log/sunshine/migrations.log); the update continues."; offer_report; migrate_failed=1; }
 fi
@@ -750,8 +752,9 @@ fi
 
 # preinstalled packages are one-time copies: after the last upgrade whatever is still one moves to its real source (Arch, Chaotic-AUR, AUR or its git)
 if [ -z "${SUNSHINE_IN_RESCUE:-}" ] && [ ! -d /run/archiso ] && command -v sunshine-sources >/dev/null; then
-  say "Preinstalled packages: moving them to their own sources"
-  sunshine-sources apply ${REAL_USER:+--user "$REAL_USER"} || bad "Some preinstalled packages could not be moved yet; they are tried again next time."
+  src_out=$(sunshine-sources apply ${REAL_USER:+--user "$REAL_USER"} 2>&1); src_rc=$?
+  if [ -n "$src_out" ]; then say "Preinstalled packages: moving them to their own sources"; printf '%s\n' "$src_out"; fi
+  [ "$src_rc" = 0 ] || bad "Some preinstalled packages could not be moved yet; they are tried again next time."
 fi
 say "Tidying up"
 command -v paccache >/dev/null && paccache -rqk2 && ok "Old package cache cleaned"
@@ -784,7 +787,7 @@ mark_update_finished() {   # what the update's own health step installed after t
   printf '[%s] [SUNSHINE] update finished: the package state is complete\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" >> "${SUNSHINE_PACMAN_LOG:-/var/log/pacman.log}"
   rm -f /var/lib/sunshine/partial_upgrade
 }
-say "Apps you chose"
+if [ -n "$(ls -A /var/lib/sunshine/pending 2>/dev/null)" ] || { [ -z "$UNATTENDED" ] && [ ! -e /var/lib/sunshine/first-update-done ]; }; then say "Apps you chose"; fi   # only when apps are queued or the first-update offer is still open
 # Stream AUR builds live instead of hiding hours of work behind `tail`. sunshine-apps writes the
 # full record to /var/log/sunshine/apps.log and prints the same progress here.
 SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps apply                      # AUR packages, setup and web apps that were waiting for the internet
