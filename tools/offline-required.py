@@ -7,8 +7,8 @@ by Calamares when online, or by sunshine-apps first-update when offline.
   tools/offline-required.py            one package per line
   tools/offline-required.py --why      package, then why
   tools/offline-required.py --write    regenerate /usr/share/sunshine/offline-payload.txt (names and reasons)
-The flavors' own "sunshine" lists (sunshine-edition-*, art) are not here: an edition package carries the identity of ONE sun and is applied by
-sunshine-flavor, never preinstalled on every target.
+The flavors' own "sunshine" lists (sunshine-edition-*, art) are not "required" here (they are in the image and listed in the payload map by ecosystem()): an edition package carries the identity of ONE sun, is applied by
+sunshine-flavor and pruned from a target whose Sun does not use it.
 """
 import glob
 import json
@@ -74,12 +74,17 @@ def ecosystem(root=ROOT):
     return out
 
 
-def write(root=ROOT):
+def payload_map(root=ROOT):
+    """What offline-payload.txt holds: the deferred extras plus the Suns' own packages (pruned from a target whose Sun does not use them)."""
     ex = extras(root)
     for n, w in ecosystem(root).items():
         ex.setdefault(n, set()).update(w)
+    return ex
+
+
+def write(root=ROOT):
     # These are offers for first update and package-selection metadata, never live-image packages.
-    PAYLOAD.write_text("".join(f"{n} {','.join(sorted(w))}\n" for n, w in sorted(ex.items())))
+    PAYLOAD.write_text("".join(f"{n} {','.join(sorted(w))}\n" for n, w in sorted(payload_map(root).items())))
 
 
 if __name__ == "__main__":

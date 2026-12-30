@@ -22,7 +22,7 @@ for d in "${SUNSHINE_LOGO_ANIM_DIR:-}" /usr/share/sunshine/logo-anim "$here/../s
   [ -n "$d" ] && [ -f "$d/play.py" ] && { anim="$d"; break; }
 done
 
-if [ -t 1 ] && [ "$splash" = 1 ] && [ -n "$anim" ] && command -v python3 >/dev/null 2>&1; then
+if [ -t 1 ] && [ "$splash" = 1 ] && [ -n "$anim" ] && command -v python3 >/dev/null 2>&1 && python3 -c 'import numpy' 2>/dev/null; then   # numpy is optional: no numpy, no animation
   python3 "$anim/play.py" --lite --splash 2>/dev/null || true      # no Pillow/numpy or an odd terminal: just carry on
 fi
 if [ -t 1 ] && [ "$ff" = 1 ] && command -v fastfetch >/dev/null 2>&1; then
