@@ -521,7 +521,8 @@ no changes made; both files were kept	no se hicieron cambios; se conservaron amb
 merged	fusionado
 could not save the merged file	no se pudo guardar el archivo fusionado
 nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano no está instalado: instala nano o una herramienta gráfica de fusión (meld, kdiff3).
-Keep the lines you want between Press Enter to open nano.	Pulsa Enter para abrir nano.
+Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Conserva las líneas que quieras entre <<<<<<< yours y >>>>>>> new, borra las marcas y luego Ctrl+O, Enter, Ctrl+X.
+Press Enter to open nano.	Pulsa Enter para abrir nano.
 markers are still in the file: nothing was changed	los marcadores siguen en el archivo: no se cambió nada
 merge did not finish; run sunshine-pacnew review again	la fusión no terminó; ejecuta sunshine-pacnew review de nuevo
 Fastfetch logos	Logos de Fastfetch
@@ -1239,7 +1240,6 @@ recorded by sunshine-migration	registrado por sunshine-migration
 inferred from the installed sun	deducido del Sol instalado
 unfinished run	ejecución sin terminar
 inherited from	heredado de
-<<<<<<< HEAD
 Compose a Sun	Crear un Sol propio
 Back	Atrás
 Next	Siguiente
@@ -1331,3 +1331,13 @@ Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood
 repositories	repositorios
 overrides	sustituciones
 repository no longer enabled	repositorio ya no habilitado
+Installing Midra (Gentoo stage3 and KDE Plasma from the binary host: 30 to 90 minutes)	Instalando Midra (Gentoo stage3 y KDE Plasma desde el host binario: de 30 a 90 minutos)
+The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back.	No se pudo acceder al AUR (error de red): los paquetes del AUR no se actualizaron; el resto de la actualización continúa. Ejecuta sunshine-update de nuevo cuando vuelva la conexión.
+The package databases could not be refreshed: the updater is not updated first; the update below tries again.	No se pudieron actualizar las bases de datos de paquetes: el actualizador no se actualiza primero; la actualización siguiente lo intenta de nuevo.
+Update canceled.	Actualización cancelada.
+booted from a snapshot (read-only): this start proves nothing about the update, nothing to do	arrancado desde una instantánea (solo lectura): este inicio no demuestra nada sobre la actualización, nada que hacer
+booted from a snapshot or the kept copy: no restart watch	arrancado desde una instantánea o la copia conservada: sin vigilancia de reinicio
+every kernel and initramfs in /boot belong together	cada kernel e initramfs en /boot van juntos
+kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	falta kernel-dirs.sh: no se pueden comprobar los kernels (sudo pacman -S sunshine-base)
+mkinitcpio failed (kept nothing half-written)	mkinitcpio falló (no se dejó nada a medio escribir)
+repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	los repositorios están en orden (core, extra, multilib, chaotic-aur, blackarch, sunshine, luego los demás)
