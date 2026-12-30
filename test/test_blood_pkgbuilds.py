@@ -25,7 +25,8 @@ class Blood(unittest.TestCase):
         for t in TOOLS:
             text = self.pkgbuild(t)
             self.assertIn(f'"$pkgdir/usr/lib/sunshine/blood/{t}"', text)
-            self.assertIn(f'ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/{t}"', text)
+            self.assertNotIn("ln -s ../shim", text, f"{t}-blood must not own the shim symlink (it would conflict with the Rust port)")
+            self.assertIn(t, (ROOT / "pkgs/sunshine-rust-switch/tools.list").read_text().split())
             self.assertRegex(text, r"(?m)^depends=\(.*'sunshine-rust-switch'")
             self.assertNotIn("/usr/local/bin", text)
 

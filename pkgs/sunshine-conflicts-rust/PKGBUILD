@@ -4,7 +4,7 @@
 # Source: ../sunshine-ferum-tools (one Cargo workspace, std only, Cargo.lock committed).
 pkgname=sunshine-conflicts-rust
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Look-ahead for pacman -Su conflicts against the known-replacements table. Rust port of sunshine-conflicts, preview: tested against the shell original, no VM evidence yet'
 arch=('x86_64')
 url='https://github.com/tak0dan/SunshineOS'
@@ -33,6 +33,4 @@ check() {
 
 package() {
   install -Dm755 "$srcdir/target/release/sunshine-conflicts" "$pkgdir/usr/lib/sunshine/rust/sunshine-conflicts"
-  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
-  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-conflicts"
 }

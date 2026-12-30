@@ -4,7 +4,7 @@
 # below by version and sha256, and the binary is built here from source with it (see docs/BLOOD-TOOLS.md for why not a prebuilt blob).
 pkgname=sunshine-prompt-blood
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 _blood=0.0.26
 pkgdesc='Switch the terminal prompt style (tokyo or pastel); user-level, no root (Blood port; the shell original stays the supported tool)'
 arch=('x86_64')
@@ -49,10 +49,9 @@ check() {
 
 package() {
   install -Dm755 "$srcdir/sunshine-prompt-blood" "$pkgdir/usr/bin/sunshine-prompt-blood"
-  # reached through the ports shim of Ferruginea's sunshine-rust-switch (chain "blood rust" on Sangvinius); the original is never touched
+  # reached through the ports shim of Ferruginea's sunshine-rust-switch (chain "blood rust" on Sangvinius); the original is never touched.
+  # The shim symlink in /usr/lib/sunshine/ferruginea/bin is owned by sunshine-rust-switch (tools.list), so -rust and -blood install together
   install -Dm755 "$srcdir/sunshine-prompt-blood" "$pkgdir/usr/lib/sunshine/blood/sunshine-prompt"
-  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
-  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-prompt"
   install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
   install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
   install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"

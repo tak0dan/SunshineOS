@@ -4,7 +4,7 @@
 # Source: ../sunshine-ferum-tools (one Cargo workspace, std only, Cargo.lock committed).
 pkgname=sunshine-clock-rust
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Is the clock usable for signatures and TLS? Rust port of sunshine-clock (check and ensure), preview: tested against the shell original, no VM evidence yet'
 arch=('x86_64')
 url='https://github.com/tak0dan/SunshineOS'
@@ -33,6 +33,4 @@ check() {
 
 package() {
   install -Dm755 "$srcdir/target/release/sunshine-clock" "$pkgdir/usr/lib/sunshine/rust/sunshine-clock"
-  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin"
-  ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/sunshine-clock"
 }

@@ -332,15 +332,21 @@ def channel(name):
 
 
 def family_url(rid):
-    """SUNSHINE_<ID>_URL of channels.conf, else the [sunshine] release address with repo-2026d turned into repo-<id>-2026d (nothing is hardcoded here)."""
+    """SUNSHINE_<ID>_URL of channels.conf, else the [sunshine] release address with repo-2026d turned into repo-<id>-2026d. A member that is
+    published from a git repository of its own names it in repos.toml (`release_repo`, same owner): the address is then
+    https://host/owner/<release_repo>/releases/download/repo-<id>-<suffix>, which is where release-family.sh publishes it."""
     url = channel(f"SUNSHINE_{rid.upper()}_URL")
     if url:
         return url
     base = channel("SUNSHINE_REPO_URL")
-    m = re.fullmatch(r"(https://.+/)repo-([^/]+)", base or "")
+    m = re.fullmatch(r"(https://[^/]+/[^/]+/)([^/]+)(/releases/download/)repo-([^/]+)", base or "")
     if not m:
-        raise Fail(f"no repository address in {CHANNELS} (install the sunshine-keyring package)")
-    return f"{m.group(1)}repo-{rid}-{m.group(2)}"
+        m2 = re.fullmatch(r"(https://.+/)repo-([^/]+)", base or "")
+        if not m2:
+            raise Fail(f"no repository address in {CHANNELS} (install the sunshine-keyring package)")
+        return f"{m2.group(1)}repo-{rid}-{m2.group(2)}"
+    rel = next((x.get("release_repo") for x in load()["repo"] if x["id"] == rid), None) or m.group(2)
+    return f"{m.group(1)}{rel}{m.group(3)}repo-{rid}-{m.group(4)}"
 
 
 def testing_url():

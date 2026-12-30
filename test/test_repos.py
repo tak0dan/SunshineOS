@@ -140,6 +140,15 @@ class FamilyMembers(Base):
         self.assertEqual(self.run_tool("sangvine", "disable").returncode, 0)
         self.assertEqual(self.order(), ["options", "core", "extra", "multilib", "chaotic-aur", "sunshine"])     # (the order fixer rewords the old "is last" comment)
 
+    def test_github_release_address_uses_the_member_repository(self):
+        """Published layout: [sunshine] is a release of tak0dan/sunshineos-repo, ferum and sangvine are releases of their own repositories."""
+        (self.t / "channels.conf").write_text("SUNSHINE_REPO_URL=https://github.com/tak0dan/sunshineos-repo/releases/download/repo-2026d\n")
+        self.sun("sol")
+        self.run_tool("ferum", "enable"); self.run_tool("sangvine", "enable")
+        conf = self.conf()
+        self.assertIn("Server = https://github.com/tak0dan/sunshine-ferum/releases/download/repo-ferum-2026d", conf)
+        self.assertIn("Server = https://github.com/tak0dan/sunshine-sangvine/releases/download/repo-sangvine-2026d", conf)
+
     def test_ferruginea_and_sangvinius_put_their_own_first(self):
         self.sun("ferruginea")
         self.run_tool("sangvine", "enable"); self.run_tool("ferum", "enable")
