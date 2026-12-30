@@ -550,9 +550,9 @@ def coredumps(ctx):
 def _gpus(ctx):
     def load():
         gpus = []
-        for l in ctx.run(["lspci", "-nnk"], 8).out.split("\n\n"):
-            if re.search(r"\[03(00|02|80)\]", l):
-                head = l.splitlines()[0]
+        for l in re.split(r"\n(?=\S)", ctx.run(["lspci", "-nnk"], 8).out or ""):   # a device block starts at each non-indented line
+            if l.strip() and re.search(r"\[03(00|02|80)\]", l):
+                head = l.strip().splitlines()[0]
                 drv = re.search(r"Kernel driver in use:\s*(\S+)", l)
                 gpus.append({"line": head, "driver": drv.group(1) if drv else "",
                              "vendor": "nvidia" if re.search(r"nvidia", head, re.I) else "amd" if re.search(r"AMD|ATI|Advanced Micro", head) else "intel" if re.search(r"Intel", head) else "other"})

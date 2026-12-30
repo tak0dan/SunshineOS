@@ -319,10 +319,11 @@ self_update() {
     if [ "$dl" != 0 ]; then
       rm -f "$log"; bad "$(loc "The new version of the updater could not be downloaded: going on with the installed one.")"
     else
-    pacman -S --noconfirm "${up[@]}" </dev/null 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
+    # --ask=4 answers "Remove X? [y/N]" with yes: sunshine-base replaces the old sunshine-modules-cleanup, --noconfirm alone would answer no and abort
+    pacman -S --noconfirm --ask=4 "${up[@]}" </dev/null 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
     if [ "$rc" != 0 ] && mapfile -t ow < <(base_adoption_args < "$log") && [ "${#ow[@]}" -gt 0 ]; then
       bad "$(loc "Files of sunshine-base copied by an older tools sync are taken over by the package.")"
-      pacman -S --noconfirm "${ow[@]}" "${up[@]}" </dev/null; rc=$?
+      pacman -S --noconfirm --ask=4 "${ow[@]}" "${up[@]}" </dev/null; rc=$?
     fi
     rm -f "$log"
     [ "$rc" = 0 ] || bad "$(loc "The updater could not be updated first: going on with the installed one.")"

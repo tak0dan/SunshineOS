@@ -263,6 +263,19 @@ class Graphics(unittest.TestCase):
             self.assertEqual((r.status, r.reason), ("not-applicable", "no NVIDIA GPU detected"))
             self.assertEqual(f.run("hybrid-graphics").status, "not-applicable")
 
+    def test_real_lspci_nnk_hybrid_gtx1650ti(self):
+        real = ("00:02.0 VGA compatible controller [0300]: Intel Corporation CometLake-H GT2 [UHD Graphics] [8086:9bc4] (rev 05)\n"
+                "\tSubsystem: Lenovo Device [17aa:22c0]\n\tKernel driver in use: i915\n\tKernel modules: i915\n"
+                "01:00.0 3D controller [0302]: NVIDIA Corporation TU117M [GeForce GTX 1650 Ti Mobile] [10de:1f95] (rev a1)\n"
+                "\tSubsystem: Lenovo Device [17aa:22c0]\n\tKernel driver in use: nouveau\n\tKernel modules: nouveau\n")
+        with Fake() as f:
+            f.says("lspci", real)
+            f.tool("pacman", "exit 1")
+            r = f.run("nvidia")
+            self.assertNotEqual(r.status, "not-applicable")
+            self.assertIn("nouveau", r.reason)
+            self.assertIn("2 GPU(s)", f.run("gpu-driver").reason)
+
     def test_no_lspci(self):
         with Fake() as f:
             self.assertIn("lspci is not installed", f.run("gpu-driver").reason)
