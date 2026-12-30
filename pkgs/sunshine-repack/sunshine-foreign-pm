@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# apt, apt-get, aptitude, dnf, yum and dpkg are not the package managers of this system (it is Arch based). This one script answers to
+# all of those names (symlinks): it says what to use instead, and a .deb/.rpm file named on the command line is repacked, not refused.
+for lib in /usr/lib/sunshine/common.sh /usr/local/lib/sunshine/common.sh; do [ -r "$lib" ] && { . "$lib"; break; }; done
+declare -F loc >/dev/null || loc() { printf '%s' "$*"; }
+GUIDE=https://tak0dan.github.io/sunshine-store/install-software.html
+me=${0##*/}; files=(); word=
+for a in "$@"; do
+  case $a in *.deb|*.rpm) [ -f "$a" ] && files+=("$a");; -*|install|remove|purge|search|update|upgrade|-i) ;; *) [ -n "$word" ] || word=$a;; esac
+done
+printf '\n'"$(loc 'SunshineOS is Arch based: %s is not a package manager of this system.')"'\n' "$me" >&2
+if [ "${#files[@]}" -gt 0 ]; then
+  printf '%s\n\n' "$(loc 'A downloaded .deb or .rpm file is repacked into a normal pacman package instead, after you confirm:')" >&2
+  exec sunshine-repack-open "${files[@]}"
+fi
+{
+  printf '\n%s\n' "$(loc 'Ways to install software here:')"
+  printf '  - %s\n' "$(loc 'Sunshine Store, the graphical app store: open it from the menu or run `sunshine-store`')"
+  printf '  - %s\n' "$(loc 'pacman and paru: Arch repositories and the AUR, for example `paru -S name`')"
+  printf '  - %s\n' "$(loc 'uni: one command for many sources, for example `uni install name`')"
+  printf '  - %s\n' "$(loc 'Flatpak: `flatpak install flathub name`')"
+  printf '  - %s\n' "$(loc 'A .deb or .rpm file you downloaded: run it (`chmod +x file.deb && ./file.deb`) or double-click it')"
+  [ -n "$word" ] && printf '\n%s\n' "$(loc 'To look for it: `pacman -Ss name`' | sed "s/name/$(printf '%s' "$word" | sed 's/[^A-Za-z0-9._+-]//g')/")"
+  printf '\n%s %s\n\n' "$(loc 'Guide for newcomers:')" "$GUIDE"
+} >&2
+exit 1

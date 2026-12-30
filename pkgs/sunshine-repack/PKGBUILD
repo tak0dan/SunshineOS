@@ -1,0 +1,23 @@
+# Maintainer: tak0dan
+pkgname=sunshine-repack
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Run a .deb or .rpm on SunshineOS: repack it into a pacman package after a risk check, and explain apt/dnf"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
+depends=('python>=3.11' 'libarchive' 'pacman' 'fakeroot' 'binutils' 'rpm-tools' 'sudo' 'sunshine-base')
+optdepends=('namcap: lint the generated package' 'distrobox: the safe fallback for files that cannot be repacked')
+install=sunshine-repack.install
+conflicts=('apt' 'aptitude' 'dpkg' 'dnf' 'yum')   # the stubs take these command names; a real one is a file conflict anyway
+source=(sunshine-repack.install debrepack.py sunshine-repack-open sunshine-foreign-pm sunshine-repack.conf sunshine-repack.desktop)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 debrepack.py "$pkgdir/usr/lib/sunshine-repack/debrepack.py"
+  install -Dm755 sunshine-repack-open "$pkgdir/usr/bin/sunshine-repack-open"
+  install -Dm755 sunshine-foreign-pm "$pkgdir/usr/bin/sunshine-foreign-pm"
+  for n in apt apt-get aptitude dnf yum dpkg; do ln -s sunshine-foreign-pm "$pkgdir/usr/bin/$n"; done
+  install -Dm644 sunshine-repack.conf "$pkgdir/usr/lib/binfmt.d/sunshine-repack.conf"
+  install -Dm644 sunshine-repack.desktop "$pkgdir/usr/share/applications/sunshine-repack.desktop"
+}
