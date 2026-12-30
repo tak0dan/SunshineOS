@@ -1,0 +1,9 @@
+{
+ "bg":        {"kind": "surface", "lightness": 0.21},
+ "bg_dim":    {"kind": "surface", "lightness": 0.17},
+ "text":      {"kind": "text", "on": "bg", "min_contrast": 7.0},
+ "text_dim":  {"kind": "text", "on": "bg", "min_contrast": 4.5},
+ "accent":    {"kind": "accent", "on": "bg", "min_contrast": 3.0},
+ "inactive":  {"kind": "neutral", "on": "bg_dim", "min_contrast": 1.5},
+ "urgent":    {"kind": "accent", "on": "bg", "min_contrast": 3.0, "hue_ref": "#e5484d"}
+}

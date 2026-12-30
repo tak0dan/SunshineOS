@@ -1,0 +1,6 @@
+{
+ "panel_bg":   {"kind": "surface", "lightness": 0.21},
+ "panel_fg":   {"kind": "text", "on": "panel_bg", "min_contrast": 7.0},
+ "panel_dim":  {"kind": "text", "on": "panel_bg", "min_contrast": 4.5},
+ "accent":     {"kind": "accent", "on": "panel_bg", "min_contrast": 3.0}
+}
