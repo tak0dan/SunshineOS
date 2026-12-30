@@ -168,3 +168,9 @@ def test_verifier_waits_for_startup_jobs_and_reports_them_when_boot_never_finish
     assert "timeout 1200 systemctl is-system-running --wait" in command
     assert "systemctl list-jobs" in command and "by name" in command
     assert command.index("is-system-running --wait") < command.index('"$state" = running')
+
+
+def test_user_ssh_budget_grows_with_the_key_delay():
+    slow, fast = probe.user_ssh_budget({"QVM_KEY_DELAY": "0.6"}), probe.user_ssh_budget({})
+    assert slow > fast >= 180
+    assert slow >= 3 * (170 * 0.6)   # three typed attempts fit
