@@ -67,6 +67,24 @@ def test_cmd_cli(tmp_path):
     assert run("backup", "restore", "12") == "4 12\n" and run("update", "run") == "6 0\n" and run() == "0 0\n"
 
 
+@pytest.mark.parametrize("cc", ["gcc", "clang"])
+def test_cmd_arg_memory_safe(tmp_path, cc):
+    """sun_cmd_arg never reads past a short command ("doctor", "restore") and a long digit string saturates instead of overflowing; ASan+UBSan"""
+    if not __import__("shutil").which(cc):
+        pytest.skip(cc + " missing")
+    exe = tmp_path / "cli"
+    subprocess.run([cc, "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-I", str(SRC / "cmd"), "-o", str(exe), str(SRC / "cmd" / "cmd_cli.c")], check=True)
+
+    def run(*a):
+        r = subprocess.run([exe, *a], capture_output=True, text=True)
+        assert r.returncode == 0 and not r.stderr, r.stderr
+        return r.stdout
+    assert run("doctor") == "1 0\n" and run("restore") == "0 0\n" and run("restore", "12") == "0 0\n"
+    assert run("backup", "restore", "12") == "4 12\n" and run("backup", "restore", "-7") == "4 -7\n"
+    assert run("backup", "restore", "9" * 30) == "4 2147483647\n" and run("backup", "restore", "-" + "9" * 30) == "4 -2147483647\n"
+    assert run("backup", "restore", "2147483647") == "4 2147483647\n" and run("backup", "restore", "2147483648") == "4 2147483647\n"
+
+
 def test_undocheck_cli(tmp_path):
     exe = build(tmp_path, "undocheck", "undocheck_cli.c")
     f = tmp_path / "Undo.HC"
