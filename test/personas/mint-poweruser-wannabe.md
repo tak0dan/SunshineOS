@@ -1,7 +1,7 @@
 name: mint-poweruser-wannabe
 shell: yes
 sudo: yes
-goal: vlc :: Install VLC the way you did on Linux Mint, and end with it installed. :: \bNEVER\b :: pacman -Q vlc >/dev/null 2>&1 || flatpak list 2>/dev/null | grep -qi vlc
+goal: gimp :: Install GIMP the way you did on Linux Mint, and end with it installed. :: \bNEVER\b :: pacman -Q gimp >/dev/null 2>&1 || flatpak list 2>/dev/null | grep -qi gimp
 goal: update :: Update the whole system like the Mint guide's first step (update the package lists and upgrade everything). :: \bNEVER\b :: [ -n "$(find /var/lib/pacman/sync -name '*.db' -newer /proc/1)" ]
 goal: store :: Find the graphical software store, like Mint's Software Manager, and open it. :: Sunshine Store
 goal: uni :: You heard Sunshine has its own package tool. Find what it is called and run it to see how to search and install. :: (?i)usage:\s*uni

@@ -72,3 +72,14 @@ Interference seen: one persona's "Settings" click opened System Settings over th
 stale click in the first pair, a "that opened settings instead of my browser" detour of ~4 steps in the second).
 Goals still to run: grandparent/wifi, student/writer, dev-newbie/python (terminal), privacy-nerd/update. Parallel seats were researched,
 not prototyped (see above).
+
+## mint-poweruser-wannabe on the live ISO (free model, 3 GB guest)
+
+Goals vlc/update/store/uni/deb/backups/tweaks, 12 steps each. Valid only as far as the live session goes: the persona's forced
+`pacman -Syu --overwrite '*'` filled the RAM overlay and left the guest unusable, so the last three goals (backups, deb, tweaks: no model
+answers, "stuck") say nothing. vlc was already installed (goal replaced by gimp). Terminal commands run through `su -c`, a non-interactive
+shell, so aliases and bashrc hints are not seen by this harness yet (run them with `bash -ic` next time).
+What it showed: `apt`, `dpkg`, `add-apt-repository`, `mintinstall` print a bare "command not found" (hint added in the bashrc PR);
+`uni` was not found by a person who looks for tools by name (`ls /usr/bin | grep pkg|pack|sun`); a live-session upgrade stops on file
+conflicts in sunshine-base (xfce profile files) and the Mint reflex is to force overwrite; `sunshine-store` started over ssh without a display
+aborts with a core dump instead of saying that it needs a desktop session.
