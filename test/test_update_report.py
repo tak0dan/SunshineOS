@@ -38,11 +38,11 @@ class Offer(unittest.TestCase):
             self.assertIn("END", out)
 
     def test_every_failed_transaction_offers_it(self):
-        for message in ("you can run the update again.", "then run the update again."):
-            self.assertRegex(SCRIPT, re.escape(message) + r'"; offer_report; finish 1')
+        self.assertRegex(SCRIPT, r'you can run the update again\."; offer_report; finish 1')
+        self.assertRegex(SCRIPT, r'then run the update again\.[^\n]*\n\s*offer_report; finish 1')   # the failed-sync message now ends a multi-line block
         # a failed migration does not stop the later steps; the run still ends with an error
         self.assertIn('the update continues."; offer_report; migrate_failed=1', SCRIPT)
-        self.assertIn('finish "${migrate_failed:-0}"', SCRIPT)
+        self.assertIn('run_rc=${migrate_failed:-0}', SCRIPT)   # the run's exit status now goes through run_rc
 
 
 if __name__ == "__main__":
