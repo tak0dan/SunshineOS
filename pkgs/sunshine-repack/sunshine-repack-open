@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Run a .deb or .rpm on SunshineOS:   sunshine-repack-open [--allow-unresolved] FILE...
+# Called by the kernel (binfmt_misc: you typed ./file.deb), by the file manager (double-click) and by the apt/dnf/dpkg answers.
+# It repacks the file into a normal pacman package (debrepack.py), shows what it found and asks before it installs anything.
+for lib in /usr/lib/sunshine/common.sh /usr/local/lib/sunshine/common.sh; do [ -r "$lib" ] && { . "$lib"; break; }; done
+declare -F loc >/dev/null || loc() { printf '%s' "$*"; }
+GUIDE=https://tak0dan.github.io/sunshine-store/install-software.html
+LIB=${SUNSHINE_REPACK_LIB:-/usr/lib/sunshine-repack/debrepack.py}
+extra=(); [ "${1:-}" = --allow-unresolved ] && { extra=(--allow-unresolved); shift; }
+pause() { [ -n "${SUNSHINE_REPACK_PAUSE:-}" ] && { printf '%s' "$(loc 'Press Enter to close.')"; read -r _; }; return 0; }
+[ $# -gt 0 ] || { echo "usage: sunshine-repack-open [--allow-unresolved] FILE.deb|FILE.rpm..." >&2; exit 2; }
+rc=0
+for f in "$@"; do
+  [ -f "$f" ] || { printf '%s %s\n' "$(loc 'Not a file:')" "$f" >&2; rc=1; continue; }
+  printf '\n%s\n' "$(loc 'UNVERIFIED THIRD-PARTY PACKAGE')"
+  printf '  - %s\n' "$(loc 'This file was made for Debian, Ubuntu or Fedora, not for SunshineOS.')"
+  printf '  - %s\n' "$(loc 'It is repacked as it is into a pacman package. Nothing from it runs during the repack, and its own install scripts are never run.')"
+  printf '  - %s\n' "$(loc 'Once installed it runs with your rights. Install only files from a source you trust.')"
+  mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"; d=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/sunshine-repack.XXXXXX") || { rc=1; continue; }
+  log=$(python3 -I "$LIB" "$f" --out "$d" "${extra[@]}" 2>&1); st=$?
+  log=$(printf '%s\n' "$log" | grep -v '^UNVERIFIED\|^Safer:\|^PKGBUILD written')
+  if [ "$st" -ne 0 ]; then
+    printf '\n%s\n%s\n' "$(loc 'Not installed. This file cannot be repacked safely:')" "$log"
+    printf '\n%s\n' "$(loc 'Safer ways: the Sunshine Store, a Flatpak or an AppImage from the maker, or `distrobox` with the distribution the file was made for.')"
+    printf '%s %s\n' "$(loc 'Guide for newcomers:')" "$GUIDE"
+    rm -rf "$d"; rc=2; continue
+  fi
+  name=$(sed -n "s/^pkgname=//p" "$d/PKGBUILD"); ver=$(sed -n "s/^pkgver=//p" "$d/PKGBUILD")
+  printf '\n%s %s %s\n' "$(loc 'Ready to install:')" "$name" "$ver"
+  printf '  %s %s\n' "$(loc 'Needs:')" "$(sed -n 's/^depends=(\(.*\))/\1/p' "$d/PKGBUILD")"
+  [ -n "$log" ] && printf '%s\n' "$log" | sed 's/^/  ! /'
+  printf '  %s %s\n' "$(loc 'The recipe you can read first:')" "$d/PKGBUILD"
+  ans=; read -r -p "$(loc 'Build and install it? [y/N] ')" ans
+  case $ans in y|Y|yes) ;; *) printf '%s\n' "$(loc 'Nothing was installed.')"; rm -rf "$d"; continue;; esac
+  if python3 -I "$LIB" "$f" --out "$d" --install "${extra[@]}"; then
+    printf '%s %s\n' "$(loc 'Installed. Remove it later with:')" "sudo pacman -R $name"; rm -rf "$d"
+  else
+    printf '%s\n' "$(loc 'The build or the install failed; the recipe was kept for a look.')" >&2; rc=1
+  fi
+done
+pause
+exit $rc

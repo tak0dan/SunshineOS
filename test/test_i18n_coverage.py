@@ -8,7 +8,7 @@ import unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 I18N = REPO / "overlay/system/usr/share/sunshine/i18n"
 LANGS = ("uk", "es", "fr")
-DIRS = ("overlay/system/usr/local/bin", "overlay/system/usr/local/lib/sunshine", "profile/airootfs/usr/local/bin", "profile/airootfs/usr/local/lib/sunshine")
+DIRS = ("pkgs/sunshine-repack", "overlay/system/usr/local/bin", "overlay/system/usr/local/lib/sunshine", "profile/airootfs/usr/local/bin", "profile/airootfs/usr/local/lib/sunshine")
 SH = re.compile(r"""\b(?:say|sec|ok|bad|loc|warn|sun_sec|sun_bullet|sun_wait|sun_run|sun_confirm)\s+(?:"([^"$`\\]+)"|'([^']+)')""")
 SH2 = re.compile(r"""\bsun_item\s+\w+\s+(?:"([^"$`\\]+)"|'([^']+)')|\bsun_step\s+\S+\s+\S+\s+(?:"([^"$`\\]+)"|'([^']+)')""")
 PY2 = re.compile(r"""\.(?:sec|ok|warn|bad|info|fixed|bullet|confirm|run|working|lead_ok|lead_bad)\(\s*(?:"([^"\\]+)"|'([^'\\]+)')|\.item\(\s*["']\w+["']\s*,\s*(?:"([^"\\]+)"|'([^'\\]+)')|\.step\(\s*[^,]+,\s*[^,]+,\s*(?:"([^"\\]+)"|'([^'\\]+)')""")

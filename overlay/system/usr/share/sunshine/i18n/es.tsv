@@ -1341,3 +1341,28 @@ every kernel and initramfs in /boot belong together	cada kernel e initramfs en /
 kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	falta kernel-dirs.sh: no se pueden comprobar los kernels (sudo pacman -S sunshine-base)
 mkinitcpio failed (kept nothing half-written)	mkinitcpio falló (no se dejó nada a medio escribir)
 repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	los repositorios están en orden (core, extra, multilib, chaotic-aur, blackarch, sunshine, luego los demás)
+SunshineOS is Arch based: %s is not a package manager of this system.	SunshineOS está basado en Arch: %s no es un gestor de paquetes de este sistema.
+A downloaded .deb or .rpm file is repacked into a normal pacman package instead, after you confirm:	En su lugar, un archivo .deb o .rpm descargado se reempaqueta como un paquete normal de pacman, tras tu confirmación:
+Ways to install software here:	Formas de instalar software aquí:
+Sunshine Store, the graphical app store: open it from the menu or run `sunshine-store`	Sunshine Store, la tienda gráfica de aplicaciones: ábrela desde el menú o ejecuta `sunshine-store`
+pacman and paru: Arch repositories and the AUR, for example `paru -S name`	pacman y paru: repositorios de Arch y el AUR, por ejemplo `paru -S name`
+uni: one command for many sources, for example `uni install name`	uni: un solo comando para muchas fuentes, por ejemplo `uni install name`
+Flatpak: `flatpak install flathub name`	Flatpak: `flatpak install flathub name`
+A .deb or .rpm file you downloaded: run it (`chmod +x file.deb && ./file.deb`) or double-click it	Un archivo .deb o .rpm que descargaste: ejecútalo (`chmod +x file.deb && ./file.deb`) o haz doble clic en él
+To look for it: `pacman -Ss name`	Para buscarlo: `pacman -Ss name`
+Guide for newcomers:	Guía para quienes empiezan:
+Press Enter to close.	Pulsa Intro para cerrar.
+Not a file:	No es un archivo:
+UNVERIFIED THIRD-PARTY PACKAGE	PAQUETE DE TERCEROS SIN VERIFICAR
+This file was made for Debian, Ubuntu or Fedora, not for SunshineOS.	Este archivo se hizo para Debian, Ubuntu o Fedora, no para SunshineOS.
+It is repacked as it is into a pacman package. Nothing from it runs during the repack, and its own install scripts are never run.	Se reempaqueta tal cual como paquete de pacman. Nada de él se ejecuta durante el reempaquetado y sus propios scripts de instalación nunca se ejecutan.
+Once installed it runs with your rights. Install only files from a source you trust.	Una vez instalado se ejecuta con tus permisos. Instala solo archivos de una fuente de confianza.
+Not installed. This file cannot be repacked safely:	No se instaló. Este archivo no se puede reempaquetar de forma segura:
+Safer ways: the Sunshine Store, a Flatpak or an AppImage from the maker, or `distrobox` with the distribution the file was made for.	Formas más seguras: la Sunshine Store, un Flatpak o un AppImage del autor, o `distrobox` con la distribución para la que se hizo el archivo.
+Ready to install:	Listo para instalar:
+Needs:	Necesita:
+The recipe you can read first:	La receta que puedes leer antes:
+Build and install it? [y/N] 	¿Compilar e instalar? [y/N] 
+Nothing was installed.	No se instaló nada.
+Installed. Remove it later with:	Instalado. Puedes quitarlo más tarde con:
+The build or the install failed; the recipe was kept for a look.	Falló la compilación o la instalación; se conservó la receta para que la revises.

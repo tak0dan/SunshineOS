@@ -1341,3 +1341,28 @@ every kernel and initramfs in /boot belong together	chaque noyau et initramfs da
 kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh est absent : les noyaux ne peuvent pas être vérifiés (sudo pacman -S sunshine-base)
 mkinitcpio failed (kept nothing half-written)	mkinitcpio a échoué (rien de à moitié écrit n'a été conservé)
 repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	les dépôts sont dans l'ordre (core, extra, multilib, chaotic-aur, blackarch, sunshine, puis les autres)
+SunshineOS is Arch based: %s is not a package manager of this system.	SunshineOS est basé sur Arch : %s n'est pas un gestionnaire de paquets de ce système.
+A downloaded .deb or .rpm file is repacked into a normal pacman package instead, after you confirm:	À la place, un fichier .deb ou .rpm téléchargé est reconditionné en paquet pacman normal, après votre confirmation :
+Ways to install software here:	Façons d'installer des logiciels ici :
+Sunshine Store, the graphical app store: open it from the menu or run `sunshine-store`	Sunshine Store, la boutique d'applications graphique : ouvrez-la depuis le menu ou lancez `sunshine-store`
+pacman and paru: Arch repositories and the AUR, for example `paru -S name`	pacman et paru : dépôts Arch et AUR, par exemple `paru -S name`
+uni: one command for many sources, for example `uni install name`	uni : une seule commande pour de nombreuses sources, par exemple `uni install name`
+Flatpak: `flatpak install flathub name`	Flatpak : `flatpak install flathub name`
+A .deb or .rpm file you downloaded: run it (`chmod +x file.deb && ./file.deb`) or double-click it	Un fichier .deb ou .rpm téléchargé : lancez-le (`chmod +x file.deb && ./file.deb`) ou double-cliquez dessus
+To look for it: `pacman -Ss name`	Pour le chercher : `pacman -Ss name`
+Guide for newcomers:	Guide pour les débutants :
+Press Enter to close.	Appuyez sur Entrée pour fermer.
+Not a file:	Ce n'est pas un fichier :
+UNVERIFIED THIRD-PARTY PACKAGE	PAQUET TIERS NON VÉRIFIÉ
+This file was made for Debian, Ubuntu or Fedora, not for SunshineOS.	Ce fichier a été conçu pour Debian, Ubuntu ou Fedora, pas pour SunshineOS.
+It is repacked as it is into a pacman package. Nothing from it runs during the repack, and its own install scripts are never run.	Il est reconditionné tel quel en paquet pacman. Rien n'est exécuté pendant le reconditionnement et ses propres scripts d'installation ne sont jamais lancés.
+Once installed it runs with your rights. Install only files from a source you trust.	Une fois installé, il s'exécute avec vos droits. N'installez que des fichiers d'une source de confiance.
+Not installed. This file cannot be repacked safely:	Non installé. Ce fichier ne peut pas être reconditionné en toute sécurité :
+Safer ways: the Sunshine Store, a Flatpak or an AppImage from the maker, or `distrobox` with the distribution the file was made for.	Moyens plus sûrs : la Sunshine Store, un Flatpak ou un AppImage de l'éditeur, ou `distrobox` avec la distribution pour laquelle le fichier a été conçu.
+Ready to install:	Prêt à installer :
+Needs:	Nécessite :
+The recipe you can read first:	La recette que vous pouvez lire avant :
+Build and install it? [y/N] 	Construire et installer ? [y/N] 
+Nothing was installed.	Rien n'a été installé.
+Installed. Remove it later with:	Installé. Vous pourrez le retirer plus tard avec :
+The build or the install failed; the recipe was kept for a look.	La construction ou l'installation a échoué ; la recette a été conservée pour examen.
