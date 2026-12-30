@@ -36,7 +36,7 @@ Build and install it? [y/N]
 ```
 A refusal prints the reasons, then "Safer ways: the Sunshine Store, a Flatpak or an AppImage from the maker, or `distrobox`..." and the guide link. Strings are `loc` keys in the repo's i18n tsv (uk, es, fr, de).
 
-## Pipeline (`debrepack.py`, ~340 lines, stdlib only)
+## Pipeline (`debrepack.py`, ~365 lines, stdlib only)
 
 1. **Inspect, no execution.** `bsdtar` (libarchive reads ar, rpm/cpio, gz/xz/zst) normalises the data payload to one plain tar; metadata comes from `control` (deb) or `rpm -qp` (rpm). Maintainer scripts are only *read*.
 2. **Refuse or plan.** Rules below. Every refusal is listed at once, nothing is half-done.
@@ -59,7 +59,7 @@ An unverified binary stays an unverified binary: the tool never claims otherwise
 
 | file | result |
 |---|---|
-| `cowsay_3.03+dfsg2-8_all.deb` (Debian pool, pure Perl + data) | `cowsay-deb 3.03+dfsg2-8`: `depends=(perl perl-text-charwidth)`; `pacman -U`, `cowsay -f tux "deb ok"` works, `pacman -Qo /usr/bin/cowsay` -> `cowsay-deb`, `pacman -R` removes it. namcap: only "perl dependency may not be needed" style warnings and an *optional* python detection for an example script in `/usr/share/doc`; no errors on license (uses `LicenseRef-unknown` after namcap flagged `custom`). |
+| `cowsay_3.03+dfsg2-8_all.deb` (Debian pool, pure Perl + data) | `cowsay-deb 3.03+dfsg2-8`: `depends=(perl perl-text-charwidth)`; `pacman -U`, `cowsay -f tux "deb ok"` works, `pacman -Qo /usr/bin/cowsay` -> `cowsay-deb`, `pacman -R` removes it. namcap: missing Maintainer tag, "perl may not be needed" warnings, and one `E`: python is used by an example script in `/usr/share/doc` and is not a dependency (accepted: an optional example). It first flagged `license=(custom)`; now `LicenseRef-unknown`. |
 | `cowsay-3.8.4-5.fc44.noarch.rpm` (Fedora releases) | `cowsay-rpm 3.8.4-5`, `license=(GPL-2.0-or-later)`, `depends=(bash perl)`; install, run, remove round trip OK; two empty-directory warnings from namcap. |
 | `sudo_1.9.17p2-14_amd64.deb` | refused (above). |
 | synthetic deb with `postinst`: `useradd -r svc; systemctl enable evil` | refused: `maintainer script postinst does more than pacman hooks do: useradd -r svc; systemctl enable evil`. |
