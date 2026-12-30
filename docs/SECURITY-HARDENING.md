@@ -1,10 +1,16 @@
 # SunshineOS security hardening: threat model and design
 
-Status: **design for owner review** (stage 0/1). Nothing in this document is "unbreakable"; section 7 lists what is **not** achieved.
+Status: **design, owner decisions recorded** (section 8: everything is prompted). Nothing in this document is "unbreakable"; section 7 lists what is **not** achieved.
 Implementation lives in `pkgs/sunshine-base/secure/` (stage 2) and ships inside `sunshine-base`.
 
 Owner's request: *hardening of password encryption and storage, double encryption mechanisms (+ custom pepper + salt); SunshineOS has to be
 greatly protected, with a higher protection level than the Linux alternatives.*
+
+**How that request is read here (research-checked, 2026-12-30).** The unqualified claim "higher than *all* Linux alternatives" is **not** made and
+cannot be made: Qubes (VM compartmentalisation), Fedora Silverblue/Kinoite or Ubuntu Core with Secure Boot + TPM2 full-disk encryption, and
+verified-boot systems protect against attackers this design does not. The defensible claim is narrower: *a stronger default credential-at-rest
+protection than mainstream desktop distributions* (a keyed login hash with a pepper kept outside `/etc/shadow`, a vault, and a LUKS2 option), for
+the people who choose it. Section 4 and section 7 list where it is equal and where it is weaker. Prior art and sources: `research/platform/hardening.md`.
 
 Scope: login passwords, disk encryption, per-user secrets, stored credentials of the Store/Care tools, Wi-Fi/VPN secrets.
 Out of scope: the owner's package-signing material (separate process, never on installed systems).
@@ -49,6 +55,23 @@ No home-made primitives. Used: libxcrypt/yescrypt (what `pam_unix` already uses)
 (cryptsetup), systemd-cryptenroll (TPM2/FIDO2), `systemd-creds` / tpm2-tools (sealing), the kernel keyring (`add_key(2)`), libsecret/KWallet,
 fscrypt or systemd-homed for Layer 2.
 
+### 3.0 Everything is prompted (owner decision, 2026-12-30)
+
+Nothing in this document is mandatory and nothing is switched on silently. SunshineOS installs as **generic Arch with basic protection** (the stock
+yescrypt login hash, no PAM change, no pepper) when the user declines, and that is a complete, supported system.
+
+* **Installer**: a "Protection" page with two equal choices. *Basic protection* (first-class; nothing else changes) and *extra protection* (pepper +
+  recovery code). The page opens on basic protection (`defaultPeppered: false` in `sunshinesecure.conf`; the protected choice may be made the default
+  once the VM gate has run). Disk encryption is offered by the partition page; LUKS2 + a separate unencrypted `/boot` is the recommended encrypted layout
+  (section 3.2) and is not forced.
+* **Command line**: `sunshine-secure enable` explains the trade-off and asks (default *no*); without a terminal it refuses unless the caller passes
+  `--yes` together with a recovery code the user already acknowledged (`--recovery-code-fd`). Declining changes nothing.
+* **Acknowledgement and fail-closed apply only after opt-in.** After consent a new pepper's recovery code is shown and the user types its last four
+  characters back *before any file is written*; a wrong answer leaves the system untouched. Once enabled, an unavailable pepper refuses the login
+  (fail closed) and the recovery code is the way back.
+* The installer page generates the code in the live system (`sunshine-secure gen-code`, written nowhere), keeps it in a 0600 file under `/run` until the
+  install job imports it into the new system and shreds it. If anything fails in that job the installation still succeeds with basic protection.
+
 ### 3.1 Login password storage ("pepper + salt + memory-hard")
 
 For a peppered account the stored value in `/etc/shadow` is the ordinary libxcrypt string for the *pre-hashed* password:
@@ -64,6 +87,11 @@ shadow   = crypt_r( prehash, "$y$<cost>$<per-user random salt, 128 bit from getr
 * cost: yescrypt cost class tuned at install/first boot to **~0.5 s on that machine for the standard profile and ~1 s for max**, stored inside the `$y$` string, re-tuned by a Care task (`sunshine-secure doctor` reports "hash cost lower than target"; `rotate-cost` re-hashes on next successful login, which is the only time the plaintext exists).
   Reference points: OWASP minimum Argon2id m=19 MiB,t=2,p=1 (equivalent classes: 46 MiB/t=1, 12 MiB/t=3, 9 MiB/t=4, 7 MiB/t=5); RFC 9106 section 4 recommends m=2 GiB,t=1,p=4 first, m=64 MiB,t=3,p=4 as the memory-constrained second choice. Debian/Arch/Fedora ship yescrypt `$y$j9T$` (about 4 MiB class, a few ms to tens of ms); the Sunshine target is two orders of magnitude more expensive per guess.
   yescrypt is kept (not argon2 in shadow) because it is the only memory-hard hash `pam_unix`/`chpasswd`/`passwd` already support without replacing glibc/libxcrypt; argon2id is used where a tool controls the KDF (LUKS2, vault).
+* **Order versus OWASP.** The OWASP Password Storage Cheat Sheet applies the pepper *after* the slow hash (hash, then HMAC) and keeps it in a vault/HSM.
+  Here the HMAC comes *first* and the slow hash second, because `/etc/shadow` must still hold one ordinary `$y$` string that `pam_unix`, `passwd` and
+  `chpasswd` understand; hashing first would need a second stored value. Both orders keep the pepper out of reach of a stolen hash file; the cost of
+  ours is that rotating the pepper needs each user's next login. The Argon2id numbers quoted in this document (OWASP 19 MiB / t=2 / p=1, RFC 9106) are
+  from memory and must be re-checked against the current OWASP page before they are used as a standard; the vault uses 64 MiB / t=3 / p=4.
 * Which accounts are peppered is recorded in `/etc/sunshine/secure/accounts` (root 0600: `user pepper_version`), because a `$y$` string cannot carry the flag. Unlisted accounts take the plain `pam_unix` path (migration, system accounts, no pepper available).
 
 **PAM integration (feasible without touching glibc/libxcrypt).** One small C module/helper pair, `pam_sunshine_pepper.so` and a checker
@@ -202,10 +230,17 @@ Each threat has a test or a documented non-goal (`test/test_secure_*.py`, `pkgs/
 * Authenticated disk integrity, verified boot of `/usr`, and a secure element are not provided.
 * Layer 2 does not protect data of a logged-in user, and does not protect from the owner's own keylogger.
 
-## 8. Decisions needed from the owner
+## 8. Owner decisions (recorded 2026-12-30)
 
-1. **Installer moves from LUKS1+encrypted /boot to LUKS2 + separate /boot** in the standard profile? (Required for argon2id and TPM2/FIDO2; GRUB cannot open argon2id LUKS2 keyslots.) Recommendation: yes, with Secure Boot-signed UKI optional.
-2. Pepper default: **on** for new installs (recommended) / opt-in only?
-3. Layer 2: ship the secrets vault (recommended) and offer systemd-homed only as a maximum-profile option?
-4. Failure behaviour when the pepper cannot be unsealed: **fail closed with recovery code** (recommended) vs. fall back to LUKS-gated break-glass only.
-5. Recovery code printed at install: mandatory acknowledgement or skippable?
+1. **LUKS1 + encrypted /boot -> LUKS2 + separate /boot**: yes, as the *recommended encrypted layout*, offered not forced. GRUB 2.14's LUKS2/argon2id
+   support is mixed in practice (signed Ubuntu GRUB lacks the module; Manjaro and Arch reports of argon2id keys failing), so the preferred pattern is an
+   unencrypted separate `/boot` protected by Secure Boot + a signed UKI, with a LUKS2 argon2id root unlocked by TPM2 (`systemd-cryptenroll`, PCR 7 +
+   PIN). Those research notes come from search results and memory, not from tests on this project.
+2. **Pepper**: **prompted** (corrected from "default on"). The protected choice may be the prompt default; declining leaves stock yescrypt.
+3. **Vault**: shipped (package `sunshine-secure`), off until a user runs `sunshine-secure vault init`.
+4. **Pepper unavailable**: fail closed, the recovery code is the way back. Applies **only after the user opted in**.
+5. **Recovery-code acknowledgement**: mandatory **inside the opt-in flow** (installer page and `enable`); not applicable when the user declines.
+
+Open after this round: whether the page should open on the protected choice (currently basic, until the VM gate has run); the LUKS2 + separate `/boot`
+partitioning page (see 9.6: not implemented).
+
