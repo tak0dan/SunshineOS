@@ -19,8 +19,8 @@ The family keeps these and names them. Nothing is renamed.
 | `sunshine-repo` | Arch (Sol, Betelgeuse, Capella, Polaris, Canopus, Eliz, Priorus' Arch half) | the existing pacman `[sunshine]` repository plus the tools channel | unchanged: `repo-2026d`, `tools-2026d`, section `[sunshine]` | implemented (it is the repository in use) |
 | `sunshine-repo-gentoo` | Gentoo (Midra, Priorus' Portage half) | portage overlay `sunshine-gentoo` | git `tak0dan/sunshine-repo-gentoo` (root = overlay), tag `repo-gentoo-2026d`, signed tarball | skeleton, generator tested; the git repository does not exist yet |
 | `sunshine-repo-nix` | Nix (Eirwen, Sirius) | overlay + flake `sunshine-nix` | git `tak0dan/sunshine-repo-nix` (root = flake), tag `repo-nix-2026d`, signed tarball | skeleton, generator tested; the git repository does not exist yet |
-| `sunshine-ferum` | Arch (Ferruginea; opt-in for every other Arch Sun) | the Rust tools `<tool>-rust` and `sunshine-ferum-*` | git `tak0dan/sunshine-ferum` (README + licence), release `repo-ferum-2026d` is the pacman repository `[sunshine-ferum]` | mechanism implemented; the repository exists and holds no packages yet |
-| `sunshine-sangvine` | Arch (Sangvinius; opt-in for every other Arch Sun) | the Blood tools `<tool>-blood` and `sunshine-sangvine-*` | git `tak0dan/sunshine-sangvine`, release `repo-sangvine-2026d` is the pacman repository `[sunshine-sangvine]` | mechanism implemented; the repository exists and holds no packages yet |
+| `sunshine-ferum` | Arch (Ferruginea; opt-in for every other Arch Sun) | the Rust tools `<tool>-rust` and `sunshine-ferum-*` | git `tak0dan/sunshine-ferum` (README + licence), release `repo-ferum-2026d` is the pacman repository `[sunshine-ferum]` | published and signed: release `repo-ferum-2026d` holds `sunshine-clock-rust`, `sunshine-conflicts-rust`, `sunshine-update-space-rust`, `sunshine-prompt-rust`, `sunshine-rust-switch` and `sunshine-ferum-tools` |
+| `sunshine-sangvine` | Arch (Sangvinius; opt-in for every other Arch Sun) | the Blood tools `<tool>-blood` and `sunshine-sangvine-*` | git `tak0dan/sunshine-sangvine`, release `repo-sangvine-2026d` is the pacman repository `[sunshine-sangvine]` | published and signed: release `repo-sangvine-2026d` holds `sunshine-clock-blood`, `sunshine-conflicts-blood`, `sunshine-update-space-blood`, `sunshine-prompt-blood` and `sunshine-blood-lang` |
 | `sunshine-repo-testing` | all | the ALPHA channel: pacman `[sunshine-testing]`, portage overlay `sunshine-testing`, nix flake `sunshine-testing` | one git repository `tak0dan/sunshine-repo-testing`: its root is the overlay and the flake, its release `repo-testing-2026d` is the pacman repository | opt-in command implemented; empty skeleton generator tested; repository does not exist yet |
 
 ### The order of the family sections, per Sun
@@ -120,7 +120,7 @@ Flavor JSON files already carry `base` (`gentoo`, `nixos`, `templeos`, none for 
 | Sun | `base` | `tools_repo` | Repositories |
 |---|---|---|---|
 | Sol, Betelgeuse, Capella, Polaris, Canopus, Eliz | (none) | (none) | `sunshine-repo` |
-| Ferruginea | (none) | (none) | `sunshine-ferum` (Rust tools, planned, first) + `sunshine-sangvine` + `sunshine-repo`; the order is the flavor field `repo_order` |
+| Ferruginea | (none) | (none) | `sunshine-ferum` (Rust tools, first) + `sunshine-sangvine` + `sunshine-repo`; the order is the flavor field `repo_order` |
 | Priorus | (none) | `sunshine-tools-gentoo` | `sunshine-repo` + `sunshine-repo-gentoo` |
 | Midra | `gentoo` | `sunshine-tools-gentoo` | `sunshine-repo-gentoo` |
 | Sirius, Eirwen | `nixos` (Sirius: Arch with Nix) | `sunshine-tools-nixos` for Eirwen | Eirwen `sunshine-repo-nix`; Sirius `sunshine-repo` (+ `-nix` when its Nix tools are split) |
