@@ -28,6 +28,23 @@ def test_versions_command_is_minimum_or_higher():
     assert "vercmp" in cmd and "0.9-107" in cmd and "1.0.0-16" in cmd and "sunshine-modules-cleanup" in cmd
 
 
+def test_a_provided_name_is_not_an_installed_package(tmp_path):
+    """s2-05c/s2-06c: sunshine-base provides sunshine-modules-cleanup, so `pacman -Q sunshine-modules-cleanup` succeeded and failed the check."""
+    import subprocess
+    stub = tmp_path / "pacman"
+    stub.write_text('#!/bin/bash\ncase "$1" in -Qq) printf "bash\\nsunshine-base\\n";; -Q) [ "$2" = sunshine-modules-cleanup ] && { echo "sunshine-base 0.9-110"; exit 0; }; '
+                    'echo "$2 9999-1";; esac\n')
+    stub.chmod(0o755)
+    vercmp = tmp_path / "vercmp"
+    vercmp.write_text("#!/bin/bash\necho 1\n")
+    vercmp.chmod(0o755)
+    run = subprocess.run(["bash", "-c", pu.versions_command()], capture_output=True, text=True, env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
+    assert run.returncode == 0, run.stderr
+    stub.write_text(stub.read_text().replace('printf "bash\\nsunshine-base\\n"', 'printf "bash\\nsunshine-modules-cleanup\\n"'))
+    run = subprocess.run(["bash", "-c", pu.versions_command()], capture_output=True, text=True, env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
+    assert run.returncode == 1 and "not replaced" in run.stderr
+
+
 def test_full_path_order_and_success(tmp_path):
     calls = []
 
