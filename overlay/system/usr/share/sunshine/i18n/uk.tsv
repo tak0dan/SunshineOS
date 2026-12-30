@@ -520,7 +520,8 @@ no changes made; both files were kept	змін немає: обидва файл
 merged	об'єднано
 could not save the merged file	не вдалося зберегти об'єднаний файл
 nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano не встановлено: встановіть nano або графічний інструмент злиття (meld, kdiff3).
-Keep the lines you want between Press Enter to open nano.	Натисніть Enter, щоб відкрити nano.
+Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Залиште потрібні рядки між <<<<<<< yours і >>>>>>> new, видаліть позначки, потім Ctrl+O, Enter, Ctrl+X.
+Press Enter to open nano.	Натисніть Enter, щоб відкрити nano.
 markers are still in the file: nothing was changed	позначки ще у файлі: нічого не змінено
 merge did not finish; run sunshine-pacnew review again	злиття не завершено; запустіть sunshine-pacnew review ще раз
 Fastfetch logos	Логотипи fastfetch
@@ -1239,7 +1240,6 @@ recorded by sunshine-migration	записано sunshine-migration
 inferred from the installed sun	визначено за встановленим Сонцем
 unfinished run	незавершений запуск
 inherited from	успадковано від
-<<<<<<< HEAD
 Compose a Sun	Створити власне Сонце
 Back	Назад
 Next	Далі
@@ -1331,3 +1331,13 @@ Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood
 repositories	репозиторії
 overrides	заміни
 repository no longer enabled	репозиторій більше не ввімкнений
+Installing Midra (Gentoo stage3 and KDE Plasma from the binary host: 30 to 90 minutes)	Встановлення Midra (Gentoo stage3 і KDE Plasma з бінарного вузла: від 30 до 90 хвилин)
+The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back.	AUR недоступний (помилка мережі): пакети AUR не оновлено, решта оновлення триває. Запустіть sunshine-update ще раз, коли з'явиться з'єднання.
+The package databases could not be refreshed: the updater is not updated first; the update below tries again.	Бази пакетів не вдалося оновити: засіб оновлення спершу не оновлюється, наступне оновлення спробує знову.
+Update canceled.	Оновлення скасовано.
+booted from a snapshot (read-only): this start proves nothing about the update, nothing to do	завантажено зі знімка (лише читання): цей запуск нічого не доводить щодо оновлення, робити нічого
+booted from a snapshot or the kept copy: no restart watch	завантажено зі знімка або збереженої копії: стеження за перезапуском не потрібне
+every kernel and initramfs in /boot belong together	кожне ядро та initramfs у /boot відповідають одне одному
+kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh відсутній: ядра не можна перевірити (sudo pacman -S sunshine-base)
+mkinitcpio failed (kept nothing half-written)	mkinitcpio завершився помилкою (нічого напівзаписаного не залишено)
+repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	репозиторії в порядку (core, extra, multilib, chaotic-aur, blackarch, sunshine, потім решта)

@@ -521,7 +521,8 @@ no changes made; both files were kept	aucune modification ; les deux fichiers on
 merged	fusionné
 could not save the merged file	le fichier fusionné n'a pas pu être enregistré
 nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano n'est pas installé : installe nano ou un outil de fusion graphique (meld, kdiff3).
-Keep the lines you want between Press Enter to open nano.	Appuie sur Entrée pour ouvrir nano.
+Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Garde les lignes voulues entre <<<<<<< yours et >>>>>>> new, supprime les marqueurs, puis Ctrl+O, Entrée, Ctrl+X.
+Press Enter to open nano.	Appuie sur Entrée pour ouvrir nano.
 markers are still in the file: nothing was changed	les marqueurs sont toujours dans le fichier : rien n'a été modifié
 merge did not finish; run sunshine-pacnew review again	la fusion n'est pas terminée ; relance sunshine-pacnew review
 Fastfetch logos	Logos fastfetch
@@ -1239,7 +1240,6 @@ recorded by sunshine-migration	enregistré par sunshine-migration
 inferred from the installed sun	déduit du Soleil installé
 unfinished run	exécution inachevée
 inherited from	hérité de
-<<<<<<< HEAD
 Compose a Sun	Composer un Soleil
 Back	Retour
 Next	Suivant
@@ -1331,3 +1331,13 @@ Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood
 repositories	dépôts
 overrides	remplacements
 repository no longer enabled	dépôt n'est plus activé
+Installing Midra (Gentoo stage3 and KDE Plasma from the binary host: 30 to 90 minutes)	Installation de Midra (Gentoo stage3 et KDE Plasma depuis l'hôte binaire : de 30 à 90 minutes)
+The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back.	L'AUR est inaccessible (erreur réseau) : les paquets AUR n'ont pas été mis à jour, le reste de la mise à jour continue. Relance sunshine-update quand la connexion sera rétablie.
+The package databases could not be refreshed: the updater is not updated first; the update below tries again.	Les bases de données de paquets n'ont pas pu être actualisées : l'outil de mise à jour n'est pas mis à jour en premier ; la mise à jour ci-dessous réessaie.
+Update canceled.	Mise à jour annulée.
+booted from a snapshot (read-only): this start proves nothing about the update, nothing to do	démarré depuis un instantané (lecture seule) : ce démarrage ne prouve rien sur la mise à jour, rien à faire
+booted from a snapshot or the kept copy: no restart watch	démarré depuis un instantané ou la copie conservée : pas de surveillance du redémarrage
+every kernel and initramfs in /boot belong together	chaque noyau et initramfs dans /boot vont ensemble
+kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	kernel-dirs.sh est absent : les noyaux ne peuvent pas être vérifiés (sudo pacman -S sunshine-base)
+mkinitcpio failed (kept nothing half-written)	mkinitcpio a échoué (rien de à moitié écrit n'a été conservé)
+repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	les dépôts sont dans l'ordre (core, extra, multilib, chaotic-aur, blackarch, sunshine, puis les autres)
