@@ -165,6 +165,6 @@ def test_failed_verifier_collects_status_and_journal_of_every_failed_unit(tmp_pa
 
 def test_verifier_waits_for_startup_jobs_and_reports_them_when_boot_never_finishes():
     command = probe.verifier_command({"sun": "sol", "moons": "none"})
-    assert "for _ in $(seq 60)" in command and "starting" in command
-    assert "systemctl list-jobs" in command
-    assert command.index("seq 60") < command.index('"$state" = running')
+    assert "timeout 600 systemctl is-system-running --wait" in command
+    assert "systemctl list-jobs" in command and "by name" in command
+    assert command.index("is-system-running --wait") < command.index('"$state" = running')
