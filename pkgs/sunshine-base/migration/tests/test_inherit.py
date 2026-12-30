@@ -88,6 +88,20 @@ class Inherit(Base):
         self.assertEqual(cmds[-1], ["sunshine-repo", "order", "fix"])
         self.assertLess([s["kind"] for s in pl["steps"]].index("cmd"), [s["kind"] for s in pl["steps"]].index("pkg_install"))   # repositories first
 
+    def test_remove_takes_an_inherited_package_out_and_back_in(self):
+        d = dict(SAN, overrides=[], remove={"sunshine": ["sunshine-conflicts-rust", "not-there"]})
+        json.dump(d, open(os.path.join(self.fl, "sangvinius.json"), "w"))
+        _, feats = self.feats()
+        f = feats["remove-sunshine-conflicts-rust"]
+        self.assertEqual((f["source"], f["replaces"], f["requires"], f["provenance"]), ("sangvinius", ["sunshine-conflicts-rust"], ["rust-rest"], "removes ferruginea:sunshine-conflicts-rust"))
+        self.assertNotIn("remove-not-there", feats)
+        pl = self.json("plan", "sangvinius", "--purge")
+        self.assertIn("remove-sunshine-conflicts-rust", pl["features_add"])
+        self.assertEqual(pl["packages_remove"], ["sunshine-conflicts-rust"])
+        self.make_root("sangvinius", ["sunshine-art-sangvinius"])
+        self.write("etc/pacman.conf", PAC + "[sunshine-ferum]\nServer = f\n[sunshine-sangvine]\nServer = g\n")
+        self.assertIn("sunshine-conflicts-rust", self.json("plan", "ferruginea", "--purge")["packages_install"])
+
     def test_back_to_ferruginea_restores_the_original_package(self):
         self.make_root("sangvinius", ["sunshine-art-sangvinius", "sunshine-clock-blood", "sunshine-conflicts-rust"])
         self.write("etc/pacman.conf", PAC + "[sunshine-ferum]\nServer = f\n[sunshine-sangvine]\nServer = g\n")
