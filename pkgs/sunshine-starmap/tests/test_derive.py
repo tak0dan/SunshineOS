@@ -60,6 +60,14 @@ class Stability(unittest.TestCase):
             if p in RAW and SF.effective_stability(RAW, p, EVIDENCE) != "stable":
                 self.assertLess(order(SF.effective_stability(RAW, i, EVIDENCE)), order("stable"), i)
 
+    def test_sol_has_both_firmwares_on_file_and_the_rest_only_installs(self):
+        text = " ".join(EVIDENCE["sol"]["matrix"])
+        self.assertIn("BIOS", text); self.assertIn("UEFI", text)
+        for i, e in EVIDENCE.items():
+            if i != "sol" and not i.startswith("_"):
+                self.assertTrue(e.get("installs") or e.get("delta"), i)
+                self.assertTrue(i in RAW, f"evidence for an unknown Sun {i}")
+
     def test_the_rule_on_a_toy_tree(self):
         k = {"r": {"stability": "stable"}, "c": {"parent": "r", "stability": "stable"}, "d": {"parent": "c", "stability": "beta"}}
         self.assertEqual(SF.effective_stability(k, "r", {}), "beta")                                  # no matrix: not stable
