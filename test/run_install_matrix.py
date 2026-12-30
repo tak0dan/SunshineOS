@@ -302,6 +302,13 @@ def record_failure(case, env, phase, reason, log=""):
         f"\n--- guest console (serial, last 20) ---\n{tail_text(pathlib.Path(env['SUNSHINE_QVM']) / 'serial.log', 20)}\nscreenshot: {shot}")
 
 
+# the live root is an overlay (upperdir = the tree); overlay it again over the installer's source, lower = tree over the ISO image
+DEVLOOP_SRC_PREP = (
+    "set -eu; up=$(findmnt -no OPTIONS / | tr , '\\n' | sed -n 's/^upperdir=//p'); test -d \"$up\"; "
+    "mount -t overlay overlay -o \"lowerdir=$up:/run/archiso/airootfs\" /run/archiso/airootfs"
+)
+
+
 def run_case(iso, case, boot_wait, cross_firmware=False):
     started = time.monotonic()
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
@@ -336,12 +343,15 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
             guest(env, "systemctl is-system-running --wait", timeout=LIVE_SETUP_TIMEOUT)
         boot_metrics.save(qvm, env, LOG_ROOT / f"{case['id']}-live-metrics.json")   # live boot time and memory (research/550 #8)
 
-        if devloop and case["expected"] != "failure":
-            # The installer copies /run/archiso/airootfs (the pristine ISO image), not the tree layered over it: the installed system gets
-            # the ISO's starmap and repositories. A Sun newer than the ISO then installs "OK" but can never verify, so say so up front.
+        if devloop:
+            # The installer copies /run/archiso/airootfs (the ISO image). Lay the live session's writable layer (the tree) over that path
+            # so the installed system gets the tree's starmap, flavors, repository config and tools, not the ISO's.
+            laid = guest(env, DEVLOOP_SRC_PREP)
+            if laid.returncode != 0:
+                raise RuntimeError("dev loop: cannot lay the tree over the installer source: " + (laid.stderr or laid.stdout).strip()[-200:])
             have = guest(env, f"test -f /run/archiso/airootfs/usr/share/sunshine/flavors/{shlex.quote(case['sun'])}.json")
-            if have.returncode != 0:
-                reason = f"BLOCKED, not a product bug: the ISO predates the Sun '{case['sun']}' and the dev loop installs the ISO's files, not the tree; use an ISO built with it"
+            if have.returncode != 0 and case["expected"] != "failure":
+                reason = f"BLOCKED, not a product bug: neither the ISO nor the tree has the Sun '{case['sun']}'; add its starmap to the tree (test/devloop.sh tree) or use a newer ISO"
                 record_failure(case, env, "devloop-iso", reason)
                 (LOG_ROOT / f"{case['id']}.log").write_text(reason + "\n")
                 print(f"FAIL {case['id']} {reason}", flush=True)
