@@ -59,7 +59,7 @@ cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine
 # first-user logo link and login-session defaults in sunshine-base along with the tools and assets that consume them.
 # /etc/environment is owned by Arch's pam package. Packaging it here causes duplicate ownership and makes pacman -Dk
 # report a broken package database on later transactions. The live ISO still receives this file from overlay/system.
-for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.desktop \
+for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.desktop etc/xdg/autostart/sunshine-de-visuals.desktop \
          etc/profile.d/sunshine-fastfetch-logo.sh \
          etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
          etc/sddm.conf.d/20-sunshine-sessions.conf etc/firefox/policies/policies.json; do
@@ -67,7 +67,7 @@ for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.
   case $f in etc/sddm.conf.d/*|etc/firefox/*) install -Dm644 "$A/$f" "$adopt/$f";; *) install -Dm644 "$A/$f" "$B/$f";; esac
 done
 # the palette autostart runs at every login of every user: only on a Sunshine system
-sed -i 's#^Exec=#Exec=/usr/local/lib/sunshine/if-sunshine #' "$B/etc/xdg/autostart/sunshine-user-palette.desktop"
+sed -i 's#^Exec=#Exec=/usr/local/lib/sunshine/if-sunshine #' "$B/etc/xdg/autostart/sunshine-user-palette.desktop" "$B/etc/xdg/autostart/sunshine-de-visuals.desktop"
 skel_logo=$ROOT/overlay/skel/.config/fastfetch/logo/current
 [ -L "$skel_logo" ] || { echo "sunshine-base: required fastfetch skeleton link is missing: $skel_logo" >&2; exit 1; }
 mkdir -p "$B/etc/skel/.config/fastfetch/logo"

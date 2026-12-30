@@ -1374,3 +1374,7 @@ Overrides	Remplacements
 Repositories	Dépôts
 I accept that these packages stay installed and are no longer updated	J'accepte que ces paquets restent installés sans mises à jour
 Packages from a repository that is no longer enabled	Paquets d'un dépôt qui n'est plus activé
+nothing selected: nothing pulled, nothing applied	rien de sélectionné : rien n'est téléchargé ni appliqué
+Pull and apply the Sunshine visuals for:	Télécharger et appliquer l'apparence Sunshine pour :
+number to toggle, a=all, n=none, Enter=apply: 	numéro pour basculer, a=tout, n=rien, Entrée=appliquer : 
+not installed	non installé
