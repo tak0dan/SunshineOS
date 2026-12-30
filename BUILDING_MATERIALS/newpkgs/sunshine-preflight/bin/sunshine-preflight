@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks that must hold before a system update. Read-only: nothing on the system is changed.
 
-sunshine-preflight [check] [--json] [--updates PKG...]   0 = fine, 1 = warnings, 2 = a blocker (do not update yet)
+sunshine-preflight [check] [--json] [-v] [--updates PKG...]   0 = fine, 1 = warnings, 2 = a blocker (do not update yet)
+  Every check declares what it applies to; one that does not apply to this machine is not shown (-v lists them with the reason).
 sunshine-preflight run -- CMD ...                         check, then run CMD while sleep and shutdown are held back
 """
 import json
@@ -14,7 +15,10 @@ import time
 ROOT = os.environ.get("SUNSHINE_ROOT", "")
 MIN_ROOT = int(os.environ.get("SUNSHINE_MIN_FREE_MB", "3000"))
 KEYRING_MAX_DAYS = 120
-OK, WARN, BLOCK = "ok", "warn", "block"
+OK, WARN, BLOCK, NA = "ok", "warn", "block", "na"
+CHECKS = []          # (name, fn, applies): applies(facts) returns None when the check applies, else the reason it does not
+_facts = {}
+
 
 
 def p(path):
@@ -37,13 +41,87 @@ def read(path):
         return ""
 
 
+def fact(key, fn):
+    """read once per run: a fact several checks need (installed packages, root filesystem ...)"""
+    if key not in _facts:
+        _facts[key] = fn()
+    return _facts[key]
+
+
+def packages():
+    """{name: version} of the installed packages ({} without pacman)"""
+    def load():
+        rc, out = sh("pacman", "-Q")
+        return dict(l.split(None, 1) for l in out.splitlines() if len(l.split(None, 1)) == 2) if rc == 0 else {}
+    return fact("packages", load)
+
+
+def root_fstype():
+    for line in reversed(read("/proc/self/mounts").splitlines()):
+        f = line.split()
+        if len(f) > 2 and f[1] == "/":
+            return f[2]
+    return ""
+
+
+def batteries():
+    try:
+        return sorted(n for n in os.listdir(p("/sys/class/power_supply")) if n.startswith("BAT"))
+    except OSError:
+        return []
+
+
+def nvidia_pairs():
+    """[(kernel, module)] installed together: a prebuilt NVIDIA module exists for each kernel package (linux-lts -> nvidia-lts, nvidia-open-lts)"""
+    pk = packages()
+    return [(k, m) for k in pk if k == "linux" or k.startswith("linux-") and not k.endswith(("-headers", "-docs", "-firmware"))
+            for m in ("nvidia" + k[5:], "nvidia-open" + k[5:]) if m in pk]
+
+
+def always(f):
+    return None
+
+
+def needs_pacman(f):
+    return None if shutil.which("pacman") else "pacman is not installed"
+
+
+def registered(name, applies):
+    def deco(fn):
+        CHECKS.append((name, fn, applies))
+        return fn
+    return deco
+
+
+def when_btrfs_or_snapshot(f):
+    return None if root_fstype() == "btrfs" or "/.snapshots/" in read("/proc/cmdline") else f"the root filesystem is {root_fstype() or 'not Btrfs'}: there are no restore points to boot into"
+
+
+def when_keyring(f):
+    return None if "archlinux-keyring" in packages() else "archlinux-keyring is not installed"
+
+
+def when_nvidia_module(f):
+    return None if nvidia_pairs() else "no prebuilt NVIDIA kernel module is installed"
+
+
+def when_battery(f):
+    return None if batteries() else "no battery: this is not a laptop"
+
+
+def when_faillock(f):
+    return None if shutil.which("faillock") and (os.environ.get("SUDO_USER") or os.environ.get("USER")) else "no faillock or no user to look at"
+
+
+@registered("snapshot-boot", when_btrfs_or_snapshot)
 def check_snapshot_boot():
     cmd = read("/proc/cmdline")
     if "/.snapshots/" in cmd and "snapshot" in cmd:
         return BLOCK, "booted from a restore point: restore it first (Btrfs Assistant), then update"
-    return OK, "normal boot"
+    return OK, "booted normally (not from a restore point)"
 
 
+@registered("disk-space", always)
 def check_space():
     try:
         free = int(os.environ.get("SUNSHINE_FREE_MB") or shutil.disk_usage(ROOT or "/").free // 1_000_000)
@@ -56,6 +134,7 @@ def check_space():
     return OK, f"{free} MB free"
 
 
+@registered("pacman-lock", needs_pacman)
 def check_lock():
     lock = p("/var/lib/pacman/db.lck")
     if not os.path.exists(lock):
@@ -66,6 +145,7 @@ def check_lock():
     return BLOCK, "a stale pacman lock is left over: sunshine-fix-pacman removes it safely"
 
 
+@registered("database", needs_pacman)
 def check_database():
     rc, out = sh("pacman", "-Dk", timeout=120)
     if rc == 127:
@@ -74,6 +154,7 @@ def check_database():
     return (WARN, f"{len(bad)} broken dependency record(s): {bad[0]}") if bad else (OK, "package database consistent")
 
 
+@registered("keyring", when_keyring)
 def check_keyring():
     rc, out = sh("pacman", "-Qi", "archlinux-keyring")
     if rc:
@@ -90,28 +171,29 @@ def check_keyring():
     return OK, "keyring present"
 
 
-def pending(updates):
+def pending(updates=()):
+    """names of the packages with an update: given by the caller, else asked once from checkupdates"""
     if updates:
-        return set(updates)
-    rc, out = sh("checkupdates", "--nocolor", timeout=90)
-    return {line.split()[0] for line in out.splitlines() if line.strip()} if rc in (0, 2) else set()
+        _facts["updates"] = set(updates)
+    def load():
+        rc, out = sh("checkupdates", "--nocolor", timeout=90)
+        return {line.split()[0] for line in out.splitlines() if line.strip()} if rc in (0, 2) else set()
+    return fact("updates", load)
 
 
-def check_nvidia(updates):
+@registered("nvidia-kernel", when_nvidia_module)
+def check_nvidia(updates=()):
     """A prebuilt NVIDIA module must move together with its kernel, or the next boot has no graphics."""
-    problems = []
-    todo = None
-    for kernel, module in (("linux", "nvidia-open"), ("linux-lts", "nvidia-open-lts"), ("linux", "nvidia")):
-        if sh("pacman", "-Qq", module)[0] != 0:
-            continue
-        todo = pending(updates) if todo is None else todo
-        if kernel in todo and module not in todo:
-            problems.append(f"{kernel} would update without {module}")
+    pairs = nvidia_pairs()
+    pk = packages()
+    todo = pending(updates)
+    problems = [f"{k} would update without {m}" for k, m in pairs if k in todo and m not in todo]
     if problems:
         return BLOCK, "; ".join(problems) + ": wait until both are in the mirrors"
-    return OK, "no kernel/NVIDIA mismatch"
+    return OK, ", ".join(f"{k} {pk[k]} + {m} {pk[m]}" for k, m in pairs) + ": no pending update separates them"
 
 
+@registered("power", when_battery)
 def check_power():
     base = p("/sys/class/power_supply")
     try:
@@ -127,6 +209,7 @@ def check_power():
     return OK, "power is fine"
 
 
+@registered("network", always)
 def check_network():
     url = os.environ.get("SUNSHINE_NET_URL", "https://archlinux.org/")
     rc, _ = sh("curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", url)
@@ -136,6 +219,7 @@ def check_network():
     return (OK, "online (mirror)") if rc == 0 else (BLOCK, "no internet connection over HTTPS")
 
 
+@registered("sudo-lockout", when_faillock)
 def check_faillock():
     user = os.environ.get("SUDO_USER") or os.environ.get("USER") or ""
     rc, out = sh("faillock", "--user", user) if user else (127, "")
@@ -146,14 +230,15 @@ def check_faillock():
 
 
 def run_checks(updates=()):
-    checks = [("snapshot-boot", check_snapshot_boot), ("disk-space", check_space), ("pacman-lock", check_lock), ("database", check_database),
-              ("keyring", check_keyring), ("nvidia-kernel", lambda: check_nvidia(updates)), ("power", check_power), ("network", check_network),
-              ("sudo-lockout", check_faillock)]
+    _facts.clear()
+    if updates:
+        _facts["updates"] = set(updates)
     out = []
-    for name, fn in checks:
+    for name, fn, applies in CHECKS:
         t = time.monotonic()
         try:
-            state, text = fn()
+            why = applies(None)
+            state, text = (NA, why) if why else fn()
         except Exception as e:  # a broken check must not hide the others
             state, text = WARN, f"check failed: {e}"
         out.append({"check": name, "state": state, "message": text, "seconds": round(time.monotonic() - t, 2)})
@@ -181,21 +266,26 @@ def main(argv):
     if argv[:1] == ["check"]:
         argv = argv[1:]
     as_json = "--json" in argv
+    verbose = "-v" in argv or "--verbose" in argv
     updates = argv[argv.index("--updates") + 1:] if "--updates" in argv else []
-    if argv and not as_json and not updates:
+    if argv and not as_json and not updates and not verbose:
         print(__doc__); return 2
     res = run_checks(updates)
     if as_json:
         print(json.dumps({"result": code(res), "checks": res}, indent=2))
     else:
-        show(res)
+        show(res, verbose)
     return code(res)
 
 
-def show(res):
+def show(res, verbose=False):
     mark = {OK: "ok  ", WARN: "WARN", BLOCK: "STOP"}
     for r in res:
-        print(f"  [{mark[r['state']]}] {r['check']:<14} {r['message']}")
+        if r["state"] != NA:
+            print(f"  [{mark[r['state']]}] {r['check']:<14} {r['message']}")
+    skipped = [r for r in res if r["state"] == NA]
+    if skipped and verbose:
+        print(f"  \033[2m{len(skipped)} check(s) not applicable on this system: " + "; ".join(f"{r['check']} ({r['message']})" for r in skipped) + "\033[0m")
 
 
 if __name__ == "__main__":
