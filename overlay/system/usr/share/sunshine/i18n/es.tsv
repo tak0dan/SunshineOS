@@ -1374,3 +1374,7 @@ Overrides	Sustituciones
 Repositories	Repositorios
 I accept that these packages stay installed and are no longer updated	Acepto que estos paquetes sigan instalados sin recibir actualizaciones
 Packages from a repository that is no longer enabled	Paquetes de un repositorio que ya no está activado
+nothing selected: nothing pulled, nothing applied	nada seleccionado: no se descarga ni se aplica nada
+Pull and apply the Sunshine visuals for:	Descargar y aplicar el aspecto de Sunshine para:
+number to toggle, a=all, n=none, Enter=apply: 	número para alternar, a=todo, n=nada, Enter=aplicar: 
+not installed	no instalado
