@@ -26,11 +26,10 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         f"test \"$(cat /var/lib/sunshine/flavor)\" = {sun}",
         f"test \"$(tr '\\n' ' ' </var/lib/sunshine/moons | sed 's/ $//')\" = {expected_moons}",
         "pacman -Dk",
-        # A slow first boot (LUKS, many packages) can still be starting units when SSH comes up.
-        "for _ in $(seq 60); do state=$(systemctl is-system-running 2>/dev/null || true); "
-        '[ "$state" = starting ] || [ "$state" = initializing ] || break; sleep 2; done',
+        # Wait for the system to settle (a slow first boot, LUKS, first-boot services): up to 20 minutes, then judge what is left.
+        'state=$(timeout 1200 systemctl is-system-running --wait 2>/dev/null || true); [ -n "$state" ] || state=$(systemctl is-system-running 2>/dev/null || true)',
         '[ "$state" = running ] || [ "$state" = degraded ] || '
-        '{ echo "systemd state: $state" >&2; systemctl list-jobs --no-pager >&2 || true; exit 1; }',
+        '{ echo "systemd state: $state (not settled after 20 minutes; jobs still running or waiting, by name:)" >&2; systemctl list-jobs --no-pager >&2 || true; exit 1; }',
         # With --no-legend the unit name remains the first field.
         "failed=$(systemctl --failed --no-legend --plain | awk '{print $1}')",
         f"allowed={allow_expr}",
@@ -109,7 +108,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         if started.returncode:
             raise RuntimeError(started.stderr or started.stdout or "QEMU disk boot failed")
         login(env, case, password, luks_password, artifact_dir, qvm=qvm, sleep=sleep, boot_wait=boot_wait, unlock_wait=unlock_wait)
-        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=180)
+        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=1320)
         (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
         if verified.returncode:
             details = qvm(["ssh", "for u in $(systemctl --failed --no-legend --plain | awk '{print $1}') sunshine-apps.service; do "

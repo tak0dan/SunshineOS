@@ -198,6 +198,12 @@ def gpu_node():
     return node if os.access(node, os.R_OK | os.W_OK) else None
 
 
+def shell_independent(args):
+    """sshd hands a remote command to the account's login shell (zsh on Betelgeuse, fish elsewhere): a script with for/case/$(...) then fails with
+    'zsh:1: parse error'. One command string is wrapped as `bash -c <quoted>`, a single simple word list every shell parses the same way."""
+    return ["bash -c " + shlex.quote(args[0])] if len(args) == 1 else args
+
+
 def live_ssh(password=None):
     """Type one command into a terminal that fetches this host's key and starts sshd. The live user has passwordless sudo;
     on an installed system the logged-in user's sudo password is sent only after the bootstrap command reaches the host."""
@@ -299,7 +305,7 @@ def main(argv):
     elif command == "link" and len(args) == 1 and args[0] in ("up", "down"):
         qmp(("set_link", {"name": "net0", "up": args[0] == "up"}))
     elif command == "ssh":
-        os.execvp("ssh", SSH + args)
+        os.execvp("ssh", SSH + shell_independent(args))
     elif command == "live-ssh":
         live_ssh()
     elif command == "user-ssh" and args:

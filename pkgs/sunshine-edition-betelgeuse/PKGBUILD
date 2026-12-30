@@ -1,7 +1,7 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-edition-betelgeuse
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Sunshine OS Betelgeuse edition: SteamOS-style defaults (read-only /usr, restore points, Steam Console session)"
 arch=('any')
 url="https://github.com/tak0dan/SunshineOS"

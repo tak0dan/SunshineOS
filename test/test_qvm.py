@@ -1,3 +1,4 @@
+import pytest
 import importlib.util
 import pathlib
 
@@ -215,3 +216,22 @@ def test_headless_default_keeps_screendump_working(tmp_path, monkeypatch):
     assert QVM.gpu_node() is None            # egl-headless guests cannot be screendumped
     monkeypatch.setenv("QVM_DISPLAY", "gtk")
     assert QVM.gpu_node() == str(node)       # a visible window gets the GPU by default
+
+
+SCRIPT = 'for u in a b; do case " x " in *" $u "*) ;; *) echo "u=$u" ;; esac; done; echo $(echo ok)'
+
+
+def test_ssh_command_is_wrapped_so_the_login_shell_does_not_matter():
+    assert QVM.shell_independent([SCRIPT]) == ["bash -c " + QVM.shlex.quote(SCRIPT)]
+    assert QVM.shell_independent(["ls", "-l"]) == ["ls", "-l"] and QVM.shell_independent([]) == []
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "dash"])
+def test_wrapped_command_parses_the_same_in_every_login_shell(shell):
+    import shutil
+    import subprocess
+    if not shutil.which(shell):
+        pytest.skip(f"{shell} not installed")
+    wrapped = QVM.shell_independent([SCRIPT])[0]
+    out = subprocess.run([shell, "-c", wrapped], capture_output=True, text=True)    # what sshd does with the remote command
+    assert out.stdout.split() == ["u=a", "u=b", "ok"], out.stderr
