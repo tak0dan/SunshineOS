@@ -64,7 +64,7 @@ yescrypt login hash, no PAM change, no pepper) when the user declines, and that 
   recovery code). The page opens on basic protection (`defaultPeppered: false` in `sunshinesecure.conf`; the protected choice may be made the default
   once the VM gate has run). Disk encryption is offered by the partition page; LUKS2 + a separate unencrypted `/boot` is the recommended encrypted layout
   (section 3.2) and is not forced.
-* **Command line**: `sunshine-secure enable` explains the trade-off and asks (default *no*); without a terminal it refuses unless the caller passes
+* **Command line**: `sunshine-secure enable` explains the trade-off and asks (default *no*); without a terminal it refuses (exit 3) unless the caller passes
   `--yes` together with a recovery code the user already acknowledged (`--recovery-code-fd`). Declining changes nothing.
 * **Acknowledgement and fail-closed apply only after opt-in.** After consent a new pepper's recovery code is shown and the user types its last four
   characters back *before any file is written*; a wrong answer leaves the system untouched. Once enabled, an unavailable pepper refuses the login
@@ -85,7 +85,7 @@ shadow   = crypt_r( prehash, "$y$<cost>$<per-user random salt, 128 bit from getr
 * the username inside the HMAC message domain-separates users, so one cracked hash of a leaked pepper does not transfer between accounts' hash strings.
 * prehash is a fixed-length printable string: no NUL/length truncation problems, and a password of any length (passphrases >72) works.
 * cost: yescrypt cost class tuned at install/first boot to **~0.5 s on that machine for the standard profile and ~1 s for max**, stored inside the `$y$` string, re-tuned by a Care task (`sunshine-secure doctor` reports "hash cost lower than target"; `rotate-cost` re-hashes on next successful login, which is the only time the plaintext exists).
-  Reference points: OWASP minimum Argon2id m=19 MiB,t=2,p=1 (equivalent classes: 46 MiB/t=1, 12 MiB/t=3, 9 MiB/t=4, 7 MiB/t=5); RFC 9106 section 4 recommends m=2 GiB,t=1,p=4 first, m=64 MiB,t=3,p=4 as the memory-constrained second choice. Debian/Arch/Fedora ship yescrypt `$y$j9T$` (about 4 MiB class, a few ms to tens of ms); the Sunshine target is two orders of magnitude more expensive per guess.
+  Reference points: OWASP minimum Argon2id m=19 MiB,t=2,p=1 (equivalent classes: 46 MiB/t=1, 12 MiB/t=3, 9 MiB/t=4, 7 MiB/t=5); RFC 9106 section 4 recommends m=2 GiB,t=1,p=4 first, m=64 MiB,t=3,p=4 as the memory-constrained second choice. Debian/Arch/Fedora ship yescrypt `$y$j9T$` (measured here: 70 ms and about 22 MiB peak per hash); the Sunshine standard target is about 6 times more expensive per guess in time (409 ms, cost 8) and the maximum profile more; memory per guess is what limits GPU attackers, so it is reported by `tune`, not only time.
   yescrypt is kept (not argon2 in shadow) because it is the only memory-hard hash `pam_unix`/`chpasswd`/`passwd` already support without replacing glibc/libxcrypt; argon2id is used where a tool controls the KDF (LUKS2, vault).
 * **Order versus OWASP.** The OWASP Password Storage Cheat Sheet applies the pepper *after* the slow hash (hash, then HMAC) and keeps it in a vault/HSM.
   Here the HMAC comes *first* and the slow hash second, because `/etc/shadow` must still hold one ordinary `$y$` string that `pam_unix`, `passwd` and
@@ -102,18 +102,18 @@ and answers only by exit code. No HMAC oracle exists: the helper never returns t
 
 ```
 auth     required   pam_faillock.so  preauth
-auth     [success=2 default=die ignore=ignore]  pam_sunshine_pepper.so      # peppered user: ok -> skip pam_unix; wrong -> die; not peppered -> ignore
+auth     [success=2 ignore=ignore default=1]  pam_sunshine_pepper.so   # peppered: ok -> skip pam_unix AND the faillock authfail line; wrong -> skip pam_unix, faillock authfail counts it; not peppered -> ignore
 auth     [success=1 default=die]  pam_unix.so  try_first_pass nullok
 auth     [default=die] pam_faillock.so authfail
 auth     optional   pam_permit.so ...
-password [success=1 default=die] pam_sunshine_pepper.so   # sets PAM_AUTHTOK to prehash (new password only, after quality check) for pam_unix
+password [success=ok ignore=ignore default=die] pam_sunshine_pepper.so   # PRELIM: old password checked by the helper; UPDATE: PAM_AUTHTOK := prehash for pam_unix
 password required   pam_unix.so  yescrypt use_authtok   shadow
 password optional   pam_sunshine_pepper.so restore        # puts the real password back for pam_gnome_keyring / pam_kwallet / systemd-homed
 ```
 
 Consequences: `passwd`, `chpasswd` (passes through PAM only with `-c`/`pam_chauthtok`; see below), sudo, sddm, ssh (password auth is off by default), polkit and the
 lock screens all go through the same stack, so they are covered. Tools that write `/etc/shadow` directly (`chpasswd`/`usermod -p`, installers) bypass
-PAM and would store an unpeppered hash: `sunshine-secure doctor` detects an account whose hash does not verify as peppered and re-hashes it on the next login (rehash on login: success path of the module at euid 0 only, never in a user-run locker).
+PAM and would store an unpeppered hash: a listed account whose shadow entry was overwritten with a plain hash **cannot log in** (fail closed, by design: accepting it would be a downgrade); `passwd` as root repairs it (root needs no old password). Migration of a plain hash happens only for accounts listed as `pending`.
 The `restore` step matters: keyring/wallet unlock needs the *real* password as `PAM_AUTHTOK`; only `pam_unix` sees the prehash.
 The module fails **closed** for listed accounts: missing pepper = authentication failure, never fallback to an unpeppered path (that would be a downgrade).
 
@@ -122,7 +122,7 @@ The module fails **closed** for listed accounts: missing pepper = authentication
 2. No TPM: the same `.cred` format with the host key `/var/lib/systemd/credential.secret` is **not** accepted as protection on its own (same disk). The pepper file is `/etc/sunshine/secure/pepper.key` root 0400 **on the LUKS-protected root only**; `sunshine-secure status` says "software-only pepper: protects against hash-file theft, not against a stolen unlocked disk".
 3. Never in: snapshots (excluded), backups (excluded), journal, argv, environment, initramfs, dmesg, crash dumps (`LimitCORE=0`, `fs.suid_dumpable=0`).
 
-**Recovery.** (a) the pepper is also printed once at install as a 52-character base32 recovery code (the user may skip: then losing the TPM + disk = reset passwords via chroot, see b). (b) *break-glass*: whoever can unlock LUKS (passphrase/recovery key) is root already: `sunshine-secure recover` from the live ISO/chroot either re-imports the recovery code or resets chosen accounts to a new password. The design does **not** add a bypass for anyone who cannot unlock the disk. (c) pepper rotation: new version v+1, accounts re-hashed on next login, v kept until all listed accounts moved (`rotate`, `doctor` shows stragglers).
+**Recovery.** (a) the pepper is also printed once at enable time as a 55-character base32 recovery code (32 key bytes + 2 check bytes, so a typo is detected) (the user may skip: then losing the TPM + disk = reset passwords via chroot, see b). (b) *break-glass*: whoever can unlock LUKS (passphrase/recovery key) is root already: `sunshine-secure recover` from the live ISO/chroot either re-imports the recovery code or resets chosen accounts to a new password. The design does **not** add a bypass for anyone who cannot unlock the disk. (c) pepper rotation: new version v+1, accounts re-hashed on next login, v kept until all listed accounts moved (`rotate`, `doctor` shows stragglers).
 Mainboard/TPM replacement with PCR policy: unseal fails → fail closed → enter recovery code (`sunshine-secure recover --code`) → re-seal.
 
 ### 3.2 Double encryption
@@ -163,7 +163,7 @@ enrolment (cryptenroll needs LUKS2). That is an installer change with a boot ris
 * no hashes/secrets in logs: `doctor` greps the last journal boot for `$y$`; `Storage`/coredump `ProcessSizeMax=0` for the helper; helper sets `PR_SET_DUMPABLE 0`.
 * swap/hibernate: encrypted swap or swap file inside the LUKS volume (resume via the encrypted device); zswap/zram keep keys only in RAM; `doctor` fails if an unencrypted swap exists.
 * kernel: `kernel.dmesg_restrict=1`, `kernel.kptr_restrict=2`, `kernel.yama.ptrace_scope=1` (2 in max), `kernel.unprivileged_bpf_disabled=1`, `fs.protected_{hardlinks,symlinks,fifos,regular}`, `lockdown=integrity` (confidentiality in max, breaks hibernate+some tools), `kexec_load_disabled=1` (max), `module.sig_enforce` is not set (DKMS users).
-* login rate limiting: `pam_faillock` already `deny=10 unlock_time=300` (migration 0002, weaker than default 3 on purpose: usability); add `fail_interval`, root excluded from locking, and `pam_faildelay` of 2-4 s; exponential backoff is done by the helper (2^n s, cap 15 min, kept in `/run`, per-user), so the keyboard-attack on the lock screen is slowed independent of faillock.
+* login rate limiting: `pam_faillock` already `deny=10 unlock_time=300` (migration 0002, weaker than default 3 on purpose: usability); add `fail_interval`, root excluded from locking, and `pam_faildelay` of 2-4 s; exponential backoff in the helper is **planned, not implemented** (2^n s, cap 15 min, kept in `/run`, per-user), so the keyboard-attack on the lock screen is slowed independent of faillock.
 * sudo: `timestamp_timeout=5`, `timestamp_type=tty` (default `tty`), `use_pty`, `passwd_tries=3`, `Defaults !visiblepw`.
 * ssh server (when installed): drop-in `99-sunshine.conf`: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`, modern KEX (mlkem768x25519-sha256, sntrup761x25519, curve25519), `ssh-ed25519`/`rsa-sha2-512`; `sunshine-crypto` (existing) already owns the PQ-profile; reuse it, do not duplicate.
 * password quality: length-first (NIST SP 800-63B: min 8 with MFA / 15 for single-factor in the 2025 rev. 4 draft, up to >= 64 allowed, no composition rules, no periodic rotation, check against a blocklist of breached/common passwords); `pam_pwquality` `minlen=12 minclass=0 dictcheck=1 enforce_for_root`, blocklist file shipped; zxcvbn-class estimate in the installer/`sunshine-secure passwd` UI with a meter (no network lookups; k-anonymity HIBP lookup is opt-in only).
@@ -244,3 +244,160 @@ Each threat has a test or a documented non-goal (`test/test_secure_*.py`, `pkgs/
 Open after this round: whether the page should open on the protected choice (currently basic, until the VM gate has run); the LUKS2 + separate `/boot`
 partitioning page (see 9.6: not implemented).
 
+## 9. Implementation status (PR 2, package `sunshine-secure` 0.1.0-1)
+
+Delivered as a separate architecture-specific package because it contains C binaries (`sunshine-base` is `arch=any`); `sunshine-base` lists it in `optdepends` (pkgrel 109). Nothing changes on a system until `sudo sunshine-secure enable`.
+
+| item | state |
+|---|---|
+| `pam_sunshine_pepper.so` + setuid `sunshine-pepper-chkpwd` (C, `-Wall -Wextra -Wpedantic -Werror`, gcc and clang, FORTIFY 3, RELRO/now, PIE, `explicit_bzero`, `mlock`, `PR_SET_DUMPABLE 0`, no argv/env secrets, `CRYPTO_memcmp`) | done |
+| pepper versions, rotation (account moves at next login), recovery code (base32, 52 chars), migration of unpeppered hashes at next login (`pending`) | done |
+| PAM stack editor `apply-pam` (idempotent, reversible, refuses an unexpected layout or a missing module) | done |
+| `sunshine-secure status/enable/migrate/rotate/recover/tune/doctor/apply-pam/vault` | done (en/uk/es/fr for the user-facing strings) |
+| per-user vault (Argon2id 64 MiB t=3 p=4 + AES-256-GCM, items bound to user and name, KDF bounds checked) | done as a library + CLI; **not yet wired to PAM auto-unlock, libsecret/KWallet or fscrypt** |
+| Care check `secure-doctor` (read-only, no fix registered; selfheal must be told to ignore `/etc/sunshine/secure`: the selfheal manifest format is outside this repository) | check file shipped; health GUI card and selfheal ignore entry **not done** |
+| TPM2 sealing of the pepper (`systemd-creds`), swtpm tests | **not done**: pepper is a root-only 0400 file (or kernel keyring when loaded); `sunshine-secure doctor` does not yet say "software-only" |
+| exponential backoff in the helper, `pam_pwquality` rules, sudo/ssh drop-ins, sysctl set, snapshot exclusions, swap check | **not done** (listed in 3.3 as design) |
+| installer options, LUKS2 profile helper, systemd-cryptenroll helper, LUKS1 -> LUKS2 + separate /boot | **not done**: decision 1 in section 8 first |
+| `migrate` restore point | calls `sunshine-snapshot create` when installed; refuses on `db.lck` or `/run/reboot-required` (a Debian convention: weak on Arch). `enable` does **not** run these checks yet; `--undo` does **not** exist |
+
+Measured on the development host (load about 12, so only an upper bound): one yescrypt hash costs 70 ms at cost 5 (the distro default `$y$j9T$`), 409 ms at cost 8 (the standard-profile default of the package), 1.5 s at cost 10, 2.8 s at cost 11. `sunshine-secure tune` picks the first cost >= the target on the machine it runs on (root only).
+
+Known limits found while building it: the helper is a new setuid-root program and therefore new attack surface (about 400 lines of C in two files; the only untrusted input is the password; everything else is root-owned files); a user listed as `pending` is verified against the plain hash until the first login migrates it; `chpasswd`/`usermod -p` write plain hashes behind the module and `doctor` does not yet detect that.
+
+### 9.1 Independent review (separate senior reviewer, given only this document and the code)
+
+Verdict of the reviewer on the first PR 2 revision: *do not enable on a real machine*. Disposition (F-numbers are the reviewer's):
+
+| id | finding | status |
+|---|---|---|
+| F1 critical | caller with SIGCHLD ignored: `waitpid` fails, status 0 read as "verified" = auth bypass for any account | **fixed** (SIGCHLD reset to default around the fork, success only if `waitpid == pid` and exit 0; regression tests in the unit suite and in the real-PAM container) |
+| F2 | caller can kill/limit/stop the setuid helper: stale temp file locks pending users out, held lock freezes logins | **fixed**: `setresuid(0,0,0)`, limits reset, SIGXFSZ ignored, stale temp unlinked, lock with 5 s timeout, failed rewrite never fails a correct login |
+| F3 | torn state (shadow vs `accounts`) locks the user out | **fixed** for migration and rotation (verifier tries the other state and repairs); `enable()` still writes `accounts` without the helper's lock: **open** |
+| F4 | no `lckpwdf`, stale read before commit (can revert a password change) | **fixed** (hash first, `lckpwdf` + private lock, shadow hash re-read and compared; commit skipped on mismatch); no race-timing test, only a source-level assertion |
+| F5 | migration leaves the plain hash in `/etc/shadow-`, snapshots, backups | **documented, open**: the pepper only protects passwords set after enabling; `migrate` should prompt a password change and rewrite `shadow-` |
+| F6 | vault KEK has no pepper: a vault backup is an offline oracle for the login password | **documented, open** (enabling the vault cancels the T2 claim for that password until a device secret is mixed into the KEK) |
+| F7 | recovery: wrong version, no check, code in argv | **fixed**: check bytes, version chosen from what accounts ask for, never overwrites, code via fd or terminal |
+| F8 | removing the module locks out peppered users | **mitigated**: `apply-pam --remove` refuses while accounts are peppered; the module line stays with `module_unknown=ignore`; no `disable` flow yet: **open** |
+| F9 | root cannot reset a peppered password | **fixed** (real uid 0 skips the old-password check); a reset while the pepper is missing is still impossible: **open** (`reset USER` command) |
+| F10 | inserted lines break `pam_systemd_home` jump counts | **fixed**: every numeric jump crossing an insertion is bumped and the original line is remembered for exact removal; tested |
+| F11 | unloadable module/helper locks out everybody | **fixed**: `module_unknown=ignore open_err=ignore` on the auth and password lines; module still links libcrypto (moving the pre-hash into the helper only: open) |
+| F12 | su/polkit authenticating another user denied by the helper | **fixed** in the module (privileged caller becomes real root like pam_unix); **not tested with the installed setuid binary**; direct `pam_unix` users in `/etc/pam.d` not inventoried: **open** |
+| F13 | pepper looked up in the caller's keyring | **fixed**: keyring path removed until the TPM/keyring design exists |
+| F14 | snapshot exclusion of `accounts` makes rollback a lockout | **mitigated** by F3 (verifier tolerates version skew); exclusion list still to be implemented |
+| F15 | weak new passwords for peppered users | **partly fixed** (module refuses < 8 characters); pwquality integration open |
+| F16 | login resets password aging | **fixed** (`lastchg` untouched) |
+| F17 | shadow rewrite drops comments, no `ferror` check | **partly fixed** (`ferror`); comments/ACL/dir-fsync open |
+| F18 | recovery code lost if PAM edit fails | **fixed** (dry run first, code printed before the edit) |
+| F19 | `enable` skips `migrate` checks | **open** |
+| F20 | OLDAUTHTOK not restored; first `passwd` after rotation fails | **open** |
+| F21 | pipe without CLOEXEC; helper waits for EOF; closed stdin read as empty | **fixed** |
+| F22 | no rate limit / memory per call | **open** (documented as non-goal until backoff exists) |
+| F23-F25, F31 | stale `.new` files, `system-auth` fsync, vault name `..`, helper fd cleanup | **fixed** |
+| F26-F30 | vault dir not created, replay of old item versions, doctor unprivileged, timing reveals peppered accounts, old pepper retirement | **open / documented** |
+
+Not tested by anyone yet: the **installed setuid binary** with a real `sudo`, `polkit`, `su`, a screen locker and `passwd` as user, each with SIGCHLD ignored, in a VM. That test is required before the owner enables this on a real system.
+
+### 9.2 Round 2 (after the review): lifecycle, backoff, vault binding, real-binary gate
+
+| item | state |
+|---|---|
+| `sunshine-secure disable` (accounts get a plain hash again at their next login; PAM lines stay until all are done, `apply-pam --remove` refuses before) | done, tested |
+| `sunshine-secure reset USER` (root sets a new password the plain way, account re-listed as `pending`; works when the pepper is lost) | done, tested |
+| `enable`/`migrate` share one preflight (pacman lock, reboot pending, missing modules of the running kernel, restore point on `migrate`) | done; `--undo` still does not exist (use `disable`) |
+| exponential backoff in the checker: 3 free tries, then 1, 2, 4 ... s up to 300 s per account, counted only for wrong passwords (not for errors), cleared by success, **never for uid 0 accounts**; a blocked call answers "wrong" without hashing | done, tested (host unit + container). Like faillock it can be used to delay a victim's login for up to 300 s; the stock `pam_faillock` already allows that |
+| vault bound to the pepper: KEK = HKDF(Argon2id(password) \|\| device secret), the secret is `HMAC(pepper_vN, "sunshine-vault-v1" \0 user)` released by the checker only after it verified the password of a peppered account; wrap version 2, version flip refused; `vault bind` migrates a v1 vault | done, tested; the vault now derives from the pepper version recorded in `pepper.d/vault-version` (never retire that version; the recovery code restores it) |
+| `/etc/shadow-` scrub (`sunshine-secure scrub`), doctor warns about a stale old hash | done; copies in older snapshots and backups remain until the password is changed (the doctor says so) |
+| snapshots: how others do it: openSUSE/snapper keep `/var/lib/*` out of root rollbacks with nested subvolumes (a snapshot of `/` never contains a nested subvolume); Debian/Fedora keep `shadow-` root-only and rely on backup exclusions | the nested-subvolume idea (`--isolate-snapshots`) was **removed**: booting an old root snapshot would show an empty directory and lock everybody out (reviewer N9). A separate top-level subvolume mounted from fstab is the open design; ext4 has no snapshots of `/` |
+| selfheal | selfheal only repairs files that a package manifest names; the package owns the (empty, 0700) directory and no file below it, so it never touches pepper, shadow or vault material (test asserts the PKGBUILD installs no key files) |
+| health card | the Care check `secure-doctor` is what the health window shows; no separate GUI card code written |
+| fuzz/sanitizers/timing/`/proc` | 150 randomised runs of the checker under ASAN+UBSAN (random accounts files, shadow lines, keys, passwords up to 9000 bytes, odd argv): no sanitizer report, exit codes only 0-3; median-of-9 timing of the compare, first vs last byte differing: 119.7 ns vs 118.8 ns (limit in the test 25 %); password not in `/proc/PID/cmdline` or `ps`, and `environ` is unreadable (`PR_SET_DUMPABLE 0`) |
+| real-binary gate (`tests/gate_container.sh`, Arch container, installed setuid helper, real `sudo`, `su`, `passwd`, `sshd` with `UsePAM yes`, a user-run locker-style PAM check, SIGCHLD ignored, backoff, rotate, recover-style removal, reset, disable, byte-identical restore of `system-auth`) | 39 checks, all pass |
+| VM gate (`tests/vm_gate.sh`: pkexec/polkit, display manager, locker, reboot) | **prepared, not run** |
+
+Found by the gate: Arch's `/etc/pam.d/su` and `su-l` call `pam_unix` directly, so peppered users could not be reached with `su` (the reviewer's "direct pam_unix users" point). `apply-pam` now inserts the pepper line into them too, plus a `pam_permit` after `pam_unix`, because Linux-PAM answers "Permission denied" when a jump leaves a stack without a verdict. `doctor` lists every other service that calls `pam_unix` directly (`chsh`, `chfn`, ... are not covered yet).
+
+### 9.3 Round 3: second independent review (fresh reviewer, 25 findings N1-N25)
+
+Reviewer verdict: *still do not enable on a real machine*. No way was found for a non-root process to log in without the password on stock Arch files, or to get another user's vault secret. Disposition:
+
+| id | finding | status |
+|---|---|---|
+| N1 | `disable` then `apply-pam --remove` (also `pacman -R`) locked users out: guard only looked at digit states | **fixed** (refuses for every state except `pending`), test |
+| N2 | `unpepper` commit lacked lckpwdf/re-check; torn disable = permanent lockout | **fixed** (same `commit()`; torn state repaired), test |
+| N3 | a stopped helper (Ctrl-Z) held the backoff lock and froze another user's logins | **fixed**: lock never held across hashing, bounded wait, all signals blocked in the checker |
+| N4 | forced/expired password change for peppered users failed (root skip applied to PAM_CHANGE_EXPIRED_AUTHTOK) | **fixed in code** (flag honoured); not exercised with a real `chage -d 0` ssh login: **open test** |
+| N5 | bound vault unreadable after passwd, after disable, after recover | **partly**: `recover` writes `vault-version`, `disable` refuses while v2 vaults exist, `vault unbind` added; the flow "password changed, then rewrap" (checker refuses the old password) is **open** |
+| N6 | `_bump` edited `deny=10`, `minlen=12`, `rounds=11` | **fixed** (control field only), test |
+| N7 | `su` edit with `sufficient pam_unix` could turn failure into success | **fixed** (only `required`/`requisite`, else refuse), test |
+| N8 | version skew in the other direction (rolled-back shadow) | **fixed** (any installed version is tried and the account state repaired), test |
+| N9 | nested-subvolume isolation harmful | **removed** |
+| N10 | helper missing or a broken line of another user locked everybody out | **fixed** (exit 127 maps to ignore; other users' broken lines skipped), test |
+| N11 | backoff on the wall clock | **fixed** (CLOCK_BOOTTIME, future timestamp = expired), test |
+| N12 | preset `ITIMER_REAL` could kill the checker before it counted | **fixed** (count first, timers cleared), test |
+| N13, N14 | password changed while a prompt is open / first `passwd` after rotate or disable | **open** |
+| N15 | `enable` after `disable` kept `unpepper` | **fixed**, test |
+| N16, N23, N25 | `reset`/`scrub`/torn-state repairs write without the helper lock | **open** |
+| N17 | `recover` with the wrong version's code accepted | **open** (version/fingerprint inside the code) |
+| N18 | jump landing exactly on `pam_unix` skipped the pepper line | **fixed** (insertions before the target are not counted) |
+| N19 | a right password typed during backoff counted by faillock | **fixed** (exit 4 -> `PAM_MAXTRIES`, control `maxtries=die`) |
+| N20-N22, N24 | `vault init` for a pending account, `doctor` noise on `.sunshine-orig`, services calling `pam_unix` directly (`vlock`, `chsh`, `chfn`, cups, samba), other rlimits | **open / documented** |
+
+Tests now: 75 unit tests (host, gcc+clang builds), 150 randomised ASAN+UBSAN runs, 39 real-binary container checks (`gate_container.sh`: all pass after these fixes). The VM gate (`vm_gate.sh`: pkexec, display manager, locker, reboot) has **not** been run.
+
+### 9.4 Round 4: closing 9.3 items, polkit, services that call pam_unix directly
+
+| item | state |
+|---|---|
+| forced password change (`chage -d 0`) of a peppered user over a real `sshd` (root-run, `PAM_CHANGE_EXPIRED_AUTHTOK`) | **tested, passes** in the container gate |
+| first `passwd` right after `rotate` / right after `disable` (the old-password check rotates or un-peppers the account) | **fixed** (the account state is read after the check and the pre-hash computed with the version that is then current); both **tested, pass** |
+| password changed while the new-password prompt is open (N13) | **fixed**: the state is re-read after the prompt |
+| recovery code of the wrong version (N17) | **fixed**: the version is inside the code (version[2], key[32], 2 check bytes: 58 characters); a code is never imported under another version, never overwrites |
+| locks (N16, N23, N25) | **fixed**: every Python writer takes the checker's `.lock` (bounded 5 s wait) and, on a real root, the shadow-utils lock; the checker's torn-state repairs take the lock too; `reset` restores the previous entry when `passwd` fails and re-reads before writing |
+| vault: rewrap after a password change (N5) | **fixed**: the device secret is fetched with the new password (the checker accepts only that) and used to open the wrap of the old one; tested through the CLI |
+| polkit | `pkexec` through the setuid `polkit-agent-helper-1` with a running `polkitd` on a dbus system bus (container, no systemd): right password accepted, wrong refused, for a peppered account |
+| display manager login, a real screen locker, reboot persistence | **not run**: the VM gate needs host load < 8 and it stayed at 9-10 |
+
+Services that call `pam_unix` directly (not through `system-auth`) cannot reach a peppered account, because their `pam_unix` compares the raw password with the hash of the pre-hash. Handling, in order of preference: (1) `apply-pam` inserts the pepper line (plus a `pam_permit` after `pam_unix`, because Linux-PAM answers "Permission denied" when a jump leaves a stack without a verdict) into `su`, `su-l`, `chsh`, `chfn` and `vlock` when their `auth` line is `required`/`requisite pam_unix.so`; `su`/`su-l` refuse the whole edit when it differs, the others are skipped; (2) `sunshine-secure doctor` names every other file in `/etc/pam.d` that calls `pam_unix` directly (cups, samba, ...) so the owner can either switch it to `auth include system-auth` or leave it: a peppered user then cannot authenticate through it, and nothing else is weakened (it fails closed, never open). Fedora ships such services through `system-auth`/`password-auth` includes, and systemd-homed uses its own PAM module in front of `pam_unix` with the same jump pattern, which is why the jump-count adjustment exists. (Stated from memory of those distributions, not re-checked in this session.)
+
+
+### 9.5 Round 5: third review (diff e915e46d..a7379d67)
+
+No authentication bypass and no lock-order deadlock were found. Findings and disposition:
+
+| id | finding | disposition |
+|---|---|---|
+| H1 | root `passwd` on a pending/unlisted account, user logs in during the prompt: both passwords refused | **fixed**: the module asks for the new password first and decides after; the checker accepts the right password against a plain hash in a listed account and stores it peppered again (this also covers `usermod -p`). Cost: a rolled-back shadow with an old plain hash accepts the old password once (the F5 backup caveat, nothing new) |
+| H2 | `reset` left the account unlisted on Ctrl-C, missing `passwd`, lock timeout, or non-zero rc after a changed hash | **fixed**: SIGINT ignored in the parent, the decision comes from comparing the shadow hash before/after, second lock waits 40 s, a repair command is printed if even that fails; tested (missing passwd, changed hash + rc 1) |
+| H3 | `enable` after lost keys numbers a new pepper v1 and the real code (v1) is then refused | **fixed**: numbering is above every version named anywhere (key files, `current`, accounts, `vault-version`); recover is idempotent for the same key and gives a precise message for a different key |
+| H4 | `reset` with the current key missing locked the user out | **fixed**: `migrate()` verifies the plain hash first and logs in even when the pepper cannot be loaded (account stays pending); torn-state repair tries every installed version; doctor fails when `current` has no key |
+| M1 | torn-state repair did not re-check under the lock | **fixed**: shadow hash and account state are compared under the lock |
+| M2 | pepper files written without a lock | **fixed**: number selection and exclusive create (`link`) under `.lock` |
+| M3 | gate "after rotate/disable" checks were vacuous (accounts empty) | **fixed**: gate re-enables alice after the lost keys and asserts the accounts file before/after each step |
+| L1 | helper/passwd env overrides live on a real root | **fixed**: honoured only when the root is not `/` (gate puts a `passwd` wrapper first in PATH instead) |
+| L3 | doctor/`_simple` regex missed bracketed controls | **fixed** for the regexes; `_simple` still does not adjust jumps of other lines (L4, fail closed) |
+| L2, L4, L5, L7 | old 55-character codes rejected; no jump adjustment in `_simple`; rewrap before the password change refused; OLDAUTHTOK stays the pre-hash | **open, documented** (no build ever shipped, so no old codes exist; the others fail closed) |
+| L6 | key not wiped on prehash failure | **fixed** |
+
+Tests: 85 unit tests, container gate (real sudo/su/passwd/sshd/pkexec) re-run after these fixes: 54 checks, ALL-GATE-OK. The display-manager/locker/reboot VM gate was **not run**: host load stayed above the 8 limit.
+
+### 9.6 Round 6: everything prompted (owner order 2026-12-30)
+
+| item | state |
+|---|---|
+| `sunshine-secure enable` is opt-in | **done, tested**: asks (default no); no terminal and no `--yes` refuses; declining exits 0 and changes nothing (unit tests + container gate: no pepper dir, `system-auth` byte-identical) |
+| acknowledgement before anything is written | **done, tested**: a new code is shown, its last 4 characters must be typed back; wrong answer exits 3 with nothing written; `--yes` without a terminal refuses unless a code is passed with `--recovery-code-fd` |
+| `gen-code` / `--recovery-code-fd` | **done, tested**: the installer shows a code made by `gen-code` (written nowhere), the install job imports exactly that key |
+| Calamares "Protection" page (`pkgs/calamares/sunshinesecure`) | **written and logic-tested** (offscreen Qt test of the page: opens on basic, pepper without a code keeps Next disabled, no file for basic, 0600 file only after acknowledgement). **Not built inside Calamares and not run in an install**: the Calamares module list lives in the external `calamares-sunshine` repository and needs a tag; no ISO or VM was built |
+| install job `sunshine-secure-setup` | **done, tested** with a stand-in for `chroot`: no code file = nothing; a failure never fails the installation and leaves basic protection |
+| i18n | page and CLI strings in `share/i18n/{uk,es,fr}.tsv` (the page reads the same catalogue) |
+| LUKS2 + separate /boot as an installer choice | **NOT implemented**. Calamares reads `luksGeneration` from `partition.conf` at start-up and creates the encrypted layout itself; another page cannot change it, and GRUB cannot unlock Calamares' default argon2id keyslots. It needs a patch to the partition module (separate `/boot`, LUKS2) plus the UKI/TPM2 enrolment step; planned, untested, owner to schedule |
+| TPM2-sealed pepper | not implemented (unchanged) |
+| VM gate (display manager, locker, reboot) | **not run** (host load 20+, two guests running) |
+
+Tests after round 6: 92 unit tests (the ASAN/UBSAN fuzz included: it ran as part of the suite on the merged tree and passed), real-binary container gate
+(now 61 checks: opt-in, decline, wrong acknowledgement, gen-code/import, plus everything of 9.4/9.5), the offscreen Qt test of the page and the
+install-job test. One load-sensitive timing assertion in the backoff test (a 1 s window) now skips instead of failing when the host is too loaded to
+start the next call within it. `PKGBUILD` runs `clean` and `all` as two `make` calls: with `-j` in `MAKEFLAGS` the single `clean all` call raced and
+produced an empty package. `tests/vm_gate.sh LIVE.iso` is the one-command guest gate (takes the VM lock, checks load/RAM/disk, boots one 3 GB guest
+from an existing live ISO plus a tree; it was **not run**: load stayed above 17 and two guests were already running).

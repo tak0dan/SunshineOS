@@ -1,0 +1,8 @@
+csrc/t/
+csrc/t-asan/
+csrc/sunshine-pepper-chkpwd
+csrc/pam_sunshine_pepper.so
+__pycache__/
+*.pkg.tar.*
+src/
+pkg/

@@ -1,0 +1,9 @@
+pre_remove() {
+  # Removing the module while accounts are peppered locks those accounts out (their hash is of the pre-hash). The stack keeps
+  # the module line (module_unknown=ignore), so unlisted accounts and root still log in; set new passwords before removing.
+  /usr/bin/sunshine-secure apply-pam --remove >/dev/null 2>&1 || echo "sunshine-secure: peppered accounts exist; the PAM lines stay. Set new passwords with passwd as root, then: sunshine-secure apply-pam --remove" >&2
+  return 0
+}
+post_install() {
+  echo "sunshine-secure installed. Nothing changes until you run: sudo sunshine-secure enable   (read /usr/share/doc/sunshine-secure/SECURITY-HARDENING.md first)"
+}

@@ -1,0 +1,13 @@
+# Care check: read-only. No fix is registered on purpose: selfheal and care fix never touch password or pepper material.
+id       = "secure-doctor"
+category = "security"
+name     = "Password storage and encryption hardening"
+what     = "Runs sunshine-secure doctor: shadow permissions, pepper files, PAM stack, setuid checker, hash cost"
+why      = "A readable shadow copy or a missing pepper weakens password protection or can lock you out"
+applies  = { command = "sunshine-secure", text = "sunshine-secure is installed" }
+deep     = false
+budget_s = 20
+requires = ["sunshine-secure"]
+fix      = ""
+since    = "0.1.0"
+run      = "sunshine-secure --json doctor"

@@ -1,0 +1,30 @@
+pepper not enabled: hashes are protected by salt and cost only	Pepper no activado: los hashes solo están protegidos por sal y coste
+PAM stack contains the pepper module	La pila PAM contiene el módulo de pimienta
+PAM stack does NOT contain the pepper module	La pila PAM NO contiene el módulo de pimienta
+the pepper checker is installed setuid	el verificador de pimienta está instalado con setuid
+the pepper checker is NOT setuid	el verificador de pimienta NO tiene setuid
+the pepper checker is missing	falta el verificador de pimienta
+password hash cost is not tuned (run: sunshine-secure tune)	el coste del hash de contraseñas no está ajustado (ejecute: sunshine-secure tune)
+%s will be protected at the next login	%s quedará protegido en el próximo inicio de sesión
+Protected at the next login: %s	Protegido en el próximo inicio de sesión: %s
+RECOVERY CODE (shown once; write it down and keep it off this computer):	CÓDIGO DE RECUPERACIÓN (se muestra una vez; anótelo y guárdelo fuera de este equipo):
+Pepper v%d is active; accounts move at their next login.	La pimienta v%d está activa; las cuentas pasan en su próximo inicio de sesión.
+NEW RECOVERY CODE (shown once): %s	NUEVO CÓDIGO DE RECUPERACIÓN (se muestra una vez): %s
+Peppered password storage: your login hash also depends on a secret key kept in /etc/sunshine/secure (and in a recovery code).	Contraseñas con pimienta: su hash de inicio de sesión también depende de una clave secreta guardada en /etc/sunshine/secure (y en un código de recuperación).
+Stolen password files then cannot be cracked without the key. If BOTH the key and the recovery code are lost, you cannot log in (fail closed).	Los archivos de contraseñas robados no se pueden descifrar sin la clave. Si se pierden la clave Y el código de recuperación, no podrá iniciar sesión (falla en cerrado).
+Enable it?	¿Activarlo?
+Not enabled. Nothing was changed: the stock login protection stays.	No activado. No se cambió nada: se mantiene la protección de inicio de sesión habitual.
+Not enabled: a new recovery code must be acknowledged by a person. Run this on a terminal, or show the code of `sunshine-secure gen-code` first and pass it with --recovery-code-fd.	No activado: una persona debe confirmar el nuevo código de recuperación. Ejecútelo en un terminal, o muestre antes el código de `sunshine-secure gen-code` y páselo con --recovery-code-fd.
+To confirm you saved it, type its last 4 characters: 	Para confirmar que lo guardó, escriba sus últimos 4 caracteres: 
+Not confirmed. Nothing was changed.	No confirmado. No se cambió nada.
+<b>Protection of your password</b><br>Both choices are fine. You can change your mind later with sunshine-secure.	<b>Protección de su contraseña</b><br>Las dos opciones son buenas. Puede cambiar de idea más tarde con sunshine-secure.
+Basic protection: the usual Arch login protection (yescrypt). Nothing else changes.	Protección básica: la protección de inicio de sesión habitual de Arch (yescrypt). Nada más cambia.
+Extra protection: a secret key (pepper) is mixed into your login hash, with a recovery code.	Protección extra: una clave secreta (pimienta) se mezcla en su hash de inicio de sesión, con un código de recuperación.
+Stolen password files cannot be cracked without the key. Write the recovery code on paper and keep it off this computer. If both the key and the code are lost, you cannot log in. Without the code nothing here can be recovered.	Los archivos de contraseñas robados no se pueden descifrar sin la clave. Anote el código de recuperación en papel y guárdelo fuera de este equipo. Si se pierden la clave y el código, no podrá iniciar sesión. Sin el código aquí no se puede recuperar nada.
+Your password is stored the way every Arch system stores it. This is a complete, normal system.	Su contraseña se guarda como en cualquier sistema Arch. Es un sistema normal y completo.
+To confirm you saved the code, type its last 4 characters:	Para confirmar que guardó el código, escriba sus últimos 4 caracteres:
+Recovery code (shown once):	Código de recuperación (se muestra una vez):
+The recovery code could not be made here; choose basic protection or try again.	No se pudo crear el código de recuperación aquí; elija la protección básica o inténtelo de nuevo.
+Password: extra protection (pepper), recovery code saved	Contraseña: protección extra (pimienta), código de recuperación guardado
+Password: basic protection	Contraseña: protección básica
+Not enabled: this asks for your consent on a terminal. Nothing was changed.	No activado: el consentimiento se pide en un terminal. No se cambió nada.

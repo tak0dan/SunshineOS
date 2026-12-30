@@ -1,0 +1,30 @@
+pepper not enabled: hashes are protected by salt and cost only	Poivre non activé : les empreintes ne sont protégées que par le sel et le coût
+PAM stack contains the pepper module	La pile PAM contient le module de poivre
+PAM stack does NOT contain the pepper module	La pile PAM ne contient PAS le module de poivre
+the pepper checker is installed setuid	le vérificateur de poivre est installé en setuid
+the pepper checker is NOT setuid	le vérificateur de poivre n'a PAS setuid
+the pepper checker is missing	le vérificateur de poivre est absent
+password hash cost is not tuned (run: sunshine-secure tune)	le coût du hachage n'est pas réglé (lancez : sunshine-secure tune)
+%s will be protected at the next login	%s sera protégé à la prochaine connexion
+Protected at the next login: %s	Protégé à la prochaine connexion : %s
+RECOVERY CODE (shown once; write it down and keep it off this computer):	CODE DE RÉCUPÉRATION (affiché une fois ; notez-le et gardez-le hors de cet ordinateur) :
+Pepper v%d is active; accounts move at their next login.	Le poivre v%d est actif ; les comptes passent à leur prochaine connexion.
+NEW RECOVERY CODE (shown once): %s	NOUVEAU CODE DE RÉCUPÉRATION (affiché une fois) : %s
+Peppered password storage: your login hash also depends on a secret key kept in /etc/sunshine/secure (and in a recovery code).	Mots de passe poivrés : l’empreinte de connexion dépend aussi d’une clé secrète conservée dans /etc/sunshine/secure (et dans un code de récupération).
+Stolen password files then cannot be cracked without the key. If BOTH the key and the recovery code are lost, you cannot log in (fail closed).	Des fichiers de mots de passe volés ne peuvent alors pas être cassés sans la clé. Si la clé ET le code de récupération sont perdus, vous ne pouvez plus vous connecter (échec fermé).
+Enable it?	L’activer ?
+Not enabled. Nothing was changed: the stock login protection stays.	Non activé. Rien n’a été modifié : la protection de connexion habituelle reste en place.
+Not enabled: a new recovery code must be acknowledged by a person. Run this on a terminal, or show the code of `sunshine-secure gen-code` first and pass it with --recovery-code-fd.	Non activé : un nouveau code de récupération doit être confirmé par une personne. Lancez ceci dans un terminal, ou affichez d’abord le code de `sunshine-secure gen-code` et passez-le avec --recovery-code-fd.
+To confirm you saved it, type its last 4 characters: 	Pour confirmer que vous l’avez noté, saisissez ses 4 derniers caractères : 
+Not confirmed. Nothing was changed.	Non confirmé. Rien n’a été modifié.
+<b>Protection of your password</b><br>Both choices are fine. You can change your mind later with sunshine-secure.	<b>Protection de votre mot de passe</b><br>Les deux choix sont bons. Vous pourrez changer d’avis plus tard avec sunshine-secure.
+Basic protection: the usual Arch login protection (yescrypt). Nothing else changes.	Protection de base : la protection de connexion habituelle d’Arch (yescrypt). Rien d’autre ne change.
+Extra protection: a secret key (pepper) is mixed into your login hash, with a recovery code.	Protection renforcée : une clé secrète (poivre) est mêlée à l’empreinte de connexion, avec un code de récupération.
+Stolen password files cannot be cracked without the key. Write the recovery code on paper and keep it off this computer. If both the key and the code are lost, you cannot log in. Without the code nothing here can be recovered.	Des fichiers de mots de passe volés ne peuvent pas être cassés sans la clé. Notez le code de récupération sur papier et gardez-le hors de cet ordinateur. Si la clé et le code sont perdus, vous ne pouvez plus vous connecter. Sans le code, rien ne se récupère ici.
+Your password is stored the way every Arch system stores it. This is a complete, normal system.	Votre mot de passe est stocké comme sur tout système Arch. C’est un système complet et normal.
+To confirm you saved the code, type its last 4 characters:	Pour confirmer que vous avez noté le code, saisissez ses 4 derniers caractères :
+Recovery code (shown once):	Code de récupération (affiché une fois) :
+The recovery code could not be made here; choose basic protection or try again.	Le code de récupération n’a pas pu être créé ici ; choisissez la protection de base ou réessayez.
+Password: extra protection (pepper), recovery code saved	Mot de passe : protection renforcée (poivre), code de récupération noté
+Password: basic protection	Mot de passe : protection de base
+Not enabled: this asks for your consent on a terminal. Nothing was changed.	Non activé : le consentement se demande dans un terminal. Rien n’a été modifié.
