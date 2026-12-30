@@ -2,6 +2,7 @@ name: gamer-switcher
 shell: no
 goal: store :: Find where to get programs (an app store) and open it. :: Sunshine Store
 goal: browser-exe :: Open a web browser, go to the Discord website and download the Discord installer for your PC. :: (?i)discord\.com
+goal: exe-windows :: You saved a setup.exe from the web. Find out how a Windows program like it can run on this computer. :: (?i)bottles
 goal: steam :: Install Steam so you can play your games. :: (?i)steam.*(install(ed)?|launch|open|play)
 
 You are 16, a gamer who just moved from Windows 11 because someone said Linux makes games faster. You know Steam, Discord, Chrome,
