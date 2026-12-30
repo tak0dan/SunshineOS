@@ -14,6 +14,32 @@ import time
 import boot_metrics
 
 
+CHAIN_SUNS = {
+    # sun: (repo order of the sunshine* sections in pacman.conf, ports first-choice word, ports in the chain that must be installed)
+    "ferruginea": ("sunshine-ferum sunshine-sangvine sunshine", "rust", ("rust",)),
+    "sangvinius": ("sunshine-sangvine sunshine-ferum sunshine", "blood", ("blood", "rust")),
+}
+
+
+def chain_checks(sun: str) -> list[str]:
+    """Ferruginea/Sangvinius: repository order, the ports chain, `sunshine-rust-switch status`, and a Rust/Blood tool really running."""
+    if sun not in CHAIN_SUNS:
+        return []
+    order, first, ports = CHAIN_SUNS[sun]
+    lines = [
+        f'order=$(sed -n \'s/^\\[\\(sunshine[a-z-]*\\)\\]$/\\1/p\' /etc/pacman.conf | tr \'\\n\' \' \' | sed \'s/ $//\'); '
+        f'[ "$order" = {shlex.quote(order)} ] || {{ echo "repo order: $order (want {order})" >&2; exit 1; }}',
+        'chain=$(cat /etc/sunshine/ports.chain /etc/sunshine/ports.chain.d/*.chain 2>/dev/null | grep -v "^#" | tr -s " \\n" " ")',
+        f'case "$chain" in {first}*|*" {first}"*) ;; *) echo "ports chain: $chain" >&2; exit 1;; esac',
+        "sunshine-rust-switch status",
+    ]
+    for port in ports:
+        lines.append(f"test -x /usr/lib/sunshine/{port}/sunshine-clock || {{ echo 'missing {port} sunshine-clock' >&2; exit 1; }}")
+    lines.append("rc=0; /usr/lib/sunshine/%s/sunshine-clock check >/dev/null 2>&1 || rc=$?; "
+                 "[ \"$rc\" -le 2 ] || { echo \"%s sunshine-clock exit $rc\" >&2; exit 1; }" % (ports[0], ports[0]))
+    return lines
+
+
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
     sun = shlex.quote(case["sun"])
     moons = "" if case["moons"] == "none" else " ".join(case["moons"].split(","))
@@ -35,6 +61,7 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         f"allowed={allow_expr}",
         'for unit in $failed; do case " $allowed " in *" $unit "*) ;; *) echo "failed unit: $unit" >&2; exit 1 ;; esac; done',
         'test -d /home/tester',
+        *chain_checks(case["sun"]),
     ))
 
 
