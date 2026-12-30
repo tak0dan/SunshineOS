@@ -38,6 +38,14 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
     ))
 
 
+def user_ssh_budget(env: dict[str, str], attempts: int = 3) -> int:
+    """Seconds user-ssh may take. qvm types the ~170-character bootstrap command key by key (QVM_KEY_DELAY seconds each, 0.6 on a loaded host:
+    ~100 s per attempt), then waits 15 s for the host to see the request; a flat 180 s ended s2-02e's second login after two attempts."""
+    delay = float(env.get("QVM_KEY_DELAY", "0.05") or 0.05)
+    per_attempt = 40 + 170 * delay + 15
+    return int(attempts * per_attempt + 45 + 60 + 30)   # + completion wait, sshd wait, slack
+
+
 def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.sleep, boot_wait=90, unlock_wait=20, tag=""):
     """From a freshly started installed guest to a root SSH channel: unlock LUKS, wait, log in on the greeter, run user-ssh.
     tag ("" or e.g. "-2nd") names the evidence files. Raises RuntimeError / TimeoutExpired on failure."""
@@ -81,7 +89,7 @@ def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.s
     for _ in range(2):
         qvm(["key", "alt-f4"], env, timeout=30)
         sleep(2)
-    login = qvm(["user-ssh", password], env, timeout=180)
+    login = qvm(["user-ssh", password], env, timeout=user_ssh_budget(env))
     if login.returncode:
         raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
 
