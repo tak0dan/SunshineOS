@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The packages an OFFLINE installation of every Arch-based sun needs on the live image, derived from the data (nothing is listed by hand).
 
-Builds the deferred first-update package catalogue. The ISO carries SunshineOS/Sun tools, minimal XFCE,
+Builds the deferred first-update package catalogue. The ISO carries SunshineOS/Sun tools, full XFCE,
 full KDE and Hyprland, and the offline setup essentials. Other optional apps and desktop packages are installed
 by Calamares when online, or by sunshine-apps first-update when offline.
   tools/offline-required.py            one package per line
