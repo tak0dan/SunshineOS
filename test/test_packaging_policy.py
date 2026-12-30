@@ -11,7 +11,7 @@ PKGS = SRC / "pkgs"
 THIRD_PARTY = {"illogical-impulse-bibata-modern-classic-bin", "illogical-impulse-microtex-git", "illogical-impulse-quickshell-git", "librepods"}
 # Sunshine-named packages that take over an upstream name. The policy wants the real name; see research/430-owner-decisions.md.
 # sunshine-base ships the kernel-modules-hook function itself (provides + conflicts), so only one of them can be installed
-TAKES_OVER_UPSTREAM = {"portage-unprefixed": "portage", "gentoo-sandbox": "sandbox", "sunshine-base": "kernel-modules-hook"}
+TAKES_OVER_UPSTREAM = {"portage-unprefixed": "portage", "gentoo-sandbox": "sandbox", "sunshine-base": "kernel-modules-hook", "sunshine-repack": "apt"}
 # Sunshine-only replacements of older Sunshine names are fine (not upstream)
 SUNSHINE_PREDECESSORS = {"sunshine-evolution": "sunshine-migration-engine"}
 # a script package may need its interpreter; that is not a mix of desktop or application packages
