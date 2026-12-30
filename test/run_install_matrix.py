@@ -336,6 +336,17 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
             guest(env, "systemctl is-system-running --wait", timeout=LIVE_SETUP_TIMEOUT)
         boot_metrics.save(qvm, env, LOG_ROOT / f"{case['id']}-live-metrics.json")   # live boot time and memory (research/550 #8)
 
+        if devloop and case["expected"] != "failure":
+            # The installer copies /run/archiso/airootfs (the pristine ISO image), not the tree layered over it: the installed system gets
+            # the ISO's starmap and repositories. A Sun newer than the ISO then installs "OK" but can never verify, so say so up front.
+            have = guest(env, f"test -f /run/archiso/airootfs/usr/share/sunshine/flavors/{shlex.quote(case['sun'])}.json")
+            if have.returncode != 0:
+                reason = f"BLOCKED, not a product bug: the ISO predates the Sun '{case['sun']}' and the dev loop installs the ISO's files, not the tree; use an ISO built with it"
+                record_failure(case, env, "devloop-iso", reason)
+                (LOG_ROOT / f"{case['id']}.log").write_text(reason + "\n")
+                print(f"FAIL {case['id']} {reason}", flush=True)
+                return False
+
         before = disk_write_stats(env) if case["expected"] == "failure" else ""
         if case["expected"] == "failure" and not before:
             raise RuntimeError("could not read target-disk write counters before negative case")
