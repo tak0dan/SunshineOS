@@ -16,7 +16,7 @@ La configuration NixOS d’Eirwen est maintenue dans `nixos/eirwen/` et install�
 | Sun | Rôle | État |
 |---|---|---|
 | **Sol** | L’édition principale | publiée |
-| **Sirius** | Sol plus la configuration déclarative (Nix, `sunshine-declare`) | alpha ; choisie dans la Starmap de l’ISO commune (`SUNSHINE_EDITION=Sirius` sert aux tests isolés) ; 17 installations avec l’installateur texte réussies en VM |
+| **Sirius** | Sol plus la configuration déclarative (Nix, `sunshine-declare`) | alpha ; choisie dans la Starmap de l’ISO commune (`SUNSHINE_EDITION=Sirius` sert aux tests isolés) ; une installation et une mise à jour réussies en VM (s2-08c, UEFI btrfs, en ligne) ; les essais précédents suntest-03 ont échoué ou donné une erreur (6 consignés) |
 | **Betelgeuse** | Base façon SteamOS à l’apparence Sunshine (`/usr` en lecture seule, retour en arrière par instantanés, réinitialisation d’usine, session Steam Console), adaptable avec des Moons | installée avec les sept Moons en mode BIOS dans une VM et démarrée |
 | **Capella** | Un environnement de développement solide pour les utilisateurs : éditeurs avec extensions, automatisation, groupes d’applications, optimisation de compilation | construite : `sunshine-edition-capella` (`sunshine-dev`), 22 tests |
 | **Polaris** | XFCE façon AthenaOS avec fonds d’écran ASCII et outils préchargés ; pare-feu en refus par défaut, trafic routé par Tor avec ponts, coupe-circuit | construite : `sunshine-edition-polaris` ; pare-feu, routage par Tor, coupe-circuit, mode laboratoire et retour en arrière testés contre un vrai Tor dans un conteneur ; les ponts avec de vrais transports et les réglages XFCE par défaut ne sont pas encore testés |
