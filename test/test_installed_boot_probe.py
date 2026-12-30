@@ -199,3 +199,27 @@ def test_package_set_check_reads_the_flavor_json_and_reports_missing_names(tmp_p
     assert bad.returncode == 1 and "not installed: b" in bad.stderr
     stub.write_text('#!/bin/bash\nexit 0\n')
     assert run().returncode == 0
+
+
+def test_sirius_checks_run_doctor_health_and_the_declare_cycle_only_for_sirius():
+    sirius = probe.verifier_command({"sun": "sirius", "moons": "none"})
+    for word in ("sunshine-doctor", "sunshine-health", "sunshine-declare plan", "sunshine-declare apply", "sunshine-declare status --quiet", "sunshine-declare rollback", "Traceback"):
+        assert word in sirius
+    assert "sunshine-declare" not in probe.verifier_command({"sun": "eliz", "moons": "none"})
+
+
+def test_sirius_check_fails_on_a_failing_command_and_on_a_traceback(tmp_path):
+    import subprocess
+    commands = probe.sun_checks("sirius")
+    script = "\n".join(c.replace("/tmp/sirius-checks.log", str(tmp_path / "log")) for c in commands)
+    for name in ("sunshine-doctor", "sunshine-health", "sunshine-declare", "timeout", "systemctl", "sleep"):
+        (tmp_path / name).write_text("#!/bin/bash\n" + ('[ "$1" = 600 ] || [ "$1" = 900 ] || [ "$1" = 300 ] && shift; exec "$@"\n' if name == "timeout" else 'echo ${0##*/} "$@"; exit 0\n' if name != "systemctl" else 'echo inactive\n'))
+        (tmp_path / name).chmod(0o755)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
+    run = lambda: subprocess.run(["bash", "-c", "set -e\n" + script], capture_output=True, text=True, env=env)
+    assert run().returncode == 0
+    (tmp_path / "sunshine-declare").write_text('#!/bin/bash\necho Traceback; exit 0\n')
+    assert "raw error" in run().stderr
+    (tmp_path / "sunshine-declare").write_text('#!/bin/bash\n[ "$1" = apply ] && exit 3; exit 0\n')
+    bad = run()
+    assert bad.returncode == 1 and "failed: timeout 900 sunshine-declare apply" in bad.stderr
