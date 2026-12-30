@@ -321,7 +321,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
             guest(env, "printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
         phase = "install"
         result = run_install(env, command, case)
-        transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; echo; echo '--- /var/log/sunshine-install.log (last 200; the installer\'s own copy of the output above) ---'; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
+        transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; echo; echo '--- /var/log/sunshine-install.log (last 200; the installer log copy of the output above) ---'; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
         log = transcript.stdout + transcript.stderr
         case_log = LOG_ROOT / f"{case['id']}.log"
         if case["expected"] == "failure":

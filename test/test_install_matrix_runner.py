@@ -323,3 +323,12 @@ def test_failed_case_row_carries_the_detail(monkeypatch, tmp_path):
     results = tmp_path / "r.jsonl"
     assert not RUNNER.attempt_case(None, {"id": "c1"}, 0, results)
     assert "phase=install; stalled" in __import__("json").loads(results.read_text())["detail"]
+
+
+def test_failure_transcript_command_is_valid_shell():
+    """An apostrophe inside the single-quoted echo once made bash fail and the whole failure transcript was lost."""
+    import re, subprocess, pathlib
+    source = (pathlib.Path(__file__).with_name("run_install_matrix.py")).read_text()
+    line = next(l for l in source.splitlines() if "cat /tmp/matrix-install.log 2>/dev/null; echo;" in l)
+    command = re.search(r'guest\(env, "(.*)"\)', line).group(1)
+    assert subprocess.run(["bash", "-n", "-c", command]).returncode == 0
