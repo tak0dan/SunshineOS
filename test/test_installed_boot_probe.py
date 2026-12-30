@@ -174,3 +174,11 @@ def test_user_ssh_budget_grows_with_the_key_delay():
     slow, fast = probe.user_ssh_budget({"QVM_KEY_DELAY": "0.6"}), probe.user_ssh_budget({})
     assert slow > fast >= 180
     assert slow >= 3 * (170 * 0.6)   # three typed attempts fit
+
+
+def test_chain_suns_check_repo_order_and_ports_chain():
+    ferum = probe.verifier_command({"sun": "ferruginea", "moons": "none"})
+    sang = probe.verifier_command({"sun": "sangvinius", "moons": "none"})
+    assert "sunshine-ferum sunshine-sangvine sunshine" in ferum and "/usr/lib/sunshine/rust/sunshine-clock" in ferum
+    assert "sunshine-sangvine sunshine-ferum sunshine" in sang and "/usr/lib/sunshine/blood/sunshine-clock" in sang
+    assert "sunshine-rust-switch status" in ferum and "sunshine-rust-switch" not in probe.verifier_command({"sun": "sol", "moons": "none"})
