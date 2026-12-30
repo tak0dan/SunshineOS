@@ -35,9 +35,10 @@ if $session; then          # the running session only, from XDG_CURRENT_DESKTOP
   mode=select; pick=""
   for c in $ALL; do case " $cur " in *" $c "*|*" x-$c "*) pick=$c ;; esac; done
   case " $cur " in *" kde "*) pick=plasma ;; esac
-  # Windfall's autostart file has no session gate (it draws over niri, sway, LXQt, Cinnamon, GNOME, Xfce): a user-level file of the
-  # same name wins over the system one; limit it to the sessions it was made for, never over an existing one
-  if [ -f /etc/xdg/autostart/windfall.desktop ] && [ ! -e "$HOME/.config/autostart/windfall.desktop" ]; then
+  # Windfall 0.8 and older ship an autostart file with no session gate (it draws over niri, sway, LXQt, Cinnamon, GNOME, Xfce). Newer
+  # ones carry OnlyShowIn=KDE;Hyprland; themselves (the one source of truth): only an ungated file gets a user-level copy of the same
+  # name, which wins over the system one; never over an existing one
+  if [ -f /etc/xdg/autostart/windfall.desktop ] && ! grep -q '^OnlyShowIn=' /etc/xdg/autostart/windfall.desktop && [ ! -e "$HOME/.config/autostart/windfall.desktop" ]; then
     mkdir -p "$HOME/.config/autostart"
     { sed '/^OnlyShowIn=/d;/^NotShowIn=/d' /etc/xdg/autostart/windfall.desktop; echo 'OnlyShowIn=KDE;Hyprland;'; } > "$HOME/.config/autostart/windfall.desktop"
   fi
