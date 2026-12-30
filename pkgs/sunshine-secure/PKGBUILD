@@ -1,7 +1,7 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 pkgname=sunshine-secure
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Peppered password storage (PAM module + setuid checker), per-user secrets vault, hardening doctor"
 arch=('x86_64')
 url="https://github.com/tak0dan/SunshineOS"
