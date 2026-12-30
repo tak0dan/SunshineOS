@@ -180,6 +180,13 @@ def sun_of(feats, suns, wanted):
     return "custom"
 
 
+def provenance(suns, feats, order, sun):
+    """Where a composition comes from, for the plan, the check and the registration alike: each add-on once with the sun that defines it, the
+    overrides/removals, and the parent chain of the sun it equals (`chain` is model.chain: the one walker of `parent`)."""
+    return {"inherited": {f: feats[f]["source"] for f in dict.fromkeys(order) if feats[f]["kind"] == "feature"},
+            "overrides": [feats[f]["provenance"] for f in order if feats[f].get("provenance")], "chain": model.chain(suns, sun)}
+
+
 def feature_packages(ctx, f):
     pk = list(f["packages"])
     cat = ctx.p("usr/share/sunshine/catalogue.toml")
@@ -427,8 +434,7 @@ def plan(ctx, suns, feats, wanted, look, sun_hint=None):
             "visual": visual_summary(ctx, new_look, look_changed),
             "read_only_after": read_only_after, "size_bytes": size, "network": any(feats[f]["network"] for f in add) and bool(install),
             "risks": risks, "notes": notes, "steps": steps, "sources": sorted({feats[f]["source"] for f in order}),
-            "repos": repos, "packages_repo_lost": lost,
-            "overrides": [feats[f]["provenance"] for f in order if feats[f].get("provenance")]}
+            "repos": repos, "packages_repo_lost": lost, **provenance(suns, feats, order, target)}
 
 
 def dm_units(ctx, units):
@@ -450,12 +456,12 @@ def check_composition(ctx, suns, feats, wanted):
     conflicts = model.conflict_pairs(feats, order)
     errors += [e for e in errs if " conflicts with " not in e]
     dms = dm_units(ctx, [u for f in order for u in feats[f]["services"]["enable"]])
+    sun = sun_of(feats, suns, order)
+    target = sun if sun in suns else None
     return {"order": order, "required": [f for f in order if f not in known], "conflicts": conflicts, "errors": errors,
             "display_managers": dms, "needs_dm_choice": len(dms) > 1,
-            "inherited": {f: feats[f]["source"] for f in order if feats[f]["kind"] == "feature"},
-            "moons": [f for f in order if feats[f]["kind"] == "moon"], "notes": combination_notes(order),
-            "repos": repo_plan(ctx, suns, (lambda t: t if t in suns else None)(sun_of(feats, suns, order))),
-            "overrides": [feats[f]["provenance"] for f in order if feats[f].get("provenance")]}
+            "moons": [f for f in order if feats[f]["kind"] == "moon"], "notes": combination_notes(order), "repos": repo_plan(ctx, suns, target),
+            **provenance(suns, feats, order, target)}
 
 
 def dm_choice(ctx, units):
@@ -979,8 +985,8 @@ def do_boot(ctx, st):
 
 def registration(suns, feats, order, look, name):
     """The Starmap entry of a custom sun: every inherited add-on once (stable id), with the sun it came from."""
-    uniq = list(dict.fromkeys(f for f in order if feats[f]["kind"] == "feature"))
-    prov = {f: feats[f]["source"] for f in uniq}
+    prov = provenance(suns, feats, order, None)["inherited"]
+    uniq = list(prov)
     src = sorted(set(prov.values()), key=lambda x: suns[x].get("order", 99))
     pk = list(dict.fromkeys(p for f in order for p in feature_packages_static(feats[f])))
     return {"id": "custom", "name": name, "tagline": "Inherited from " + ", ".join(suns[x].get("name", x) for x in src) if src else "Built from add-ons",

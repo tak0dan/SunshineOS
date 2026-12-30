@@ -1366,3 +1366,11 @@ Build and install it? [y/N] 	¿Compilar e instalar? [y/N]
 Nothing was installed.	No se instaló nada.
 Installed. Remove it later with:	Instalado. Puedes quitarlo más tarde con:
 The build or the install failed; the recipe was kept for a look.	Falló la compilación o la instalación; se conservó la receta para que la revises.
+Order	Orden
+Switched on	Activados
+Switched off	Desactivados
+Parent chain	Cadena de padres
+Overrides	Sustituciones
+Repositories	Repositorios
+I accept that these packages stay installed and are no longer updated	Acepto que estos paquetes sigan instalados sin recibir actualizaciones
+Packages from a repository that is no longer enabled	Paquetes de un repositorio que ya no está activado

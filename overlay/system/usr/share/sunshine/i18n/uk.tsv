@@ -1366,3 +1366,11 @@ Build and install it? [y/N] 	Зібрати й встановити? [y/N]
 Nothing was installed.	Нічого не встановлено.
 Installed. Remove it later with:	Встановлено. Видалити пізніше можна так:
 The build or the install failed; the recipe was kept for a look.	Збирання або встановлення не вдалося; рецепт збережено для перегляду.
+Order	Порядок
+Switched on	Увімкнено
+Switched off	Вимкнено
+Parent chain	Ланцюг батьків
+Overrides	Заміни
+Repositories	Репозиторії
+I accept that these packages stay installed and are no longer updated	Я згоден: ці пакети залишаться встановленими без оновлень
+Packages from a repository that is no longer enabled	Пакети з репозиторію, який більше не ввімкнено

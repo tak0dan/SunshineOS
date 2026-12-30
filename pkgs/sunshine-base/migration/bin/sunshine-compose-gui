@@ -87,6 +87,7 @@ QLineEdit, QComboBox {{ background: {c['surface_inset']}; border: 1px solid {c['
 QLineEdit:focus, QComboBox:focus {{ border: 2px solid {c['accent_ui']}; }}
 QTabBar::tab {{ padding: 8px 16px; }} QTabBar::tab:selected {{ border-bottom: 2px solid {c['accent_ui']}; }}
 QScrollArea {{ border: none; }}
+QPushButton#primary:disabled {{ background: {c['surface_overlay']}; color: {c['text_muted']}; border-color: {c['surface_overlay']}; }}
 """)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(*(t.space(1),) * 4)
@@ -277,7 +278,7 @@ QScrollArea {{ border: none; }}
             f = next((x for x in self.feats if x["id"] == fid), None)
             if f is None:
                 continue
-            chip = QLabel(f"{f['name']} — {tr('inherited from')} {f['source_name']}" + (f" ({tr('required')})" if fid in self.check.get("required", []) else ""))
+            chip = QLabel(f"{f['name']} — {f.get('provenance') or tr('inherited from') + ' ' + f['source_name']}" + (f" ({tr('required')})" if fid in self.check.get("required", []) else ""))
             chip.setObjectName("chip")
             chip.setWordWrap(True)
             self.chips.addWidget(chip)
@@ -527,6 +528,15 @@ QScrollArea {{ border: none; }}
         bl.addStretch(1)
         sc.setWidget(box)
         lay.addWidget(sc, 1)
+        if pl.get("packages_repo_lost"):             # the backend refuses until this is acknowledged (--keep-repo-packages)
+            ack = QCheckBox(tr("I accept that these packages stay installed and are no longer updated"))
+            ack.setChecked(self.wiz.keep_repo)
+            ack.toggled.connect(self.acknowledge)
+            lay.addWidget(ack)
+
+    def acknowledge(self, on):
+        self.wiz.keep_repo = on
+        self.show_step(3)
 
     # ---- 5 Apply -----------------------------------------------------------------------------------------------------------
     def page_apply(self, lay):
