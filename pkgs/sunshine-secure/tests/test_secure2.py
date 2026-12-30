@@ -442,6 +442,23 @@ class TestBoundVault(Fake):
 
 
 @unittest.skipUnless(shutil.which("gcc"), "needs gcc")
+class TestNisCompatShadow(Fake):
+    def hashof(self, user):
+        return subprocess.run([os.path.join(T, "unit"), "shadowhash", user], env={"SP_ROOT": self.root}, capture_output=True, text=True)
+
+    def test_plus_name_line_does_not_crash_reader(self):
+        # fgetspent returns a NULL sp_pwdp for "+name" lines; a matching name must be skipped, not dereferenced
+        h = "$y$j9T$abc$def"
+        for first in ("+%s\n" % ME, "+%s:::::::::\n" % ME, "+@grp\n", "+\n"):
+            with open(self.root + "/etc/shadow", "w") as f:
+                f.write(first + "%s:%s:19000:0:99999:7:::\n" % (ME, h))
+            r = self.hashof(ME)
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, h), (first, r.returncode, r.stderr))
+        with open(self.root + "/etc/shadow", "w") as f: f.write("+%s\n" % ME)
+        self.assertEqual(self.hashof(ME).returncode, 1)
+        self.assertEqual(self.hashof("+" + ME).returncode, 1)
+
+
 class TestHardening(Fake):
     @classmethod
     def setUpClass(cls):

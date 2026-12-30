@@ -42,6 +42,9 @@ int main(int argc, char **argv)
         puts(out); return 0;
     }
     if (argc == 6 && !strcmp(argv[1], "verify")) return sp_verify(k, argv[3], argv[4], strlen(argv[4]), argv[5]) == 1 ? 0 : 1;
+    if (argc == 3 && !strcmp(argv[1], "shadowhash")) {   /* the stored hash of a user in $SP_ROOT/etc/shadow: 0 + hash, or 1 */
+        if (sp_read_shadow_hash(argv[2], out, sizeof out)) return 1;
+        puts(out); return 0; }
     if (argc == 4 && !strcmp(argv[1], "plainverify")) {
         struct crypt_data *cd = calloc(1, sizeof *cd);
         char *h = crypt_r(argv[3], argv[2], cd);

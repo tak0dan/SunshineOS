@@ -168,7 +168,10 @@ int sp_read_shadow_hash(const char *user, char *out, size_t outlen)
     FILE *f = fopen(path, "re");
     if (!f) return -1;
     struct spwd *e; int r = -1;
-    while ((e = fgetspent(f))) if (!strcmp(e->sp_namp, user)) { if (strlen(e->sp_pwdp) < outlen) { strcpy(out, e->sp_pwdp); r = 0; } break; }
+    while ((e = fgetspent(f))) {
+        if (!e->sp_namp || !e->sp_pwdp) continue;   /* NIS-compat "+name" lines come back with a NULL field */
+        if (!strcmp(e->sp_namp, user)) { if (strlen(e->sp_pwdp) < outlen) { strcpy(out, e->sp_pwdp); r = 0; } break; }
+    }
     fclose(f);
     return r;
 }
@@ -189,7 +192,7 @@ int sp_rewrite_shadow(const char *user, const char *newhash)
     struct spwd *e; int found = 0, bad = 0;
     while ((e = fgetspent(in))) {
         struct spwd c = *e;
-        if (!strcmp(e->sp_namp, user)) { c.sp_pwdp = (char *)newhash; found = 1; }
+        if (e->sp_namp && !strcmp(e->sp_namp, user)) { c.sp_pwdp = (char *)newhash; found = 1; }
         if (putspent(&c, out) < 0) bad = 1;
     }
     int rerr = ferror(in);
