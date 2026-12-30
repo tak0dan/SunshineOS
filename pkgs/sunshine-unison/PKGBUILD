@@ -1,12 +1,12 @@
 # Maintainer: tak0dan
 pkgname=sunshine-unison
 pkgver=1.1.1
-pkgrel=1
+pkgrel=2
 pkgdesc="One set of settings for many desktops: ranked stacks for Hyprland, Plasma, XFCE and more (GUI, TUI, CLI)"
 arch=('any')
 url="https://github.com/tak0dan/sunshine-unison"
 license=('GPL-3.0-or-later')
-depends=('python' 'python-pyqt6' 'qt6-declarative' 'qt6-svg')
+depends=('hicolor-icon-theme' 'python' 'python-pyqt6' 'qt6-declarative' 'qt6-svg')
 optdepends=('kconfig: KDE Plasma settings' 'xfconf: XFCE and Thunar settings' 'glib2: GTK settings through gsettings' 'hyprland: Hyprland settings' 'qt6-wayland: native Wayland window')
 makedepends=('git')
 source=("$pkgname::git+$url.git#tag=v$pkgver")

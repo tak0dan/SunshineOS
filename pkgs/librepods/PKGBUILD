@@ -7,12 +7,12 @@ pkgname=librepods
 # Keep its real name and a lower release so upstream librepods replaces it.
 pkgver=0.1
 _sunshine_upstream_pkgrel=1
-pkgrel=0.1
+pkgrel=0.2
 pkgdesc='AirPods daemon: battery of each pod and the case, noise control, ear detection (Sunshine OS build)'
 arch=('x86_64')
 url='https://github.com/kavishdevar/librepods'
 license=('GPL-3.0-or-later' 'MIT')
-depends=('qt6-base' 'qt6-declarative' 'qt6-connectivity' 'qt6-svg' 'libpulse' 'openssl' 'bluez')
+depends=('hicolor-icon-theme' 'qt6-base' 'qt6-declarative' 'qt6-connectivity' 'qt6-svg' 'libpulse' 'openssl' 'bluez')
 makedepends=('cmake' 'ninja' 'qt6-tools' 'pkgconf')
 options=('!debug')
 
