@@ -217,7 +217,12 @@ def test_sirius_check_fails_on_a_failing_command_and_on_a_traceback(tmp_path):
         (tmp_path / name).chmod(0o755)
     env = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
     run = lambda: subprocess.run(["bash", "-c", "set -e\n" + script], capture_output=True, text=True, env=env)
+    health = lambda body: ((tmp_path / "sunshine-health").write_text("#!/bin/bash\necho '" + body + "'\n"), (tmp_path / "sunshine-health").chmod(0o755))
+    health('{"summary": {"could-not-run": 0, "by_severity": {"low": 2, "high": 0}}}')
     assert run().returncode == 0
+    health('{"summary": {"could-not-run": 0, "by_severity": {"medium": 1}}}')
+    assert "failed: timeout 600 sunshine-health" in run().stderr
+    health('{"summary": {"could-not-run": 0, "by_severity": {"low": 2}}}')
     (tmp_path / "sunshine-declare").write_text('#!/bin/bash\necho Traceback; exit 0\n')
     assert "raw error" in run().stderr
     (tmp_path / "sunshine-declare").write_text('#!/bin/bash\n[ "$1" = apply ] && exit 3; exit 0\n')
