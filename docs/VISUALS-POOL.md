@@ -1,6 +1,6 @@
 # Visuals pool: one colour pool per Sun, one picker, one template per consumer (design, stage B)
 
-Status: **design for owner review.** Stage A (isolation, `restore-visuals` choices) is PR #88; nothing here is implemented yet.
+Status: owner approved the design (decisions below). Stage A (isolation, `restore-visuals` choices) is merged (#88). Stage C core is implemented in `tools/visuals/` (picker, sway and xfce templates, `test/test_visuals_pick.py`); the pool is built on the fly from design-math for now, `pool.json` files and the other consumers follow.
 
 ## Goal (DRY)
 Today each visual (GNOME dconf, Sway config, Waybar css, LXQt qss, GTK css, Spotify, btop, icons) holds its own hand-typed colours.
@@ -45,8 +45,8 @@ pkgs/sunshine-art-<sun>/art/
   logo.png logo-256.png logo-mono.png fastfetch.txt         (as now)
   collections/<name>/manifest.json + wallpaper-*.jpg        (manifest: id, sun, tags, resolutions, licence, palette-check)
 ```
-Collection names: `minimal` (flat, low-chroma: work), `flower` (floral: beauty/minimal), `abstract`, `gate` (the Gate scenes now numbered 1/2/…),
-`dark-calm` (everyday). Existing `wallpaper-N-*.jpg` migrate into `gate`. `sunshine-visuals list wallpapers` gains `collection`.
+Wallpaper roles are mapped in `tak0dan/sunshineos-wallpapers/roles.json` (flower = `wallpaper-4`, minimal / professional / abstract = `collection/<role>-<res>.jpg`, Sol's flower = its own file); the collection manifest is generated from it. Collection names: `minimal` (flat, low-chroma: work), `flower` (floral: beauty/minimal), `abstract`, `gate` (the Gate scenes now numbered 1/2/…),
+`professional` (between minimal and abstract), `dark-calm` (everyday). Existing `wallpaper-N-*.jpg` migrate into `gate`. `sunshine-visuals list wallpapers` gains `collection`.
 Fallback when a Sun lacks the collection: Sol's, then the Gate wallpaper (never none).
 
 ## 5. DE/WM tags -> layout + wallpaper collection
@@ -66,6 +66,10 @@ Fallback when a Sun lacks the collection: Sol's, then the Gate wallpaper (never 
 | i3, bspwm, awesome | tiling | abstract | tiling default |
 `sunshine-restore-visuals --session` and `sunshine-visuals apply-default-wallpaper` read this table; an owner choice of wallpaper always wins.
 
+Seriousness ladder (used with the user's interests: how serious the visuals of a desktop should be): `minimal` > `professional` > `abstract` > `flower`.
+Reason: minimal is flat and quiet (work); professional keeps structure with some character; abstract is expressive but not figurative; flower is the most decorative.
+Table updates: xfce, mate, lxqt = minimal; cinnamon = professional (the owner called it work, but it is also an everyday desktop); gnome = professional; sway and tiling WMs = abstract; hyprland, niri = flower; cosmic = abstract; kde = the Sun's gate scene.
+
 ## 6. Migration (delete the duplicates)
 1. `gen-pool.py` + pool.json for Sol (tests first). 2. `pick.py`. 3. Move `plasma-look` colours and `gen-de-profiles.py` onto templates.
 4. Port sway, xfce (stage C proof), then niri/waybar/gnome/cosmic one PR each. 5. Delete each hand-typed colour table once its
@@ -79,5 +83,5 @@ golden files for each template; "no hex literal outside pool/templates" lint ove
 
 ## Owner decisions
 - Wallpapers: which collections to make for each Sun and who supplies the flower/abstract/minimal art (art is not generated).
-- Whether an image-derived palette (Spotify/wallust style) may override a Sun's pool or only fill decoration slots.
+- Decided (owner): an image-derived palette MAY override a Sun's pool (`--image palette.json` adds `image:*` entries to the candidates; the formulas still enforce contrast).
 - Windfall on Xfce/Cinnamon/LXQt (its README claims support; stage A limited its autostart to KDE and Hyprland).
