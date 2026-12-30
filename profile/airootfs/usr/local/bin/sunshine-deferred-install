@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Installer step (inside the new system): the packages the ISO leaves out (usr/share/sunshine/deferred-packages.txt), installed AFTER the base system.
+# Online: installed now, in one transaction, then one by one so a single bad package cannot hold back the rest. Offline or failed: the names go to
+# /var/lib/sunshine/wanted-packages, which `sunshine-flavor finish` installs at the first update. Never fails the installation.
+LIST=${SUNSHINE_DEFERRED_LIST:-/usr/share/sunshine/deferred-packages.txt}
+ROOTDIR=${SUNSHINE_DEFERRED_ROOT:-}
+WANTED=$ROOTDIR/var/lib/sunshine/wanted-packages
+[ -r "$LIST" ] || exit 0
+mapfile -t want < <(grep -E '^[a-zA-Z0-9@._+-]+$' "$LIST")
+missing=(); for p in "${want[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || missing+=("$p"); done
+[ ${#missing[@]} -gt 0 ] || exit 0
+left=("${missing[@]}")
+if curl -fsI --max-time 10 https://archlinux.org >/dev/null 2>&1; then
+  echo "Installing ${#missing[@]} more packages after the base system (progress below; a failure is retried at the first update)"
+  if pacman -S --needed --noconfirm "${missing[@]}"; then left=()
+  else
+    left=(); for p in "${missing[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || pacman -S --needed --noconfirm "$p" || left+=("$p"); done
+  fi
+else
+  echo "No internet: ${#missing[@]} packages are installed at the first update"
+fi
+if [ ${#left[@]} -gt 0 ]; then
+  mkdir -p "$(dirname "$WANTED")"
+  { cat "$WANTED" 2>/dev/null; printf '%s\n' "${left[@]}"; } | awk 'NF && !s[$0]++' > "$WANTED.new" && mv -f "$WANTED.new" "$WANTED"
+  echo "Left for the first update: ${left[*]}"
+fi
+exit 0
