@@ -92,7 +92,7 @@ class Shipped(unittest.TestCase):
         d = json.loads((SHIPPED / "ferruginea.json").read_text())
         self.assertEqual(d["repo_order"], EXPECT["ferruginea"])
         self.assertEqual(d["repos"], ["ferum"])
-        self.assertNotIn("parent", d)
+        self.assertEqual(d["parent"], "sol")
         self.assertEqual(list(ro.repo_order_for_sun("ferruginea", TOML, (str(SHIPPED),))), EXPECT["ferruginea"])
         orders = {json.loads(p.read_text())["order"] for p in SHIPPED.glob("*.json")}
         self.assertEqual(json.loads((SHIPPED / "sangvinius.json").read_text())["order"], 14)   # the slot that was reserved for the child of Ferruginea

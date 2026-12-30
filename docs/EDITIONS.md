@@ -54,6 +54,8 @@ Vega, Deneb and Arcturus from the first proposal are moons too: the names above 
 
 ## Child Suns: `parent`, `overrides`, `repos`, `repo_order`
 
+**Every Arch Sun is a child of Sol** (`parent: "sol"`; Sangvinius: Ferruginea): a Sun file holds only what differs. `sunshine-flavor` merges the lists of the chain (`packages`, `sunshine`, `apps`; parent first; `remove` takes names out; identity packages `sunshine-art-*`/`sunshine-edition-*` stay the Sun's own) and takes `desktop_selection` / `package_backend` from the parent when the child names none. `remove` is read by `sunshine-flavor` only (the installer); sunshine-migration expresses a removal with `overrides`. Stability is derived the same way: docs/STABLE-CRITERIA.md.
+
 A Sun may be the child of another Arch Sun (Sangvinius is the child of Ferruginea: it inherits everything and replaces, tool by tool, the Rust versions by Blood ones). The flavor JSON keys (all optional; the resolver is `model.py` of `sunshine-migration`, the repository side is `repo_order.py`, both tested):
 
 | Key | Meaning |

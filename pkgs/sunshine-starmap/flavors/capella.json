@@ -2,6 +2,7 @@
  "id": "capella",
  "name": "Capella",
  "tagline": "A workshop for people who build things",
+ "parent": "sol",
  "available": true,
  "stability": "beta",
  "order": 4,

@@ -1,0 +1,4 @@
+{
+ "_note": "Evidence on file for a `stable` flag (docs/STABLE-CRITERIA.md). A Sun without a parent needs `matrix` (full install matrix results); a child needs `delta` (delta-only tests) and inherits its parent's matrix evidence. Empty = none on file.",
+ "sol": { "matrix": ["rel-01 UEFI btrfs offline PASS", "rel-05 UEFI btrfs encrypted PASS"] }
+}

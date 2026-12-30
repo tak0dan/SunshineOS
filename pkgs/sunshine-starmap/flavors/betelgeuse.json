@@ -2,6 +2,7 @@
  "id": "betelgeuse",
  "name": "Betelgeuse",
  "tagline": "Your living room console, in Sunshine style",
+ "parent": "sol",
  "available": true,
  "stability": "beta",
  "order": 3,
