@@ -70,11 +70,16 @@ int sun_cmd(const char *cmd)
     return SUN_HELP;
 }
 
-/* number after "restore ": spaces, optional '-', decimal digits (HolyC Str2I64 also reads 0x...; not copied) */
+/* number after "restore ": spaces, optional '-', decimal digits (HolyC Str2I64 also reads 0x...; not copied).
+ * 0 unless the argument starts with "restore " (never reads past the end of cmd); digits saturate at 2147483647 instead of overflowing. */
 int sun_cmd_arg(const char *cmd)
 {
-    const char *p = cmd + sun_arg_pos(cmd) + 8;
-    int n = 0, neg = 0;
+    const char *arg = cmd + sun_arg_pos(cmd);
+    const char *p;
+    int n = 0, neg = 0, d;
+    if (!sun_prefix(arg, "restore ", 8))
+        return 0;
+    p = arg + 8;
     while (*p == ' ')
         p++;
     if (*p == '-') {
@@ -82,7 +87,11 @@ int sun_cmd_arg(const char *cmd)
         p++;
     }
     while (*p >= '0' && *p <= '9') {
-        n = n * 10 + (*p - '0');
+        d = *p - '0';
+        if (n > (2147483647 - d) / 10)
+            n = 2147483647;
+        else
+            n = n * 10 + d;
         p++;
     }
     if (neg)

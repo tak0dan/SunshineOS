@@ -68,9 +68,14 @@ I32 sun_cmd(U8 *cmd)
 }
 I32 sun_cmd_arg(U8 *cmd)
 {
-  U8 *p = ((cmd + sun_arg_pos(cmd)) + 8);
+  U8 *arg = (cmd + sun_arg_pos(cmd));
+  U8 *p;
   I32 n = 0;
   I32 neg = 0;
+  I32 d;
+  if ((!sun_prefix(arg, "restore ", 8)))
+    return 0;
+  (p = (arg + 8));
   while (((*p) == ' '))
     (p++);
   if (((*p) == '-'))
@@ -80,7 +85,11 @@ I32 sun_cmd_arg(U8 *cmd)
   }
   while ((((*p) >= '0') && ((*p) <= '9')))
   {
-    (n = ((n * 10) + ((*p) - '0')));
+    (d = ((*p) - '0'));
+    if ((n > ((2147483647 - d) / 10)))
+      (n = 2147483647);
+    else
+      (n = ((n * 10) + d));
     (p++);
   }
   if (neg)
