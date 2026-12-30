@@ -307,6 +307,88 @@ class TestRound4(Fake):
         self.assertEqual(self.s.accounts(), {ME: "1"})
 
 
+class TestPrompted(Fake):
+    """the owner's rule: everything is prompted; declining leaves stock Arch untouched; acknowledgement only after opting in"""
+    def setUp(self):
+        super().setUp()
+        open(self.root + "/etc/passwd", "w").write("%s:x:1000:1000::/h:/bin/sh\n" % ME)
+        self.shadow(ME, unit("plain", "x", "pw", "1").stdout.strip())
+        import importlib.machinery, importlib.util
+        loader = importlib.machinery.SourceFileLoader("ssbin2", os.path.join(os.path.dirname(SRC), "bin", "sunshine-secure"))
+        spec = importlib.util.spec_from_loader("ssbin2", loader); self.m = importlib.util.module_from_spec(spec); loader.exec_module(self.m)
+        os.environ["SUNSHINE_SECURE_KERNELCHECK"] = "0"
+        from test_secure import SYSTEM_AUTH
+        os.makedirs(self.root + "/etc/pam.d"); open(self.root + "/etc/pam.d/system-auth", "w").write(SYSTEM_AUTH)
+        self.pam0 = SYSTEM_AUTH
+        from sunshine_secure.core import HELPER, MODULE
+        for f in (HELPER, MODULE):
+            os.makedirs(os.path.dirname(self.root + "/" + f), exist_ok=True); open(self.root + "/" + f, "w").write("x")
+
+    def run_cli(self, *a, tty=True, answers=(), fd_code=None):
+        import io, unittest.mock as um
+        it = iter(answers); r = None
+        if fd_code is not None:
+            r, w = os.pipe(); os.write(w, fd_code.encode()); os.close(w); a = a + ("--recovery-code-fd", str(r))
+        class In(io.StringIO):
+            def isatty(self_): return tty
+        with um.patch("sys.stdin", In("")), um.patch("builtins.input", lambda prompt="": next(it)), \
+             um.patch("sys.stdout", io.StringIO()) as out, um.patch("sys.stderr", io.StringIO()) as err:
+            try: rc = self.m.main(["--root", self.root, *a])
+            except SystemExit as e: rc = e.code
+        self.err = err.getvalue(); return rc, out.getvalue()
+
+    def untouched(self):
+        return (not os.path.exists(self.root + "/" + SECURE + "/pepper.d") and not os.path.exists(self.root + "/" + SECURE + "/accounts")
+                and open(self.root + "/etc/pam.d/system-auth").read() == self.pam0)
+
+    def test_no_terminal_no_yes_changes_nothing(self):
+        rc, _ = self.run_cli("enable", tty=False); self.assertTrue(self.untouched())
+
+    def test_declining_changes_nothing_and_succeeds(self):
+        rc, out = self.run_cli("enable", answers=["n"]); self.assertEqual(rc, 0); self.assertTrue(self.untouched()); self.assertIn("Not enabled", out)
+
+    def test_wrong_acknowledgement_changes_nothing(self):
+        rc, _ = self.run_cli("enable", answers=["y", "ZZZZ"]); self.assertEqual(rc, 3, self.err); self.assertTrue(self.untouched())
+
+    def test_right_acknowledgement_enables(self):
+        import re
+        seen = {}
+        orig = self.m.S.new_code
+        def nc(s_): seen["c"] = orig(s_); return seen["c"]
+        self.m.S.new_code = nc
+        try:
+            rc, _ = self.run_cli("enable", answers=["y", "x"]); self.assertEqual(rc, 3)            # wrong first: nothing written
+            self.assertTrue(self.untouched())
+            code_ok = []
+            def ans(prompt=""): return code_ok[-1]
+            import unittest.mock as um
+            answers = iter(["y"])
+            def inp(prompt=""):
+                if "last 4" in prompt: return seen["c"][-4:]
+                return next(answers)
+            import io
+            class In(io.StringIO):
+                def isatty(self_): return True
+            with um.patch("sys.stdin", In("")), um.patch("builtins.input", inp), um.patch("sys.stdout", io.StringIO()), um.patch("sys.stderr", io.StringIO()) as err:
+                rc = self.m.main(["--root", self.root, "enable"])
+        finally:
+            self.m.S.new_code = orig
+        self.assertEqual(rc, 0); self.assertEqual(self.s.accounts(), {ME: "pending"})
+        key = open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip()
+        self.assertEqual(S.decode(seen["c"])[1].hex(), key)                                          # the acknowledged code IS the key
+
+    def test_installer_flow_imports_the_acknowledged_code(self):
+        code = self.s.new_code()
+        rc, _ = self.run_cli("enable", "--yes", tty=False, fd_code=code); self.assertEqual(rc, 0)
+        self.assertEqual(S.decode(code)[1].hex(), open(self.root + "/" + SECURE + "/pepper.d/v1.key").read().strip())
+
+    def test_bad_code_from_the_installer_changes_nothing(self):
+        rc, _ = self.run_cli("enable", "--yes", tty=False, fd_code="NOT-A-CODE"); self.assertEqual(rc, 2); self.assertTrue(self.untouched())
+
+    def test_gen_code_writes_nothing(self):
+        rc, out = self.run_cli("gen-code", tty=False); self.assertEqual(rc, 0); self.assertEqual(len(out.strip()), 58); self.assertTrue(self.untouched())
+
+
 class TestBoundVault(Fake):
     def setUp(self):
         super().setUp()

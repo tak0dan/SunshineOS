@@ -26,13 +26,56 @@ def device_secret(s, user, pw):
     return r.stdout.decode().strip()
 
 
+def ask(question):
+    """a yes/no question on the terminal; no terminal or an empty answer = no"""
+    if not sys.stdin.isatty():
+        return False
+    try:
+        return input(question + " [y/N] ").strip().lower() in ("y", "yes", "т", "так", "s", "si", "sí", "o", "oui")
+    except EOFError:
+        return False
+
+
+def enable(s, args, out):
+    """Opt-in only. Declining (or no terminal and no --yes) changes NOTHING: the system keeps the stock yescrypt login with no PAM change.
+    After consent, a NEW pepper's recovery code is shown and must be acknowledged (the last 4 characters typed back) BEFORE any file is written."""
+    code_in = None
+    if args.recovery_code_fd is not None:
+        code_in = os.fdopen(args.recovery_code_fd).read().strip()
+        s.decode(code_in)                                          # a bad code stops here, before anything changes
+    if not args.yes and code_in is None:
+        print(tr("Peppered password storage: your login hash also depends on a secret key kept in /etc/sunshine/secure (and in a recovery code).") + "\n" +
+              tr("Stolen password files then cannot be cracked without the key. If BOTH the key and the recovery code are lost, you cannot log in (fail closed)."))
+        if not ask(tr("Enable it?")):
+            print(tr("Not enabled. Nothing was changed: the stock login protection stays."))
+            return
+    new_key = code_in is None and not s.versions()
+    s.preflight()
+    s.apply_pam(dry=True)                                          # a layout that cannot be edited is found before anything is created
+    code = None
+    if new_key:
+        if not sys.stdin.isatty():                                 # nobody to acknowledge a code that is shown here: use gen-code + --recovery-code-fd
+            print(tr("Not enabled: a new recovery code must be acknowledged by a person. Run this on a terminal, or show the code of `sunshine-secure gen-code` first and pass it with --recovery-code-fd."), file=sys.stderr)
+            sys.exit(3)
+        code = s.new_code()
+        print(tr("RECOVERY CODE (shown once; write it down and keep it off this computer):") + "\n  " + code, flush=True)
+        if input(tr("To confirm you saved it, type its last 4 characters: ")).strip().upper() != code[-4:]:
+            print(tr("Not confirmed. Nothing was changed."), file=sys.stderr); sys.exit(3)
+    _, users = s.enable(getattr(args, "user", None), recovery_code=code_in or code)
+    s.apply_pam()
+    print(tr("Protected at the next login: %s") % ", ".join(users))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sunshine-secure")
     ap.add_argument("--root", default=os.environ.get("SUNSHINE_SECURE_ROOT", "/"), help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status"); sub.add_parser("doctor"); sub.add_parser("rotate")
-    e = sub.add_parser("enable"); e.add_argument("--user", action="append"); 
+    e = sub.add_parser("enable"); e.add_argument("--user", action="append")
+    e.add_argument("--yes", action="store_true", help="consent given by the caller (a script that asked the user itself); without it enable asks on the terminal")
+    e.add_argument("--recovery-code-fd", type=int, help="the installer page generated, showed and had the user acknowledge this code: import it (never argv)")
+    sub.add_parser("gen-code")
     sub.add_parser("migrate"); dis = sub.add_parser("disable"); dis.add_argument("--force", action="store_true"); sub.add_parser("scrub")
     rs = sub.add_parser("reset"); rs.add_argument("user")
     r = sub.add_parser("recover"); r.add_argument("--code-fd", type=int, help="read the code from this fd (default: ask on the terminal; never argv)"); r.add_argument("--version", type=int)
@@ -56,7 +99,11 @@ def main(argv=None):
             res = s.doctor()
             for i, l, m in res: print(json.dumps({"id": i, "level": l, "msg": m}) if args.json else "%-5s %s" % (l, m))
             return 1 if any(l == "fail" for _, l, _ in res) else 0
-        elif args.cmd in ("enable", "migrate"):
+        elif args.cmd == "gen-code":
+            print(s.new_code())
+        elif args.cmd == "enable":
+            enable(s, args, out)
+        elif args.cmd == "migrate":
             s.preflight()
             snap = s.p("/usr/bin/sunshine-snapshot")
             if args.cmd == "migrate" and os.path.exists(snap) and args.root == "/":

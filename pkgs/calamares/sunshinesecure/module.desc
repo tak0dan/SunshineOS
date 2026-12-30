@@ -1,0 +1,5 @@
+---
+type:      "viewmodule"
+name:      "sunshinesecure"
+interface: "qtplugin"
+load:      "libcalamares_viewmodule_sunshinesecure.so"

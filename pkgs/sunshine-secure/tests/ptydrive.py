@@ -13,7 +13,10 @@ while True:
     except OSError: break
     if not d: break
     buf += d; log += d
-    if buf.lower().rstrip().endswith((b"assword:", b"assword: ")) or b"assword" in buf[-40:].lower() and buf.rstrip().endswith(b":"):
+    if buf.endswith((b"[y/N] ", b"characters: ")):          # sunshine-secure's consent and acknowledgement prompts
+        if sent < len(pws): os.write(fd, pws[sent] + b"\n"); sent += 1
+        buf = b""
+    elif buf.lower().rstrip().endswith((b"assword:", b"assword: ")) or b"assword" in buf[-40:].lower() and buf.rstrip().endswith(b":"):
         if sent < len(pws): os.write(fd, pws[sent] + b"\n"); sent += 1
         buf = b""
 _, st = os.waitpid(pid, 0)

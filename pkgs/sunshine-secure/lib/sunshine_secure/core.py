@@ -159,8 +159,9 @@ class S:
                 if (f := l.split(":")) and len(f) > 6 and 1000 <= int(f[2]) < 60000 and not f[6].endswith(("nologin", "false"))]
 
     # ---- commands
-    def enable(self, users=None):
-        """new pepper if none; list the users as pending (their next login re-hashes them with the pepper)"""
+    def enable(self, users=None, recovery_code=None):
+        """new pepper if none (or the one inside `recovery_code`, shown and acknowledged by the user before); list the users as pending
+        (their next login re-hashes them with the pepper). Callers ask the user first: nothing here is a default."""
         sh = self.shadow()
         users = users or self.login_users()
         users = [u for u in users if sh.get(u, "").startswith("$")]
@@ -168,7 +169,11 @@ class S:
             raise SecureError("no account with a password hash to protect")
         code = None
         if not self.versions():
-            v, code = self.new_pepper()
+            if recovery_code:
+                ver, key = self.decode(recovery_code)
+                v, code = self.new_pepper(key, ver)
+            else:
+                v, code = self.new_pepper()
             self._write_secret(SECURE + "/pepper.d/vault-version", "%d\n" % v, 0o600)   # the vault secret derives from this version: never retire it
         if not os.path.exists(self.p(SECURE + "/cost")):
             self._write_secret(SECURE + "/cost", "8\n", 0o600)
@@ -184,7 +189,9 @@ class S:
         v, code = self.new_pepper()
         return v, code            # accounts move to the new version at their next successful login (the helper re-hashes)
 
-    def recover(self, code, version=None):
+    @staticmethod
+    def decode(code):
+        """recovery code -> (version, key); raises on a typo, a wrong length or a code that is not ours"""
         raw = code.replace(" ", "").replace("-", "").upper()
         raw += "=" * (-len(raw) % 8)
         try:
@@ -194,8 +201,19 @@ class S:
         body, chk = blob[:-2], blob[-2:]
         if len(blob) != 36 or hashlib.sha256(body).digest()[:2] != chk:
             raise SecureError("recovery code is not valid (typo or wrong length)")
-        v_code, key = int.from_bytes(body[:2], "big"), body[2:]
-        if v_code < 1 or (version is not None and version != v_code):
+        v, key = int.from_bytes(body[:2], "big"), body[2:]
+        if v < 1:
+            raise SecureError("recovery code is not valid (version)")
+        return v, key
+
+    def new_code(self):
+        """a fresh pepper as a recovery code, written nowhere: the installer shows it and the user acknowledges it BEFORE anything is changed.
+        Its version is the one the pepper will get (above everything named on this system)"""
+        return self.encode(secrets.token_bytes(32), self._next_version())
+
+    def recover(self, code, version=None):
+        v_code, key = self.decode(code)
+        if version is not None and version != v_code:
             raise SecureError("this code is for pepper v%d, not v%s" % (v_code, version))
         have = self.p(SECURE + "/pepper.d/v%d.key" % v_code)
         if os.path.exists(have):

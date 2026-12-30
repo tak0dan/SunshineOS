@@ -10,3 +10,20 @@ Protected at the next login: %s	Буде захищено під час наст
 RECOVERY CODE (shown once; write it down and keep it off this computer):	КОД ВІДНОВЛЕННЯ (показано один раз; запишіть і зберігайте поза цим комп'ютером):
 Pepper v%d is active; accounts move at their next login.	Перець v%d активний; облікові записи перейдуть під час наступного входу.
 NEW RECOVERY CODE (shown once): %s	НОВИЙ КОД ВІДНОВЛЕННЯ (показано один раз): %s
+Peppered password storage: your login hash also depends on a secret key kept in /etc/sunshine/secure (and in a recovery code).	Паролі з перцем: ваш хеш входу залежить ще й від секретного ключа в /etc/sunshine/secure (і від коду відновлення).
+Stolen password files then cannot be cracked without the key. If BOTH the key and the recovery code are lost, you cannot log in (fail closed).	Викрадені файли паролів тоді не зламати без ключа. Якщо втрачено І ключ, І код відновлення, увійти не вдасться (система закривається).
+Enable it?	Увімкнути?
+Not enabled. Nothing was changed: the stock login protection stays.	Не увімкнено. Нічого не змінено: лишається звичайний захист входу.
+Not enabled: a new recovery code must be acknowledged by a person. Run this on a terminal, or show the code of `sunshine-secure gen-code` first and pass it with --recovery-code-fd.	Не увімкнено: новий код відновлення має підтвердити людина. Запустіть це в терміналі або спершу покажіть код з `sunshine-secure gen-code` і передайте його через --recovery-code-fd.
+To confirm you saved it, type its last 4 characters: 	Щоб підтвердити, що ви його зберегли, введіть його останні 4 символи: 
+Not confirmed. Nothing was changed.	Не підтверджено. Нічого не змінено.
+<b>Protection of your password</b><br>Both choices are fine. You can change your mind later with sunshine-secure.	<b>Захист вашого пароля</b><br>Обидва варіанти добрі. Передумати можна пізніше через sunshine-secure.
+Basic protection: the usual Arch login protection (yescrypt). Nothing else changes.	Базовий захист: звичайний захист входу Arch (yescrypt). Більше нічого не змінюється.
+Extra protection: a secret key (pepper) is mixed into your login hash, with a recovery code.	Додатковий захист: у хеш входу домішується секретний ключ (перець), є код відновлення.
+Stolen password files cannot be cracked without the key. Write the recovery code on paper and keep it off this computer. If both the key and the code are lost, you cannot log in. Without the code nothing here can be recovered.	Викрадені файли паролів не зламати без ключа. Запишіть код відновлення на папері й тримайте його поза цим комп’ютером. Якщо втрачено і ключ, і код, увійти не вдасться. Без коду тут нічого не відновити.
+Your password is stored the way every Arch system stores it. This is a complete, normal system.	Ваш пароль зберігається так, як в кожній системі Arch. Це повноцінна звичайна система.
+To confirm you saved the code, type its last 4 characters:	Щоб підтвердити, що ви зберегли код, введіть його останні 4 символи:
+Recovery code (shown once):	Код відновлення (показано один раз):
+The recovery code could not be made here; choose basic protection or try again.	Код відновлення тут не вдалося створити; оберіть базовий захист або спробуйте ще раз.
+Password: extra protection (pepper), recovery code saved	Пароль: додатковий захист (перець), код відновлення збережено
+Password: basic protection	Пароль: базовий захист

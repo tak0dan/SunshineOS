@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Installer step (after the users exist): when the "Protection" page chose the pepper, turn it on in the new system with the recovery code
+# the user acknowledged on that page. No code file = basic protection = stock Arch login hash, nothing is touched. Never fails the installation:
+# whatever goes wrong leaves the normal system (sunshine-secure changes nothing until it has everything it needs).
+ROOT=${1:?target root}
+CODE=${SUNSHINE_SECURE_CODE_FILE:-/run/sunshine-installer/secure-code}
+[ -s "$CODE" ] || { echo "secure: basic protection chosen (nothing to do)"; exit 0; }
+if [ ! -x "$ROOT/usr/bin/sunshine-secure" ]; then
+  echo "secure: sunshine-secure is not in the new system; basic protection stays (run 'sunshine-secure enable' later)" >&2
+  shred -u "$CODE" 2>/dev/null || rm -f "$CODE"; exit 0
+fi
+# the "running kernel" check is about the ISO's kernel here, not about the installed system
+if chroot "$ROOT" env SUNSHINE_SECURE_KERNELCHECK=0 /usr/bin/sunshine-secure enable --yes --recovery-code-fd 3 3<"$CODE"; then
+  echo "secure: pepper enabled; the recovery code you saved is the way back"
+else
+  echo "secure: could not enable the pepper; basic protection stays (run 'sunshine-secure enable' after the first boot)" >&2
+fi
+shred -u "$CODE" 2>/dev/null || rm -f "$CODE"
+exit 0

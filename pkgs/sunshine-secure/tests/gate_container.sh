@@ -18,9 +18,16 @@ PD="python /usr/local/bin/ptydrive.py"
 rb() { rm -rf /run/sunshine-secure; faillock --user alice --reset; faillock --user bob --reset; }   # the backoff is exercised on its own below
 gcc -o /usr/local/bin/pamtest /src/csrc/pamtest.c -lpam 2>/dev/null
 cp /etc/pam.d/system-auth /root/system-auth.orig
-sunshine-secure enable --user alice >/root/enable.out 2>&1; ok $? "enable (real Arch system-auth)"
+# declining is first-class: no consent, no change (stock Arch stays)
+sunshine-secure enable --user alice >/root/enable.out 2>&1 </dev/null; no $? "enable without consent or terminal refuses"
+$PD n -- sunshine-secure enable --user alice >/root/enable.out 2>&1; ok $? "answering no leaves the system alone (exit 0)"
+[ ! -e /etc/sunshine/secure/pepper.d ] && [ "$(cat /etc/pam.d/system-auth)" = "$(cat /root/system-auth.orig)" ] && [ ! -d /run/sunshine-secure ]; ok $? "declined: no pepper, no PAM change"
+$PD y ZZZZ -- sunshine-secure enable --user alice >/root/enable.out 2>&1; no $? "wrong acknowledgement refuses"
+[ ! -e /etc/sunshine/secure/pepper.d ] && [ "$(cat /etc/pam.d/system-auth)" = "$(cat /root/system-auth.orig)" ]; ok $? "unacknowledged: still nothing written"
+sunshine-secure enable --yes --user alice >/dev/null 2>&1 </dev/null; no $? "--yes without a terminal still needs an acknowledged code"
+CODE=$(sunshine-secure gen-code); [ ${#CODE} -eq 58 ]; ok $? "gen-code prints a 58-character code and writes nothing"
+sunshine-secure enable --yes --user alice --recovery-code-fd 3 3<<<"$CODE" >/root/enable.out 2>&1; ok $? "enable with the installer-acknowledged code (real Arch system-auth)"
 grep -q 'pam_sunshine_pepper' /etc/pam.d/system-auth && ok 0 "stack edited" || ok 1 "stack edited"
-CODE=$(grep -A1 'RECOVERY CODE' /root/enable.out | tail -1 | tr -d ' ')
 # before the first login alice is "pending": plain hash still works and migrates
 rb
 su alice -c "echo alice-pw-1 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "sudo alice (migrates on this login)"
@@ -88,7 +95,7 @@ su bob -c "echo bob-pw-1 | sudo -S -k id -u" >/dev/null 2>&1; no $? "bob still r
 $PD forced-new-pw-5 -- su alice -c true >/dev/null 2>&1; ok $? "root can still su (no password needed)"
 printf '#!/bin/sh\nexec python /usr/local/bin/ptydrive.py alice-recovered-4 alice-recovered-4 -- /usr/bin/passwd "$1"\n' > /usr/local/bin/passwd; chmod +x /usr/local/bin/passwd   # first in PATH: what `reset` runs
 sunshine-secure reset alice >/dev/null 2>&1; ok $? "reset alice (root sets a new password)"; rm -f /usr/local/bin/passwd
-sunshine-secure enable --user alice >/dev/null 2>&1; ok $? "enable again after the keys were lost (new pepper, alice pending)"
+sunshine-secure enable --yes --user alice --recovery-code-fd 3 3<<<"$(sunshine-secure gen-code)" >/dev/null 2>&1; ok $? "enable again after the keys were lost (new pepper, alice pending)"
 grep -q '^alice pending$' /etc/sunshine/secure/accounts; ok $? "alice is listed as pending"
 rb
 su alice -c "echo alice-recovered-4 | sudo -S -k id -u" >/dev/null 2>&1; ok $? "alice logs in after reset (pending -> peppered)"
