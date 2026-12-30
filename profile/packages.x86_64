@@ -1,4 +1,10 @@
 alsa-utils
+# --- accessibility: the speech / braille boot entries and sunshine-access need these on the live image ---
+orca
+espeak-ng
+espeakup
+brltty
+speech-dispatcher
 amd-ucode
 arch-install-scripts
 archinstall

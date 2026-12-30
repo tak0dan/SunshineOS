@@ -51,8 +51,9 @@ class MatrixSchemaTests(unittest.TestCase):
         rng = random.Random(20261216)
         tokens = ["; touch", "$(id)", "' ;", "\n", "../../"]
         payloads = [f"sol{rng.choice(tokens)} /tmp/pwned" for _ in range(64)]
+        base = generate(1)[0]   # generate() is slow (pairwise cover): build it once, not 64 times (the run took ~100 s)
         for value in payloads:
-            row = generate(1)[0]
+            row = dict(base)
             row["sun"] = value
             self.write([row])
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "invalid sun"):

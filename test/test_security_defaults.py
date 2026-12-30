@@ -14,8 +14,10 @@ PACKAGES = (ROOT / "profile/packages.x86_64").read_text().split()
 
 class Defaults(unittest.TestCase):
     def test_packages_are_in_the_image(self):
-        for p in ("ufw", "apparmor"):
-            self.assertIn(p, PACKAGES)
+        self.assertIn("ufw", PACKAGES)
+        # apparmor is a Polaris-only package: deferred to first update since "Defer optional packages", listed in the payload catalogue, not on the live image
+        payload = (ROOT / "profile/airootfs/usr/share/sunshine/offline-payload.txt").read_text().split("\n")
+        self.assertTrue(any(l.split()[:1] == ["apparmor"] for l in payload))
 
     def test_installer_enables_both_units(self):
         enable = next(l for l in INSTALL.splitlines() if "--optional" in l)
