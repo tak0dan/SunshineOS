@@ -29,7 +29,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 QVM = ROOT / "test/qvm.py"
 LOG_ROOT = ROOT / "test/matrix-logs"
 RUN_ROOT = pathlib.Path(os.environ.get("SUNSHINE_MATRIX_TMP", "/var/tmp/sunshine-qvm-matrix"))
-INSTALL_TIMEOUT = int(os.environ.get("SUNSHINE_INSTALL_TIMEOUT", "3600"))
+INSTALL_TIMEOUT = int(os.environ.get("SUNSHINE_INSTALL_TIMEOUT", "14400"))   # hard cap only; a real hang is caught by the stall watchdog below
+STALL_SECONDS = int(os.environ.get("SUNSHINE_INSTALL_STALL", "1200"))        # no log output, disk writes or CPU for this long = hung
+POLL_SECONDS = int(os.environ.get("SUNSHINE_INSTALL_POLL", "30"))
+FAIL_INFO = {}   # case id -> why it failed (phase, reason, log tail, serial tail, screenshot); attempt_case copies it into the result row
 INSTALL_SSH_TIMEOUT = INSTALL_TIMEOUT + 120
 LIVE_SETUP_TIMEOUT = int(os.environ.get("SUNSHINE_LIVE_SETUP_TIMEOUT", "300"))
 PASS = {
@@ -160,11 +163,13 @@ def verification_script(case):
         'mount /dev/vda1 "$MNT/boot/efi"',
         'test -f "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI"',
         "sync",
-        'umount "$MNT/boot/efi"',
+        'unmount() { for i in 1 2 3 4 5 6; do umount "$1" 2>/dev/null && return 0; sleep 5; done; '
+        'echo "umount $1 still busy after 30 s; holders:" >&2; fuser -vm "$1" >&2 || true; umount "$1"; }',
+        'unmount "$MNT/boot/efi"',
     ]
     if case["filesystem"] == "btrfs":
-        script.append('umount "$MNT/home"')
-    script.append('umount "$MNT"')
+        script.append('unmount "$MNT/home"')
+    script.append('unmount "$MNT"')
     script.append('rmdir "$MNT"')
     return "bash -c " + shlex.quote("\n".join(script))
 
@@ -188,12 +193,129 @@ def expected_failure(case, result, log, before, after):
     )
 
 
+POLL_COMMAND = (
+    "bash -c 'printf \"rc=%s\\n\" \"$(cat /tmp/matrix-install.rc 2>/dev/null)\"; set -- $(cat /sys/block/vda/stat); echo vda=$7; "
+    "read _ u n sy _ </proc/stat; echo cpu=$((u+n+sy)); echo size=$(stat -c %s /tmp/matrix-install.log 2>/dev/null || echo 0); "
+    "echo --LOG--; tail -n 50 /tmp/matrix-install.log 2>/dev/null'"
+)
+HUNG_EVIDENCE = ("ps -eo pid,ppid,etime,time,stat,args --sort=-time | head -30; echo; dmesg | tail -30; echo; "
+                 "tail -n 40 /var/log/sunshine-install.log 2>/dev/null")
+
+
+def parse_poll(text):
+    """The guest's heartbeat line set: rc (empty while running), disk sectors written, busy CPU jiffies, log size, log tail."""
+    head, _, tail = text.partition("--LOG--\n")
+    values = dict(line.split("=", 1) for line in head.splitlines() if "=" in line)
+    number = lambda key: int(values[key]) if values.get(key, "").isdigit() else None
+    return {"rc": values.get("rc", "").strip(), "vda": number("vda"), "cpu": number("cpu"), "size": number("size"), "log": tail}
+
+
+def phase_of(log_tail):
+    """The step the installer was in: a running step (last line ends with ...), else the last '==>' / tick line, else the last line."""
+    lines = [line.strip() for line in log_tail.splitlines() if line.strip()]
+    if lines and lines[-1].endswith("..."):   # a step that started and has not printed its tick yet is the one that is running
+        return lines[-1][:120]
+    marks = [line for line in lines if line.startswith("==>") or line.startswith("✔")]
+    return (marks or lines or ["(no output)"])[-1][:120]
+
+
+def host_activity(env):
+    """What the guest's qemu process did on the host: (CPU jiffies, bytes read+written) or None. Works when the guest cannot answer ssh,
+    so a guest that is busy but starved (swapping, a hook running without output) is not mistaken for a hung one."""
+    try:
+        pid = int((pathlib.Path(env["SUNSHINE_QVM"]) / "pid").read_text())
+        stat = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        io = dict(line.split(": ") for line in pathlib.Path(f"/proc/{pid}/io").read_text().splitlines())
+        return int(stat[11]) + int(stat[12]), int(io["rchar"]) + int(io["wchar"])
+    except (OSError, KeyError, ValueError, IndexError):
+        return None
+
+
+def run_install(env, command, case, *, poll=None, sleep=time.sleep, clock=time.monotonic, host=host_activity):
+    """Run the installer detached in the guest and watch a heartbeat (log growth, disk writes, CPU) instead of one wall-clock timeout:
+    a slow host passes, a real hang fails after STALL_SECONDS with the step name. Returns a CompletedProcess whose returncode is the
+    installer's (124 hard cap, 125 stalled, 126 guest unreachable) and whose stdout is the last log lines; .phase names the step."""
+    poll = poll or guest
+    poll(env, "rm -f /tmp/matrix-install.rc; nohup bash -c " + shlex.quote(command + "; echo $? >/tmp/matrix-install.rc") + " >/dev/null 2>&1 &", timeout=60)
+    start = last_alive = clock()
+    seen, log, phase, seen_host = {}, "", "(starting)", host(env)
+    while True:
+        sleep(POLL_SECONDS)
+        try:
+            reply = poll(env, POLL_COMMAND, timeout=90)
+            state = parse_poll(reply.stdout) if reply.returncode == 0 else None
+        except (subprocess.TimeoutExpired, OSError):
+            state = None
+        now = clock()
+        if state:
+            log, phase = state["log"] or log, phase_of(state["log"]) if state["log"] else phase
+            if state["rc"].isdigit():
+                done = subprocess.CompletedProcess(command, int(state["rc"]), log, "")
+                done.phase = phase
+                return done
+            moved = (state["size"] != seen.get("size") or state["vda"] != seen.get("vda")
+                     or (state["cpu"] is not None and seen.get("cpu") is not None and state["cpu"] - seen["cpu"] > 100))
+            if moved or not seen:
+                last_alive = now
+            seen = {key: state[key] for key in ("size", "vda", "cpu")}
+        if not state:
+            # the guest does not answer: judge by what qemu does on the host (>20% of a core, or >1 MiB of I/O, since the last look)
+            sample, before = host(env), seen_host
+            if sample and before and (sample[0] - before[0] > POLL_SECONDS * 20 or sample[1] - before[1] > 1 << 20):
+                last_alive = now
+            seen_host = sample or before
+        quiet = now - last_alive
+        reason = None
+        if now - start > install_timeout(case):
+            code, reason = 124, f"hard cap {install_timeout(case)} s reached"
+        elif quiet > STALL_SECONDS:
+            code, reason = (126, "guest unreachable") if not state else (125, "stalled")
+            reason += f" for {int(quiet)} s (no log output, disk writes, guest or qemu CPU; limit {STALL_SECONDS} s)"
+        if reason:
+            evidence = ""
+            try:
+                evidence = poll(env, HUNG_EVIDENCE, timeout=60).stdout
+            except (subprocess.TimeoutExpired, OSError):
+                pass
+            done = subprocess.CompletedProcess(command, code, log, reason + "\n" + evidence)
+            done.phase = phase
+            return done
+
+
+def tail_text(path, lines):
+    try:
+        return "\n".join(pathlib.Path(path).read_text(errors="replace").splitlines()[-lines:])
+    except OSError:
+        return ""
+
+
+def record_failure(case, env, phase, reason, log=""):
+    """Everything the next reader needs: phase, the limits in force, the log tail, the guest console tail and a screenshot."""
+    shot = LOG_ROOT / f"{case['id']}-fail.png"
+    try:
+        qvm(["shot", str(shot)], env, timeout=30)
+    except (subprocess.TimeoutExpired, OSError):
+        shot = "(no screenshot)"
+    FAIL_INFO[case["id"]] = (
+        f"phase={phase}; {reason}; install cap {install_timeout(case)} s, stall limit {STALL_SECONDS} s\n"
+        f"--- install log (last 50) ---\n" + "\n".join(log.splitlines()[-50:]) +
+        f"\n--- guest console (serial, last 20) ---\n{tail_text(pathlib.Path(env['SUNSHINE_QVM']) / 'serial.log', 20)}\nscreenshot: {shot}")
+
+
+# the live root is an overlay (upperdir = the tree); overlay it again over the installer's source, lower = tree over the ISO image
+DEVLOOP_SRC_PREP = (
+    "set -eu; up=$(findmnt -no OPTIONS / | tr , '\\n' | sed -n 's/^upperdir=//p'); test -d \"$up\"; "
+    "mount -t overlay overlay -o \"lowerdir=$up:/run/archiso/airootfs\" /run/archiso/airootfs"
+)
+
+
 def run_case(iso, case, boot_wait, cross_firmware=False):
     started = time.monotonic()
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
     LOG_ROOT.mkdir(parents=True, exist_ok=True)
     case_dir = tempfile.TemporaryDirectory(prefix="sunshine-qvm-matrix-", dir=RUN_ROOT)
     ok = False
+    phase = "start-vm"
     env = {
         "SUNSHINE_QVM": case_dir.name,
         "QVM_DISK_SIZE": f"{case['disk_size']}G",
@@ -206,14 +328,34 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         started_vm = qvm(args, env, timeout=120)
         if started_vm.returncode != 0:
             raise RuntimeError(started_vm.stderr or started_vm.stdout)
-        time.sleep(boot_wait)
+        phase = "live-boot"
+        # QVM_COW_TREE (test/devloop.sh): the key is already in the live image, so wait for sshd instead of typing the bootstrap
+        devloop = bool(os.environ.get("QVM_COW_TREE"))
+        if not devloop:
+            time.sleep(boot_wait)
         # A first boot can spend over a minute bringing up KDE before the
         # helper can type into Konsole and establish SSH. Keep that setup
         # budget separate from the live install timeout.
-        setup = qvm(["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT)
+        setup = qvm(["wait-ssh", str(LIVE_SETUP_TIMEOUT)] if devloop else ["live-ssh"], env, timeout=LIVE_SETUP_TIMEOUT + 60)
         if setup.returncode != 0:
             raise RuntimeError(setup.stderr or setup.stdout)
+        if devloop:   # sshd is up long before the keyring is populated (pacman-init): the typed bootstrap used to hide that wait
+            guest(env, "systemctl is-system-running --wait", timeout=LIVE_SETUP_TIMEOUT)
         boot_metrics.save(qvm, env, LOG_ROOT / f"{case['id']}-live-metrics.json")   # live boot time and memory (research/550 #8)
+
+        if devloop:
+            # The installer copies /run/archiso/airootfs (the ISO image). Lay the live session's writable layer (the tree) over that path
+            # so the installed system gets the tree's starmap, flavors, repository config and tools, not the ISO's.
+            laid = guest(env, DEVLOOP_SRC_PREP)
+            if laid.returncode != 0:
+                raise RuntimeError("dev loop: cannot lay the tree over the installer source: " + (laid.stderr or laid.stdout).strip()[-200:])
+            have = guest(env, f"test -f /run/archiso/airootfs/usr/share/sunshine/flavors/{shlex.quote(case['sun'])}.json")
+            if have.returncode != 0 and case["expected"] != "failure":
+                reason = f"BLOCKED, not a product bug: neither the ISO nor the tree has the Sun '{case['sun']}'; add its starmap to the tree (test/devloop.sh tree) or use a newer ISO"
+                record_failure(case, env, "devloop-iso", reason)
+                (LOG_ROOT / f"{case['id']}.log").write_text(reason + "\n")
+                print(f"FAIL {case['id']} {reason}", flush=True)
+                return False
 
         before = disk_write_stats(env) if case["expected"] == "failure" else ""
         if case["expected"] == "failure" and not before:
@@ -223,22 +365,9 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         guest(env, secret_file_command(pass_path, password))
         if case["encryption"] == "on":
             guest(env, "printf 'matrix-luks-pass' >/tmp/matrix-luks.key")
-        try:
-            result = guest(env, command, timeout=install_timeout(case) + 120)
-        except subprocess.TimeoutExpired as error:
-            transcript = ""
-            try:
-                remote = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null", timeout=60)
-                transcript = remote.stdout + remote.stderr
-            except (subprocess.TimeoutExpired, OSError):
-                transcript = "Unable to retrieve guest logs after host-side SSH timeout.\n"
-            transcript += "\nHOST-SIDE INSTALL COMMAND TIMEOUT\n"
-            transcript += timeout_text(error.stdout) + timeout_text(error.stderr)
-            case_log = LOG_ROOT / f"{case['id']}.log"
-            case_log.write_text(transcript)
-            print(f"FAIL {case['id']} expected={case.get('expected', 'success').upper()} timeout>{install_timeout(case) + 120}s {case_log}", flush=True)
-            return False
-        transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
+        phase = "install"
+        result = run_install(env, command, case)
+        transcript = guest(env, "cat /tmp/matrix-install.log 2>/dev/null; echo; echo '--- /var/log/sunshine-install.log (last 200; the installer log copy of the output above) ---'; tail -n 200 /var/log/sunshine-install.log 2>/dev/null")
         log = transcript.stdout + transcript.stderr
         case_log = LOG_ROOT / f"{case['id']}.log"
         if case["expected"] == "failure":
@@ -270,6 +399,8 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
                     up_ok, up_detail = post_install_update.run(
                         env, case, PASS[case["password"]], "matrix-luks-pass", boot_artifacts, qvm=qvm)
                     UPDATE_ROWS.append((case, up_ok, up_detail, round(time.monotonic() - t0, 1)))
+                    if post_install_update.run.raw:   # the plain-pacman contract row: id+update-raw
+                        UPDATE_ROWS.append(({**case, "id": case["id"] + "+update-raw"}, *post_install_update.run.raw, 0.0))
                     print(f"{'PASS' if up_ok else 'FAIL'} {case['id']}+update {up_detail}", flush=True)
                 elif cross_firmware:
                     opposite = "bios" if case["firmware"] == "uefi" else "uefi"
@@ -281,11 +412,21 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
                     ok = boot_ok
                     if not boot_ok:
                         log += f"\nCROSS-FIRMWARE BOOT FAILED ({opposite}); evidence: {cross_artifacts}\n"
+        if not ok and case["expected"] != "failure":
+            installed = getattr(result, "phase", phase)
+            why = (result.stderr or "").strip() or f"installer exit {result.returncode}"
+            if result.returncode == 0 and "SUNSHINE_INSTALL_OK" in marker.stdout:   # the install passed; verification or boot failed
+                installed = "verify/boot of the installed system"
+                why = "see INSTALL VERIFICATION FAILED / INSTALLED TARGET BOOT FAILED in the case log"
+            record_failure(case, env, installed, why, log)
         case_log.write_text(log)
         elapsed = round(time.monotonic() - started, 1)
         outcome = case.get("expected", "success").upper()
         print(f"{'PASS' if ok else 'FAIL'} {case['id']} expected={outcome} {elapsed}s {case_log}", flush=True)
         return ok
+    except Exception as error:
+        record_failure(case, env, phase, f"{type(error).__name__}: {error}"[-300:])
+        raise
     finally:
         qvm(["stop"], env, timeout=30)
         time.sleep(1)
@@ -324,8 +465,10 @@ def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
         with vm_slot():
             outcome = "PASS" if run_case(iso, case, boot_wait, cross_firmware) else "FAIL"
     except Exception as error:
-        outcome, detail = "ERROR", f"{type(error).__name__}: {error}"[-500:]
+        outcome, detail = "ERROR", (FAIL_INFO.pop(case["id"], "") or f"{type(error).__name__}: {error}")[-6000:]
         print(f"ERROR {case['id']} {detail}", flush=True)
+    if outcome == "FAIL" and not detail:
+        detail = FAIL_INFO.pop(case["id"], "")[-6000:]
     if results is not None:
         row = {**case, "iso": str(iso) if iso else "", "result": outcome, "seconds": round(time.monotonic() - started, 1),
                "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": detail}
@@ -333,7 +476,7 @@ def attempt_case(iso, case, boot_wait, results, cross_firmware=False):
             stream.write(json.dumps(row, sort_keys=True) + "\n")
     while UPDATE_ROWS and results is not None:
         up_case, up_ok, up_detail, up_seconds = UPDATE_ROWS.pop(0)
-        row = {**up_case, "id": up_case["id"] + "+update", "iso": str(iso) if iso else "", "result": "PASS" if up_ok else "FAIL",
+        row = {**up_case, "id": up_case["id"] if "+" in up_case["id"] else up_case["id"] + "+update", "iso": str(iso) if iso else "", "result": "PASS" if up_ok else "FAIL",
                "seconds": up_seconds, "finished": time.strftime("%Y-%m-%dT%H:%M:%S"), "detail": up_detail}
         with results.open("a") as stream:
             stream.write(json.dumps(row, sort_keys=True) + "\n")

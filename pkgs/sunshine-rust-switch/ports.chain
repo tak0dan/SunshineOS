@@ -1,0 +1,3 @@
+# Which port runs first, then the next; a missing port or one that cannot start is skipped; the shell original is always last.
+# Words: rust blood. Ferruginea: "rust". Sangvinius: "blood rust".
+rust

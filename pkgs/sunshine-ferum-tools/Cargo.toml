@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/common", "crates/clock", "crates/conflicts", "crates/update-space", "crates/prompt", "crates/gpu-order"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# std::io::pipe (stderr folded into stdout without a shell) needs 1.87
+rust-version = "1.87"
+license = "GPL-3.0-or-later"
+
+# no third-party crates: std only (see docs/FERRUGINEA.md)
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

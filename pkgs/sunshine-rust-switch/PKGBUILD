@@ -1,0 +1,27 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-rust-switch
+pkgver=0.1.0
+pkgrel=3
+pkgdesc='Ferruginea: shim directory that runs the Rust (or Blood) port of a Sunshine tool and falls back to the shell original; sunshine-rust-switch off|on|status reverts it'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('bash' 'coreutils' 'sed')
+source=()
+backup=('etc/sunshine/ports.chain')
+
+package() {
+  local s="$startdir"
+  install -Dm755 "$s/shim" "$pkgdir/usr/lib/sunshine/ferruginea/shim"
+  install -Dm755 "$s/sunshine-rust-switch" "$pkgdir/usr/bin/sunshine-rust-switch"
+  install -Dm644 "$s/sunshine-ferruginea.sh" "$pkgdir/etc/profile.d/sunshine-ferruginea.sh"
+  install -Dm644 "$s/ports.chain" "$pkgdir/etc/sunshine/ports.chain"
+  install -dm755 "$pkgdir/usr/lib/sunshine/ferruginea/bin" "$pkgdir/usr/lib/sunshine/rust" "$pkgdir/etc/sunshine/ports.chain.d"
+  # One owner for every shim symlink (tools.list): a Rust and a Blood port of the same tool must be installable together
+  # (Sangvinius with Ferruginea's tools); the shim falls back to the original while no port of a tool is installed.
+  local t
+  while read -r t; do
+    case $t in ''|'#'*) continue ;; esac
+    ln -s ../shim "$pkgdir/usr/lib/sunshine/ferruginea/bin/$t"
+  done < "$s/tools.list"
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Get apps
+Name[uk]=Отримати програми
+Comment=Browse and install programs
+Exec=sunshine-store
+Icon=sunshine-store
+Terminal=false
+Categories=System;

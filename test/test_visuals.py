@@ -57,6 +57,16 @@ class Visuals(unittest.TestCase):
                      "usr/local/share/icons/hicolor/48x48/apps/start-here.png"):
             self.assertFalse((self.root / gone).exists(), gone)
 
+    def test_session_gate_keeps_one_desktop_out_of_another(self):
+        home = self.root / "home/gate-user"
+        (home / ".config").mkdir(parents=True)
+        env = {**os.environ, "SUNSHINE_VISUALS_ROOT": str(self.root), "HOME": str(home),
+               "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CURRENT_DESKTOP": "LXQt"}
+        run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        for other in ("sway", "i3", "waybar", "niri", "hypr"):
+            self.assertFalse((home / ".config" / other).exists(), other)
+
     def test_theme_palette_uses_starmap_color_and_preserves_user_css(self):
         home = self.root / "home/palette-user"
         gtk = home / ".config/gtk-3.0/gtk.css"
@@ -65,6 +75,11 @@ class Visuals(unittest.TestCase):
         gtk.chmod(0o600)
         env = {**os.environ, "SUNSHINE_VISUALS_ROOT": str(self.root), "HOME": str(home),
                "XDG_CONFIG_HOME": str(home / ".config")}
+        # a waybar that has no style.css of its own must keep the packaged one: the palette is never the only content
+        run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
+        self.assertFalse((home / ".config/waybar/style.css").exists())
+        (home / ".config/waybar").mkdir()
+        (home / ".config/waybar/style.css").write_text("* { color: white; }\n")
         run = subprocess.run([sys.executable, str(TOOL), "apply-user"], capture_output=True, text=True, env=env)
         self.assertEqual(run.returncode, 0, run.stderr)
         first = gtk.read_text()

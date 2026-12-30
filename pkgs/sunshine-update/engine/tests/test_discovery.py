@@ -383,3 +383,10 @@ class DiscoveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_a_missing_optional_tool_is_reported_as_not_installed_not_as_an_errno():
+    from discovery._util import subprocess_execute
+    code, out, err = subprocess_execute("sunshine-no-such-tool-xyz --version")
+    assert (code, out) == (127, "")
+    assert err == "sunshine-no-such-tool-xyz: not installed"

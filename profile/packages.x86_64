@@ -1,4 +1,10 @@
 alsa-utils
+# --- accessibility: the speech / braille boot entries and sunshine-access need these on the live image ---
+orca
+espeak-ng
+espeakup
+brltty
+speech-dispatcher
 amd-ucode
 arch-install-scripts
 archinstall
@@ -317,5 +323,35 @@ gtksourceviewmm
 wlogout
 torbrowser-launcher
 
+# --- full XFCE desktop (catalogue id desktop-xfce) never deferred ---
+breeze
+breeze-cursors
+breeze-icons
+flat-remix-gtk
+plasma-integration
+xfce4
+xfce4-docklike-plugin
+xfce4-goodies
+xfce4-notifyd
+xfce4-power-manager
+xfce4-pulseaudio-plugin
+xfce4-screensaver
+
+# --- the Suns' own packages (project ecosystem): in the image, an unselected Sun's edition is pruned from the target (offline-payload.txt) ---
+sunshine-edition-betelgeuse
+sunshine-edition-canopus
+sunshine-edition-capella
+sunshine-edition-eliz
+sunshine-edition-polaris
+sunshine-edition-ferruginea
+sunshine-edition-sangvinius
+sunshine-art-ferruginea
+sunshine-art-priorus
+sunshine-art-sangvinius
+sunshine-art-sirius
+sunshine-art-eirwen
+sunshine-portage
+sunshine-tools-gentoo
+odsync
 
 # --- Deferred first-update package catalogue; generated metadata is in usr/share/sunshine/offline-payload.txt ---

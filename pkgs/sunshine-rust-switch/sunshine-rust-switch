@@ -1,0 +1,32 @@
+#!/bin/bash
+# sunshine-rust-switch off|on|status [--system]: use the Rust (or Blood) ports of the Sunshine tools, or only the shell originals.
+# The originals are never touched: the ports live in /usr/lib/sunshine/{rust,blood}/ and are reached only through the shim directory
+# /usr/lib/sunshine/ferruginea/bin on the PATH of user sessions. off = create a flag file, on = remove it. --system acts for every user (root).
+set -u
+dir=/usr/lib/sunshine/ferruginea/bin
+flag=${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/rust-off scope="this user"
+args=()
+for a in "$@"; do
+  case $a in
+    --system) flag=/etc/sunshine/rust-off scope="every user" ;;
+    *) args+=("$a") ;;
+  esac
+done
+case ${args[0]:-} in
+  off) mkdir -p "$(dirname "$flag")" && : > "$flag" || { echo "sunshine-rust-switch: cannot write $flag (--system needs root)" >&2; exit 1; }
+       echo "Ports off for $scope: the shell originals run (takes effect at once; PATH is left alone until next login)." ;;
+  on)  rm -f "$flag" || { echo "sunshine-rust-switch: cannot remove $flag" >&2; exit 1; }
+       echo "Ports on for $scope." ;;
+  status|"")
+       off=no; for f in "${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/rust-off" /etc/sunshine/rust-off; do [ -e "$f" ] && off="yes ($f)"; done
+       chain=rust; [ -r /etc/sunshine/ports.chain ] && chain=$(sed -e 's/#.*//' /etc/sunshine/ports.chain | tr -s ' \t\n' ' ')
+       for f in /etc/sunshine/ports.chain.d/*.chain; do [ -r "$f" ] && chain=$(sed -e 's/#.*//' "$f" | tr -s ' \t\n' ' '); done
+       echo "off: $off"; echo "chain: ${chain% }, then the shell original"
+       [ -d "$dir" ] || { echo "no ports installed"; exit 0; }
+       for t in "$dir"/*; do
+         [ -L "$t" ] || continue; n=${t##*/}; have=
+         for i in rust blood; do [ -x "/usr/lib/sunshine/$i/$n" ] && have="$have $i"; done
+         printf '%-26s ports:%s\n' "$n" "${have:- none}"
+       done ;;
+  *) echo "usage: sunshine-rust-switch off|on|status [--system]" >&2; exit 64 ;;
+esac

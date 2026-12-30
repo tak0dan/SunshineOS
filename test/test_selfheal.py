@@ -428,3 +428,64 @@ def test_hook_run_does_nothing_without_the_sunshine_marker(fake):
     (root / "var/lib/sunshine/flavor").unlink()
     r = hook(env, "--core", "readonly", "--", "sh", "-c", f"echo ran > {root}/ran")
     assert r.returncode == 0 and not (root / "ran").exists()
+
+
+# ---- 2026-12-30: 0.9-108 -> 0.9-109. The care path unit started sunshine-selfheal while pacman was still unpacking: /usr/bin already had the new files, the manifest
+# (usr/share) still the old one, so selfheal "restored" 18 files back to 108 from the cache.
+
+def install_version_b(root, tmp_path):
+    """what the transaction does to the fake root: new ui.sh, new manifest, and the new package in the cache"""
+    tree = tmp_path / "tree-b"
+    for rel, (txt, mode) in FILES.items():
+        f = tree / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("# ui B\n" if rel.endswith("ui.sh") else txt)
+        f.chmod(mode)
+    assert sh(ROOT / "tools/make-manifest.sh", "sunshine-base", tree).returncode == 0
+    subprocess.run(["tar", "--zstd", "-C", str(tree), "-cf", str(root / "var/cache/pacman/pkg/sunshine-base-1-2-any.pkg.tar.zst"), "usr", "etc"], check=True)
+    os.utime(root / "var/cache/pacman/pkg/sunshine-base-1-2-any.pkg.tar.zst", None)
+    return tree
+
+
+def test_auto_waits_for_a_running_pacman_transaction(fake):
+    import time
+    root, env, tmp_path = fake
+    lock = root / "var/lib/pacman/db.lck"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("")
+    tree = install_version_b(root, tmp_path)                       # packages are ready, nothing unpacked yet
+    (root / "usr/lib/sunshine/ui.sh").write_text("# ui B\n")        # usr/bin and usr/lib are unpacked first ...
+    p = subprocess.Popen([str(BIN / "sunshine-selfheal"), "auto"], env={**os.environ, **env, "SUN_LOCK_POLL": "1"}, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(2.5)                                                 # ... a run that starts now sees a new file against the old manifest
+    shutil.copy(tree / "usr/share/sunshine/integrity/sunshine-base.manifest", root / "usr/share/sunshine/integrity/sunshine-base.manifest.new")
+    os.replace(root / "usr/share/sunshine/integrity/sunshine-base.manifest.new", root / "usr/share/sunshine/integrity/sunshine-base.manifest")
+    lock.unlink()                                                   # transaction done
+    out, err = p.communicate(timeout=60)
+    assert p.returncode == 0, err
+    assert (root / "usr/lib/sunshine/ui.sh").read_text() == "# ui B\n", "selfheal put the old version back"
+    assert "restored" not in out
+
+
+def test_auto_gives_up_while_pacman_is_stuck_and_repairs_nothing(fake):
+    root, env, _ = fake
+    lock = root / "var/lib/pacman/db.lck"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("")
+    (root / "usr/lib/sunshine/ui.sh").write_text("broken\n")
+    r = heal({**env, "SUN_LOCK_WAIT": "2", "SUN_LOCK_POLL": "1"}, "auto")
+    assert r.returncode == 0 and (root / "usr/lib/sunshine/ui.sh").read_text() == "broken\n"
+    assert "selfheal-skipped" in (root / "var/lib/sunshine/care/journal/selfheal.jsonl").read_text()
+
+
+def test_repair_rescans_when_a_manifest_changes_under_it(fake):
+    root, env, tmp_path = fake
+    tree = install_version_b(root, tmp_path)
+    swap = tmp_path / "swap.sh"
+    swap.write_text(f'cp {tree}/usr/lib/sunshine/ui.sh {root}/usr/lib/sunshine/ui.sh\n'
+                    f'cp {tree}/usr/share/sunshine/integrity/sunshine-base.manifest {root}/usr/share/sunshine/integrity/m.new && mv {root}/usr/share/sunshine/integrity/m.new {root}/usr/share/sunshine/integrity/sunshine-base.manifest\n')
+    (root / "usr/lib/sunshine/ui.sh").write_text("broken\n")       # the scan finds this file broken against manifest A
+    r = heal({**env, "SUN_AFTER_SCAN": f"bash {swap}"}, "repair")  # ... then the transaction lands
+    assert r.returncode == 0, r.stderr
+    assert (root / "usr/lib/sunshine/ui.sh").read_text() == "# ui B\n"
+    assert "selfheal-rescan" in (root / "var/lib/sunshine/care/journal/selfheal.jsonl").read_text()
+    assert heal(env, "verify").returncode == 0

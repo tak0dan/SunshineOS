@@ -8,6 +8,13 @@ So by construction a sun is the union of its features and its look; the tests ch
   add-on keys: id name description packages sunshine apps files rest requires conflicts{id: why} services{enable,disable}
                commands{enable,disable,before_leave} config[{file,key,value,off}] warn_leave network
   flavor key `base`: arch (default) | nixos | gentoo | templeos ... : only arch suns can be migrated to or built from.
+
+Inheritance (docs/EDITIONS.md): a sun may name a `parent` (another sun). Its own lists are DELTAS: the parent's features are not copied, they stay the
+parent's features (one stable id, `source` = the sun that defines them) and a feature knows every sun that contains it (`of`). So a child's composition is
+its own features plus every feature of its parent chain, each once. `overrides` [{feature, replace, with}] swaps one package of an inherited feature for
+another: it becomes the feature `override-<with>` (source = the child, requires the inherited feature, `replaces` = [package], `provenance` =
+"overrides <parent>:<package> with <package>"); the inherited feature itself is untouched, so the parent is still exactly itself. `repos` (family
+repositories the sun switches on) and `repo_order` (permutation of the family sections) are inherited from the nearest sun that has them.
 """
 import json
 import os
@@ -36,6 +43,32 @@ def load_suns(path):
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return dict(sorted(out.items(), key=lambda kv: kv[1].get("order", 99)))
+
+
+def chain(suns, sid):
+    """[sid, parent, grandparent ...]: an unknown parent or a cycle ends the chain (never an error)."""
+    out = []
+    while sid in suns and sid not in out and len(out) < 8:
+        out.append(sid)
+        sid = suns[sid].get("parent")
+    return out
+
+
+def family_repos(suns, sid):
+    """Family repository ids (ferum, sangvine) the sun and its parents switch on, once each."""
+    out = []
+    for s in chain(suns, sid):
+        out += [r for r in suns[s].get("repos", []) if isinstance(r, str) and r not in out]
+    return out
+
+
+def family_order(suns, sid, default):
+    """Section order of the family: the nearest `repo_order` of the chain that is a permutation of `default`, else `default` (same rule as repo_order.py)."""
+    for s in chain(suns, sid):
+        want = suns[s].get("repo_order")
+        if isinstance(want, list) and len(want) == len(default) and set(want) == set(default):
+            return list(want)
+    return list(default)
 
 
 def base_of(sun):
@@ -131,14 +164,39 @@ def derive(suns, path):
             f["apps"] = list(m.get("apps", []))
             f["moon"] = m["id"]
             add(f)
+    for sid, sun in suns.items():                # overrides: a feature of the child that swaps a package of an inherited feature
+        for ov in sun.get("overrides", []) if migratable(sun)[0] else []:
+            try:
+                target = feats[ov["feature"]]
+                old, new = ov["replace"], ov["with"]
+            except (KeyError, TypeError):
+                continue
+            if target["source"] not in chain(suns, sid)[1:] or old not in target["packages"] or not NAME.fullmatch(str(new)):
+                continue
+            fid = f"override-{new}" if f"override-{new}" not in feats else f"{sid}-override-{new}"
+            f = blank(fid, sid, "feature", f"{new} instead of {old}", f"{sid} overrides {target['source']}:{old} with {new}")
+            f["packages"], f["replaces"], f["overrides"], f["requires"] = [new], [old], ov["feature"], [ov["feature"]]
+            f["provenance"] = f"overrides {target['source']}:{old} with {new}"
+            add(f)
+    for sid, sun in suns.items():                # `remove` {packages|sunshine: [...]}: the same words as sunshine-flavor; an inherited package leaves the Sun
+        gone = [p for k in ("packages", "sunshine") for p in (sun.get("remove") or {}).get(k, [])] if migratable(sun)[0] else []
+        for pkg in dict.fromkeys(gone):
+            owner = next((f for f in feats.values() if f["kind"] == "feature" and f["source"] in chain(suns, sid)[1:] and pkg in f["packages"]), None)
+            if owner is None or not NAME.fullmatch(str(pkg)):
+                continue
+            f = blank(f"remove-{pkg}" if f"remove-{pkg}" not in feats else f"{sid}-remove-{pkg}", sid, "feature", f"without {pkg}", f"{sid} removes {owner['source']}:{pkg}")
+            f["replaces"], f["requires"], f["overrides"] = [pkg], [owner["id"]], owner["id"]
+            f["provenance"] = f"removes {owner['source']}:{pkg}"
+            add(f)
     for f in feats.values():
         f.pop("_prefixes", None)
+        f["of"] = [sid for sid in suns if f["source"] in chain(suns, sid)]       # every sun whose composition contains this feature
     return feats
 
 
 def sun_features(feats, sun_id):
     """The non-look, non-moon features that make up a sun."""
-    return [f["id"] for f in feats.values() if f["source"] == sun_id and f["kind"] == "feature"]
+    return [f["id"] for f in feats.values() if f["kind"] == "feature" and sun_id in f.get("of", [f["source"]])]
 
 
 def moons_of(feats, sun_id):
@@ -170,8 +228,16 @@ def resolve(feats, wanted):
     looks = [f for f in order if feats.get(f, {}).get("kind") == "look"]
     if len(looks) > 1:
         errors.append(f"only one look can be active: {', '.join(looks)}")
+    errors += [f"{c['a']} conflicts with {c['b']}: {c['why']}" for c in conflict_pairs(feats, order)]
+    return order, list(dict.fromkeys(errors))
+
+
+def conflict_pairs(feats, order):
+    """[{a, b, why}] for every conflict inside `order`; the screens offer each side as the one to keep."""
+    out, seen = [], set()
     for fid in order:
         for other, why in feats.get(fid, {}).get("conflicts", {}).items():
-            if other in order:
-                errors.append(f"{fid} conflicts with {other}: {why}")
-    return order, list(dict.fromkeys(errors))
+            if other in order and frozenset((fid, other)) not in seen:      # both sides may declare the same conflict: one pair
+                seen.add(frozenset((fid, other)))
+                out.append({"a": fid, "b": other, "why": why})
+    return out

@@ -28,6 +28,28 @@ def test_priorus_is_covered_as_an_arch_sun_without_moons():
         assert GEN.validate(row) is row
 
 
+def test_ferruginea_is_a_text_installable_arch_sun_with_its_full_cross_product():
+    rows = GEN.generate()
+    assert any(r["sun"] == "ferruginea" and r["expected"] == "success" for r in rows)
+    assert {r["reason"] for r in rows if r["sun"] == "ferruginea" and r["expected"] == "failure"} == {"empty-password", "disk-too-small"}
+    assert "ferruginea" in GEN.INSTALLABLE
+    maximal = [r for r in GEN.maximal() if r["sun"] == "ferruginea"]
+    assert {(r["firmware"], r["filesystem"]) for r in maximal if r["expected"] == "success"} == {("uefi", "btrfs"), ("bios", "ext4"), ("uefi", "ext4"), ("bios", "btrfs")}
+    assert any(r["encryption"] == "on" and r["expected"] == "success" for r in maximal)
+    assert any(r["password"] == "empty" for r in maximal) and any(r["disk_size"] == "20" for r in maximal)
+
+
+def test_sangvinius_is_a_text_installable_child_of_ferruginea_with_its_full_cross_product():
+    rows = GEN.generate()
+    assert any(r["sun"] == "sangvinius" and r["expected"] == "success" for r in rows)
+    assert {r["reason"] for r in rows if r["sun"] == "sangvinius" and r["expected"] == "failure"} == {"empty-password", "disk-too-small"}
+    assert "sangvinius" in GEN.INSTALLABLE
+    maximal = [r for r in GEN.maximal() if r["sun"] == "sangvinius"]
+    assert {(r["firmware"], r["filesystem"]) for r in maximal if r["expected"] == "success"} == {("uefi", "btrfs"), ("bios", "ext4"), ("uefi", "ext4"), ("bios", "btrfs")}
+    assert any(r["encryption"] == "on" and r["expected"] == "success" for r in maximal)
+    assert any(r["password"] == "empty" for r in maximal) and any(r["disk_size"] == "20" for r in maximal)
+
+
 def test_pairwise_options_are_covered_and_random_tail_keeps_valid_constraints():
     rows = GEN.generate()
     for left, right in itertools.combinations(GEN.OPTIONS, 2):

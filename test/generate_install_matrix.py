@@ -10,7 +10,7 @@ import sys
 
 # Eirwen, Temple and Asmodeus install through Calamares only: the text installer must refuse them without touching the disk (reason "calamares-only").
 OPTIONS = {
-    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz", "priorus", "midra", "temple", "asmodeus", "eirwen"],
+    "sun": ["sirius", "betelgeuse", "capella", "polaris", "canopus", "sol", "eliz", "priorus", "midra", "temple", "asmodeus", "eirwen", "ferruginea", "sangvinius"],
     "filesystem": ["btrfs", "ext4"],
     "firmware": ["uefi", "bios"],
     "encryption": ["off", "on"],

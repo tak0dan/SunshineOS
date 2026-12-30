@@ -55,3 +55,13 @@ grep -q 'visuals restored for' "$tmp/out" || { cat "$tmp/out"; exit 1; }
 ! grep -q 'command not found' "$tmp/out" || { cat "$tmp/out"; exit 1; }
 test -f "$home/.config/xfce4/xfconf.xml"
 echo "and without ui.sh"
+
+# choices: --none touches nothing, --select applies only the named desktops, --session fills a missing profile once and gates windfall
+rm -rf "$home/.config/xfce4" "$home/.config/sway" "$home/.config/niri" "$home/.config/cosmic"
+HOME="$home" PATH="$bin:$PATH" BASH_ENV="$tmp/bash-env" SUNSHINE_SKEL="$skel" bash "$repo/overlay/system/usr/local/bin/sunshine-restore-visuals" --offline --none >/dev/null
+test ! -e "$home/.config/sway"
+HOME="$home" PATH="$bin:$PATH" BASH_ENV="$tmp/bash-env" SUNSHINE_SKEL="$skel" bash "$repo/overlay/system/usr/local/bin/sunshine-restore-visuals" --offline --select sway >/dev/null
+test -f "$home/.config/sway/config"; test ! -e "$home/.config/niri"; test ! -e "$home/.config/xfce4"
+list=$(HOME="$home" PATH="$bin:$PATH" bash "$repo/overlay/system/usr/local/bin/sunshine-restore-visuals" --list)
+grep -q '^sway .*installed' <<< "$list"
+echo "none / select / list"

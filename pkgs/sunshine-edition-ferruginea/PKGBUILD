@@ -1,0 +1,14 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-edition-ferruginea
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Sunshine OS Ferruginea: edition identity of the Sun with Rust tools (red, rusted orange, orange, gray, rust)'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('sunshine-base' 'sunshine-art-ferruginea')
+
+package() {
+  cd "$startdir"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

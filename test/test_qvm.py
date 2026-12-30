@@ -1,3 +1,4 @@
+import pytest
 import importlib.util
 import pathlib
 
@@ -50,10 +51,11 @@ def test_qvm_disk_size_defaults_to_80g_and_rejects_malformed_sizes(tmp_path, mon
     monkeypatch.setattr(QVM.subprocess, "run", lambda args, **kwargs: calls.append(args))
     monkeypatch.setenv("QVM_DISK_SIZE", "20G")
     monkeypatch.setenv("QVM_RESET_DISK", "1")
+    monkeypatch.setenv("QVM_GPU", "0")
     monkeypatch.setattr(QVM.pathlib.Path, "write_bytes", lambda *_: 1)
     QVM.start("/tmp/test.iso", True)
     assert calls[1][-1] == "20G"
-    assert "id=net0" in calls[3][calls[3].index("-device") + 1]
+    assert any("id=net0" in arg for arg in calls[3])
 
     monkeypatch.setenv("QVM_DISK_SIZE", "20T; rm -rf /")
     try:
@@ -154,3 +156,117 @@ def test_user_ssh_fails_without_retyping_when_the_bootstrap_never_arrives(tmp_pa
     typed, _ = _fake_desktop(monkeypatch, [], password="secret", request_after=QVM.LIVE_SSH_ATTEMPTS + 1)
     with pytest.raises(SystemExit, match="bootstrap command was not received"):
         QVM.live_ssh("secret")
+
+
+def _start_calls(tmp_path, monkeypatch, gpu_returncodes):
+    """Run start() with a fake qemu; each launch returns the next code in gpu_returncodes. Returns the qemu command lines."""
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setattr(QVM, "alive", lambda: False)
+    monkeypatch.setattr(QVM.pathlib.Path, "write_bytes", lambda *_: 1)
+    monkeypatch.setenv("QVM_DISPLAY", "none")
+    monkeypatch.setenv("QVM_RESET_DISK", "1")
+    (tmp_path / "key").touch()
+    codes, launches = iter(gpu_returncodes), []
+
+    def run(args, **kwargs):
+        if args[0] == "qemu-system-x86_64":
+            launches.append(args)
+            return type("R", (), {"returncode": next(codes)})()
+        return type("R", (), {"returncode": 0})()
+
+    monkeypatch.setattr(QVM.subprocess, "run", run)
+    QVM.start("/tmp/test.iso", False)
+    return launches
+
+
+def test_gpu_is_the_default_headless_and_the_disk_is_fast(tmp_path, monkeypatch):
+    node = tmp_path / "renderD128"
+    node.touch()
+    monkeypatch.setenv("QVM_RENDERNODE", str(node))
+    monkeypatch.setenv("QVM_GPU", "1")
+    (launch,) = _start_calls(tmp_path, monkeypatch, [0])
+    assert "virtio-vga-gl" in launch and f"egl-headless,rendernode={node}" in launch
+    assert "virtio-vga" not in launch
+    assert any(arg.startswith("file=") and "cache=unsafe" in arg for arg in launch)   # throwaway matrix disk
+    assert "iothread,id=io0" in launch
+
+
+def test_gpu_off_missing_node_or_failed_start_falls_back_to_software(tmp_path, monkeypatch):
+    monkeypatch.setenv("QVM_GPU", "0")
+    (launch,) = _start_calls(tmp_path, monkeypatch, [0])
+    assert "virtio-vga" in launch and "virtio-vga-gl" not in launch
+    monkeypatch.setenv("QVM_GPU", "1")
+    monkeypatch.setenv("QVM_RENDERNODE", str(tmp_path / "missing"))
+    (launch,) = _start_calls(tmp_path / "b", monkeypatch, [0]) if (tmp_path / "b").mkdir() is None else None
+    assert "virtio-vga" in launch and "virtio-vga-gl" not in launch
+    node = tmp_path / "node"
+    node.touch()
+    monkeypatch.setenv("QVM_RENDERNODE", str(node))
+    (tmp_path / "c").mkdir()
+    gpu, software = _start_calls(tmp_path / "c", monkeypatch, [1, 0])   # egl-headless could not start: second launch without the GPU
+    assert "virtio-vga-gl" in gpu and "virtio-vga" in software and "virtio-vga-gl" not in software
+
+
+def test_headless_default_keeps_screendump_working(tmp_path, monkeypatch):
+    node = tmp_path / "renderD128"
+    node.touch()
+    monkeypatch.setenv("QVM_RENDERNODE", str(node))
+    monkeypatch.delenv("QVM_GPU", raising=False)
+    monkeypatch.setenv("QVM_DISPLAY", "none")
+    assert QVM.gpu_node() is None            # egl-headless guests cannot be screendumped
+    monkeypatch.setenv("QVM_DISPLAY", "gtk")
+    assert QVM.gpu_node() == str(node)       # a visible window gets the GPU by default
+
+
+SCRIPT = 'for u in a b; do case " x " in *" $u "*) ;; *) echo "u=$u" ;; esac; done; echo $(echo ok)'
+
+
+def test_ssh_command_is_wrapped_so_the_login_shell_does_not_matter():
+    assert QVM.shell_independent([SCRIPT]) == ["bash -c " + QVM.shlex.quote(SCRIPT)]
+    assert QVM.shell_independent(["ls", "-l"]) == ["ls", "-l"] and QVM.shell_independent([]) == []
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "dash"])
+def test_wrapped_command_parses_the_same_in_every_login_shell(shell):
+    import shutil
+    import subprocess
+    if not shutil.which(shell):
+        pytest.skip(f"{shell} not installed")
+    wrapped = QVM.shell_independent([SCRIPT])[0]
+    out = subprocess.run([shell, "-c", wrapped], capture_output=True, text=True)    # what sshd does with the remote command
+    assert out.stdout.split() == ["u=a", "u=b", "ok"], out.stderr
+
+
+def test_cow_tree_boots_the_iso_kernel_with_the_tree_as_its_writable_layer_and_this_hosts_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA qvm\n")
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        out = "linux /arch/boot/x86_64/vmlinuz-linux archisosearchuuid=2026-01-01-00-00-00-00 x" if args[:2] == ["bsdtar", "-xOf"] else ""
+        return type("R", (), {"returncode": 0, "stdout": out})()
+
+    monkeypatch.setattr(QVM.subprocess, "run", run)
+    extra = QVM.cow_boot("/x.iso", str(tmp_path / "tree"))
+
+    append = extra[extra.index("-append") + 1]
+    assert "archisosearchuuid=2026-01-01-00-00-00-00" in append and "cow_label=sunpersist" in append and "cow_directory=devloop" in append
+    assert extra[extra.index("-kernel") + 1].endswith("vmlinuz-linux")
+    assert any(a[0] == "fakeroot" and "-d" in a for a in calls)   # one ext4 image built from the tree, root-owned in the guest
+    key = tmp_path / "cow-stage/devloop/upperdir/root/.ssh/authorized_keys"
+    assert key.read_text() == "ssh-ed25519 AAAA qvm\n" and key.stat().st_mode & 0o777 == 0o600
+
+
+def test_devloop_tree_overlays_packages_then_checkout_and_leaves_files_world_readable(tmp_path):
+    import subprocess
+    pkg = tmp_path / "p/usr/share/x"
+    pkg.mkdir(parents=True)
+    (pkg / "a").write_text("package")
+    (tmp_path / "p/.PKGINFO").write_text("x")
+    subprocess.run(["bsdtar", "--zstd", "-cf", str(tmp_path / "x.pkg.tar.zst"), "-C", str(tmp_path / "p"), ".PKGINFO", "usr"], check=True)
+    tree = tmp_path / "tree"
+    subprocess.run([str(ROOT / "test/devloop.sh"), "tree", str(tree), str(tmp_path / "x.pkg.tar.zst")], check=True)
+    assert (tree / "usr/share/x/a").read_text() == "package" and not (tree / ".PKGINFO").exists()
+    assert (tree / "usr/local/bin/sunshine-install").is_file()
+    assert all(p.stat().st_mode & 0o004 for p in tree.rglob("*") if not p.is_symlink())

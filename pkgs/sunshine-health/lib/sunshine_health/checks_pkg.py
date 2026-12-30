@@ -97,7 +97,7 @@ def _repo_order_applies(ctx):
 
 
 @check("repo-order", "Repository order", "repositories",
-       "the order of the repositories in pacman.conf: core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others (decided by repo_order.py)",
+       "the order of the repositories in pacman.conf: core, extra, multilib, chaotic-aur, blackarch, the family sections in the order of this Sun, then the others (decided by repo_order.py)",
        "pacman takes a package from the first repository that has it, so the order decides which one wins", 8, _repo_order_applies,
        lambda c, r: [Step(["python3", repo_order_path(c), "fix", "--quiet"], "put the repositories in the canonical order (a backup FILE.pre-repo-order is made)")])
 def repo_order(ctx):
@@ -123,6 +123,23 @@ def sunshine_repo(ctx):
     if sig and re.search(r"Never|Optional", level) and "Required" not in level:
         return issue("high", f"[sunshine] SigLevel is '{level}'", "signature checking was weakened", "use SigLevel = Required DatabaseOptional", level)
     return ok(f"[sunshine] is configured; SigLevel = {level}")
+
+
+@check("family-repos", "Repositories of this Sun", "repositories",
+       "that the family repositories this Sun and its parents switch on ([sunshine-ferum] on Ferruginea, [sunshine-sangvine] on Sangvinius) are in pacman.conf",
+       "without them the Sun's own tools are never installed or updated, and the other tools stay the originals", 5, _repo_order_applies,
+       lambda c, r: [Step(["sunshine-repos", "sun", "apply"], "switch on the repositories of this Sun (checked key, the order of the Sun)")])
+def family_repos(ctx):
+    r = ctx.run(["python3", str(ctx.p(repo_order_path(ctx))), "family"], 8)
+    if r.rc != 0 or "\t" not in r.out:
+        return issue("low", f"repo_order.py family failed with exit {r.rc}", "unreadable flavor data", "reinstall sunshine-starmap", r.err.strip()[:200])
+    wanted = r.out.strip("\n").split("\t", 1)[1].split()
+    have = set(re.findall(r"^\[([^\]]+)\]", ctx.read("/etc/pacman.conf"), re.M))
+    missing = [w for w in wanted if "sunshine-" + w not in have]
+    if missing:
+        return issue("medium", "pacman.conf lacks " + ", ".join(f"[sunshine-{m}]" for m in missing), "the Sun names these repositories but they were removed or never added",
+                     "run sunshine-repos sun apply", ", ".join(missing), auto=False)
+    return ok("the repositories this Sun names are in pacman.conf: " + (", ".join("sunshine-" + w for w in wanted) or "none besides [sunshine]"))
 
 
 @check("keyring", "Package signing keys", "repositories",

@@ -168,6 +168,7 @@ def test_positive_case_requires_installed_target_boot(monkeypatch, tmp_path):
         return result(0)
 
     monkeypatch.setattr(RUNNER, "guest", fake_guest)
+    monkeypatch.setattr(RUNNER, "run_install", lambda env, command, case: fake_guest(env, command))
     monkeypatch.setattr(RUNNER, "verify", lambda *_args: result(0))
     monkeypatch.setattr(
         RUNNER, "probe_installed_boot",
@@ -191,6 +192,7 @@ def test_expected_negative_case_never_reboots_target(monkeypatch, tmp_path):
     monkeypatch.setattr(RUNNER, "disk_write_stats", lambda _env: "0 0")
     monkeypatch.setattr(RUNNER, "guest", lambda _env, _command, **_kwargs:
                         subprocess.CompletedProcess([], 1, "Empty password.", ""))
+    monkeypatch.setattr(RUNNER, "run_install", lambda env, command, case: RUNNER.guest(env, command))
     monkeypatch.setattr(RUNNER, "probe_installed_boot", lambda *_args, **_kwargs: False)
     case = {
         "id": "case-0004", "disk_size": "40", "encryption": "off", "expected": "failure",
@@ -259,3 +261,133 @@ def test_pool_uses_both_guests_when_the_host_allows(monkeypatch, tmp_path):
     locks = (tmp_path / "vm.lock", tmp_path / "vm2.lock")
     assert RUNNER.run_pool("iso", cases, 1, None, False, locks, ok_for_second=lambda: True) == (2, 0)
     assert len(set(names)) == 2
+
+
+def poll_reply(rc="", vda=100, cpu=1000, size=10, log="==> Formatting\n"):
+    return subprocess.CompletedProcess([], 0, f"rc={rc}\nvda={vda}\ncpu={cpu}\nsize={size}\n--LOG--\n{log}", "")
+
+
+def watch(replies, case=None, stall=100, poll_s=10, cap=10**6, host=lambda env: None):
+    """Drive run_install with scripted guest replies and a fake clock that advances one poll interval per sleep."""
+    clock = {"t": 0}
+    steps = iter(replies)
+
+    def fake_poll(env, command, timeout=0):
+        if command is RUNNER.POLL_COMMAND:
+            return next(steps)
+        return subprocess.CompletedProcess([], 0, "ps output", "")
+
+    RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS, old = stall, poll_s, (RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS)
+    try:
+        return RUNNER.run_install({}, "sunshine-install", case or {"sun": "sol"}, poll=fake_poll,
+                                  sleep=lambda s: clock.update(t=clock["t"] + s), clock=lambda: clock["t"], host=host)
+    finally:
+        RUNNER.STALL_SECONDS, RUNNER.POLL_SECONDS = old
+
+
+def test_parse_poll_and_phase():
+    state = RUNNER.parse_poll(poll_reply(rc="0", log="==> Formatting\nCopying\n✔ Copying Sunshine OS to disk\nlast line\n").stdout)
+    assert (state["rc"], state["vda"], state["cpu"], state["size"]) == ("0", 100, 1000, 10)
+    assert RUNNER.phase_of(state["log"]) == "✔ Copying Sunshine OS to disk"
+    assert RUNNER.phase_of("") == "(no output)"
+
+
+def test_slow_but_alive_install_finishes_without_stalling():
+    # the log never grows for 20 polls (200 s > stall 100 s) but the disk keeps being written: alive
+    replies = [poll_reply(vda=100 + 50 * i) for i in range(20)] + [poll_reply(rc="0", vda=5000)]
+    done = watch(replies)
+    assert done.returncode == 0 and done.phase == "==> Formatting"
+
+
+def test_hung_install_fails_early_with_the_step_name_and_evidence():
+    log = "==> Configuring installed system\nConfiguring the installed system ...\n"
+    done = watch([poll_reply(log=log)] * 40)
+    assert done.returncode == 125 and done.phase == "Configuring the installed system ..."
+    assert "stalled" in done.stderr and "ps output" in done.stderr
+
+
+def test_unreachable_guest_is_reported_as_such():
+    bad = subprocess.CompletedProcess([], 255, "", "refused")
+    done = watch([poll_reply()] + [bad] * 40)
+    assert done.returncode == 126 and "guest unreachable" in done.stderr
+
+
+def test_unanswering_guest_whose_qemu_is_busy_is_not_declared_dead():
+    """s2-02f: ssh timed out in the banner exchange for 1231 s while the guest was most likely just starved; qemu's own CPU/IO says so."""
+    bad = subprocess.CompletedProcess([], 255, "", "Connection timed out during banner exchange")
+    ticks = iter(range(10**6))
+    busy = lambda env: (next(ticks) * 1000, 0)          # 1000 jiffies per 10 s poll = a full core
+    done = watch([poll_reply()] + [bad] * 40 + [poll_reply(rc="0", vda=9999)], host=busy)
+    assert done.returncode == 0
+    idle = lambda env: (5, 0)                           # qemu does nothing: really gone
+    done = watch([poll_reply()] + [bad] * 40, host=idle)
+    assert done.returncode == 126 and "qemu CPU" in done.stderr
+
+
+def test_host_activity_reads_the_qemu_process(tmp_path):
+    import os
+    (tmp_path / "pid").write_text(str(os.getpid()))
+    jiffies, io = RUNNER.host_activity({"SUNSHINE_QVM": str(tmp_path)})
+    assert jiffies >= 0 and io > 0
+    assert RUNNER.host_activity({"SUNSHINE_QVM": str(tmp_path / "nope")}) is None
+
+
+def test_hard_cap_stops_a_busy_install(monkeypatch):
+    monkeypatch.setattr(RUNNER, "INSTALL_TIMEOUT", 50)
+    done = watch([poll_reply(vda=100 + 50 * i, size=10 + i) for i in range(40)])
+    assert done.returncode == 124 and "hard cap" in done.stderr
+
+
+def test_failed_case_row_carries_the_detail(monkeypatch, tmp_path):
+    monkeypatch.setattr(RUNNER, "run_case", lambda *_a: RUNNER.FAIL_INFO.update({"c1": "phase=install; stalled"}) or False)
+    results = tmp_path / "r.jsonl"
+    assert not RUNNER.attempt_case(None, {"id": "c1"}, 0, results)
+    assert "phase=install; stalled" in __import__("json").loads(results.read_text())["detail"]
+
+
+def test_failure_transcript_command_is_valid_shell():
+    """An apostrophe inside the single-quoted echo once made bash fail and the whole failure transcript was lost."""
+    import re, subprocess, pathlib
+    source = (pathlib.Path(__file__).with_name("run_install_matrix.py")).read_text()
+    line = next(l for l in source.splitlines() if "cat /tmp/matrix-install.log 2>/dev/null; echo;" in l)
+    command = re.search(r'guest\(env, "(.*)"\)', line).group(1)
+    assert subprocess.run(["bash", "-n", "-c", command]).returncode == 0
+
+
+def test_verification_unmount_waits_for_a_transient_holder(tmp_path):
+    """s2-04e: `umount $MNT/boot/efi` said 'target is busy' once after a good install; the check now retries, then names the holders."""
+    script = RUNNER.verification_script({"id": "x", "sun": "sol", "moons": "none", "filesystem": "ext4", "firmware": "bios", "encryption": "off"})
+    body = shlex.split(script)[2]
+    start = body.index("unmount() {")
+    function = body[start:body.index("\n", body.index("fuser", start))]
+    count = tmp_path / "n"
+    for name, text in {
+        "umount": f'#!/bin/bash\nn=$(cat {count} 2>/dev/null || echo 0); echo $((n+1)) > {count}; [ "$n" -ge 2 ]\n',
+        "sleep": "#!/bin/bash\nexit 0\n",
+        "fuser": "#!/bin/bash\necho holder-pid >&2\n",
+    }.items():
+        (tmp_path / name).write_text(text)
+        (tmp_path / name).chmod(0o755)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
+    ok = subprocess.run(["bash", "-c", function + '\nunmount /m'], capture_output=True, text=True, env=env)
+    assert ok.returncode == 0 and count.read_text().strip() == "3"
+    (tmp_path / "umount").write_text("#!/bin/bash\nexit 32\n")
+    bad = subprocess.run(["bash", "-c", function + '\nunmount /m'], capture_output=True, text=True, env=env)
+    assert bad.returncode == 32 and "holders" in bad.stderr and "holder-pid" in bad.stderr
+
+
+def test_devloop_lays_the_tree_over_the_installer_source_and_refuses_a_missing_sun(monkeypatch, tmp_path):
+    monkeypatch.setenv("QVM_COW_TREE", str(tmp_path))
+    monkeypatch.setattr(RUNNER, "RUN_ROOT", tmp_path / "runs")
+    monkeypatch.setattr(RUNNER, "LOG_ROOT", tmp_path / "logs")
+    monkeypatch.setattr(RUNNER.time, "sleep", lambda _: None)
+    monkeypatch.setattr(RUNNER, "qvm", lambda *_args, **_kwargs: result(0))
+    monkeypatch.setattr(RUNNER.boot_metrics, "save", lambda *_args: None)
+    installs = []
+    monkeypatch.setattr(RUNNER, "run_install", lambda *_args: installs.append(1))
+    monkeypatch.setattr(RUNNER, "guest", lambda _env, command, timeout=0: result(1 if "test -f /run/archiso/airootfs/usr/share/sunshine/flavors/ferruginea.json" in command else 0))
+    case = {"id": "case-0004", "disk_size": "40", "encryption": "off", "expected": "success", "filesystem": "btrfs",
+            "firmware": "uefi", "moons": "none", "password": "short", "sun": "ferruginea", "swap": "none"}
+    assert not RUNNER.run_case(tmp_path / "test.iso", case, 0)
+    assert "findmnt" in RUNNER.DEVLOOP_SRC_PREP and "lowerdir=$up:/run/archiso/airootfs" in RUNNER.DEVLOOP_SRC_PREP
+    assert not installs and "neither the ISO nor the tree" in (tmp_path / "logs/case-0004.log").read_text()

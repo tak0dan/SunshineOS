@@ -113,7 +113,10 @@ Welcome to Sunshine OS	Bienvenido a Sunshine OS
 🔄  Update everything\nSystem, apps and extras	🔄  Actualizar todo\nSistema, aplicaciones y extras
 🛟  Restore points\nUndo a bad change (snapshots)	🛟  Puntos de restauración\nDeshaz un cambio malo (instantáneas)
 🎨  Restore visuals\nPull the latest themes and apply them (works offline too)	🎨  Restaurar visuales\nDescarga los últimos temas y aplícalos (funciona también sin conexión)
-🌐  Enable Flathub\nThousands more apps	🌐  Activar Flathub\nMiles de aplicaciones más
+🌐  More apps\nA second app source (Flathub), needs internet	🌐  Más aplicaciones\nOtra fuente de aplicaciones (Flathub), necesita internet
+🧩  Windows programs\nHow to run a .exe file	🧩  Programas de Windows\nCómo ejecutar un archivo .exe
+Windows programs (.exe files) do not run by themselves here.\n\n1. Open Get apps and search for the program: many have a Linux version.\n2. If it has none, install Bottles (or Wine) from Get apps.\n3. Then right-click the .exe file and choose Open With.	Los programas de Windows (archivos .exe) no se ejecutan solos aquí.\n\n1. Abre «Obtener aplicaciones» y busca el programa: muchos tienen versión para Linux.\n2. Si no la tiene, instala Bottles (o Wine) desde «Obtener aplicaciones».\n3. Después haz clic derecho en el archivo .exe y elige «Abrir con».
+Windows programs	Programas de Windows
 ⚙  Settings\nLook, keyboard, language, network	⚙  Ajustes\nAspecto, teclado, idioma, red
 🧰  Toolbox\nHealth check, clean up, repair	🧰  Caja de herramientas\nChequeo de salud, limpieza, reparación
 📱  Phone\nPair a phone: files, notifications	📱  Teléfono\nVincula un teléfono: archivos, notificaciones
@@ -518,7 +521,7 @@ no changes made; both files were kept	no se hicieron cambios; se conservaron amb
 merged	fusionado
 could not save the merged file	no se pudo guardar el archivo fusionado
 nano is not installed: install nano or a graphical merge tool (meld, kdiff3).	nano no está instalado: instala nano o una herramienta gráfica de fusión (meld, kdiff3).
-Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Conserva las líneas que quieras entre <<<<<<< yours y >>>>>>> new, borra los marcadores y luego Ctrl+O, Enter, Ctrl+X.
+Keep the lines you want between <<<<<<< yours and >>>>>>> new, delete the markers, then Ctrl+O, Enter, Ctrl+X.	Conserva las líneas que quieras entre <<<<<<< yours y >>>>>>> new, borra las marcas y luego Ctrl+O, Enter, Ctrl+X.
 Press Enter to open nano.	Pulsa Enter para abrir nano.
 markers are still in the file: nothing was changed	los marcadores siguen en el archivo: no se cambió nada
 merge did not finish; run sunshine-pacnew review again	la fusión no terminó; ejecuta sunshine-pacnew review de nuevo
@@ -1237,3 +1240,141 @@ recorded by sunshine-migration	registrado por sunshine-migration
 inferred from the installed sun	deducido del Sol instalado
 unfinished run	ejecución sin terminar
 inherited from	heredado de
+Compose a Sun	Crear un Sol propio
+Back	Atrás
+Next	Siguiente
+Search add-ons	Buscar complementos
+Add-ons	Complementos
+Name of your Sun	Nombre de tu Sol
+Main colour (#rrggbb or a Sun name)	Color principal (#rrggbb o el nombre de un Sol)
+Choose…	Elegir…
+Second colour (optional)	Segundo color (opcional)
+Repaint the logo of	Recolorear el logotipo de
+Main colour	Color principal
+Choose a file…	Elegir un archivo…
+Art of which Sun? (login screen, boot menu, wallpapers; independent of the add-ons)	¿Arte de qué Sol? (pantalla de inicio de sesión, menú de arranque, fondos; independiente de los complementos)
+Cancel	Cancelar
+Undo	Deshacer
+The migration did not finish	La migración no terminó
+Apply	Aplicar
+Pick add-ons and moons from any Sun. Each add-on is listed once, with the Sun it comes from.	Elige complementos y lunas de cualquier Sol. Cada complemento aparece una sola vez, con el Sol de origen.
+Your Sun so far	Tu Sol hasta ahora
+These cannot be combined	No se pueden combinar
+Two login screens are wanted; only one can be used. Which one wins?	Se piden dos pantallas de inicio de sesión y solo se puede usar una. ¿Cuál gana?
+Name	Nombre
+Logo	Logotipo
+Generate a mark	Generar una marca
+Repaint	Recolorear
+You can also drop a PNG, SVG or text-art file on this window.	También puedes soltar en esta ventana un archivo PNG, SVG o arte de texto.
+Colours, derived and checked	Colores, derivados y comprobados
+Logo sizes	Tamaños del logotipo
+No logo chosen: the plain mark of the art Sun is used.	Sin logotipo: se usa la marca sencilla del Sol de arte.
+Boot menu	Menú de arranque
+Login screen	Pantalla de inicio de sesión
+Icon	Icono
+Text art: used in the terminal only.	Arte de texto: solo para el terminal.
+Preview (nothing is changed)	Vista previa (no se cambia nada)
+Steps	Pasos
+The run gave no result; look at /var/log/sunshine/migration.log	La ejecución no dio resultado; mira /var/log/sunshine/migration.log
+Your Sun is ready	Tu Sol está listo
+Nothing is registered.	No se ha registrado nada.
+Cancelling: the run stops before its next step and is rolled back.	Cancelando: la ejecución se detiene antes del siguiente paso y se revierte.
+Pick at least one add-on.	Elige al menos un complemento.
+Choose a winner for each conflict.	Elige un ganador para cada conflicto.
+Note	Nota
+Text on dark	Texto sobre oscuro
+Text on light	Texto sobre claro
+Button	Botón
+Wallpapers	Fondos de pantalla
+would refuse now	se rechazaría ahora
+A restore point is made first	Primero se crea un punto de restauración
+The run could not start	No se pudo iniciar la ejecución
+Not a usable colour	Color no válido
+Inherited from	Heredado de
+These add-ons are exactly one Sun: the system becomes that Sun, not a custom one	Estos complementos son exactamente un Sol: el sistema pasa a ser ese Sol, no uno propio
+Verification	Verificación
+Registered	Registrado
+Not registered	No registrado
+Name your Sun.	Ponle nombre a tu Sol.
+Keep	Conservar
+Add-ons added	Complementos añadidos
+Undone	Deshecho
+moon	luna
+required	necesario
+Your Sun is registered in the Starmap.	Tu Sol está registrado en el Mapa estelar.
+It is not registered in the Starmap.	No está registrado en el Mapa estelar.
+A restore point is made first; undo with: sunshine-migration undo	Primero se crea un punto de restauración; para deshacer: sunshine-migration undo
+Continue?	¿Continuar?
+the plain mark of the art Sun	la marca sencilla del Sol de arte
+generate a mark in your colour	generar una marca en tu color
+repaint the logo of a Sun	recolorear el logotipo de un Sol
+choose a file (PNG, SVG or text art)	elegir un archivo (PNG, SVG o arte de texto)
+numbers, comma separated (empty = keep the *)	números separados por comas (vacío = mantener los *)
+Keep which one?	¿Cuál conservar?
+Path of the logo file	Ruta del archivo del logotipo
+Add-ons removed	Complementos quitados
+Packages to install	Paquetes a instalar
+Packages to remove	Paquetes a quitar
+Services to enable	Servicios a activar
+Services to disable	Servicios a desactivar
+Configuration	Configuración
+Files copied	Archivos copiados
+Visual	Aspecto
+conflict	conflicto
+display managers	gestores de inicio de sesión
+Sources	Fuentes
+Visuals	Aspecto visual
+Review	Revisión
+☀  Compose a Sun\nMix add-ons, colours and a logo into your own Sun	☀  Crear un Sol propio\nMezcla complementos, colores y un logotipo en tu propio Sol
+Sunshine Ferum carries the Rust versions of the Sunshine tools (<tool>-rust). They are alpha: the original tools stay installed and keep working.	Sunshine Ferum incluye las versiones en Rust de las herramientas de Sunshine (<tool>-rust). Son alfa: las herramientas originales siguen instaladas y funcionando.
+Sunshine Sangvine carries the Blood versions of the Sunshine tools (<tool>-blood). They are alpha: the original tools stay installed and keep working.	Sunshine Sangvine incluye las versiones en Blood de las herramientas de Sunshine (<tool>-blood). Son alfa: las herramientas originales siguen instaladas y funcionando.
+repositories	repositorios
+overrides	sustituciones
+repository no longer enabled	repositorio ya no habilitado
+Installing Midra (Gentoo stage3 and KDE Plasma from the binary host: 30 to 90 minutes)	Instalando Midra (Gentoo stage3 y KDE Plasma desde el host binario: de 30 a 90 minutos)
+The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back.	No se pudo acceder al AUR (error de red): los paquetes del AUR no se actualizaron; el resto de la actualización continúa. Ejecuta sunshine-update de nuevo cuando vuelva la conexión.
+The package databases could not be refreshed: the updater is not updated first; the update below tries again.	No se pudieron actualizar las bases de datos de paquetes: el actualizador no se actualiza primero; la actualización siguiente lo intenta de nuevo.
+Update canceled.	Actualización cancelada.
+booted from a snapshot (read-only): this start proves nothing about the update, nothing to do	arrancado desde una instantánea (solo lectura): este inicio no demuestra nada sobre la actualización, nada que hacer
+booted from a snapshot or the kept copy: no restart watch	arrancado desde una instantánea o la copia conservada: sin vigilancia de reinicio
+every kernel and initramfs in /boot belong together	cada kernel e initramfs en /boot van juntos
+kernel-dirs.sh is missing: the kernels cannot be checked (sudo pacman -S sunshine-base)	falta kernel-dirs.sh: no se pueden comprobar los kernels (sudo pacman -S sunshine-base)
+mkinitcpio failed (kept nothing half-written)	mkinitcpio falló (no se dejó nada a medio escribir)
+repositories are in order (core, extra, multilib, chaotic-aur, blackarch, sunshine, then the others)	los repositorios están en orden (core, extra, multilib, chaotic-aur, blackarch, sunshine, luego los demás)
+SunshineOS is Arch based: %s is not a package manager of this system.	SunshineOS está basado en Arch: %s no es un gestor de paquetes de este sistema.
+A downloaded .deb or .rpm file is repacked into a normal pacman package instead, after you confirm:	En su lugar, un archivo .deb o .rpm descargado se reempaqueta como un paquete normal de pacman, tras tu confirmación:
+Ways to install software here:	Formas de instalar software aquí:
+Sunshine Store, the graphical app store: open it from the menu or run `sunshine-store`	Sunshine Store, la tienda gráfica de aplicaciones: ábrela desde el menú o ejecuta `sunshine-store`
+pacman and paru: Arch repositories and the AUR, for example `paru -S name`	pacman y paru: repositorios de Arch y el AUR, por ejemplo `paru -S name`
+uni: one command for many sources, for example `uni install name`	uni: un solo comando para muchas fuentes, por ejemplo `uni install name`
+Flatpak: `flatpak install flathub name`	Flatpak: `flatpak install flathub name`
+A .deb or .rpm file you downloaded: run it (`chmod +x file.deb && ./file.deb`) or double-click it	Un archivo .deb o .rpm que descargaste: ejecútalo (`chmod +x file.deb && ./file.deb`) o haz doble clic en él
+To look for it: `pacman -Ss name`	Para buscarlo: `pacman -Ss name`
+Guide for newcomers:	Guía para quienes empiezan:
+Press Enter to close.	Pulsa Intro para cerrar.
+Not a file:	No es un archivo:
+UNVERIFIED THIRD-PARTY PACKAGE	PAQUETE DE TERCEROS SIN VERIFICAR
+This file was made for Debian, Ubuntu or Fedora, not for SunshineOS.	Este archivo se hizo para Debian, Ubuntu o Fedora, no para SunshineOS.
+It is repacked as it is into a pacman package. Nothing from it runs during the repack, and its own install scripts are never run.	Se reempaqueta tal cual como paquete de pacman. Nada de él se ejecuta durante el reempaquetado y sus propios scripts de instalación nunca se ejecutan.
+Once installed it runs with your rights. Install only files from a source you trust.	Una vez instalado se ejecuta con tus permisos. Instala solo archivos de una fuente de confianza.
+Not installed. This file cannot be repacked safely:	No se instaló. Este archivo no se puede reempaquetar de forma segura:
+Safer ways: the Sunshine Store, a Flatpak or an AppImage from the maker, or `distrobox` with the distribution the file was made for.	Formas más seguras: la Sunshine Store, un Flatpak o un AppImage del autor, o `distrobox` con la distribución para la que se hizo el archivo.
+Ready to install:	Listo para instalar:
+Needs:	Necesita:
+The recipe you can read first:	La receta que puedes leer antes:
+Build and install it? [y/N] 	¿Compilar e instalar? [y/N] 
+Nothing was installed.	No se instaló nada.
+Installed. Remove it later with:	Instalado. Puedes quitarlo más tarde con:
+The build or the install failed; the recipe was kept for a look.	Falló la compilación o la instalación; se conservó la receta para que la revises.
+Order	Orden
+Switched on	Activados
+Switched off	Desactivados
+Parent chain	Cadena de padres
+Overrides	Sustituciones
+Repositories	Repositorios
+I accept that these packages stay installed and are no longer updated	Acepto que estos paquetes sigan instalados sin recibir actualizaciones
+Packages from a repository that is no longer enabled	Paquetes de un repositorio que ya no está activado
+nothing selected: nothing pulled, nothing applied	nada seleccionado: no se descarga ni se aplica nada
+Pull and apply the Sunshine visuals for:	Descargar y aplicar el aspecto de Sunshine para:
+number to toggle, a=all, n=none, Enter=apply: 	número para alternar, a=todo, n=nada, Enter=aplicar: 
+not installed	no instalado

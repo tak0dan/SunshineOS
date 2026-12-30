@@ -6,7 +6,13 @@ After=local-fs.target sunshine-first-snapshot.service
 Wants=sunshine-first-snapshot.service
 
 [Service]
-Type=oneshot
+# Not Type=oneshot: a oneshot in multi-user.target holds the target's start job (and so graphical.target, the login screen and the boot
+# guard's "boot ok" mark) until every step is done, and the restore-point step copies a whole system on ext4 (8 minutes seen in the VM matrix).
+# Type=simple finishes its start job at once and the setup runs in the background, at low priority, with an upper time limit.
+Type=simple
+Nice=10
+IOSchedulingClass=idle
+RuntimeMaxSec=3600
 ExecStart=/usr/lib/sunshine/betelgeuse-firstboot
 
 [Install]

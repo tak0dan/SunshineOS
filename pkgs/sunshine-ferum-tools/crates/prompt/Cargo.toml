@@ -1,0 +1,12 @@
+[package]
+name = "sunshine-prompt-rust"
+description = "sunshine-prompt in Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "sunshine-prompt"
+path = "src/main.rs"

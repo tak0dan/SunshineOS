@@ -153,5 +153,27 @@
    "Conçu pour passer à CursedC pas à pas ; rien n'est annoncé avant d'avoir passé les suites de Temple",
    "Illustrations cramoisi et violet : cinq fonds d'écran et un logo (provisoires pour l'instant)"
   ]
+ },
+ "ferruginea": {
+  "tagline": "Sol, réécrit en Rust",
+  "description": "Alpha, premier pas. Tout ce qu'offre Sol sur la même base Arch, avec les outils en ligne de commande de Sunshine issus du langage Rust : ils ont leur propre source de paquets, sunshine-ferum, consultée avant sunshine-sangvine et avant le dépôt principal sunshine, de sorte que la version Rust d'un outil l'emporte partout où elle existe et que l'outil de Sol reste là où il n'y en a pas encore. C'est la Sun parente de Sangvinius, qui remplacera les outils Rust par des outils en Blood. La source de paquets Rust n'est pas encore publiée : aujourd'hui la Sun s'installe donc comme Sol avec son propre habillage de rouille et de fer et attend les outils ; un outil n'est déclaré Rust que lorsque son paquet réussit les mêmes tests que l'outil de Sol. Nécessite une connexion internet pour l'installation. Non testée sur du matériel réel.",
+  "needs_network": "Une connexion internet est nécessaire pour choisir et installer Ferruginea : ses outils Rust viennent de la source de paquets sunshine-ferum.",
+  "features": [
+   "Base Arch, Plasma et Hyprland, points de restauration, Sunshine Toolbox et Store : tout ce que Sol a",
+   "Sources de paquets consultées dans l'ordre : sunshine-ferum (outils Rust), puis sunshine-sangvine, puis sunshine",
+   "Chaque outil Rust ne remplace son jumeau de Sol qu'après avoir réussi les mêmes tests ; rien n'est affirmé avant",
+   "Habillage rouge, orange rouillé, orange, gris et rouille : cinq fonds d'écran procéduraux et un logo"
+  ]
+ },
+ "sangvinius": {
+  "tagline": "Ferruginea, avec Blood à la place de Rust",
+  "description": "Alpha, premier pas. Un Soleil enfant de Ferruginea : il a tout ce qu'a Ferruginea (le système Sol, les outils en Rust et leur source de paquets), puis remplace un outil en ligne de commande de Sunshine par sa version en Blood là où elle existe. Blood est un langage jeune (version 0.0.26, sans promesse de compatibilité avant la 1.0) : seuls de petits outils en lecture seule ou au niveau de l'utilisateur sont portés pour l'instant, quatre, chacun testé face à l'original en shell sur les mêmes données de test. Ordre des sources de paquets : d'abord sunshine-sangvine (outils en Blood), puis sunshine-ferum (Rust), puis sunshine. À l'exécution l'ordre est Blood, Rust, puis l'original, et un outil en Blood qui ne peut pas démarrer laisse la main au suivant ; les chemins root, de démarrage et des hooks pacman utilisent toujours les originaux. Une seule commande, sunshine-rust-switch off, ramène les originaux. La source de paquets Blood n'est pas encore publiée : aujourd'hui le Soleil s'installe comme Ferruginea avec ses propres illustrations rouge, velours et noir, et attend les outils. Une connexion internet est nécessaire pour l'installer. Non testé sur du matériel réel.",
+  "needs_network": "Une connexion internet est nécessaire pour sélectionner et installer Sangvinius : ses outils en Blood viennent de la source de paquets sunshine-sangvine et les outils en Rust de son parent de sunshine-ferum.",
+  "features": [
+   "Tout ce qu'a Ferruginea, hérité une seule fois : système Sol, outils en Rust et leur source de paquets",
+   "Des outils en Blood devant ceux en Rust : vérification de l'horloge, conflits, espace de mise à jour et style du prompt, chacun testé face à l'original en shell",
+   "Chaîne de repli Blood, Rust, original ; les chemins root, de démarrage et des hooks n'utilisent jamais de ports",
+   "Illustrations rouge, rouge velours et noir : cinq fonds d'écran procéduraux et un logo (une goutte de sang avec un pli de velours)"
+  ]
  }
 }

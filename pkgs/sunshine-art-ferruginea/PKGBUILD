@@ -1,0 +1,47 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+pkgname=sunshine-art-ferruginea
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Sunshine OS Ferruginea edition logo and five red, rusted-orange and gray procedural wallpapers'
+arch=('any')
+url='https://github.com/tak0dan/sunshine-art-ferruginea'
+license=('GPL-3.0-or-later' 'LicenseRef-SunshineOS-Images')
+_art_commit=5777004630fa23166e3b9d0b70f951b897609a15   # set to the commit of tak0dan/sunshine-art-ferruginea that holds these files, then run updpkgsums
+source=(
+  "logo.png::https://raw.githubusercontent.com/tak0dan/sunshine-art-ferruginea/${_art_commit}/logo.png"
+  "logo-256.png::https://raw.githubusercontent.com/tak0dan/sunshine-art-ferruginea/${_art_commit}/logo-256.png"
+  "logo-mono.png::https://raw.githubusercontent.com/tak0dan/sunshine-art-ferruginea/${_art_commit}/logo-mono.png"
+)
+for n in 1 2 3 4 5; do
+  source+=("wallpaper-$n-1920x1080.jpg::https://raw.githubusercontent.com/tak0dan/sunshine-art-ferruginea/${_art_commit}/wallpaper-$n-1920x1080.jpg")
+  source+=("wallpaper-$n-3840x2160.jpg::https://raw.githubusercontent.com/tak0dan/sunshine-art-ferruginea/${_art_commit}/wallpaper-$n-3840x2160.jpg")
+done
+sha256sums=(41b705796dc3a142b1a6d1c30e8a1c162e0517781097611800033988eec13fbe
+            5bf59b36d1b082a808baa66eabc4e371227622c27961e656975f31bbaf740f9d
+            f3ffd924b6aaa4d315ef157c50736c8472a61858bcdb14b35f75f145d7689bea
+            2ef0e62657e21a1f4b05aeaed5364f4a9165676064dcba9dca02c68eefc615d9
+            4ee7e5bc3e8ce7fe277c061cd70d6a4872ef94597696bf081d890feaa1125706
+            9b85a82d299322c6ca38c1ce4da164a78dbc180f3ccc0e3a222c223051648561
+            c96f04541a208cf3660ee2870adca06c4336df31bcb20a20ec3bddf334de38fc
+            3f3b9e5e435d445cfd2ec5947ce6c3c8aab5b5324bff434a10447021fdc97b6a
+            e542c4e13a5413987a0875f38645e1f51ddfc4f2e620d6ad0db63b2293fc83f7
+            911fe1a2d4efbfe9f31fe2240ac0d5c970011d3134cc04437cd648c0c869ccf0
+            4d9e124f349f01e0afe3ad469d6dc4f10574f12340409a1e5edcfff352b17c27
+            6575608fe0f9253224ff976503864479757b26fb1ae920d6cc5ed906f610255f
+            d27f0dc1e3e91ded0763798eac63defc2a3950b928c34580d07f2ca63c73a1a4)
+
+package() {
+  local sun=ferruginea Sun=Ferruginea n ext=jpg d
+  install -Dm644 -t "$pkgdir/usr/share/sunshine/editions/$sun" "$srcdir/logo.png" "$srcdir/logo-256.png" "$srcdir/logo-mono.png"
+  for n in 1 2 3 4 5; do
+    d="$pkgdir/usr/share/wallpapers/Sunshine-$Sun-$n"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$d/contents/images/3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/images/1920x1080.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$d/contents/screenshot.$ext"
+    printf '{ "KPlugin": { "Id": "Sunshine-%s-%s", "Name": "Sunshine %s %s", "Authors": [ { "Name": "SunshineOS" } ], "License": "LicenseRef-SunshineOS-Images" } }\n' "$Sun" "$n" "$Sun" "$n" > "$d/metadata.json"
+    chmod 644 "$d/metadata.json"
+    install -Dm644 "$srcdir/wallpaper-$n-3840x2160.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-3840x2160.$ext"
+    install -Dm644 "$srcdir/wallpaper-$n-1920x1080.$ext" "$pkgdir/usr/share/backgrounds/sunshine-$sun/sunshine-$sun-$n-1920x1080.$ext"
+  done
+  install -Dm644 "$startdir/IMAGES-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/IMAGES-LICENSE"
+}

@@ -1,6 +1,6 @@
 # Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
 # Opt-in, installed next to the originals (sunshine-tools-temple stays the HolyC tool): the Undo.HC restore-step scanner of the Temple doctor,
-# rewritten in CursedC (C subset). Ships a host command and the HolyC that CursedC (c2hc) produced for TempleOS.
+# rewritten in CursedC (C subset). Ships a host command and the HolyC that CursedC (the C translator c2holyc) produced for TempleOS.
 # Source of truth: temple/cursedc/undocheck/ in the SunshineOS repository (a test keeps these copies identical). See docs/CURSEDC-TOOLS.md.
 pkgname=sunshine-temple-undocheck-cursedc
 pkgver=0.1.0

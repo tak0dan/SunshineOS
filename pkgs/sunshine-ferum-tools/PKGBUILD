@@ -1,0 +1,12 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-ferum-tools: the Sunshine command-line tools of the Sun Ferruginea, as one package. It owns no files; it pulls the Rust ports and the
+# shim directory that falls back to the shell originals. This directory is also the Cargo workspace the -rust packages are built from.
+pkgname=sunshine-ferum-tools
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Ferruginea: the Sunshine command-line tools in Rust (clock, conflicts, update-space, prompt) and the switch that reverts them'
+arch=('any')
+url='https://github.com/tak0dan/SunshineOS'
+license=('GPL-3.0-or-later')
+depends=('sunshine-rust-switch' 'sunshine-clock-rust' 'sunshine-conflicts-rust' 'sunshine-update-space-rust' 'sunshine-prompt-rust')
+source=()

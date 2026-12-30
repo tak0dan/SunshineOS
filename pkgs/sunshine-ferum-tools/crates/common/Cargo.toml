@@ -1,0 +1,8 @@
+[package]
+name = "ferum-common"
+description = "Shared helpers of the Ferruginea Rust tools: loc() of ui.sh, a process runner with timeout, awk number parsing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false

@@ -56,9 +56,10 @@ def measure(argv, env, runs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=100)
-    ap.add_argument("--blood-dir", type=Path, required=True)
+    ap.add_argument("--blood-dir", type=Path, required=True, help="directory of the port binaries")
+    ap.add_argument("--suffix", default="-blood", help="binary name suffix: -blood (default) or '' for the Rust build (docs/FERRUGINEA.md)")
     a = ap.parse_args()
-    rows = [("scenario", "original ms (median/min)", "blood ms (median/min)", "orig RSS KiB", "blood RSS KiB")]
+    rows = [("scenario", "original ms (median/min)", f"{a.suffix.strip(chr(45)) or 'rust'} ms (median/min)", "orig RSS KiB", "port RSS KiB")]
     scenarios = [
         ("sunshine-clock", "startup: bad argument", lambda d: None, ["--bogus"]),
         ("sunshine-clock", "check, 100 packages", lambda d: clock_fixture(d, 100), ["check"]),
@@ -76,10 +77,10 @@ def main():
                 stub(d, t, "exit 126")
             env = {"PATH": f"{d}/bin:/usr/bin:/bin", "SUNSHINE_ROOT": d, "LANG": "C", "SUNSHINE_REPLACES_TABLE": f"{d}/table.tsv"}
             o = measure([BIN / tool, *args], env, a.runs)
-            b = measure([a.blood_dir / f"{tool}-blood", *args], env, a.runs)
+            b = measure([a.blood_dir / f"{tool}{a.suffix}", *args], env, a.runs)
             rows.append((f"{tool}: {name}", f"{o[0]:.1f} / {o[1]:.1f}", f"{b[0]:.1f} / {b[1]:.1f}", str(o[3]), str(b[3])))
     for tool in ("sunshine-clock", "sunshine-conflicts", "sunshine-update-space"):
-        rows.append((f"{tool}: file size (bytes)", str((BIN / tool).stat().st_size), str((a.blood_dir / f"{tool}-blood").stat().st_size), "", ""))
+        rows.append((f"{tool}: file size (bytes)", str((BIN / tool).stat().st_size), str((a.blood_dir / f"{tool}{a.suffix}").stat().st_size), "", ""))
     w = [max(len(r[i]) for r in rows) for i in range(5)]
     for r in rows:
         print(" | ".join(c.ljust(w[i]) for i, c in enumerate(r)))

@@ -1,0 +1,58 @@
+# Maintainer: tak0dan <200241398+tak0dan@users.noreply.github.com>
+# sunshine-prompt-blood: sunshine-prompt (switch the terminal prompt style) written in Blood (https://blood-lang.org), installed ALONGSIDE the shell original as /usr/bin/sunshine-prompt-blood.
+# Opt-in: not part of sunshine-base and not on the ISO. Blood is pre-alpha (no compatibility before 1.0): the compiler is pinned
+# below by version and sha256, and the binary is built here from source with it (see docs/BLOOD-TOOLS.md for why not a prebuilt blob).
+pkgname=sunshine-prompt-blood
+pkgver=0.1.0
+pkgrel=2
+_blood=0.0.26
+pkgdesc='Switch the terminal prompt style (tokyo or pastel); user-level, no root (Blood port; the shell original stays the supported tool)'
+arch=('x86_64')
+url='https://github.com/tak0dan/SunshineOS'
+# the program is GPL-3.0-or-later; the compiled binary also contains Blood's standard library and runtime (MIT, plus the notices in THIRD-PARTY-NOTICES.md)
+license=('GPL-3.0-or-later' 'MIT')
+depends=('glibc' 'sunshine-rust-switch')
+makedepends=('clang>=16' 'tar')
+options=('!debug')
+source=('package.blood' 'main.blood'
+        "blood-$_blood-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$_blood/blood-$_blood-linux-x86_64.tar.gz")
+noextract=("blood-$_blood-linux-x86_64.tar.gz")
+sha256sums=('f0b3f8cce991d681d65e2b7b7a449f98436049afe14073b875ef1f1b6dedc616'
+            '301d3f0f6b16b830d3106fe3272c6c3ac11b905394f1dca52fdf7398e95a4560'
+            '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6')
+
+prepare() {
+  mkdir -p "$srcdir/toolchain"
+  tar -xzf "$srcdir/blood-$_blood-linux-x86_64.tar.gz" -C "$srcdir/toolchain"
+  [ "$("$srcdir/toolchain/blood" --version | cut -d' ' -f2)" = "$_blood" ]
+}
+
+_blood_env() {
+  # hermetic: the pinned toolchain only, its store and cache inside $srcdir, a portable CPU (the default x86-64-v3 needs AVX2)
+  export HOME="$srcdir/home" BLOOD_TOOLCHAIN=local BLOOD_DB="$srcdir/db" XDG_CACHE_HOME="$srcdir/cache" BLOOD_CPU=generic
+  mkdir -p "$HOME"
+}
+
+build() {
+  _blood_env
+  mkdir -p "$srcdir/app"   # store and cache must lie outside the checkout
+  cp -L "$srcdir"/package.blood "$srcdir"/main.blood "$srcdir/app/"
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" build -o "$srcdir/sunshine-prompt-blood"
+}
+
+check() {
+  _blood_env
+  cd "$srcdir/app"
+  "$srcdir/toolchain/blood" test
+}
+
+package() {
+  install -Dm755 "$srcdir/sunshine-prompt-blood" "$pkgdir/usr/bin/sunshine-prompt-blood"
+  # reached through the ports shim of Ferruginea's sunshine-rust-switch (chain "blood rust" on Sangvinius); the original is never touched.
+  # The shim symlink in /usr/lib/sunshine/ferruginea/bin is owned by sunshine-rust-switch (tools.list), so -rust and -blood install together
+  install -Dm755 "$srcdir/sunshine-prompt-blood" "$pkgdir/usr/lib/sunshine/blood/sunshine-prompt"
+  install -Dm644 "$srcdir/toolchain/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/BLOOD-LICENSE-MIT"
+  install -Dm644 "$srcdir/toolchain/THIRD-PARTY-NOTICES.md" "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  install -Dm644 "$srcdir/toolchain/UNICODE-LICENSE.txt" "$pkgdir/usr/share/licenses/$pkgname/UNICODE-LICENSE.txt"
+}

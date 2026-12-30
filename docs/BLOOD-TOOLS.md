@@ -1,6 +1,8 @@
 # Blood ports of system tools (opt-in, alpha)
 
-Owner request: "rebuild the system-specific tools to blood if possible and repack them as `<tool>-blood`". Three read-only reporters are ported;
+> **Repository:** the Blood ports belong to `[sunshine-sangvine]` (`sunshine-repo sangvine enable`; on by default only on Sangvinius, opt-in on every other Arch Sun; see docs/REPOSITORIES.md). `sunshine-repo-testing` stays the generic alpha channel.
+
+Owner request: "rebuild the system-specific tools to blood if possible and repack them as `<tool>-blood`". Three read-only reporters and one user-level utility (sunshine-prompt) are ported;
 each is its own pacman package that installs `/usr/bin/<tool>-blood` **beside** the shell original. They are not in `sunshine-base` depends and
 not on the ISO. The shell tools stay the supported ones.
 
@@ -9,6 +11,7 @@ not on the ISO. The shell tools stay the supported ones.
 | `sunshine-clock-blood` | `sunshine-clock check` | 0 / 1 / 2, same stderr text, same words (loc) | 522 KB |
 | `sunshine-conflicts-blood` | `sunshine-conflicts` | 0 / 10 (`--ask 4`) / 11 (pairs), same table rules | 466 KB |
 | `sunshine-update-space-blood` | `sunshine-update-space` | 0 / 2, same report, same `GiB` rounding | 522 KB |
+| `sunshine-prompt-blood` | `sunshine-prompt` | 0 / 1 / 2, same stdout and resulting files (error text of a failed copy differs) | 195 KB |
 
 ## Toolchain
 

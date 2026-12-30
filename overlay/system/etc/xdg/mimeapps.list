@@ -36,3 +36,6 @@ application/x-shellscript=org.kde.kate.desktop
 application/x-yaml=org.kde.kate.desktop
 application/toml=org.kde.kate.desktop
 application/x-desktop=org.kde.kate.desktop
+application/vnd.debian.binary-package=sunshine-repack.desktop
+application/x-deb=sunshine-repack.desktop
+application/x-rpm=sunshine-repack.desktop

@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 import sys
+import threading
 
 from . import engine as E
 from . import look as lk
@@ -32,13 +33,14 @@ USAGE = """sunshine-migration: migrate between suns (Arch base), build a custom 
   features                       every add-on, moon and look that can be selected
   plan SUN [--moons a,b|all]     what a migration would do (nothing is changed)
   apply SUN [--moons ..] [--yes] migrate (restore point first, journaled, rolled back when a step fails)
-  compose|build [--features a,b] [--moons all|a,b] [--look SUN|custom] [--yes]   a custom sun from add-ons (asks when run on a terminal)
+  compose|build [--features a,b] [--moons all|a,b] [--look SUN|custom] [--yes]   a custom sun from add-ons; without --features the compose screen opens (--gui | --tui)
+  compose --check|--plan ...     conflicts and display managers / the plan with what would stop it, as JSON for the screens; compose --events: progress lines
   feature add|remove|list ID..   add or remove single add-ons (look-<sun> is a look)
   look SUN|custom|list|status|undo   change only the visual aspect (custom: --name --primary --accent --logo FILE | --repaint SUN)
   visuals ...                    the same as look (any sun's visual identity, independent of the add-ons); `visuals preview SUN|custom ..` shows it
   export [FILE] | import FILE    the recipe of this (custom) sun as a file / apply such a file (sources, add-ons, moons, look)
   verify | undo | resume
-options: --json --yes --dry-run --offline --purge --no-snapshot --no-rollback --refresh --root DIR --keep-look --look SUN --dm UNIT (the winner when two sources bring a display manager)"""
+options: --json --yes --dry-run --offline --purge --keep-repo-packages --no-snapshot --no-rollback --refresh --root DIR --keep-look --look SUN --dm UNIT (the winner when two sources bring a display manager)"""
 
 
 def out(args, data, text):
@@ -57,6 +59,13 @@ def human(pl):
             L.append(f"{_(t)}: " + (", ".join(pl[k]) if k != "files" else str(len(pl[k]))))
     for k in pl["packages_kept"]:
         L.append(f"{_('kept')}: {k['package']} ({k['why']})")
+    rp = pl.get("repos") or {}
+    if rp.get("switch_on") or rp.get("switch_off"):
+        L.append(f"{_('repositories')}: +{','.join(rp['switch_on']) or '-'} -{','.join(rp['switch_off']) or '-'} ({' > '.join(rp['order'])})")
+    for o in pl.get("overrides", []):
+        L.append(f"{_('overrides')}: {o}")
+    for x in pl.get("packages_repo_lost", []):
+        L.append(f"{_('repository no longer enabled')}: {x['package']} ({x['repo']})")
     v = pl["visual"]
     L.append(f"{_('visual')}: {v['look']}; {_('wallpapers')}: {v['wallpapers']}; {_('logo')}: {v['logo'].get('mode')}; {_('identity')}: {v['identity']}")
     L.append(f"{_('read-only afterwards')}: {_('yes') if pl['read_only_after'] else _('no')}; {_('download/size')}: {pl['size_bytes'] if pl['size_bytes'] is not None else _('unknown')} B; {_('network')}: {_('needed') if pl['network'] else _('not needed')}")
@@ -89,7 +98,7 @@ def moon_features(feats, spec, sun=None):
 def look_from_args(ctx, suns, feats, args, default_id):
     lid = args.look or default_id
     lid = "look-custom" if lid == "custom" else lid if lid.startswith("look-") else f"look-{lid}"
-    return E.make_look(ctx, suns, feats, lid, args.name, args.primary, args.accent, args.logo, args.repaint)
+    return E.make_look(ctx, suns, feats, lid, args.name, args.primary, args.accent, args.logo, args.repaint, args.art)
 
 
 def execute(ctx, args, pl, kind, title):
@@ -99,7 +108,7 @@ def execute(ctx, args, pl, kind, title):
     if bad:
         out(args, {"refused": bad}, _("refused") + ":\n  " + "\n  ".join(bad))
         return 3
-    out(args, pl, human(pl)) if not args.quiet_plan else None
+    out(args, pl, human(pl)) if not (args.quiet_plan or args.events) else None
     if args.dry_run:
         return 0
     if not args.yes:
@@ -116,11 +125,14 @@ def execute(ctx, args, pl, kind, title):
         print("refused: another sunshine-migration is running", file=sys.stderr)
         return 3
     txn = E.new_txn(ctx, kind, title, pl)
-    ok, msg = E.run_txn(ctx, txn, say=(lambda *_: None) if args.json else print)
+    if args.events:
+        ctx.event = lambda ev: print(json.dumps(ev, ensure_ascii=False), flush=True)
+        threading.Thread(target=watch_cancel, args=(ctx,), daemon=True).start()
+    ok, msg = E.run_txn(ctx, txn, say=(lambda *_: None) if args.json or args.events else print)
     notes = [n for s in txn["steps"] if s["kind"] == "look" for n in s.get("notes", [])]
     kept = [k for s in txn["steps"] if s["kind"] == "pkg_remove" for k in s.get("kept", [])]
     res = {"ok": ok, "message": msg, "txn": txn["id"], "preserved": txn["preserved"], "kept_files": txn["kept_files"], "notes": notes, "kept": kept}
-    if ok and not args.json:
+    if ok and not (args.json or args.events):
         for p in txn["preserved"]:
             print(f"  {_('your file kept as')} {p}.pre-migration")
         for n in notes:
@@ -132,20 +144,31 @@ def execute(ctx, args, pl, kind, title):
             print("  " + n)
         if txn.get("snapshot"):
             print(f"  {_('restore point before')}: {txn['snapshot']}" + (f"; {_('after')}: {txn['snapshot_after']}" if txn.get("snapshot_after") else ""))
-    elif args.json:
-        print(json.dumps(res, indent=1))
+    elif args.json or args.events:
+        suns, feats, _p = E.load(ctx)
+        res.update({"type": "result", "registered": os.path.exists(ctx.p("etc/sunshine/flavors.d/custom.json")),
+                    "verify": E.verify(ctx, suns, feats) if ok else [], "snapshot": txn.get("snapshot"), "snapshot_after": txn.get("snapshot_after")})
+        print(json.dumps(res, indent=None if args.events else 1, ensure_ascii=False), flush=True)
     else:
         print(msg, file=sys.stderr)
     return 0 if ok else 1
+
+
+def watch_cancel(ctx):
+    """`--events` runs under pkexec, where the window cannot signal the root process: a line `cancel` on stdin stops the run before its next step (it is rolled back)."""
+    for line in sys.stdin:
+        if line.strip() == "cancel":
+            ctx.cancel = True
+            return
 
 
 def build_parser():
     p = argparse.ArgumentParser(prog="sunshine-migration", add_help=False)
     p.add_argument("cmd", nargs="?", default="status")
     p.add_argument("rest", nargs="*")
-    for f in ("json", "yes", "dry-run", "offline", "purge", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
+    for f in ("json", "yes", "gui", "tui", "events", "check", "plan", "generate", "dry-run", "offline", "purge", "keep-repo-packages", "no-snapshot", "no-rollback", "refresh", "keep-look", "help"):
         p.add_argument("--" + f, action="store_true")
-    for o in ("root", "dm", "moons", "features", "look", "identity", "name", "primary", "accent", "logo", "repaint"):
+    for o in ("root", "out", "dm", "moons", "features", "look", "identity", "name", "primary", "accent", "logo", "repaint", "art"):
         p.add_argument("--" + o)
     return p
 
@@ -154,7 +177,7 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     args.dry_run = args.dry_run
     args.quiet_plan = False
-    ctx = E.Ctx(args.root or os.environ.get("SUNSHINE_MIGRATION_ROOT", "/"), offline=args.offline, purge=args.purge, no_snapshot=args.no_snapshot,
+    ctx = E.Ctx(args.root or os.environ.get("SUNSHINE_MIGRATION_ROOT", "/"), offline=args.offline, purge=args.purge, keep_repo_packages=args.keep_repo_packages, no_snapshot=args.no_snapshot,
                 no_rollback=args.no_rollback, refresh=args.refresh, dm=args.dm)
     if args.help or args.cmd in ("help", "-h"):
         print(USAGE)
@@ -187,7 +210,8 @@ def dispatch(ctx, args):
                                   (", ".join(x["features"]) or "(base)") + (f"   [{x['why_not']}]" if x["why_not"] else "") for x in rows))
         return 0
     if c == "features" or (c == "feature" and r[:1] == ["list"]):
-        rows = [{k: f[k] for k in ("id", "kind", "source", "name", "description", "packages", "requires", "conflicts", "network")} for f in feats.values()]
+        rows = [{**{k: f[k] for k in ("id", "kind", "source", "name", "description", "packages", "requires", "conflicts", "network")},
+                 "services": f["services"]["enable"], "provenance": f.get("provenance", ""), "replaces": f.get("replaces", []), "of": f.get("of", [f["source"]]), "source_name": suns.get(f["source"], {}).get("name", f["source"])} for f in feats.values()]
         out(args, rows, "\n".join(f"  {f['id']:<22} {f['kind']:<8} {f['source']:<11} {f['name']}" for f in rows))
         return 0
     cur = E.current(ctx, suns, feats)
@@ -244,7 +268,16 @@ def dispatch(ctx, args):
             look = None
         pl = E.plan(ctx, suns, feats, want, look)
         return execute(ctx, args, pl, "build", "import a custom sun")
+    if c in ("build", "compose") and args.check:
+        want = [x for x in (args.features or "").split(",") if x] + moon_features(feats, args.moons)
+        res = E.check_composition(ctx, suns, feats, want)
+        out(args, res, "\n".join([f"{_('add-ons')}: {', '.join(res['order']) or '-'}"] + [f"{_('conflict')}: {x['a']} / {x['b']}: {x['why']}" for x in res["conflicts"]] +
+                                 ([f"{_('display managers')}: {', '.join(res['display_managers'])}"] if res["needs_dm_choice"] else []) + res["errors"]))
+        return 0
     if c in ("build", "compose"):
+        if c == "compose" and (args.gui or args.tui or (args.features is None and not (args.yes or args.json or args.dry_run))):
+            from . import compose_ui
+            return compose_ui.run(ctx, args)
         if args.features is None and sys.stdin.isatty() and not args.yes:
             args = interactive(feats, suns, args)
         if args.features is None:
@@ -252,6 +285,10 @@ def dispatch(ctx, args):
         want = [x for x in args.features.split(",") if x] + moon_features(feats, args.moons)
         look = None if args.keep_look else look_from_args(ctx, suns, feats, args, "look-sol")
         pl = E.plan(ctx, suns, feats, want, look)
+        if args.plan:                                   # for the compose screens: the plan, and what would stop it now (not root is no stop: apply runs under pkexec)
+            bad = E.preflight(ctx, pl)
+            out(args, {**pl, "would_refuse": bad}, human(pl) + ("\n" + _("would refuse now") + ":\n  " + "\n  ".join(bad) if bad else ""))
+            return 0
         return execute(ctx, args, pl, "build", "build a custom sun")
     if c == "feature":
         if r[:1] not in (["add"], ["remove"]) or len(r) < 2:
@@ -283,6 +320,8 @@ def dispatch(ctx, args):
             rows = [{"id": f["id"], "sun": f["source"], "color": f.get("color")} for f in feats.values() if f["kind"] == "look"] + [{"id": "look-custom", "sun": "custom", "color": None}]
             out(args, rows, "\n".join(f"  {x['id']:<18} {x['color'] or ''}" for x in rows))
             return 0
+        if sub in ("palette", "check-name", "logo-preview"):
+            return look_helper(ctx, suns, args, sub, r[1:])
         if sub == "preview":
             tgt = r[1] if len(r) > 1 else "sol"
             rec = look_from_args(ctx, suns, feats, argparse.Namespace(**{**vars(args), "look": tgt}), f"look-{tgt}")
@@ -346,3 +385,41 @@ def interactive(feats, suns, args):
         args.name = input("sun name> ").strip()
         args.primary = input("main colour (#rrggbb or sun name)> ").strip()
     return args
+
+
+def look_helper(ctx, suns, args, sub, r):
+    """Small read-only answers for the compose screens (nothing on the system is changed)."""
+    palettes = {i: s["color"] for i, s in suns.items() if s.get("color")}
+    try:
+        if sub == "palette":
+            res = lk.palette(lk.resolve_colour(args.primary, palettes), lk.resolve_colour(args.accent, palettes) if args.accent else None)
+        elif sub == "check-name":
+            builtin = [s.get("name", i) for i, s in suns.items()] + list(suns)
+            nm = lk.check_name(r[0] if r else args.name, builtin)
+            res = {"ok": True, "name": nm, "slug": lk.slug(nm)}
+        else:                                          # logo-preview [FILE | --generate | --repaint SUN] --out DIR [--primary C]
+            if not args.out:
+                raise lk.LookError("--out DIR is needed")
+            os.makedirs(args.out, exist_ok=True)
+            src, kind = None, "png"
+            if args.generate:
+                src = lk.generate_mark(lk.resolve_colour(args.primary, palettes) if args.primary else "#ffc46b", os.path.join(args.out, "mark.png"))
+            elif args.repaint:
+                if args.repaint not in suns:
+                    raise lk.LookError(f"--repaint: {args.repaint!r} is not a sun")
+                base = ctx.p(f"usr/share/sunshine/editions/{args.repaint}/logo.png")
+                if not os.path.isfile(base):
+                    raise lk.LookError(f"the logo of {args.repaint} is not installed")
+                src = os.path.join(args.out, "repainted.png")
+                lk.repaint_png(base, src, lk.repainter(suns[args.repaint]["color"], lk.resolve_colour(args.primary, palettes)))
+            else:
+                if not r or not os.path.isfile(r[0]):
+                    raise lk.LookError("no such logo file")
+                src, kind = r[0], lk.check_logo(r[0])
+            res = {"ok": True, "type": kind, "source": src, "files": lk.logo_sizes(src, args.out, kind, ctx.tool("rsvg-convert"))}
+    except lk.LookError as e:
+        res = {"ok": False, "error": str(e)}
+    except ImportError:
+        res = {"ok": False, "error": "python-pillow is needed for picture logos"}
+    out(args, res, json.dumps(res, indent=1, ensure_ascii=False))
+    return 0

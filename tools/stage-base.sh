@@ -59,15 +59,15 @@ cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine
 # first-user logo link and login-session defaults in sunshine-base along with the tools and assets that consume them.
 # /etc/environment is owned by Arch's pam package. Packaging it here causes duplicate ownership and makes pacman -Dk
 # report a broken package database on later transactions. The live ISO still receives this file from overlay/system.
-for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.desktop \
+for f in etc/xdg/fastfetch/config.jsonc etc/xdg/autostart/sunshine-user-palette.desktop etc/xdg/autostart/sunshine-de-visuals.desktop \
          etc/profile.d/sunshine-fastfetch-logo.sh \
          etc/fish/conf.d/sunshine-fastfetch-logo.fish etc/sddm.conf.d/10-sunshine.conf \
-         etc/sddm.conf.d/20-sunshine-sessions.conf; do
+         etc/sddm.conf.d/20-sunshine-sessions.conf etc/firefox/policies/policies.json; do
   [ -f "$A/$f" ] || { echo "sunshine-base: required installed-system file is missing: $f" >&2; exit 1; }
-  case $f in etc/sddm.conf.d/*) install -Dm644 "$A/$f" "$adopt/$f";; *) install -Dm644 "$A/$f" "$B/$f";; esac
+  case $f in etc/sddm.conf.d/*|etc/firefox/*) install -Dm644 "$A/$f" "$adopt/$f";; *) install -Dm644 "$A/$f" "$B/$f";; esac
 done
 # the palette autostart runs at every login of every user: only on a Sunshine system
-sed -i 's#^Exec=#Exec=/usr/local/lib/sunshine/if-sunshine #' "$B/etc/xdg/autostart/sunshine-user-palette.desktop"
+sed -i 's#^Exec=#Exec=/usr/local/lib/sunshine/if-sunshine #' "$B/etc/xdg/autostart/sunshine-user-palette.desktop" "$B/etc/xdg/autostart/sunshine-de-visuals.desktop"
 skel_logo=$ROOT/overlay/skel/.config/fastfetch/logo/current
 [ -L "$skel_logo" ] || { echo "sunshine-base: required fastfetch skeleton link is missing: $skel_logo" >&2; exit 1; }
 mkdir -p "$B/etc/skel/.config/fastfetch/logo"
@@ -77,6 +77,8 @@ MG=$ROOT/pkgs/sunshine-base/migration
 install -Dm755 "$MG/bin/sunshine-migration" "$B/usr/bin/sunshine-migration"
 install -Dm644 -t "$B/usr/lib/sunshine-migration/sunshine_migration" "$MG"/lib/sunshine_migration/*.py
 install -Dm644 "$MG/data/combinations.json" "$B/usr/share/sunshine/migration/combinations.json"
+install -Dm755 "$MG/bin/sunshine-compose-gui" "$B/usr/bin/sunshine-compose-gui"   # the compose window (sunshine-migration compose --gui)
+install -Dm644 "$MG/data/sunshine-compose.desktop" "$B/usr/share/applications/sunshine-compose.desktop"
 install -Dm644 "$MG/README.md" "$B/usr/share/doc/sunshine-base/sunshine-migration.md"
 # kernel-modules-hook replacement (formerly the sunshine-modules-cleanup package): keeps the running kernel's modules across updates
 MC=$ROOT/pkgs/sunshine-base/modules-cleanup

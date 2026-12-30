@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from .core import Step
 
 DOMAINS = {   # the first-aid ladder walks these in order (sunshine-fix first-aid); ids missing here are reached by "everything else"
-    "packages": ["pacman-lock", "pacman-db", "pacman-deps", "pacman-conf", "repo-order", "sunshine-repo", "partial-upgrade", "package-cache", "changed-files", "pacnew"],
+    "packages": ["pacman-lock", "pacman-db", "pacman-deps", "pacman-conf", "repo-order", "sunshine-repo", "family-repos", "partial-upgrade", "package-cache", "changed-files", "pacnew"],
     "keyring": ["keyring"],
     "mirrors": ["mirrors", "network"],
     "boot": ["initramfs", "bootloader-entries", "grub-btrfs", "microcode", "running-kernel", "fstab", "esp", "bootguard"],
@@ -32,7 +32,7 @@ PROVIDERS = {"paccache": "pacman-contrib", "btrfs": "btrfs-progs", "xfs_repair":
              "sunshine-boot-rebuild": "sunshine-boot-rebuild", "sunshine-mirrors": "sunshine-mirrors", "sunshine-snapshot": "sunshine-snapshot",
              "sunshine-fix-pacman": "sunshine-base", "sunshine-keyring-ensure": "sunshine-base", "sunshine-pacnew": "sunshine-base",
              "sunshine-identity": "sunshine-base", "sunshine-boot-repair": "sunshine-base", "sunshine-drivers": "sunshine-base",
-             "sunshine-repo": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update", "sunshine-selfheal": "sunshine-base"}
+             "sunshine-repo": "sunshine-base", "sunshine-repos": "sunshine-base", "sunshine-cleanup": "sunshine-base", "sunshine-update": "sunshine-update", "sunshine-selfheal": "sunshine-base"}
 
 
 @dataclass
@@ -313,6 +313,9 @@ LADDERS = {
                      lambda c, r: [Step(["sunshine-fix-pacman"], "restore the shipped pacman configuration")], safe=True)],
     "sunshine-repo": [S("ensure-repo", "add the signed [sunshine] repository", lambda c, r: [Step(["sunshine-repo", "ensure"], "add or repair the [sunshine] section")], safe=True),
                       S("restore-shipped-conf", "restore the shipped pacman configuration", lambda c, r: [Step(["sunshine-fix-pacman"], "restore the shipped pacman configuration")], safe=True)],
+    "family-repos": [S("primary", "switch on the repositories this Sun names (the key is checked, the order is the Sun's)", None, safe=True, net=True),
+                     S("ensure-order", "restore [sunshine] and put the sections in this Sun's order",
+                       lambda c, r: [Step(["sunshine-repo", "ensure"], "repair the [sunshine] section and the order"), Step(["sunshine-repos", "sun", "apply"], "then switch on the Sun's repositories")], safe=True, net=True)],
     "keyring": [S("refresh-keyring-package", "update the keyring package from the mirrors, then load its keys",
                   lambda c, r: [Step(["pacman", "-S", "--noconfirm", "archlinux-keyring"], "install the newest keyring package"),
                                 Step(["pacman-key", "--populate"], "load the distribution keys")], net=True, safe=True),

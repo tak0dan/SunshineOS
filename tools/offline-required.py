@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The packages an OFFLINE installation of every Arch-based sun needs on the live image, derived from the data (nothing is listed by hand).
 
-Builds the deferred first-update package catalogue. The ISO carries SunshineOS/Sun tools, minimal XFCE,
+Builds the deferred first-update package catalogue. The ISO carries SunshineOS/Sun tools, full XFCE,
 full KDE and Hyprland, and the offline setup essentials. Other optional apps and desktop packages are installed
 by Calamares when online, or by sunshine-apps first-update when offline.
   tools/offline-required.py            one package per line
@@ -63,8 +63,21 @@ def extras(root=ROOT):
     return {n: w for n, w in required(root).items() if n not in base}
 
 
+def ecosystem(root=ROOT):
+    """The Suns' own packages (editions, Gentoo tools): in the image, and pruned from a target whose Sun does not use them. Art packages stay (any Sun can wear them)."""
+    out = {}
+    for path in sorted(glob.glob(str(root / "pkgs/sunshine-starmap/flavors/*.json"))):
+        sun = json.loads(pathlib.Path(path).read_text())
+        for n in sun.get("sunshine", []):
+            if not n.startswith("sunshine-art-"):
+                out.setdefault(n, set()).add(sun["id"])
+    return out
+
+
 def write(root=ROOT):
     ex = extras(root)
+    for n, w in ecosystem(root).items():
+        ex.setdefault(n, set()).update(w)
     # These are offers for first update and package-selection metadata, never live-image packages.
     PAYLOAD.write_text("".join(f"{n} {','.join(sorted(w))}\n" for n, w in sorted(ex.items())))
 

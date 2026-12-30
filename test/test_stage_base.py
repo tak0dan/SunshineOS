@@ -54,6 +54,7 @@ class StagedBaseFiles(unittest.TestCase):
             "usr/share/sunshine/logos/fastfetch/sol.txt",
             "usr/share/sunshine/visuals/profiles/plasma-look/config/kdeglobals",
             "etc/xdg/autostart/sunshine-user-palette.desktop",
+            "etc/xdg/autostart/sunshine-de-visuals.desktop",
             "usr/share/sunshine/adopt/etc/sddm.conf.d/10-sunshine.conf",
             "usr/share/sunshine/adopt/etc/sddm.conf.d/20-sunshine-sessions.conf",
         ):

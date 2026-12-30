@@ -1,0 +1,5 @@
+Package {
+    name: "sunshine_prompt_blood"
+    version: "0.1.0"
+    entry: "sunshine_prompt_blood.main"
+}

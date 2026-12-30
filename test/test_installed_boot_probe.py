@@ -165,6 +165,61 @@ def test_failed_verifier_collects_status_and_journal_of_every_failed_unit(tmp_pa
 
 def test_verifier_waits_for_startup_jobs_and_reports_them_when_boot_never_finishes():
     command = probe.verifier_command({"sun": "sol", "moons": "none"})
-    assert "for _ in $(seq 60)" in command and "starting" in command
-    assert "systemctl list-jobs" in command
-    assert command.index("seq 60") < command.index('"$state" = running')
+    assert "timeout 1200 systemctl is-system-running --wait" in command
+    assert "systemctl list-jobs" in command and "by name" in command
+    assert command.index("is-system-running --wait") < command.index('"$state" = running')
+
+
+def test_user_ssh_budget_grows_with_the_key_delay():
+    slow, fast = probe.user_ssh_budget({"QVM_KEY_DELAY": "0.6"}), probe.user_ssh_budget({})
+    assert slow > fast >= 180
+    assert slow >= 3 * (170 * 0.6)   # three typed attempts fit
+
+
+def test_chain_suns_check_repo_order_and_ports_chain():
+    ferum = probe.verifier_command({"sun": "ferruginea", "moons": "none"})
+    sang = probe.verifier_command({"sun": "sangvinius", "moons": "none"})
+    assert "sunshine-ferum sunshine-sangvine sunshine" in ferum and "/usr/lib/sunshine/rust/sunshine-clock" in ferum
+    assert "sunshine-sangvine sunshine-ferum sunshine" in sang and "/usr/lib/sunshine/blood/sunshine-clock" in sang
+    assert "sunshine-rust-switch status" in ferum and "sunshine-rust-switch" not in probe.verifier_command({"sun": "sol", "moons": "none"})
+
+
+def test_package_set_check_reads_the_flavor_json_and_reports_missing_names(tmp_path):
+    import json, subprocess
+    command = probe.package_set_check("eliz")
+    assert "/usr/share/sunshine/flavors/eliz.json" in command and "pacman -T" in command
+    flavor = tmp_path / "eliz.json"
+    flavor.write_text(json.dumps({"packages": ["a", "b"], "sunshine": ["c"]}))
+    stub = tmp_path / "pacman"
+    stub.write_text('#!/bin/bash\n[ "$1" = -T ] && { shift; for p in "$@"; do [ "$p" = b ] && echo b; done; exit 127; }\n')
+    stub.chmod(0o755)
+    run = lambda: subprocess.run(["bash", "-c", command.replace("/usr/share/sunshine/flavors/eliz.json", str(flavor))],
+                                 capture_output=True, text=True, env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
+    bad = run()
+    assert bad.returncode == 1 and "not installed: b" in bad.stderr
+    stub.write_text('#!/bin/bash\nexit 0\n')
+    assert run().returncode == 0
+
+
+def test_sirius_checks_run_doctor_health_and_the_declare_cycle_only_for_sirius():
+    sirius = probe.verifier_command({"sun": "sirius", "moons": "none"})
+    for word in ("sunshine-doctor", "sunshine-health", "sunshine-declare plan", "sunshine-declare apply", "sunshine-declare status --quiet", "sunshine-declare rollback", "Traceback"):
+        assert word in sirius
+    assert "sunshine-declare" not in probe.verifier_command({"sun": "eliz", "moons": "none"})
+
+
+def test_sirius_check_fails_on_a_failing_command_and_on_a_traceback(tmp_path):
+    import subprocess
+    commands = probe.sun_checks("sirius")
+    script = "\n".join(c.replace("/tmp/sirius-checks.log", str(tmp_path / "log")) for c in commands)
+    for name in ("sunshine-doctor", "sunshine-health", "sunshine-declare", "timeout", "systemctl", "sleep"):
+        (tmp_path / name).write_text("#!/bin/bash\n" + ('[ "$1" = 600 ] || [ "$1" = 900 ] || [ "$1" = 300 ] && shift; exec "$@"\n' if name == "timeout" else 'echo ${0##*/} "$@"; exit 0\n' if name != "systemctl" else 'echo inactive\n'))
+        (tmp_path / name).chmod(0o755)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
+    run = lambda: subprocess.run(["bash", "-c", "set -e\n" + script], capture_output=True, text=True, env=env)
+    assert run().returncode == 0
+    (tmp_path / "sunshine-declare").write_text('#!/bin/bash\necho Traceback; exit 0\n')
+    assert "raw error" in run().stderr
+    (tmp_path / "sunshine-declare").write_text('#!/bin/bash\n[ "$1" = apply ] && exit 3; exit 0\n')
+    bad = run()
+    assert bad.returncode == 1 and "failed: timeout 900 sunshine-declare apply" in bad.stderr

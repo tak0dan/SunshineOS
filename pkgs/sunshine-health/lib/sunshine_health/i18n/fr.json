@@ -33,6 +33,11 @@
   "what": "que pacman.conf contient le dépôt signé [sunshine] avec signatures obligatoires",
   "why": "sans lui, les outils Sunshine ne reçoivent aucune mise à jour, et une entrée non signée ferait confiance à n'importe qui"
  },
+ "family-repos": {
+  "name": "Dépôts de ce Sun",
+  "what": "que les dépôts de la famille que ce Sun et ses parents activent ([sunshine-ferum] sur Ferruginea, [sunshine-sangvine] sur Sangvinius) sont dans pacman.conf",
+  "why": "sans eux, les outils propres au Sun ne sont jamais installés ni mis à jour, et les autres restent les originaux"
+ },
  "keyring": {
   "name": "Clés de signature des paquets",
   "what": "le trousseau de pacman : fichier de clés présent, archlinux-keyring installé, nombre de clés expirées",
