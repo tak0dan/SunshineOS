@@ -70,3 +70,6 @@ xorg-xrandr
 yazi
 zsh-autosuggestions
 zsh-syntax-highlighting
+ntfs-3g
+os-prober
+pciutils

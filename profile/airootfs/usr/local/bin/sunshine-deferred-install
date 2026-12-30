@@ -5,6 +5,12 @@
 LIST=${SUNSHINE_DEFERRED_LIST:-/usr/share/sunshine/deferred-packages.txt}
 ROOTDIR=${SUNSHINE_DEFERRED_ROOT:-}
 WANTED=$ROOTDIR/var/lib/sunshine/wanted-packages
+MARK=$ROOTDIR/var/lib/sunshine/regrub-needed
+if [ "${1:-}" = --regrub ]; then   # first update, after the wanted packages: os-prober arrived late, so the boot menu is regenerated once to list other systems
+  [ -e "$MARK" ] && pacman -Qq os-prober >/dev/null 2>&1 || exit 0
+  [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+  rm -f "$MARK"; exit 0
+fi
 [ -r "$LIST" ] || exit 0
 mapfile -t want < <(grep -E '^[a-zA-Z0-9@._+-]+$' "$LIST")
 missing=(); for p in "${want[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || missing+=("$p"); done
@@ -19,6 +25,7 @@ if curl -fsI --max-time 10 https://archlinux.org >/dev/null 2>&1; then
 else
   echo "No internet: ${#missing[@]} packages are installed at the first update"
 fi
+case " ${left[*]} " in *" os-prober "*) mkdir -p "$(dirname "$MARK")"; : > "$MARK" ;; esac   # installed later: the boot menu is regenerated then
 if [ ${#left[@]} -gt 0 ]; then
   mkdir -p "$(dirname "$WANTED")"
   { cat "$WANTED" 2>/dev/null; printf '%s\n' "${left[@]}"; } | awk 'NF && !s[$0]++' > "$WANTED.new" && mv -f "$WANTED.new" "$WANTED"

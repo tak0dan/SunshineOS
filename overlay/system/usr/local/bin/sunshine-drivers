@@ -39,7 +39,14 @@ QUIET=0; [ "$cmd" = auto ] && QUIET=1
 say_() { [ $QUIET = 1 ] || echo "$@"; }
 VIRT=$(systemd-detect-virt 2>/dev/null || true); [ "$VIRT" = none ] && VIRT=
 CPU=$(grep -m1 vendor_id /proc/cpuinfo | awk '{print $3}')
-PCI=$(lspci -nn 2>/dev/null)
+pci_sysfs() {   # without pciutils (deferred until after the install): the same lines from /sys, enough for GPU / network detection
+  local d c v i
+  for d in /sys/bus/pci/devices/*; do
+    c=$(cat "$d/class" 2>/dev/null) v=$(cat "$d/vendor" 2>/dev/null) i=$(cat "$d/device" 2>/dev/null)
+    case "$c" in 0x03*) echo "${d##*/} VGA compatible controller [${v#0x}:${i#0x}]" ;; 0x02*) echo "${d##*/} Network controller [${v#0x}:${i#0x}]$([ "$v" = 0x14e4 ] && echo ' Broadcom')" ;; esac
+  done
+}
+if command -v lspci >/dev/null 2>&1; then PCI=$(lspci -nn 2>/dev/null); else PCI=$(pci_sysfs); fi
 GPUS=$(printf '%s\n' "$PCI" | grep -E 'VGA|3D|Display')
 HAS_NV=0; HAS_IGPU=0
 printf '%s\n' "$GPUS" | grep -q '\[10de:' && HAS_NV=1
