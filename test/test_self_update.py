@@ -16,7 +16,7 @@ def func(text, name):
     return text[start:text.index("\n}\n", start) + 2]
 
 
-def scenario(tmp, *, installed="1.0.0-15", repo="1.0.0-16", install_ok=True, env="", conf="", report=False):
+def scenario(tmp, *, installed="1.0.0-15", repo="1.0.0-16", install_ok=True, conflict=False, env="", conf="", report=False):
     bindir = tmp / "bin"; bindir.mkdir()
     state = tmp / "ver"; state.write_text(installed)
     log = tmp / "log"; log.write_text("")
@@ -29,7 +29,7 @@ case "$1" in
   -Quq) [ "$2" = sunshine-update ] && exit {up}; exit 1;;
   -Si) printf 'Repository : sunshine\\nName : sunshine-update\\nVersion : {repo}\\n';;
   -Sw) exit 0;;
-  -S) {'echo ' + repo + ' > ' + str(state) if install_ok else 'exit 1'};;
+  -S) {"case \"$*\" in *--ask=4*) ;; *) echo 'Remove sunshine-modules-cleanup? [y/N] n'; exit 1;; esac; " if conflict else ''}{'echo ' + repo + ' > ' + str(state) if install_ok else 'exit 1'};;
 esac
 ''')
     (bindir / "vercmp").write_text('#!/bin/bash\n[ "$1" = "$2" ] && echo 0 || { [ "$(printf "%s\\n%s\\n" "$1" "$2" | sort -V | tail -1)" = "$1" ] && echo 1 || echo -1; }\n')
@@ -57,8 +57,14 @@ def test_newer_updater_installs_only_itself_then_reexecs_with_the_same_arguments
     out, log = scenario(tmp_path)
     assert "sunshine-update 1.0.0-15 -> 1.0.0-16: updating itself first, then continuing" in out
     installs = [l for l in log.splitlines() if l.startswith("pacman -S ")]
-    assert installs == ["pacman -S --noconfirm sunshine-update"]
+    assert installs == ["pacman -S --noconfirm --ask=4 sunshine-update"]
     assert f"EXEC {tmp_path}/self --yes two words REEXECED=1" in out
+
+
+def test_conflict_prompt_is_answered_yes_so_the_old_modules_cleanup_is_replaced(tmp_path):
+    out, log = scenario(tmp_path, conflict=True)
+    assert "--ask=4" in log and "could not be updated" not in out
+    assert f"EXEC {tmp_path}/self" in out
 
 
 def test_no_newer_updater_installs_nothing_and_does_not_restart(tmp_path):
