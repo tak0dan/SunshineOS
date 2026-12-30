@@ -23,4 +23,5 @@ Rules: one guest at a time under the shared VM lock (`flock ~/shrimp-work/locks/
 without a default ACL (files must be world-readable); `devloop.sh tree` fixes the modes of everything it copies. A package unpacked into the
 tree brings its files, not its pacman database entry or scriptlets: use it for the tools the live session runs (installer, starmap, flavors);
 the installed system still gets its packages from the repositories.
+The matrix, though, installs *the tree*: before each case it overlay-mounts the tree over `/run/archiso/airootfs` (the installer's copy source), so the installed target has the tree's starmap, flavors, repository config and tools. A Sun that neither the ISO nor the tree has is reported BLOCKED up front. The tree's root key and live-boot leftovers ride along (test guests only).
 Build an ISO only for the boot medium itself (boot menus, initramfs) or as the last check before a release.
