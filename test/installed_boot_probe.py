@@ -40,6 +40,15 @@ def chain_checks(sun: str) -> list[str]:
     return lines
 
 
+def package_set_check(sun: str) -> str:
+    """The Sun's delta over Sol is its own flavor JSON (`packages` + `sunshine`): every name in it must be installed or provided.
+    `pacman -T` lists what no installed package satisfies, provides included; the JSON ships with sunshine-starmap, so no list is kept here."""
+    path = shlex.quote(f"/usr/share/sunshine/flavors/{sun}.json")
+    return (f"missing=$(pacman -T $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); "
+            f"print(*d.get(\"packages\", []), *d.get(\"sunshine\", []))' {path}) || true); "
+            f'[ -z "$missing" ] || {{ echo "{sun}: flavor packages not installed: $missing" >&2; exit 1; }}')
+
+
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
     sun = shlex.quote(case["sun"])
     moons = "" if case["moons"] == "none" else " ".join(case["moons"].split(","))
@@ -61,6 +70,7 @@ def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozens
         f"allowed={allow_expr}",
         'for unit in $failed; do case " $allowed " in *" $unit "*) ;; *) echo "failed unit: $unit" >&2; exit 1 ;; esac; done',
         'test -d /home/tester',
+        package_set_check(case["sun"]),
         *chain_checks(case["sun"]),
     ))
 
