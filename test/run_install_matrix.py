@@ -219,14 +219,26 @@ def phase_of(log_tail):
     return (marks or lines or ["(no output)"])[-1][:120]
 
 
-def run_install(env, command, case, *, poll=None, sleep=time.sleep, clock=time.monotonic):
+def host_activity(env):
+    """What the guest's qemu process did on the host: (CPU jiffies, bytes read+written) or None. Works when the guest cannot answer ssh,
+    so a guest that is busy but starved (swapping, a hook running without output) is not mistaken for a hung one."""
+    try:
+        pid = int((pathlib.Path(env["SUNSHINE_QVM"]) / "pid").read_text())
+        stat = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        io = dict(line.split(": ") for line in pathlib.Path(f"/proc/{pid}/io").read_text().splitlines())
+        return int(stat[11]) + int(stat[12]), int(io["rchar"]) + int(io["wchar"])
+    except (OSError, KeyError, ValueError, IndexError):
+        return None
+
+
+def run_install(env, command, case, *, poll=None, sleep=time.sleep, clock=time.monotonic, host=host_activity):
     """Run the installer detached in the guest and watch a heartbeat (log growth, disk writes, CPU) instead of one wall-clock timeout:
     a slow host passes, a real hang fails after STALL_SECONDS with the step name. Returns a CompletedProcess whose returncode is the
     installer's (124 hard cap, 125 stalled, 126 guest unreachable) and whose stdout is the last log lines; .phase names the step."""
     poll = poll or guest
     poll(env, "rm -f /tmp/matrix-install.rc; nohup bash -c " + shlex.quote(command + "; echo $? >/tmp/matrix-install.rc") + " >/dev/null 2>&1 &", timeout=60)
     start = last_alive = clock()
-    seen, log, phase = {}, "", "(starting)"
+    seen, log, phase, seen_host = {}, "", "(starting)", host(env)
     while True:
         sleep(POLL_SECONDS)
         try:
@@ -246,13 +258,19 @@ def run_install(env, command, case, *, poll=None, sleep=time.sleep, clock=time.m
             if moved or not seen:
                 last_alive = now
             seen = {key: state[key] for key in ("size", "vda", "cpu")}
+        if not state:
+            # the guest does not answer: judge by what qemu does on the host (>20% of a core, or >1 MiB of I/O, since the last look)
+            sample, before = host(env), seen_host
+            if sample and before and (sample[0] - before[0] > POLL_SECONDS * 20 or sample[1] - before[1] > 1 << 20):
+                last_alive = now
+            seen_host = sample or before
         quiet = now - last_alive
         reason = None
         if now - start > install_timeout(case):
             code, reason = 124, f"hard cap {install_timeout(case)} s reached"
         elif quiet > STALL_SECONDS:
             code, reason = (126, "guest unreachable") if not state else (125, "stalled")
-            reason += f" for {int(quiet)} s (no log output, disk writes or CPU; limit {STALL_SECONDS} s)"
+            reason += f" for {int(quiet)} s (no log output, disk writes, guest or qemu CPU; limit {STALL_SECONDS} s)"
         if reason:
             evidence = ""
             try:
