@@ -2,6 +2,7 @@
  "id": "ferruginea",
  "name": "Ferruginea",
  "tagline": "Sol, rewritten in Rust",
+ "parent": "sol",
  "available": true,
  "stability": "alpha",
  "network_required": true,

@@ -2,6 +2,7 @@
  "id": "priorus",
  "name": "Priorus",
  "tagline": "Arch underneath, Portage on top",
+ "parent": "sol",
  "available": true,
  "stability": "stable",
  "network_required": true,

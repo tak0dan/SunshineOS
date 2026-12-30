@@ -47,11 +47,12 @@ class Identity(unittest.TestCase):
         self.assertTrue(h["velvet"] < h["blood"] < h["crimson"] < h["bright"])
 
     def test_every_sun_keeps_its_own_flags(self):
-        # nothing of the other Suns changed: only these two carry family keys, and Sangvinius is the only child
+        # only these two carry family keys; every other Arch Sun is a plain child of Sol (docs/STABLE-CRITERIA.md)
         for name, d in all_flavors().items():
             if name not in ("ferruginea", "sangvinius"):
-                self.assertFalse({"repos", "repo_order", "parent"} & set(d), name)
-        self.assertNotIn("parent", flavor("ferruginea"))
+                self.assertFalse({"repos", "repo_order"} & set(d), name)
+        self.assertEqual(flavor("ferruginea")["parent"], "sol")
+        self.assertEqual(flavor("sangvinius")["parent"], "ferruginea")
 
     def test_logo_is_deterministic_valid_svg_and_mono_is_flat(self):
         g = generator(); rm = g.ramps()
