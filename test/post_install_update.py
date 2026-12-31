@@ -13,7 +13,7 @@ import subprocess
 import time
 
 import boot_metrics
-from installed_boot_probe import login, verifier_command
+from installed_boot_probe import login, verifier_budget, verifier_command
 
 # minimum versions the repo ships today; a newer release is fine (vercmp, never equality)
 MINIMUM = {"sunshine-base": "0.9-107", "sunshine-update": "1.0.0-16"}
@@ -105,7 +105,7 @@ def run(env, case, password, luks_password, artifact_dir: pathlib.Path, *, qvm, 
         sleep(25)   # let the guest go down before the greeter is watched
         login(env, case, password, luks_password, artifact_dir, qvm=qvm, sleep=sleep,
               boot_wait=boot_wait, unlock_wait=unlock_wait, tag="-2nd")
-        code, out = step("verify2", after_reboot_command(case), 300, sudo=False)
+        code, out = step("verify2", after_reboot_command(case), verifier_budget(case) + 300, sudo=False)
         if code:
             return False, "second boot verify (update-verify2.log)"
         code, out = step("kernel-selfheal", "sunshine-kernel verify; echo k=$?; sunshine-selfheal verify; echo s=$?", 300)
