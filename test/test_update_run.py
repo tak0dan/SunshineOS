@@ -269,7 +269,10 @@ self_update; echo rc=$?
 
 
 class AurFailures(unittest.TestCase):
-    def run_aur(self, paru_rc, curl_rc):
+    """the AUR step never ends the update: a network error (told by paru's text or by the probe) is tried again, a declined question or
+    a failed build is not, and an unanswered question becomes No"""
+
+    def run_aur(self, paru, curl_rc=0, env=None):
         import tempfile
         from pathlib import Path
         text = Path(SCRIPT).read_text()
@@ -279,40 +282,88 @@ class AurFailures(unittest.TestCase):
             def put(name, body):
                 p = os.path.join(bindir, name); Path(p).write_text(body); os.chmod(p, 0o755)
             put("sudo", '#!/bin/bash\nwhile [ "$1" = -u ]; do shift 2; done\nexec "$@"\n')
-            put("paru", f'#!/bin/bash\necho "$*" >> "{d}/paru.calls"\nexit {paru_rc}\n')
-            put("curl", f'#!/bin/bash\ncp "{d}/curl.args" /dev/null 2>&1 || true\necho "$*" >> "{d}/curl.calls"\nexit {curl_rc}\n')
+            put("paru", f'#!/bin/bash\necho "$*" >> "{d}/paru.calls"\nn=$(wc -l < "{d}/paru.calls")\n{paru}\n')
+            put("curl", f'#!/bin/bash\necho "$*" >> "{d}/curl.calls"\nexit {curl_rc}\n')
             script = f'''
 say() {{ echo "SAY $*"; }}; bad() {{ echo "BAD $*"; }}; loc() {{ printf "%s" "$*"; }}
 finish() {{ echo "FINISH $1"; exit "$1"; }}
 ul_journal() {{ printf "%s|%s|%s|%s\\n" "$1" "$2" "$3" "$4" >> "{d}/journal"; }}
 REAL_USER=sunshine; UNATTENDED=
+aurh=$(command -v paru)
 {block}
-echo "AF=${{AUR_NETWORK_FAILED:-}}"
+echo "AF=${{AUR_NETWORK_FAILED:-}} AD=${{AUR_DECLINED:-}}"
 '''
-            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
-                               env={"PATH": bindir + ":/usr/bin:/bin"}, timeout=20)
+            full = {"PATH": bindir + ":/usr/bin:/bin", "SUNSHINE_AUR_BACKOFF": "0", "SUNSHINE_PROMPT_POLL": "1", **(env or {})}
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=full, timeout=60)
             j = Path(d, "journal").read_text() if Path(d, "journal").exists() else ""
-        return r, j
+            calls = len(Path(d, "paru.calls").read_text().splitlines()) if Path(d, "paru.calls").exists() else 0
+        return r, j, calls
 
-    def test_review_cancel_or_failure_stops_when_the_network_is_fine(self):
-        r, j = self.run_aur(1, 0)
-        self.assertIn("AUR update canceled or failed", r.stdout)
-        self.assertIn("FINISH 1", r.stdout)
-        self.assertEqual(r.returncode, 1)
+    RESET = 'echo "error: error sending request for url (https://aur.archlinux.org/rpc) Connection reset by peer" >&2; exit 1'
 
-    def test_network_failure_is_reported_and_the_update_goes_on(self):
-        r, j = self.run_aur(1, 1)
-        self.assertIn("The AUR could not be reached (network error)", r.stdout)
-        self.assertNotIn("canceled or failed", r.stdout)
+    def test_reset_by_peer_is_tried_again_and_then_succeeds(self):
+        r, j, calls = self.run_aur(f'[ "$n" -ge 2 ] && exit 0; {self.RESET}')
+        self.assertEqual(calls, 2)
+        self.assertIn("network error, trying again (1/3)", r.stdout)
+        self.assertIn("AF= AD=", r.stdout)
+        self.assertEqual(r.returncode, 0)
+
+    def test_network_error_that_stays_is_skipped_after_three_tries_without_ending_the_update(self):
+        r, j, calls = self.run_aur(self.RESET)
+        self.assertEqual(calls, 3)
+        self.assertIn("AUR step skipped: network error", r.stdout)
         self.assertNotIn("FINISH", r.stdout)
         self.assertIn("AF=1", r.stdout)
         self.assertIn("foreign|failed|AUR unreachable|", j)
         self.assertEqual(r.returncode, 0)
 
+    def test_tries_follow_the_setting(self):
+        r, j, calls = self.run_aur(self.RESET, env={"SUNSHINE_AUR_TRIES": "2"})
+        self.assertEqual(calls, 2)
+
+    def test_a_declined_question_is_not_tried_again_and_does_not_end_the_update(self):
+        r, j, calls = self.run_aur('echo "Proceed with installation? [y/N] n"; exit 1')
+        self.assertEqual(calls, 1)
+        self.assertIn("AUR changes were not accepted", r.stdout)
+        self.assertNotIn("FINISH", r.stdout)
+        self.assertIn("AD=1", r.stdout)
+        self.assertEqual(r.returncode, 0)
+
+    def test_a_failed_build_is_not_tried_again(self):
+        r, j, calls = self.run_aur('echo "error: failed to build foo-git: ==> ERROR: A failure occurred in build()." >&2; exit 1')
+        self.assertEqual(calls, 1)
+        self.assertIn("AD=1", r.stdout)
+
+    def test_probe_alone_marks_a_network_failure(self):
+        r, j, calls = self.run_aur("exit 1", curl_rc=1)
+        self.assertEqual(calls, 3)
+        self.assertIn("AF=1", r.stdout)
+
     def test_no_aur_updates_is_quiet(self):
-        r, j = self.run_aur(0, 1)
+        r, j, calls = self.run_aur("exit 0", curl_rc=1)
         self.assertNotIn("BAD", r.stdout)
-        self.assertIn("AF=", r.stdout)
+        self.assertIn("AF= AD=", r.stdout)
+
+    def test_unanswered_question_is_reminded_then_treated_as_no(self):
+        import time
+        t0 = time.time()
+        r, j, calls = self.run_aur('printf "Proceed with installation? [y/N] "; sleep 40; exit 0',
+                                   env={"SUNSHINE_PROMPT_TIMEOUT": "4", "SUNSHINE_PROMPT_REMIND": "2"})
+        self.assertLess(time.time() - t0, 30)
+        self.assertEqual(calls, 1)
+        self.assertIn("treated as No", r.stdout)
+        self.assertIn("Still waiting for your answer", r.stderr)
+        self.assertIn("AD=1", r.stdout)
+        self.assertNotIn("FINISH", r.stdout)
+
+    def test_a_slow_build_without_a_question_is_never_cut_off(self):
+        r, j, calls = self.run_aur('echo "building foo..."; sleep 6; exit 0', env={"SUNSHINE_PROMPT_TIMEOUT": "2", "SUNSHINE_PROMPT_REMIND": "1"})
+        self.assertIn("AF= AD=", r.stdout)
+        self.assertNotIn("treated as No", r.stdout)
+
+    def test_the_exit_status_says_the_run_had_warnings(self):
+        text = Path(SCRIPT).read_text()
+        self.assertIn('[ -z "$AUR_NETWORK_FAILED$AUR_DECLINED" ] || run_rc=1', text)
 
 
 class ReadOnlyUsr(unittest.TestCase):

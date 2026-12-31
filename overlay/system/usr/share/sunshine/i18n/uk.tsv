@@ -1389,3 +1389,10 @@ These services were not restarted. Run sunshine-update again in a terminal, or r
 They pick up the update at the next restart of the computer.	Вони застосують оновлення після наступного перезавантаження комп'ютера.
 no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)	жодного ремонту sunshine-health не застосовано: немає термінала, щоб спитати (запустіть sudo sunshine-doctor --fix у терміналі або додайте --yes)
 run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does	запустіть sunshine-doctor --fix, щоб їх виправити (кожне виправлення пояснюється й запитується заздалегідь); sunshine-health explain ID розповідає, що робить перевірка
+AUR changes were not accepted (or a build failed). The rest of the update continues; run sunshine-update again to review them.	Зміни AUR не прийнято (або збірка не вдалася). Решта оновлення триває; запустіть sunshine-update ще раз, щоб переглянути їх.
+AUR step skipped: network error. The rest of the update continues; run sunshine-update again later.	Крок AUR пропущено: помилка мережі. Решта оновлення триває; запустіть sunshine-update ще раз пізніше.
+AUR step: network error, trying again	Крок AUR: помилка мережі, пробую ще раз
+Still waiting for your answer to the AUR question above. Nothing changes until you answer; no answer means No.	Досі чекаю на вашу відповідь на питання AUR вище. Нічого не зміниться, доки ви не відповісте; без відповіді буде «Ні».
+The AUR review needs an answer in the terminal.	Перегляд AUR чекає на відповідь у терміналі.
+The AUR review waited too long for an answer: treated as No. The rest of the update continues; run sunshine-update again to review the changes.	Перегляд AUR надто довго чекав на відповідь: вважаю її «Ні». Решта оновлення триває; запустіть sunshine-update ще раз, щоб переглянути зміни.
+The Sunshine OS update is waiting for you	Оновлення Sunshine OS чекає на вас

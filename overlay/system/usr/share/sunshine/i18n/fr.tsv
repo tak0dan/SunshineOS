@@ -1389,3 +1389,10 @@ These services were not restarted. Run sunshine-update again in a terminal, or r
 They pick up the update at the next restart of the computer.	Ils appliqueront la mise à jour au prochain redémarrage de l'ordinateur.
 no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)	aucune réparation de sunshine-health n'a été appliquée : il n'y a pas de terminal pour demander (lancez sudo sunshine-doctor --fix dans un terminal, ou ajoutez --yes)
 run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does	lancez sunshine-doctor --fix pour les réparer (chaque réparation est expliquée et demandée avant) ; sunshine-health explain ID indique ce que fait un contrôle
+AUR changes were not accepted (or a build failed). The rest of the update continues; run sunshine-update again to review them.	Les changements AUR n'ont pas été acceptés (ou une compilation a échoué). Le reste de la mise à jour continue ; relancez sunshine-update pour les examiner.
+AUR step skipped: network error. The rest of the update continues; run sunshine-update again later.	Étape AUR ignorée : erreur réseau. Le reste de la mise à jour continue ; relancez sunshine-update plus tard.
+AUR step: network error, trying again	Étape AUR : erreur réseau, nouvel essai
+Still waiting for your answer to the AUR question above. Nothing changes until you answer; no answer means No.	J'attends toujours votre réponse à la question AUR ci-dessus. Rien ne change tant que vous ne répondez pas ; sans réponse, c'est Non.
+The AUR review needs an answer in the terminal.	L'examen AUR attend une réponse dans le terminal.
+The AUR review waited too long for an answer: treated as No. The rest of the update continues; run sunshine-update again to review the changes.	L'examen AUR a attendu trop longtemps une réponse : elle est prise pour Non. Le reste de la mise à jour continue ; relancez sunshine-update pour examiner les changements.
+The Sunshine OS update is waiting for you	La mise à jour de Sunshine OS vous attend
