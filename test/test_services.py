@@ -50,6 +50,13 @@ class Services(unittest.TestCase):
         self.assertEqual(self.tool("restart").returncode, 0)
         self.assertEqual(self.calls(), "daemon-reload\ntry-restart -- sshd.service\n")
 
+    def test_kind_marks_session_services(self):
+        process(self.d, 10, "cups.service")
+        process(self.d, 11, "dbus-broker.service")
+        process(self.d, 12, "user@1000.service")
+        r = self.tool("list", "--kind")
+        self.assertEqual((r.returncode, r.stdout), (10, "cups.service\tsafe\ndbus-broker.service\tsession\nuser@1000.service\tsession\n"))
+
     def test_deleted_executable_counts(self):
         process(self.d, 10, "foo.service", maps="", exe="/usr/bin/foo (deleted)")
         self.assertEqual(self.tool("list").stdout, "foo.service\n")

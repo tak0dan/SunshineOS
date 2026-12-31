@@ -175,14 +175,34 @@ space_ok() {
 # after the package step: services that still run replaced libraries; restarting them is asked, never assumed
 offer_service_restart() {
   [ -x "$SERVICES" ] || return 0
-  local units rc a
+  local units rc a kinds u k safe= session=
   units=$("$SERVICES" list --mark); rc=$?
   [ "$rc" = 10 ] || return 0
   say "Services still using the old libraries"
   printf '  %s\n' $units
-  [ -t 0 ] || return 0
-  read -rp "$(loc "Restart these services now?") [y/N] " a || return 0
-  [ "${a,,}" = y ] || return 0
+  # no person to ask (no terminal, input closed): the answer is the default, No, at once
+  if [ -z "${SUNSHINE_ASSUME_YES:-}" ] && ! have_tty; then
+    bad "$(loc "These services were not restarted (no terminal to ask). Run sunshine-update again in a terminal, or restart the computer.")"
+    return 0
+  fi
+  kinds=$("$SERVICES" list --kind 2>/dev/null)
+  while IFS=$'\t' read -r u k; do
+    [ -n "$u" ] || continue
+    if [ "$k" = session ]; then session+=" $u"; else safe+=" $u"; fi
+  done <<< "$kinds"
+  [ -n "$kinds" ] || safe=" $units"
+  if [ -n "$session" ]; then
+    bad "$(loc "Not restarted, because restarting them would end your session (login, desktop, apps):")$session"
+    echo "  $(loc "They pick up the update at the next restart of the computer.")"
+  fi
+  [ -n "$safe" ] || return 0
+  if [ -n "${SUNSHINE_ASSUME_YES:-}" ]; then
+    echo "$(loc "--yes: restarting only the services that do not end your session:")$safe"
+  else
+    echo "$(loc "These can be restarted without ending your session; programs that use them reconnect after a moment:")$safe"
+    read -rp "$(loc "Restart these services now?") [y/N] " a || { bad "$(loc "These services were not restarted. Run sunshine-update again in a terminal, or restart the computer.")"; return 0; }
+    [ "${a,,}" = y ] || return 0
+  fi
   "$SERVICES" restart || bad "$(loc "Some services could not be restarted; restart the computer when convenient.")"
 }
 # sunshine-repo comes from another package: when it is not there (a stripped or damaged system) the update goes on with the repositories as
