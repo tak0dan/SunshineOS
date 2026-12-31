@@ -14,12 +14,16 @@ from .core import check, installed_system, issue, ok
 DEFERRED = re.compile(r"^(dbus(-broker)?\.service|systemd-logind\.service|systemd-journald\.service|systemd-udevd\.service|user@\d+\.service|user-\d+\.slice|"
                       r"session-[\w.-]+\.scope|init\.scope|(sddm|plasmalogin|gdm|lightdm|greetd|lxdm|cosmic-greeter)\.service|(auto)?getty@[\w.-]+\.service|"
                       r"polkit\.service|NetworkManager\.service|wpa_supplicant\.service)$")
+# the same for units of a user's own manager: these are the desktop session itself
+USER_DEFERRED = re.compile(r"^((plasma-(kwin_\w+|ksmserver|workspace\S*)|wayland-wm(-env)?@.*|wayland-session\S*|gnome-session\S*|org\.gnome\.Shell\S*|"
+                           r"cosmic-session|xfce4-session|niri|sway|hyprland\S*|uwsm\S*)\.(service|scope))$")
+USER_MANAGER = re.compile(r"/user@(\d+)\.service/")
 LIB = re.compile(r"\s(/(?:usr|lib|lib64|opt)/\S*\.so\S*)\s+\(deleted\)\s*$")
 BOOT_PKGS = re.compile(r"^(linux(-[\w]+)?|systemd(-libs)?|glibc|dbus(-broker)?|intel-ucode|amd-ucode|linux-firmware|mkinitcpio)$")
 
 
 def _unit(cgroup):
-    for part in reversed(cgroup.strip().split(":")[-1].split("/")):
+    for part in reversed(cgroup.strip().split(":", 2)[-1].split("/")):     # a D-Bus activated unit has a colon in its name
         if part.endswith((".service", ".scope")):
             return part
     return ""
@@ -33,7 +37,7 @@ def desktop_running(ctx):
        "every running process whose shared library was replaced on disk by an update (/proc/PID/maps), and the service it belongs to",
        "such a service keeps running old code (and old security holes) until it is restarted; some cannot be restarted without ending your session", 10, installed_system)
 def restart_needed(ctx):
-    safe, deferred, user = {}, {}, 0
+    safe, deferred, own, user = {}, {}, {}, 0
     for pid in sorted(p for p in ctx.p("/proc").iterdir() if p.name.isdigit()) if ctx.p("/proc").is_dir() else []:
         try:
             maps = (pid / "maps").read_text(errors="replace")
@@ -42,27 +46,32 @@ def restart_needed(ctx):
         hit = next((m.group(1) for l in maps.splitlines() if (m := LIB.search(l))), "")
         if not hit:
             continue
-        unit = _unit((pid / "cgroup").read_text(errors="replace")) if (pid / "cgroup").exists() else ""
-        if not unit or unit.endswith(".scope") and not DEFERRED.match(unit):
-            user += 1
-        elif DEFERRED.match(unit):
+        cgroup = (pid / "cgroup").read_text(errors="replace") if (pid / "cgroup").exists() else ""
+        unit = _unit(cgroup)
+        manager = USER_MANAGER.search(cgroup)
+        if unit and (DEFERRED.match(unit) or manager and USER_DEFERRED.match(unit)):
             deferred.setdefault(unit, hit)
+        elif not unit or unit.endswith(".scope"):
+            user += 1
+        elif manager:       # a unit of that user's manager: the system manager does not know it
+            own.setdefault((int(manager.group(1)), unit), hit)
         else:
             safe.setdefault(unit, hit)
-    if not (safe or deferred or user):
+    if not (safe or own or deferred or user):
         return ok("no running process uses a library that an update replaced")
     desk = desktop_running(ctx)
-    ev = [f"{u}: {lib}" for u, lib in {**safe, **deferred}.items()][:10]
-    sev = "low" if safe else "info"
+    mine = {f"{u} (user {uid})": lib for (uid, u), lib in own.items()}
+    ev = [f"{u}: {lib}" for u, lib in {**safe, **mine, **deferred}.items()][:10]
+    sev = "low" if safe or own else "info"
     what = []
-    if safe:
-        what.append(f"{len(safe)} service(s) can be restarted")
+    if safe or own:
+        what.append(f"{len(safe) + len(own)} service(s) can be restarted")
     if deferred:
         what.append(f"{len(deferred)} need a restart of the computer (login, session or bus services): {', '.join(sorted(deferred)[:5])}")
     if user:
         what.append(f"{user} program(s) of your session: close and open them again")
     return issue(sev, "; ".join(what), "an update replaced a library while its users kept running", "restart the listed services; the others at the next reboot",
-                 *ev, safe=sorted(safe), deferred=sorted(deferred), user=user, desktop=desk)
+                 *ev, safe=sorted(safe), user_safe=[list(k) for k in sorted(own)], deferred=sorted(deferred), user=user, desktop=desk)
 
 
 @check("reboot-pending", "Restart pending", "boot",

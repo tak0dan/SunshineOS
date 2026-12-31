@@ -132,6 +132,36 @@ class HealthRepairInvocation(unittest.TestCase):
         self.assertIn("no repair of sunshine-health was applied: there is no terminal to ask on", code)
 
 
+class FollowUp(unittest.TestCase):
+    """After the second run the doctor hands what is open to `sunshine-health followup`, only with a person at the terminal."""
+    def run_after(self, tty, yes=0, json_=0, rc=10):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            stub = d / "sunshine-health"
+            stub.write_text(f'#!/bin/bash\necho "$1" >> {d}/calls\ncase "$1" in --json) echo "{{}}";; followup) exit {rc};; esac\nexit 0\n')
+            stub.chmod(0o755)
+            script = f"""HEALTH_DIR={d}; FIX=1; DRY=0; YES={yes}; JSON={json_}; HFLAGS=(); HEALTH_ON=1; HEALTH_OK=1
+sec() {{ :; }}; warn() {{ :; }}
+{funcs()}
+health_after"""
+            cmd = ["bash", "-c", script]
+            if tty:     # util-linux script(1) gives the functions a real terminal
+                (d / "s.sh").write_text(script)
+                cmd = ["script", "-qec", f"bash {d}/s.sh", "/dev/null"]
+            subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, env={"PATH": f"{d}:/usr/bin:/bin"}, timeout=60)
+            return (d / "calls").read_text().split()
+
+    def test_offered_in_a_terminal_and_health_is_read_again_after_a_retry(self):
+        calls = self.run_after(True)
+        self.assertIn("followup", calls)
+        self.assertEqual(calls.count("--json"), 2)          # the second run, and once more after the retry
+        self.assertEqual(self.run_after(True, rc=0).count("--json"), 1)
+
+    def test_not_offered_without_a_terminal_or_with_yes_or_json(self):
+        for kw in ({"tty": False}, {"tty": True, "yes": 1}, {"tty": True, "json_": 1}):
+            self.assertNotIn("followup", self.run_after(**kw), kw)
+
+
 class RealEngine(unittest.TestCase):
     """The doctor functions with the real engine on a fake root: an interrupted-update lock is found, repaired, and verified by the second run."""
     def test_lock_found_fixed_and_verified(self):
