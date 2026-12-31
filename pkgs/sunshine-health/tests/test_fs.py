@@ -66,7 +66,35 @@ class Btrfs(unittest.TestCase):
             self.assertIn("metadata is nearly full", r.reason)
             self.assertTrue(any("'single' profile" in x for x in [r.reason]))
             plan = engine.select(only=["fs-btrfs-allocation"])[0].plan(f.ctx(), r)
-            self.assertEqual(plan[0].argv, ["btrfs", "balance", "start", "-dusage=10", "-musage=10", "/"])
+            self.assertEqual(plan[0].argv, ["btrfs", "balance", "start", "-dusage=0", "-musage=0", "/"])
+
+    def test_allocation_ladder_starts_with_the_smallest_balance(self):
+        with Fake() as f:
+            f.mounts(ROOT_BTRFS)
+            f.put("/dev/sda2")
+            btrfs_stub(f, **{"filesystem usage": (self.USAGE.replace("Used:4800000000", "Used:100000000"), 0)})
+            ch = engine.select(only=["fs-btrfs-allocation"])[0]
+            r = f.run("fs-btrfs-allocation")
+            from sunshine_health import fixes
+            rungs = [s for s in fixes.automatic(fixes.ladder(ch, r))]
+            flags = [s.steps(f.ctx(), r)[0].argv[3:-1] for s in rungs]
+            self.assertEqual(flags, [["-dusage=0", "-musage=0"], ["-dusage=10"], ["-dusage=30"]])
+
+    def test_temporary_and_loop_mounts_are_not_the_system(self):
+        with Fake() as f:
+            f.mounts("/dev/sda2 / ext4 rw 0 0", "/dev/loop3 /tmp/tmp.VcPmnFSMaS ext4 ro 0 0", "/dev/sdb1 /var/tmp/x ext4 ro 0 0", "/dev/loop4 /mnt/img ext4 ro 0 0")
+            f.tool("lsblk", "exit 0")
+            r = f.run("fs-inventory")
+            self.assertEqual(r.status, "ok", r.reason)
+            self.assertEqual(r.reason, "1 filesystem(s) found")
+
+    def test_a_real_read_only_filesystem_is_still_high(self):
+        with Fake() as f:
+            f.mounts("/dev/sda2 / ext4 rw 0 0", "/dev/sdb1 /data ext4 ro 0 0")
+            f.tool("lsblk", "exit 0")
+            r = f.run("fs-inventory")
+            self.assertEqual((r.status, r.severity), ("issue", "high"))
+            self.assertIn("/data", r.reason)
 
     def test_allocation_ok(self):
         with Fake() as f:

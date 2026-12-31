@@ -108,14 +108,28 @@ health_before; health_after; health_lines; echo "HEALTH_OK=$HEALTH_OK"
 
 
 class HealthRepairInvocation(unittest.TestCase):
-    """sunshine-health --fix output is captured to a hidden file: asking it --ask would block on an invisible prompt."""
+    """In a terminal sunshine-health runs un-captured so its per-repair card and y/N prompt are visible; captured to a hidden file it must never prompt
+    (--non-interactive) and, without --yes, applies nothing."""
+    def code(self):
+        return "\n".join(l for l in DOCTOR.splitlines() if not l.lstrip().startswith("#"))
+
     def test_doctor_disables_prompts_for_hidden_health_repair(self):
-        code = "\n".join(l for l in DOCTOR.splitlines() if not l.lstrip().startswith("#"))
+        code = self.code()
         self.assertNotIn("--ask", code)
         line = next(l for l in code.splitlines() if "hf=(" in l and "--fix" in l)
         self.assertIn("--fix", line)
-        self.assertIn("--non-interactive", line)
         self.assertNotIn("--ask", line)
+        self.assertIn("[ $YES = 1 ] && hf+=(--yes)", line)
+        hidden = next(l for l in code.splitlines() if "> \"$HEALTH_DIR/fix.txt\"" in l)
+        self.assertIn("--non-interactive", code[:code.index(hidden)].splitlines()[-1] + hidden)
+
+    def test_doctor_reaches_the_prompt_in_a_terminal(self):
+        code = self.code()
+        tty = next(l for l in code.splitlines() if '[ -t 0 ] && [ -t 1 ]' in l and "DRY = 0" in l)
+        nxt = code.splitlines()[code.splitlines().index(tty) + 1]
+        self.assertIn('sunshine-health "${hf[@]}"', nxt)
+        self.assertNotIn(">", nxt)                  # not captured: the person sees the card and can answer
+        self.assertIn("no repair of sunshine-health was applied: there is no terminal to ask on", code)
 
 
 class RealEngine(unittest.TestCase):

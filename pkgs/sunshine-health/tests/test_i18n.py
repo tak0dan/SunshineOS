@@ -6,7 +6,7 @@ import re
 import unittest
 
 from helpers import Fake  # noqa: F401  (puts lib/ on sys.path)
-from sunshine_health import core, render, texts
+from sunshine_health import cards, core, render, texts
 from sunshine_health.engine import load_checks
 
 LANGS = ("uk", "es", "fr")
@@ -28,7 +28,7 @@ class T(unittest.TestCase):
 
     def test_labels(self):
         for lang in LANGS:
-            self.assertEqual(set(texts.catalogue(lang)["_ui"]), {"Examines: ", "Why it matters: "})
+            self.assertEqual(set(texts.catalogue(lang)["_ui"]), {"Examines: ", "Why it matters: "} | set(cards.LABELS.values()))
 
     def test_fallback_and_render(self):
         rep = {"checks": [{"id": "pacman-lock", "name": "N", "what": "W", "why": "Y"}, {"id": "nope", "name": "N2", "what": "W2", "why": "Y2"}]}

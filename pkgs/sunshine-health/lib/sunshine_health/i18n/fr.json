@@ -1,7 +1,13 @@
 {
  "_ui": {
   "Examines: ": "Examine : ",
-  "Why it matters: ": "Pourquoi c'est important : "
+  "Why it matters: ": "Pourquoi c'est important : ",
+  "1. The problem: ": "1. Le problème : ",
+  "2. What will be done: ": "2. Ce qui sera fait : ",
+  "3. Risks: ": "3. Risques : ",
+  "4. How it is fixed, and the fallback: ": "4. Comment c’est réparé, et le repli : ",
+  "5. Look at it first (read-only commands): ": "5. À examiner d’abord (commandes en lecture seule) : ",
+  "6. How to roll back: ": "6. Comment revenir en arrière : "
  },
  "pacman-lock": {
   "name": "Verrou de la base de paquets",

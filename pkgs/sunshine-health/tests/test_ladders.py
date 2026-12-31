@@ -11,7 +11,7 @@ from sunshine_health import fixes
 def fix(f, only, opts=None):
     c = f.ctx()
     rep = engine.run(c, engine.select(only=[only]))
-    return rep, engine.apply_fixes(c, rep, opts or {}, lambda *_: None)
+    return rep, engine.apply_fixes(c, rep, {"yes": True} if opts is None else opts, lambda *_: None)
 
 
 class Ladder(unittest.TestCase):
@@ -77,7 +77,7 @@ class Ladder(unittest.TestCase):
             f.tool("pacman", f'echo "$@" >> "{f.bin}/pacman.calls"')
             f.put("/var/lib/pacman/local/bash-5.2-1/files")
             f.tool("pgrep", "exit 1")
-            rep, out = fix(f, "pacman-db")
+            rep, out = fix(f, "pacman-db", {})
             self.assertEqual(out[0]["result"], "skipped")
             self.assertFalse((f.bin / "pacman.calls").exists())
 
@@ -371,7 +371,7 @@ class Restart(unittest.TestCase):
             self.proc(f, 100, "cups.service")
             self.proc(f, 101, "dbus-broker.service")
             f.put("/run/user/1000/wayland-0")
-            rep, out = fix(f, "restart-needed")
+            rep, out = fix(f, "restart-needed", {})
             self.assertEqual(out[0]["result"], "skipped")                     # a desktop is running and nobody said yes
             self.assertFalse((f.bin / "sc.calls").exists())
             rep, out = fix(f, "restart-needed", {"yes": True})

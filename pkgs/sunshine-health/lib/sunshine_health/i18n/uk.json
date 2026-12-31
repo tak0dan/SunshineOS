@@ -1,7 +1,13 @@
 {
  "_ui": {
   "Examines: ": "Перевіряє: ",
-  "Why it matters: ": "Чому це важливо: "
+  "Why it matters: ": "Чому це важливо: ",
+  "1. The problem: ": "1. Проблема: ",
+  "2. What will be done: ": "2. Що буде зроблено: ",
+  "3. Risks: ": "3. Ризики: ",
+  "4. How it is fixed, and the fallback: ": "4. Як це виправляється і запасний варіант: ",
+  "5. Look at it first (read-only commands): ": "5. Спершу подивіться (команди лише для читання): ",
+  "6. How to roll back: ": "6. Як відкотити: "
  },
  "pacman-lock": {
   "name": "Блокування бази пакунків",

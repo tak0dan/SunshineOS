@@ -113,6 +113,11 @@ def online(ctx):
     return ctx.fact("online", probe)
 
 
+def _fs_balance(r, *flags):
+    from .fs import _balance
+    return _balance(r, *flags)
+
+
 def _pkgs(r, key):
     return [p for p in r.data.get(key, []) if p]
 
@@ -295,6 +300,10 @@ def _vacuum(arg, why):
 
 
 LADDERS = {
+    "fs-btrfs-allocation": [S("primary", "drop completely empty chunks (usage 0: moves no data, needs no free scratch space)", None, safe=True),
+                            S("balance-data-10", "repack data chunks that are at most 10% full (a balance needs some unallocated space: with about 1 GiB it can fail with ENOSPC)",
+                              lambda c, r: _fs_balance(r, "-dusage=10")),
+                            S("balance-data-30", "repack data chunks that are at most 30% full", lambda c, r: _fs_balance(r, "-dusage=30"))],
     "pacman-lock": [S("primary", "remove the stale lock", None, safe=True),
                     S("remount-and-remove", "the root filesystem may be read-only: make it writable, then remove the lock",
                       lambda c, r: [Step(["mount", "-o", "remount,rw", "/"], "make / writable", risky=True), Step(["rm", "-f", "/var/lib/pacman/db.lck"], "remove the stale lock")])],
@@ -495,6 +504,9 @@ def care_rung(name, args, ctx):
             return False, {"error": why, "exit": 3}
         if opts["dry_run"]:      # changes nothing: only says what it would run
             return True, {"error": "", "exit": 0, "plan": [[str(a) for a in st.argv] for st in steps]}
+        from . import cards
+        from .engine import log
+        log(c, f"{check_id}: confirmation card for rung '{s.id}' (the care engine asked for consent)\n" + cards.render(cards.build(ch, r, s, steps, ladder(ch, r))))
         state, recs, note = run_steps(c, check_id, steps, opts, None, None)
         return state == "ok", {"error": note, "exit": 0 if state == "ok" else ((recs[-1]["rc"] if recs else 1) or 1)}
     except Exception as e:     # the engine records any failure as a failed rung

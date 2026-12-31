@@ -6,7 +6,8 @@
   sunshine-health list             all checks (id, category, name); --json for machines
   sunshine-health run ID...        run only those checks (a deep check named here runs even without --deep)
   sunshine-health explain ID       what a check examines, why, when it applies, how it is repaired
-  sunshine-health --fix            repair what has a repair (restore point first; risky steps ask); --dry-run shows the commands only
+  sunshine-health --fix            repair what has a repair (restore point first; EVERY repair shows a card -- problem, commands, risks, fallback,
+                                   how to examine, how to roll back -- and asks [y/N]; with no terminal and no --yes nothing is applied); --dry-run shows the commands only
   sunshine-health todo FILE        the to-solve list of a saved --json report
   sunshine-health compare B A      before/after of two saved --json reports
   sunshine-health doctor-json FILE the issues of a saved report in the severity groups sunshine-doctor --json merges
@@ -37,9 +38,9 @@ def parser():
     p.add_argument("--check", action="store_true", help="look only (default)")
     p.add_argument("--fix", action="store_true", help="repair what has a repair, verify each, report what is still open")
     p.add_argument("--dry-run", action="store_true", help="with --fix: show the exact commands, change nothing")
-    p.add_argument("--yes", action="store_true", help="allow the risky repair steps without asking")
+    p.add_argument("--yes", action="store_true", help="explicit consent to every repair: no question is asked, the confirmation card of each is printed and logged")
     p.add_argument("--ask", action="store_true", help="ask before every repair step")
-    p.add_argument("--non-interactive", action="store_true", help="never prompt on stdin; skip repairs that need confirmation")
+    p.add_argument("--non-interactive", action="store_true", help="never prompt on stdin: without --yes nothing is applied")
     p.add_argument("--confirm", metavar="TEXT", help="the typed confirmation some repairs need (e.g. 'repair /dev/sdb2')")
     p.add_argument("--json", action="store_true", help="machine-readable output (same content)")
     p.add_argument("--brief", action="store_true", help="one line per check")
@@ -55,6 +56,28 @@ def parser():
     p.add_argument("--fixes-file", help="compare: the repair outcomes written by --fix (default: the state file)")
     p.add_argument("--version", action="version", version=f"sunshine-health {__version__}")
     return p
+
+
+def interactive(o):
+    """True when a person can be asked: input and output are a terminal and the caller did not forbid prompts"""
+    return sys.stdin.isatty() and sys.stdout.isatty() and not o.json and not o.non_interactive
+
+
+def offer_repairs(o, cmd, rep):
+    """A plain `sunshine-health` in a terminal, as root, that found something it can repair: offer to go through the repairs (y/N). Never with --check, --json,
+    --brief, --issues, a command other than the report, or without a terminal; each repair then shows its own card and asks again."""
+    from .core import ISSUE
+    from .fixes import fixable
+    if cmd != "check" or o.check or o.fix or o.brief or o.issues or not interactive(o) or not is_root():
+        return False
+    todo = [c.id for c in rep.checks if rep.results[c.id].status == ISSUE and fixable(c, rep.results[c.id])]
+    if not todo:
+        return False
+    try:
+        got = input(f"\n  {len(todo)} problem(s) can be repaired ({', '.join(todo[:6])}{', ...' if len(todo) > 6 else ''}). Go through the repairs now? Each one is explained first and asked [y/N]: ")
+    except EOFError:
+        return False
+    return got.strip().lower() in ("y", "yes")
 
 
 def csv(v):
@@ -190,13 +213,16 @@ def main(argv=None):
     try:
         rep = run(ctx, checks)
         before = rep.to_json()
+        shown = False
         if not o.fix:
             print(json.dumps(before, indent=1) if o.json else render(before, color, o.brief, o.issues))
-            return rep.exit_code()
+            if not offer_repairs(o, cmd, rep):
+                return rep.exit_code()
+            o.fix, shown, handle = True, True, lock(ctx)       # the person said yes to walking through the repairs: each one still shows its card and asks
         say = (lambda *_: None) if o.json else print
-        if not o.json:
+        if not o.json and not shown:
             print(render(before, color, True, True))
-        ask = (lambda q: input("  " + q + " ")) if sys.stdin.isatty() and not o.json and not o.non_interactive else None
+        ask = (lambda q: input("  " + q + " ")) if interactive(o) else None     # no terminal, or --non-interactive/--json: nothing is applied without --yes
         outcomes = apply_fixes(ctx, rep, {"dry_run": o.dry_run, "yes": o.yes, "ask": o.ask}, say, ask, o.confirm)
         if o.dry_run:
             return rep.exit_code()
