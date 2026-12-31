@@ -316,3 +316,41 @@ def test_settle_accepts_a_blinking_cursor_but_not_a_screen_that_keeps_changing(t
     changing = iter(str(n) for n in range(1000))
     monkeypatch.setattr(QVM, "screenshot", lambda p: pathlib.Path(p).write_bytes(next(changing).encode()))
     assert QVM.settle(timeout=20) is False
+
+
+def test_bootstrap_failure_carries_the_guests_sshd_report(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
+    (tmp_path / "bootstrap-diag.txt").write_text("active\nLISTEN 0 128 0.0.0.0:22\n")
+    _fake_desktop(monkeypatch, [False], request_after=1)
+    with pytest.raises(SystemExit) as failed:
+        QVM.live_ssh()
+    assert "guest sshd report" in str(failed.value) and "LISTEN 0 128 0.0.0.0:22" in str(failed.value)
+
+
+def test_bootstrap_script_reports_sshd_state_back_to_the_host(tmp_path, monkeypatch):
+    """Play the guest: fetch /boot like curl does, check the script posts to /diag, then post a report and finish."""
+    import re
+    import urllib.request
+
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
+    seen = {}
+
+    def guest(text):
+        if "/boot -o" in text:
+            port = re.search(r"10\.0\.2\.2:(\d+)/boot", text).group(1)
+            script = urllib.request.urlopen(f"http://127.0.0.1:{port}/boot").read().decode()
+            seen["script"] = script
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/diag", data=b"active\nLISTEN :22\n"))
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/done")
+
+    monkeypatch.setattr(QVM, "send", lambda *_: None)
+    monkeypatch.setattr(QVM, "type_text", guest)
+    monkeypatch.setattr(QVM.time, "sleep", lambda s: None)
+    monkeypatch.setattr(QVM, "wait_ssh", lambda s: True)
+    QVM.live_ssh()
+    assert "/diag" in seen["script"] and "systemctl is-active sshd" in seen["script"] and "cat /sys/kernel/security/lsm" in seen["script"]
+    assert (tmp_path / "bootstrap-diag.txt").read_text() == "active\nLISTEN :22\n"

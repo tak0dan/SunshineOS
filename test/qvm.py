@@ -263,6 +263,12 @@ def live_ssh(password=None):
     requested, completed = new_event(), new_event()
 
     class Once(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):   # /diag: what the guest says about sshd right after the bootstrap started it
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            (D / "bootstrap-diag.txt").write_bytes(body)
+            self.send_response(204)
+            self.end_headers()
+
         def do_GET(self):
             if self.path == "/done":
                 completed.set()
@@ -273,6 +279,10 @@ def live_ssh(password=None):
                       "install -d -m700 /root/.ssh\n"
                       f"echo '{public}' >> /root/.ssh/authorized_keys\n"
                       "systemctl start sshd\n"
+                      # evidence for "SSH did not start" (Polaris, second boot): the guest's own view, sent back to this host
+                      f"{{ systemctl is-active sshd; ss -ltn; journalctl -u sshd -n 15 --no-pager; ls -ld /root /root/.ssh; "
+                      f"ip -br addr; nft list ruleset 2>&1 | head -40; cat /sys/kernel/security/lsm; echo; }} 2>&1 "
+                      f"| curl -fsS --data-binary @- http://10.0.2.2:{server.server_port}/diag >/dev/null || true\n"
                       "if command -v ufw >/dev/null 2>&1; then ufw allow 22/tcp; fi\n"
                       f"curl -fsS http://10.0.2.2:{server.server_port}/done >/dev/null\n").encode()
             requested.set()
@@ -332,7 +342,9 @@ def live_ssh(password=None):
         server.shutdown()
         server.server_close()
     if not ok:
-        raise SystemExit("qvm: bootstrap command was not received or SSH did not start; take a screenshot and look")
+        diag = (D / "bootstrap-diag.txt")
+        seen = diag.read_text(errors="replace")[-1500:] if diag.exists() else "(the guest sent no sshd report: the bootstrap script did not run)"
+        raise SystemExit("qvm: bootstrap command was not received or SSH did not start; take a screenshot and look\nguest sshd report:\n" + seen)
 
 
 def wait_ssh(seconds):
