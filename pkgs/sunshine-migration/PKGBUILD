@@ -1,0 +1,12 @@
+# Maintainer: tak0dan
+# Transitional, empty. sunshine-base took over the files of sunshine-migration 0.1.x. Because sunshine-base depends on
+# sunshine-migration>=0.2.0, a targeted `pacman -S --noconfirm sunshine-update sunshine-base` upgrades this package in
+# the same transaction (file ownership moves inside it). A conflicts/replaces on sunshine-base cannot work there:
+# --noconfirm answers N to "Remove sunshine-migration?" and replaces only fires in -Su.
+pkgname=sunshine-migration
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Transitional package: the migration files now ship in sunshine-base"
+arch=('any')
+url="https://github.com/tak0dan/SunshineOS"
+license=('GPL-3.0-or-later')
