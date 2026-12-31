@@ -1381,3 +1381,11 @@ not installed	no instalado
 Waiting for the network to come back (up to a minute)...	Esperando a que vuelva la red (hasta un minuto)...
 No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?	Aún no hay internet. [W] esperar más / [R] ejecutar la revisión igualmente / [S] omitirla?
 Health check skipped: run sunshine-update again when you are online.	Revisión omitida: ejecuta sunshine-update de nuevo cuando tengas conexión.
+--yes: restarting only the services that do not end your session:	--yes: reiniciando solo los servicios que no cierran tu sesión:
+Not restarted, because restarting them would end your session (login, desktop, apps):	No se reiniciaron, porque reiniciarlos cerraría tu sesión (inicio de sesión, escritorio, aplicaciones):
+These can be restarted without ending your session; programs that use them reconnect after a moment:	Se pueden reiniciar sin cerrar tu sesión; los programas que los usan se reconectan en un momento:
+These services were not restarted (no terminal to ask). Run sunshine-update again in a terminal, or restart the computer.	No se reiniciaron estos servicios (no hay terminal para preguntar). Ejecuta sunshine-update de nuevo en una terminal o reinicia el equipo.
+These services were not restarted. Run sunshine-update again in a terminal, or restart the computer.	No se reiniciaron estos servicios. Ejecuta sunshine-update de nuevo en una terminal o reinicia el equipo.
+They pick up the update at the next restart of the computer.	Aplicarán la actualización en el próximo reinicio del equipo.
+no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)	no se aplicó ninguna reparación de sunshine-health: no hay terminal para preguntar (ejecuta sudo sunshine-doctor --fix en una terminal o añade --yes)
+run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does	ejecuta sunshine-doctor --fix para repararlos (cada reparación se explica y se pregunta antes); sunshine-health explain ID dice qué hace una comprobación

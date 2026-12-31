@@ -1381,3 +1381,11 @@ not installed	не встановлено
 Waiting for the network to come back (up to a minute)...	Чекаю на повернення мережі (до хвилини)...
 No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?	Інтернету ще немає. [W] чекати далі / [R] все одно запустити перевірку / [S] пропустити?
 Health check skipped: run sunshine-update again when you are online.	Перевірку пропущено: запустіть sunshine-update знову, коли буде мережа.
+--yes: restarting only the services that do not end your session:	--yes: перезапускаю лише служби, які не завершують ваш сеанс:
+Not restarted, because restarting them would end your session (login, desktop, apps):	Не перезапущено, бо перезапуск завершив би ваш сеанс (вхід, стільницю, програми):
+These can be restarted without ending your session; programs that use them reconnect after a moment:	Їх можна перезапустити, не завершуючи сеанс; програми, що ними користуються, за мить підключаться знову:
+These services were not restarted (no terminal to ask). Run sunshine-update again in a terminal, or restart the computer.	Ці служби не перезапущено (немає термінала, щоб спитати). Запустіть sunshine-update ще раз у терміналі або перезавантажте комп'ютер.
+These services were not restarted. Run sunshine-update again in a terminal, or restart the computer.	Ці служби не перезапущено. Запустіть sunshine-update ще раз у терміналі або перезавантажте комп'ютер.
+They pick up the update at the next restart of the computer.	Вони застосують оновлення після наступного перезавантаження комп'ютера.
+no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)	жодного ремонту sunshine-health не застосовано: немає термінала, щоб спитати (запустіть sudo sunshine-doctor --fix у терміналі або додайте --yes)
+run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does	запустіть sunshine-doctor --fix, щоб їх виправити (кожне виправлення пояснюється й запитується заздалегідь); sunshine-health explain ID розповідає, що робить перевірка
