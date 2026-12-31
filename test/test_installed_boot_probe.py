@@ -285,3 +285,20 @@ def test_wait_for_greeter_gives_up_after_the_limit(tmp_path):
 
     assert not probe.wait_for_greeter({}, tmp_path, qvm=fake, sleep=lambda _: None, limit=30, step=10)
     assert len(n) == 3
+
+
+def test_failed_bootstrap_leaves_a_screenshot_of_the_console(tmp_path):
+    calls = []
+
+    def fake(args, env, timeout=0):
+        calls.append(args)
+        return subprocess.CompletedProcess([], 1 if args[0] == "user-ssh" else 0, "", "bootstrap command was not received")
+
+    case = {"firmware": "bios", "encryption": "off", "sun": "polaris", "moons": "none"}
+    try:
+        probe.login({}, case, "pass", "luks", tmp_path, qvm=fake, sleep=lambda _: None, tag="-2nd")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("login must fail")
+    assert ["shot", str(tmp_path / "installed-2nd-bootstrap-fail.png")] in calls
