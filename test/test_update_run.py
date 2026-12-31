@@ -165,8 +165,6 @@ class RestorePoints(unittest.TestCase):
             self.assertEqual((r.returncode, calls), (0, []))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class OneRestorePoint(unittest.TestCase):
@@ -338,3 +336,75 @@ class ReadOnlyUsr(unittest.TestCase):
             env = {"PATH": "/usr/bin:/bin", "SUNSHINE_READONLY": str(tool)}
             subprocess.run(["bash", "-c", block + "\nusr_close; usr_open; usr_close"], env=env, check=True)
             self.assertEqual(Path(d, "calls").read_text().split(), ["open", "close"])
+
+
+def script_func(name):
+    text = Path(SCRIPT).read_text()
+    start = text.index(f"{name}() {{")
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+    raise ValueError(name)
+
+
+class NetworkWait(unittest.TestCase):
+    """before the health check: wait for the network (bounded), then ask only a person at a terminal"""
+
+    def run_gate(self, online_after, tty, stdin="", yes=False, secs=0):
+        # online_after: sun_online succeeds from that call number on (0 = never)
+        with tempfile.TemporaryDirectory() as d:
+            body = (f'calls={d}/n; echo 0 > $calls\n'
+                    f'sun_online() {{ local n=$(( $(cat $calls) + 1 )); echo $n > $calls; [ {online_after} -gt 0 ] && [ $n -ge {online_after} ]; }}\n'
+                    f'loc() {{ printf "%s" "$*"; }}\nhave_tty() {{ {"true" if tty else "false"}; }}\n'
+                    + script_func("net_wait_once") + "\n" + script_func("wait_for_network") + "\nwait_for_network; echo RC=$?\n")
+            env = {"PATH": "/usr/bin:/bin", "SUNSHINE_NETWAIT_SECS": str(secs)}
+            if yes:
+                env["SUNSHINE_ASSUME_YES"] = "1"
+            r = subprocess.run(["bash", "-c", body.replace("\\n", "\n")], input=stdin, capture_output=True, text=True, env=env, timeout=60)
+            return r.stdout, int(Path(d, "n").read_text())
+
+    def test_online_at_once_prints_nothing_and_checks_once(self):
+        out, n = self.run_gate(1, True)
+        self.assertEqual((out.strip(), n), ("RC=0", 1))
+
+    def test_comes_up_during_the_wait(self):
+        out, _ = self.run_gate(2, True, secs=30)
+        self.assertIn("Waiting for the network", out)
+        self.assertTrue(out.strip().endswith("RC=0"))
+        self.assertNotIn("No internet yet", out)
+
+    def test_yes_waits_then_runs_anyway_without_asking(self):
+        out, _ = self.run_gate(0, True, yes=True)
+        self.assertNotIn("No internet yet", out)
+        self.assertTrue(out.strip().endswith("RC=0"))
+
+    def test_no_tty_never_asks_or_hangs(self):
+        out, _ = self.run_gate(0, False)
+        self.assertNotIn("No internet yet", out)
+        self.assertTrue(out.strip().endswith("RC=0"))
+
+    def test_prompt_skip_run_and_wait(self):
+        out, _ = self.run_gate(0, True, stdin="s")
+        self.assertIn("[W]ait more", out); self.assertTrue(out.strip().endswith("RC=1"))
+        out, _ = self.run_gate(0, True, stdin="r")
+        self.assertTrue(out.strip().endswith("RC=0"))
+        out, _ = self.run_gate(3, True, stdin="\nw", secs=0)      # Enter/w = wait more, the network arrives on the 3rd check
+        self.assertTrue(out.strip().endswith("RC=0"))
+        self.assertEqual(out.count("No internet yet"), 2)
+
+    def test_closed_input_runs_the_check_instead_of_looping(self):
+        out, _ = self.run_gate(0, True, stdin="")
+        self.assertTrue(out.strip().endswith("RC=0"))
+
+    def test_health_step_uses_the_gate(self):
+        text = Path(SCRIPT).read_text()
+        self.assertIn('if wait_for_network; then /usr/local/bin/sunshine-doctor --fix --quiet', text)
+
+
+if __name__ == "__main__":
+    unittest.main()

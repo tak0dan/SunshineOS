@@ -799,6 +799,35 @@ trim_restore_points() {   # every rebuilt package adds a before/after pair: one 
   snapper -c root cleanup number >/dev/null 2>&1 && ok "$(loc "Old restore points cleaned up (the newest ones are kept)")"
   return 0
 }
+# wait_for_network: the restarts above drop Wi-Fi for a moment, so the health check would see "no internet". Waits (bounded) with the shared
+# sun_online check; nm-online only helps to sleep until NetworkManager reports a link. Returns 0 = run the check, 1 = skip it.
+net_wait_once() {
+  local limit=${SUNSHINE_NETWAIT_SECS:-60} t0=$SECONDS
+  case $limit in ''|*[!0-9]*) limit=60;; esac
+  sun_online && return 0
+  printf '%s\n' "$(loc "Waiting for the network to come back (up to a minute)...")"
+  while [ $((SECONDS - t0)) -lt "$limit" ]; do
+    if command -v nm-online >/dev/null 2>&1; then nm-online -q -t 5 >/dev/null 2>&1 || true; else sleep 3; fi
+    sun_online && return 0
+  done
+  return 1
+}
+wait_for_network() {
+  local a=
+  net_wait_once && return 0
+  # no person to ask (--yes, unattended, no terminal): the wait was the whole offer, the check runs as before
+  { [ -z "${SUNSHINE_ASSUME_YES:-}" ] && have_tty; } || return 0
+  while :; do
+    printf '%s ' "$(loc "No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?")"
+    read -n 1 -r a || a=r   # a closed input must not loop: run the check
+    echo
+    case ${a,,} in
+      r) return 0 ;;
+      s) return 1 ;;
+      *) net_wait_once && return 0 ;;
+    esac
+  done
+}
 mark_update_finished() {   # what the update's own health step installed after the full upgrade (btrfsmaintenance ...) is not a partial upgrade
   [ -w "${SUNSHINE_PACMAN_LOG:-/var/log/pacman.log}" ] || return 0
   [ -z "$(pacman -Qu 2>/dev/null | grep -v '\[ignored\]$')" ] || return 0      # something is still pending: nothing to declare
@@ -813,7 +842,7 @@ SUNSHINE_APPS_NOPROMPT=1 /usr/local/bin/sunshine-apps apply                     
 trim_restore_points
 mark_update_finished       # before the health check, which would call the git builds installed after the database refresh a partial upgrade
 say "Health check"
-/usr/local/bin/sunshine-doctor --fix --quiet || true
+if wait_for_network; then /usr/local/bin/sunshine-doctor --fix --quiet || true; else bad "$(loc "Health check skipped: run sunshine-update again when you are online.")"; fi
 mark_update_finished
 [ -n "${REAL_USER:-}" ] && { sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check seen; sudo -u "$REAL_USER" /usr/local/bin/sunshine-update-check --quiet; } >/dev/null 2>&1
 if [ "$SUN_NIGHT" = 1 ]; then ok "$(t all_done_night "All done for tonight")"; else ok "$(t all_done "All done")"; fi

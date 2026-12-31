@@ -608,3 +608,6 @@ Build and install it? [y/N] 	Bauen und installieren? [y/N]
 Nothing was installed.	Es wurde nichts installiert.
 Installed. Remove it later with:	Installiert. Später entfernen mit:
 The build or the install failed; the recipe was kept for a look.	Bauen oder Installieren ist fehlgeschlagen; das Rezept wurde zum Ansehen behalten.
+Waiting for the network to come back (up to a minute)...	Wartet, bis das Netzwerk wieder da ist (bis zu einer Minute)...
+No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?	Noch kein Internet. [W] weiter warten / [R] Prüfung trotzdem starten / [S] überspringen?
+Health check skipped: run sunshine-update again when you are online.	Prüfung übersprungen: Führe sunshine-update erneut aus, sobald du online bist.

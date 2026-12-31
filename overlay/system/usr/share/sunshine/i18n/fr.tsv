@@ -1378,3 +1378,6 @@ nothing selected: nothing pulled, nothing applied	rien de sélectionné : rien n
 Pull and apply the Sunshine visuals for:	Télécharger et appliquer l'apparence Sunshine pour :
 number to toggle, a=all, n=none, Enter=apply: 	numéro pour basculer, a=tout, n=rien, Entrée=appliquer : 
 not installed	non installé
+Waiting for the network to come back (up to a minute)...	Attente du retour du réseau (jusqu'à une minute)...
+No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?	Pas encore d'internet. [W] attendre / [R] lancer quand même la vérification / [S] l'ignorer ?
+Health check skipped: run sunshine-update again when you are online.	Vérification ignorée : relancez sunshine-update une fois en ligne.

@@ -1378,3 +1378,6 @@ nothing selected: nothing pulled, nothing applied	нічого не вибран
 Pull and apply the Sunshine visuals for:	Завантажити й застосувати вигляд Sunshine для:
 number to toggle, a=all, n=none, Enter=apply: 	номер — перемкнути, a=усе, n=нічого, Enter=застосувати: 
 not installed	не встановлено
+Waiting for the network to come back (up to a minute)...	Чекаю на повернення мережі (до хвилини)...
+No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?	Інтернету ще немає. [W] чекати далі / [R] все одно запустити перевірку / [S] пропустити?
+Health check skipped: run sunshine-update again when you are online.	Перевірку пропущено: запустіть sunshine-update знову, коли буде мережа.
