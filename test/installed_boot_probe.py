@@ -115,7 +115,7 @@ def user_ssh_budget(env: dict[str, str], attempts: int = 3) -> int:
     """Seconds user-ssh may take. qvm types the ~170-character bootstrap command key by key (QVM_KEY_DELAY seconds each, 0.6 on a loaded host:
     ~100 s per attempt), then waits 15 s for the host to see the request; a flat 180 s ended s2-02e's second login after two attempts."""
     delay = float(env.get("QVM_KEY_DELAY", "0.05") or 0.05)
-    per_attempt = 40 + 170 * delay + 15
+    per_attempt = 40 + 170 * delay + 45 + 90   # + the host-request wait (45) and the shell settling (up to 90) of the text-console path
     return int(attempts * per_attempt + 45 + 60 + 30)   # + completion wait, sshd wait, slack
 
 

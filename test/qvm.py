@@ -233,6 +233,29 @@ def shell_independent(args):
     return ["bash -c " + shlex.quote(args[0])] if len(args) == 1 else args
 
 
+TTY_REQUEST_WAIT = 45
+
+
+def settle(timeout=90, quiet=4, interval=2):
+    """Wait until the screen stops changing (a console prompt or desktop that finished drawing), at most `timeout` seconds.
+    A blinking text cursor alternates between two pictures, so "settled" means the last few pictures are at most two distinct ones."""
+    import hashlib
+    path = D / "settle.png"
+    window, recent, waited = quiet // interval + 2, [], 0
+    while waited < timeout:
+        time.sleep(interval)
+        waited += interval
+        try:
+            screenshot(str(path))
+            recent.append(hashlib.sha256(path.read_bytes()).hexdigest())
+        except (OSError, SystemExit):
+            recent.append(None)
+        recent = recent[-window:]
+        if len(recent) == window and None not in recent and len(set(recent)) <= 2:
+            return True
+    return False
+
+
 def live_ssh(password=None):
     """Type one command into a terminal that fetches this host's key and starts sshd. The live user has passwordless sudo;
     on an installed system the logged-in user's sudo password is sent only after the bootstrap command reaches the host."""
@@ -269,15 +292,25 @@ def live_ssh(password=None):
     # fetches the script; after that, never retype an installed-system password.
     ok = False
     try:
-        for _ in range(LIVE_SSH_ATTEMPTS):
-            if password is not None and os.environ.get("QVM_TTY") == "1":
+        tty = password is not None and os.environ.get("QVM_TTY") == "1"
+        for attempt in range(LIVE_SSH_ATTEMPTS):
+            if tty:
                 # A text console needs no window focus: first-login windows (Sunshine Store) swallow KRunner/Konsole typing.
-                send(["ctrl", "alt", "f3"])
-                time.sleep(6)
-                type_text(os.environ.get("QVM_TTY_USER", "tester") + "\n")
-                time.sleep(3)
-                type_text(password + "\n")
-                time.sleep(8)
+                if attempt == 0 or attempt == LIVE_SSH_ATTEMPTS - 1:
+                    # the credentials go in at the first attempt and, as a last resort, after logging the shell out (Ctrl+D): a login
+                    # typed into an already logged-in shell (s2-03f) lands in fish as text
+                    if attempt:
+                        send(["ctrl", "c"])
+                        send(["ctrl", "d"])
+                    send(["ctrl", "alt", "f3"])
+                    time.sleep(6)
+                    type_text(os.environ.get("QVM_TTY_USER", "tester") + "\n")
+                    time.sleep(3)
+                    type_text(password + "\n")
+                    settle()   # the shell greets with a heavy prompt (fastfetch on Polaris): typing into it too early garbles the command
+                else:
+                    send(["ctrl", "c"])   # logged in already: drop the half-typed line, retype only the command
+                    time.sleep(1)
             else:
                 send(["alt", "spc"])
                 time.sleep(2)
@@ -289,7 +322,7 @@ def live_ssh(password=None):
             sudo = "sudo -S sh" if password is None else f"printf '%s\\n' {shlex.quote(password)} | sudo -S -p '' sh"
             type_text("curl -fsS http://10.0.2.2:%d/boot -o /tmp/sunshine-qvm-bootstrap.sh && " % server.server_port
                       + sudo + " /tmp/sunshine-qvm-bootstrap.sh\n")
-            if not requested.wait(15):
+            if not requested.wait(TTY_REQUEST_WAIT if tty else 15):   # the host's own request flag, not a fixed look at the screen
                 continue
             if not completed.wait(45):
                 raise SystemExit("qvm: bootstrap command did not complete")

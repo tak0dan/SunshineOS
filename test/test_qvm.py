@@ -110,6 +110,7 @@ def _fake_desktop(monkeypatch, ssh_results, *, password=None, request_after=1):
     monkeypatch.setattr(QVM, "type_text", type_text)
     monkeypatch.setattr(QVM, "new_event", Event)
     monkeypatch.setattr(QVM.time, "sleep", lambda s: None)
+    monkeypatch.setattr(QVM, "settle", lambda *a, **k: sent.append("settle") or True)
     monkeypatch.setattr(QVM, "wait_ssh", lambda s: next(results))
     return typed, sent
 
@@ -270,3 +271,48 @@ def test_devloop_tree_overlays_packages_then_checkout_and_leaves_files_world_rea
     assert (tree / "usr/share/x/a").read_text() == "package" and not (tree / ".PKGINFO").exists()
     assert (tree / "usr/local/bin/sunshine-install").is_file()
     assert all(p.stat().st_mode & 0o004 for p in tree.rglob("*") if not p.is_symlink())
+
+
+def test_tty_bootstrap_logs_in_once_and_retries_with_only_the_command(tmp_path, monkeypatch):
+    """s2-03f: attempts 2 and 3 typed the user name and password into the already logged-in fish."""
+    import pytest
+
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setenv("QVM_TTY", "1")
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
+    typed, sent = _fake_desktop(monkeypatch, [], password="secret", request_after=QVM.LIVE_SSH_ATTEMPTS + 1)
+    with pytest.raises(SystemExit, match="bootstrap command was not received"):
+        QVM.live_ssh("secret")
+    assert typed.count("tester\n") == 2 and typed.count("secret\n") == 2       # first attempt and the last-resort relogin only
+    assert sent.count("settle") == 2                                           # the shell is awaited after each login
+    assert sent.index(["ctrl", "c"]) < sent.index(["ctrl", "d"])
+    commands = [t for t in typed if "/boot -o" in t]
+    assert len(commands) == QVM.LIVE_SSH_ATTEMPTS
+    assert typed[:2] == ["tester\n", "secret\n"] and "/boot -o" in typed[2]    # the command follows the login directly
+
+
+def test_tty_bootstrap_waits_on_the_host_request_flag_for_longer_than_the_desktop_path(tmp_path, monkeypatch):
+    waits = []
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setenv("QVM_TTY", "1")
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
+    typed, sent = _fake_desktop(monkeypatch, [True], password="secret")
+    real = QVM.new_event
+    class Ev(real):
+        def wait(self, t):
+            waits.append(t)
+            return True
+    monkeypatch.setattr(QVM, "new_event", Ev)
+    QVM.live_ssh("secret")
+    assert QVM.TTY_REQUEST_WAIT in waits and QVM.TTY_REQUEST_WAIT > 15
+
+
+def test_settle_accepts_a_blinking_cursor_but_not_a_screen_that_keeps_changing(tmp_path, monkeypatch):
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    monkeypatch.setattr(QVM.time, "sleep", lambda s: None)
+    frames = iter(["a", "b"] * 20)
+    monkeypatch.setattr(QVM, "screenshot", lambda p: pathlib.Path(p).write_bytes(next(frames).encode()))
+    assert QVM.settle() is True
+    changing = iter(str(n) for n in range(1000))
+    monkeypatch.setattr(QVM, "screenshot", lambda p: pathlib.Path(p).write_bytes(next(changing).encode()))
+    assert QVM.settle(timeout=20) is False
