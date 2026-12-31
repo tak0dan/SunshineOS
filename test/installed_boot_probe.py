@@ -193,6 +193,11 @@ def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.s
         sleep(2)
     login = qvm(["user-ssh", password], env, timeout=user_ssh_budget(env))
     if login.returncode:
+        # what the bootstrap left on screen (the text console it typed into): the update path's second boot had no evidence of this (s2-02h/s2-03i)
+        try:
+            qvm(["shot", str(artifact_dir / f"installed{tag}-bootstrap-fail.png")], env, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
         raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
 
 
