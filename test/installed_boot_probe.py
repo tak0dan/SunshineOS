@@ -60,6 +60,8 @@ SUN_CHECKS = {
         "timeout 900 sunshine-declare plan",
         "timeout 900 sunshine-declare apply",
         "timeout 300 sunshine-declare status --quiet",
+        # A fresh system has one declaration and so nothing to go back to; like `nixos-rebuild --rollback` without a previous generation, `rollback` then fails on purpose. Make a generation first: declare a package every Sirius already has (bash), then roll that back.
+        "timeout 900 sunshine-declare add pacman bash",
         "timeout 900 sunshine-declare rollback",
         "timeout 900 sunshine-declare apply",
         "timeout 300 sunshine-declare status --quiet",
@@ -117,6 +119,34 @@ def user_ssh_budget(env: dict[str, str], attempts: int = 3) -> int:
     return int(attempts * per_attempt + 45 + 60 + 30)   # + completion wait, sshd wait, slack
 
 
+def greeter_shown(png: pathlib.Path) -> bool:
+    """True when the screenshot is the graphical greeter: the text console (boot messages) and a black screen have a handful of colours, the greeter's wallpaper thousands.
+    Without Pillow or a readable file nothing can be judged, and the fixed boot wait stands alone (True)."""
+    try:
+        from PIL import Image
+        with Image.open(png) as image:
+            return image.convert("RGB").getcolors(256) is None
+    except ImportError:
+        return True
+    except OSError:
+        return True
+
+
+def wait_for_greeter(env, artifact_dir, *, qvm, sleep=time.sleep, limit=None, step=10):
+    """The fixed boot wait is a guess: a slow first boot (AppArmor profile load, first-boot services, a loaded host) was still on the text console after
+    90 s in s2-10a/s2-11a, and the password was typed into it. Poll screenshots until the greeter shows, for at most `limit` seconds (SUNSHINE_GREETER_WAIT, 600)."""
+    limit = int(os.environ.get("SUNSHINE_GREETER_WAIT", "600")) if limit is None else limit
+    probe_png = artifact_dir / "installed-greeter-wait.png"
+    waited = 0
+    while waited < limit:
+        shot = qvm(["shot", str(probe_png)], env, timeout=30)
+        if not shot.returncode and greeter_shown(probe_png):
+            return True
+        sleep(step)
+        waited += step
+    return False
+
+
 def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.sleep, boot_wait=90, unlock_wait=20, tag=""):
     """From a freshly started installed guest to a root SSH channel: unlock LUKS, wait, log in on the greeter, run user-ssh.
     tag ("" or e.g. "-2nd") names the evidence files. Raises RuntimeError / TimeoutExpired on failure."""
@@ -126,6 +156,7 @@ def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.s
         if typed.returncode:
             raise RuntimeError(typed.stderr or "could not type LUKS passphrase")
     sleep(boot_wait)
+    wait_for_greeter(env, artifact_dir, qvm=qvm, sleep=sleep)
     # sunshine-sddm-sunrise hides its controls after inactivity. Wake the
     # greeter over an empty corner before saving evidence and typing.
     awakened = qvm(["click", "20", "20"], env, timeout=30)
