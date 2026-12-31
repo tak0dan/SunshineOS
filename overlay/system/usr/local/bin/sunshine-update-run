@@ -764,27 +764,91 @@ fi
 if command -v flatpak >/dev/null && flatpak remotes 2>/dev/null | grep -q .; then
   say "Updating Flatpak apps"; flatpak update -y --noninteractive || true; flatpak repair --noninteractive >/dev/null 2>&1 || true
 fi
-AUR_NETWORK_FAILED=
+AUR_NETWORK_FAILED=; AUR_DECLINED=
+# paru/yay messages that mean "the network failed", not "the user said no" or "the build broke"
+AUR_NET_RE='error sending request|Connection reset|Connection timed out|Could not resolve|failed to connect|[Oo]peration timed out|Temporary failure in name resolution|Network is unreachable|curl: \([0-9]+\)|hyper::|reqwest'
 aur_network_down() {   # the AUR RPC endpoint is the same service paru queries for updates
   ! sudo -u "$REAL_USER" curl -fsS --max-time 12 "https://aur.archlinux.org/rpc/?v=5&type=info&arg=paru" >/dev/null 2>&1
+}
+aur_notify() {   # a desktop notice for the person at the machine, when there is a session and notify-send
+  command -v notify-send >/dev/null && command -v loginctl >/dev/null || return 0
+  local s uid u
+  for s in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+    [ "$(loginctl show-session "$s" -p Remote --value 2>/dev/null)" = no ] || continue
+    uid=$(loginctl show-session "$s" -p User --value); u=$(id -nu "$uid" 2>/dev/null) || continue
+    timeout 2 runuser -u "$u" -- env "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" notify-send -a "Sunshine OS" "$1" "$2" >/dev/null 2>&1
+  done
+  return 0
+}
+aur_kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do aur_kill_tree "$c"; done; kill -TERM "$1" 2>/dev/null; return 0; }
+# aur_watch LOG: while the AUR program sits at a question (the last line of its output is a y/N prompt) and nothing is typed or printed:
+# a reminder every SUNSHINE_PROMPT_REMIND seconds (120) and a desktop notice; after SUNSHINE_PROMPT_TIMEOUT seconds (900) the question
+# is answered No by ending the program (never Yes). LOG.timeout tells the caller.
+aur_watch() {
+  local log=$1 remind=${SUNSHINE_PROMPT_REMIND:-120} limit=${SUNSHINE_PROMPT_TIMEOUT:-900} idle next
+  case $remind in ''|*[!0-9]*) remind=120;; esac; case $limit in ''|*[!0-9]*) limit=900;; esac
+  next=$remind
+  while sleep "${SUNSHINE_PROMPT_POLL:-5}"; do
+    [ -f "$log" ] || continue
+    idle=$(( $(date +%s) - $(stat -c %Y "$log" 2>/dev/null || date +%s) ))
+    if ! tail -c 400 "$log" | tr -d '\r' | tail -n 1 | grep -qE '\[[yYnN]/[yYnN]\]|\([yYnN]/[yYnN]\)|\[[Nn]one\]'; then next=$remind; continue; fi
+    if [ "$idle" -ge "$limit" ]; then : > "$log.timeout"; for idle in $(pgrep -f -- "$log"); do aur_kill_tree "$idle"; done; return 0; fi
+    if [ "$idle" -ge "$next" ]; then
+      next=$((idle + remind))
+      printf '\n%s\n' "$(loc "Still waiting for your answer to the AUR question above. Nothing changes until you answer; no answer means No.")" >&2
+      aur_notify "$(loc "The Sunshine OS update is waiting for you")" "$(loc "The AUR review needs an answer in the terminal.")"
+    fi
+  done
+}
+# aur_run COMMAND...: runs it in a terminal of its own (script), so its questions work and its output is kept in AUR_LOG
+aur_run() {
+  local cmd watcher rc
+  : > "$AUR_LOG"; rm -f "$AUR_LOG.timeout"
+  printf -v cmd '%q ' "$@"
+  aur_watch "$AUR_LOG" & watcher=$!
+  script -qefc "$cmd" "$AUR_LOG"; rc=$?
+  kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null
+  return $rc
+}
+# aur_step COMMAND...: 0 = updated or nothing to do; 1 = it did not (AUR_NETWORK_FAILED or AUR_DECLINED says why). Never ends the update.
+# Only a network failure is tried again (SUNSHINE_AUR_TRIES, 3): not a declined question, not a failed build.
+aur_step() {
+  local tries=${SUNSHINE_AUR_TRIES:-3} n=0 rc
+  case $tries in ''|*[!0-9]*|0) tries=3;; esac
+  AUR_LOG=$(mktemp)
+  while :; do
+    n=$((n + 1))
+    aur_run "$@"; rc=$?
+    if [ ! -f "$AUR_LOG.timeout" ] && [ "$rc" = 0 ]; then rm -f "$AUR_LOG"; return 0; fi
+    if [ -f "$AUR_LOG.timeout" ]; then
+      bad "$(loc "The AUR review waited too long for an answer: treated as No. The rest of the update continues; run sunshine-update again to review the changes.")"
+      ul_journal foreign failed "AUR question unanswered"
+      AUR_DECLINED=1; break
+    fi
+    if grep -qE "$AUR_NET_RE" "$AUR_LOG" || aur_network_down; then
+      if [ "$n" -lt "$tries" ]; then
+        bad "$(loc "AUR step: network error, trying again") ($n/$tries)"
+        sleep $(( ${SUNSHINE_AUR_BACKOFF:-5} * n ))
+        continue
+      fi
+      bad "$(loc "AUR step skipped: network error. The rest of the update continues; run sunshine-update again later.")"
+      ul_journal foreign failed "AUR unreachable"
+      AUR_NETWORK_FAILED=1; break
+    fi
+    bad "$(loc "AUR changes were not accepted (or a build failed). The rest of the update continues; run sunshine-update again to review them.")"
+    ul_journal foreign failed "AUR changes not accepted"
+    AUR_DECLINED=1; break
+  done
+  rm -f "$AUR_LOG" "$AUR_LOG.timeout"
+  return 1
 }
 aurh=$(command -v paru || command -v yay || true)
 if [ -n "$aurh" ] && [ -n "${REAL_USER:-}" ] && [ -z "$UNATTENDED" ]; then   # AUR builds run arbitrary code: never unattended
   say "Reviewing AUR (community) package changes"
   if [ "$(basename "$aurh")" = paru ]; then
-    sudo -u "$REAL_USER" "$aurh" -Sua --review --needed; aur_rc=$?
+    aur_step sudo -u "$REAL_USER" "$aurh" -Sua --review --needed || true
   else
-    sudo -u "$REAL_USER" "$aurh" -Sua --diffmenu --answerdiff=All --needed; aur_rc=$?
-  fi
-  if [ "$aur_rc" != 0 ]; then
-    if aur_network_down; then
-      bad "The AUR could not be reached (network error): AUR packages were not updated; the rest of the update continues. Run sunshine-update again when the connection is back."
-      ul_journal foreign failed "AUR unreachable"
-      AUR_NETWORK_FAILED=1
-    else
-      bad "AUR update canceled or failed; review the PKGBUILD changes and run sunshine-update again."
-      finish 1
-    fi
+    aur_step sudo -u "$REAL_USER" "$aurh" -Sua --diffmenu --answerdiff=All --needed || true
   fi
 fi
 
@@ -878,5 +942,5 @@ fi
 if [ "$SUN_NIGHT" = 1 ]; then sun_success_anim "$(t update_done_night "Rest well, sunshine 🌙")"; else sun_success_anim "$(t update_done "System updated")"; fi
 cozy_done
 ul_state_set done; ul_journal health succeeded run-done "${migrate_failed:-0}"
-run_rc=${migrate_failed:-0}; [ -z "$AUR_NETWORK_FAILED" ] || run_rc=1
-finish "$run_rc"   # a failed migration or unreachable AUR did not stop the update, but the run did not fully succeed
+run_rc=${migrate_failed:-0}; [ -z "$AUR_NETWORK_FAILED$AUR_DECLINED" ] || run_rc=1
+finish "$run_rc"   # a failed migration, an unreachable AUR or an AUR step that was not accepted did not stop the update, but the run did not fully succeed

@@ -1389,3 +1389,10 @@ These services were not restarted. Run sunshine-update again in a terminal, or r
 They pick up the update at the next restart of the computer.	Aplicarán la actualización en el próximo reinicio del equipo.
 no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)	no se aplicó ninguna reparación de sunshine-health: no hay terminal para preguntar (ejecuta sudo sunshine-doctor --fix en una terminal o añade --yes)
 run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does	ejecuta sunshine-doctor --fix para repararlos (cada reparación se explica y se pregunta antes); sunshine-health explain ID dice qué hace una comprobación
+AUR changes were not accepted (or a build failed). The rest of the update continues; run sunshine-update again to review them.	No se aceptaron los cambios de AUR (o falló una compilación). El resto de la actualización continúa; ejecuta sunshine-update de nuevo para revisarlos.
+AUR step skipped: network error. The rest of the update continues; run sunshine-update again later.	Paso de AUR omitido: error de red. El resto de la actualización continúa; ejecuta sunshine-update de nuevo más tarde.
+AUR step: network error, trying again	Paso de AUR: error de red, reintentando
+Still waiting for your answer to the AUR question above. Nothing changes until you answer; no answer means No.	Sigo esperando tu respuesta a la pregunta de AUR de arriba. No cambia nada hasta que respondas; sin respuesta es No.
+The AUR review needs an answer in the terminal.	La revisión de AUR necesita una respuesta en la terminal.
+The AUR review waited too long for an answer: treated as No. The rest of the update continues; run sunshine-update again to review the changes.	La revisión de AUR esperó demasiado una respuesta: se toma como No. El resto de la actualización continúa; ejecuta sunshine-update de nuevo para revisar los cambios.
+The Sunshine OS update is waiting for you	La actualización de Sunshine OS te está esperando
