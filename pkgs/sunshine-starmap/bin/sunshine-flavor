@@ -300,6 +300,30 @@ def installed_size_bytes(info):
     return int(float(match.group(1)) * scale)
 
 
+DOWNLOAD_FAILED = re.compile(r"download library error|failed retrieving|failed to retrieve some files|Connection timed out", re.I)
+
+
+def sync_databases():
+    """pacman -Sy with the same download policy as sunshine-update-run: no download timeout, SUNSHINE_DOWNLOAD_TRIES tries
+    (default 3), the mirror list ranked again between tries, and a retry only for a failed download."""
+    try:
+        tries = max(1, int(os.environ.get("SUNSHINE_DOWNLOAD_TRIES", "3")))
+    except ValueError:
+        tries = 3
+    for attempt in range(1, tries + 1):
+        done = subprocess.run(["pacman", "-Sy", "--noconfirm", "--disable-download-timeout"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        if not done.returncode:
+            return
+        err = getattr(done, "stderr", "") or ""
+        sys.stderr.write(err)
+        if attempt == tries or not DOWNLOAD_FAILED.search(err):
+            break
+        print(f"sunshine-flavor: a download failed; refreshing the mirrors and trying again ({attempt}/{tries})", file=sys.stderr)
+        if shutil.which("sunshine-mirrors"):
+            subprocess.run(["sunshine-mirrors", "refresh", "all", "--now"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    raise SystemExit("sunshine-flavor: package database refresh failed; no disk changes were made")
+
+
 def estimate(ident, moon_ids):
     """Print a conservative package disk estimate in bytes before the installer changes the disk."""
     known = flavors()
@@ -314,8 +338,7 @@ def estimate(ident, moon_ids):
     if not packages or not reachable():
         print("offline:0")
         return
-    if subprocess.run(["pacman", "-Sy", "--noconfirm"], stdout=subprocess.DEVNULL).returncode:
-        raise SystemExit("sunshine-flavor: package database refresh failed; no disk changes were made")
+    sync_databases()
     env = dict(os.environ, LC_ALL="C")
     # This runs against the live ISO's pacman database, but the eventual install
     # runs in the copied target root.  --needed would omit anything already

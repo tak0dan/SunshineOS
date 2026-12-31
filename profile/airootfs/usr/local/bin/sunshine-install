@@ -212,7 +212,7 @@ estimate_flavor_packages() {
     # an unknown Sun is not a network problem: say so (an ISO older than the Sun, or a Sun that is not released yet)
     if grep -q "unknown or unreleased Sun" "$err"; then rm -f "$err"; die "The Sun '$FLAVOR' is unknown or not released in this installer image. No disk changes have been made. Use a newer image or another Sun."; fi
     cat "$err" >&2; rm -f "$err"
-    die "Could not estimate the selected Sun and Moon packages. No disk changes have been made. Check internet access and try again."
+    die "Could not estimate the selected Sun and Moon packages. No disk changes have been made. Check internet access, then run sunshine-install again (the download was already retried 3 times with fresh mirrors)."
   }
   rm -f "$err"
   case "$estimate" in
