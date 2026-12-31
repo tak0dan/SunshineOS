@@ -1381,3 +1381,11 @@ not installed	non installé
 Waiting for the network to come back (up to a minute)...	Attente du retour du réseau (jusqu'à une minute)...
 No internet yet. [W]ait more / [R]un the health check anyway / [S]kip it?	Pas encore d'internet. [W] attendre / [R] lancer quand même la vérification / [S] l'ignorer ?
 Health check skipped: run sunshine-update again when you are online.	Vérification ignorée : relancez sunshine-update une fois en ligne.
+--yes: restarting only the services that do not end your session:	--yes : je ne redémarre que les services qui ne ferment pas votre session :
+Not restarted, because restarting them would end your session (login, desktop, apps):	Non redémarrés, car les redémarrer fermerait votre session (connexion, bureau, applications) :
+These can be restarted without ending your session; programs that use them reconnect after a moment:	Ils peuvent être redémarrés sans fermer votre session ; les programmes qui les utilisent se reconnectent après un instant :
+These services were not restarted (no terminal to ask). Run sunshine-update again in a terminal, or restart the computer.	Ces services n'ont pas été redémarrés (pas de terminal pour demander). Relancez sunshine-update dans un terminal ou redémarrez l'ordinateur.
+These services were not restarted. Run sunshine-update again in a terminal, or restart the computer.	Ces services n'ont pas été redémarrés. Relancez sunshine-update dans un terminal ou redémarrez l'ordinateur.
+They pick up the update at the next restart of the computer.	Ils appliqueront la mise à jour au prochain redémarrage de l'ordinateur.
+no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)	aucune réparation de sunshine-health n'a été appliquée : il n'y a pas de terminal pour demander (lancez sudo sunshine-doctor --fix dans un terminal, ou ajoutez --yes)
+run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does	lancez sunshine-doctor --fix pour les réparer (chaque réparation est expliquée et demandée avant) ; sunshine-health explain ID indique ce que fait un contrôle
