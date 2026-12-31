@@ -315,3 +315,26 @@ echo "AF=${{AUR_NETWORK_FAILED:-}}"
         r, j = self.run_aur(0, 1)
         self.assertNotIn("BAD", r.stdout)
         self.assertIn("AF=", r.stdout)
+
+
+class ReadOnlyUsr(unittest.TestCase):
+    """s2-26 (Betelgeuse): pacman checks free space before its pre-transaction hooks, so a read-only /usr must be opened by the updater itself."""
+
+    def test_usr_is_opened_before_every_transaction_and_closed_on_exit(self):
+        text = Path(SCRIPT).read_text()
+        self.assertIn('"$USR_RO" open', text)
+        self.assertIn("usr_close; progress RESULT", text)
+        before_su = text[:text.index("cmd=(pacman -Su")]
+        self.assertTrue(before_su.rstrip().endswith("usr_open   # the 99 hook closed it after the last transaction"))
+        self.assertLess(text.index("\nusr_open\nul_keyring"), text.index("cmd=(pacman -Su"))
+
+    def test_helpers_open_and_close_through_the_tool(self):
+        text = Path(SCRIPT).read_text()
+        start = text.index("USR_RO=")
+        block = text[start:text.index("self_update() {", start)]
+        with tempfile.TemporaryDirectory() as d:
+            tool = Path(d, "ro")
+            tool.write_text(f'#!/bin/sh\necho "$1" >> {d}/calls\n'); tool.chmod(0o755)
+            env = {"PATH": "/usr/bin:/bin", "SUNSHINE_READONLY": str(tool)}
+            subprocess.run(["bash", "-c", block + "\nusr_close; usr_open; usr_close"], env=env, check=True)
+            self.assertEqual(Path(d, "calls").read_text().split(), ["open", "close"])
