@@ -14,11 +14,13 @@ def field(name):
     return re.search(rf"^{name}=\((.*?)\)", PKG, re.M | re.S).group(1)
 
 
-def test_base_replaces_the_standalone_package():
+def test_base_carries_the_migration_tool_and_pulls_the_transitional_package():
+    # the standalone package is folded into base; an empty transitional sunshine-migration>=0.2.0 stays as a
+    # dependency so an old updater's targeted `pacman -S sunshine-base` upgrades it instead of hitting a conflict
     for f in ("provides", "conflicts", "replaces"):
-        assert "sunshine-migration" in field(f), f
-    assert "'sunshine-migration'" not in field("depends")
-    assert not (R / "pkgs/sunshine-migration").exists()
+        assert "sunshine-migration" not in field(f), f
+    assert "sunshine-migration>=0.2.0" in field("depends")
+    assert (R / "pkgs/sunshine-migration/PKGBUILD").is_file()
     assert "sunshine-migration" not in (R / "profile/packages.x86_64").read_text().split()
 
 
