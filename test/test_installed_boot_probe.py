@@ -33,7 +33,8 @@ def test_bios_boot_uses_user_ssh_and_verifies_installed_guest(tmp_path):
     calls = []
 
     def fake(args, env, timeout=0):
-        calls.append(args)
+        if args[:1] != ["shot"] or not args[1].endswith("greeter-wait.png"):   # the greeter poll is tested on its own
+            calls.append(args)
         return ok("verified")
 
     case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
@@ -57,7 +58,8 @@ def test_uefi_encrypted_boot_unlocks_before_user_login(tmp_path):
     calls = []
 
     def fake(args, env, timeout=0):
-        calls.append(args)
+        if args[:1] != ["shot"] or not args[1].endswith("greeter-wait.png"):
+            calls.append(args)
         return ok()
 
     case = {"firmware": "uefi", "encryption": "on", "sun": "sol", "moons": "none"}
@@ -208,6 +210,13 @@ def test_sirius_checks_run_doctor_health_and_the_declare_cycle_only_for_sirius()
     assert "sunshine-declare" not in probe.verifier_command({"sun": "eliz", "moons": "none"})
 
 
+def test_sirius_rollback_is_preceded_by_a_change_so_a_generation_exists():
+    commands = probe.sun_checks("sirius")
+    add = next(i for i, c in enumerate(commands) if "sunshine-declare add pacman" in c)
+    rollback = next(i for i, c in enumerate(commands) if "sunshine-declare rollback" in c)
+    assert add < rollback
+
+
 def test_sirius_check_fails_on_a_failing_command_and_on_a_traceback(tmp_path):
     import subprocess
     commands = probe.sun_checks("sirius")
@@ -228,3 +237,51 @@ def test_sirius_check_fails_on_a_failing_command_and_on_a_traceback(tmp_path):
     (tmp_path / "sunshine-declare").write_text('#!/bin/bash\n[ "$1" = apply ] && exit 3; exit 0\n')
     bad = run()
     assert bad.returncode == 1 and "failed: timeout 900 sunshine-declare apply" in bad.stderr
+
+
+def _png(path, colours):
+    from PIL import Image
+    image = Image.new("RGB", (64, 64))
+    image.putdata([(i % 256, (i // 256) % 256, i % 7) for i in range(64 * 64)] if colours > 3 else [(0, 0, 0)] * 4096)
+    image.save(path)
+
+
+def test_greeter_shown_tells_the_graphical_greeter_from_console_and_black(tmp_path):
+    pytest = __import__("pytest")
+    pytest.importorskip("PIL")
+    _png(tmp_path / "black.png", 1)
+    _png(tmp_path / "wall.png", 4000)
+    assert not probe.greeter_shown(tmp_path / "black.png")
+    assert probe.greeter_shown(tmp_path / "wall.png")
+    assert probe.greeter_shown(tmp_path / "missing.png")   # unreadable: no judgement, fixed wait stands
+
+
+def test_login_waits_for_the_greeter_before_typing_the_password(tmp_path):
+    pytest = __import__("pytest")
+    pytest.importorskip("PIL")
+    events, shots = [], []
+
+    def fake(args, env, timeout=0):
+        if args[0] == "shot":
+            shots.append(args[1])
+            _png(pathlib.Path(args[1]), 1 if len(shots) < 4 else 4000)   # console for the first three shots
+        events.append(args[0])
+        return ok("")
+
+    case = {"firmware": "bios", "encryption": "off", "sun": "sol", "moons": "none"}
+    probe.login({}, case, "pw", "", tmp_path, qvm=fake, sleep=lambda _: None)
+    assert events.index("type") > 3 and shots[:3] and events[:4] == ["shot"] * 4
+
+
+def test_wait_for_greeter_gives_up_after_the_limit(tmp_path):
+    pytest = __import__("pytest")
+    pytest.importorskip("PIL")
+    n = []
+
+    def fake(args, env, timeout=0):
+        n.append(1)
+        _png(pathlib.Path(args[1]), 1)
+        return ok("")
+
+    assert not probe.wait_for_greeter({}, tmp_path, qvm=fake, sleep=lambda _: None, limit=30, step=10)
+    assert len(n) == 3
