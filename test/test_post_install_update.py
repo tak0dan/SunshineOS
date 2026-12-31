@@ -114,3 +114,18 @@ class CheckTextTest(unittest.TestCase):
         self.assertTrue(check_text(report, 0))
         self.assertFalse(check_text(report, 1))
         self.assertFalse(check_text("Traceback (most recent call last)", 0))
+
+
+def test_second_boot_verify_may_outlast_the_settle_wait_it_contains(tmp_path):
+    """s2-eliz-ext4-bios: the verifier waits up to 1200 s for the system to settle after the kernel update; the ssh step was cut at 300 s."""
+    timeouts = {}
+
+    def fake(args, env, timeout=0):
+        if args[0] == "ssh":
+            timeouts[args[1][:60]] = timeout
+        return done("k=0\ns=0\n") if args[0] == "ssh" and "kernel verify" in args[1] else done("ok")
+
+    pu.run({}, CASE, "pw", "lk", tmp_path, qvm=fake, sleep=lambda _: None)
+    verify2 = [t for cmd, t in timeouts.items() if "set -eu" in cmd or "install-complete" in cmd]
+    assert verify2 and all(t > 1200 + 120 for t in verify2)
+    assert pu.verifier_budget({"sun": "sirius"}) > pu.verifier_budget({"sun": "eliz"}) > 1200

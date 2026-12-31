@@ -84,6 +84,13 @@ def sun_checks(sun: str) -> list[str]:
     return lines
 
 
+def verifier_budget(case: dict) -> int:
+    """Seconds the whole verifier may run over ssh: the 20-minute settle wait inside it plus its checks (after a kernel update the first
+    boot can still be rebuilding things for minutes; s2-eliz-ext4-bios: a flat 300 s ended the step in the settle wait, not in sunshine-kernel verify),
+    and the Sirius declare cycle (nine commands with their own timeouts)."""
+    return 1200 + 120 + 300 + (2700 if case["sun"] in SUN_CHECKS else 0)
+
+
 def verifier_command(case: dict, failed_unit_allowlist: frozenset[str] = frozenset()) -> str:
     sun = shlex.quote(case["sun"])
     moons = "" if case["moons"] == "none" else " ".join(case["moons"].split(","))
@@ -223,7 +230,7 @@ def probe(env: dict[str, str], case: dict, password: str, luks_password: str,
         if started.returncode:
             raise RuntimeError(started.stderr or started.stdout or "QEMU disk boot failed")
         login(env, case, password, luks_password, artifact_dir, qvm=qvm, sleep=sleep, boot_wait=boot_wait, unlock_wait=unlock_wait)
-        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=1320)
+        verified = qvm(["ssh", "bash -lc " + shlex.quote(verifier_command(case, failed_unit_allowlist))], env, timeout=verifier_budget(case))
         (artifact_dir / "installed-verify.log").write_text(verified.stdout + verified.stderr)
         if verified.returncode:
             details = qvm(["ssh", "for u in $(systemctl --failed --no-legend --plain | awk '{print $1}') sunshine-apps.service; do "
