@@ -68,6 +68,8 @@ fi
 # --- end of guided mode   # run from a terminal (SUNSHINE_UPDATE_HERE): no window to close
 # the guided run has no keyboard: pacman's own "Proceed with installation? [Y/n]" would wait for ever (break-7: the update window hung there), so it is
 # answered by --noconfirm, which keeps pacman's safe defaults for every other question (a conflict is NOT removed, an ignored package is NOT installed)
+# a slow link (pacman: "Operation too slow") is waited for, not given up on: every downloading pacman call of this updater gets this option
+NETARGS=(--disable-download-timeout)
 CONFIRM=(); { [ -z "$GUIDED" ] && [ -z "${SUNSHINE_ASSUME_YES:-}" ]; } || CONFIRM=(--noconfirm)
 
 # Packages the update had to leave out (broken dependencies), with the reason; listed at the very end, kept in a log.
@@ -315,7 +317,7 @@ self_update() {
     local log ow=() rc dl=1; log=$(mktemp)
     # The download comes first, in the open (its progress stays visible: through a pipe pacman shows none) and bounded in time: a slow or
     # stalled mirror must not freeze the update of everything else. The installation then runs from the cache.
-    for _ in 1 2; do timeout "${SUNSHINE_SELF_DOWNLOAD_TIMEOUT:-600}" pacman -Sw --noconfirm "${up[@]}" </dev/null && { dl=0; break; }; done
+    for _ in 1 2 3; do timeout "${SUNSHINE_SELF_DOWNLOAD_TIMEOUT:-600}" pacman -Sw --noconfirm "${NETARGS[@]}" "${up[@]}" </dev/null && { dl=0; break; }; done
     if [ "$dl" != 0 ]; then
       rm -f "$log"; bad "$(loc "The new version of the updater could not be downloaded: going on with the installed one.")"
     else
@@ -579,6 +581,7 @@ ok "Package keyring is current"
 run_update() {
   local log rc reason clean conflicts path unknown clean_cmd
   local -a extra=() cmd
+  local tries=2 n   # runs in all, the first one included: one repeat after a fixable failure, more after a failed download
   DEP_RETRY=0
   space_ok "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" || return 1   # sized to this transaction, the databases are synced
   mkdir -p /var/log/sunshine; log=$(mktemp)
@@ -593,7 +596,7 @@ run_update() {
           echo "$(loc "pacman will ask you; if unsure, answer No and report it.")" ;;
     esac
   fi
-  cmd=(pacman -Su "${CONFIRM[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}")
+  cmd=(pacman -Su "${CONFIRM[@]}" "${NETARGS[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
   LANG=C script -qefc "$clean_cmd" "$log"; rc=$?
   cat "$log" >> /var/log/sunshine/update.log
@@ -611,9 +614,9 @@ run_update() {
       printf '%s\n' "$clean" | grep -oP '[^ ]+\.pkg\.tar\.[a-z]+' | sort -u | while read -r f; do rm -f "/var/cache/pacman/pkg/$(basename "$f")" "/var/cache/pacman/pkg/$(basename "$f").sig"; done
       sun_repo ensure --quiet || { rm -f "$log"; return 1; }
       { ul_sync && pacman -S --noconfirm --needed archlinux-keyring >/dev/null 2>&1; } && pacman-key --populate >/dev/null 2>&1 || { rm -f "$log"; return 1; } ;;
-    "download library error"*|*"failed retrieving"*)
-      bad "A download failed. Refreshing mirrors and retrying once with the download timeout disabled."
-      refresh_mirrors --now; extra=(--disable-download-timeout) ;;
+    "download library error"*|*"failed retrieving"*|*"failed to retrieve some files"*)
+      bad "A download failed. Refreshing mirrors and trying again (up to ${SUNSHINE_DOWNLOAD_TRIES:-3} times)."
+      refresh_mirrors --now; tries=${SUNSHINE_DOWNLOAD_TRIES:-3} ;;
     "conflicting files"*)
       # Some older images copied sunshine-base files into the root filesystem before
       # pacman owned them. Adopt only exact, unowned files named by pacman, then let
@@ -660,10 +663,15 @@ run_update() {
     *) rm -f "$log"; return 1 ;;
   esac
   rm -f "$log"; local log2; log2=$(mktemp)
-  cmd=(pacman -Su "${CONFIRM[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}" "${extra[@]}")
+  cmd=(pacman -Su "${CONFIRM[@]}" "${NETARGS[@]}" "${HOLD_ARGS[@]}" "${SKIP_ARGS[@]}" "${ask[@]}" "${extra[@]}")
   printf -v clean_cmd '%q ' "${cmd[@]}"
-  LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
-  cat "$log2" >> /var/log/sunshine/update.log; rm -f "$log2"
+  for ((n = 2; n <= tries; n++)); do
+    [ "$n" = 2 ] || { bad "Download try $n of $tries"; refresh_mirrors --now; }
+    LANG=C script -qefc "$clean_cmd" "$log2"; rc=$?
+    cat "$log2" >> /var/log/sunshine/update.log
+    [ "$rc" -eq 0 ] && break
+  done
+  rm -f "$log2"
   return "$rc"
 }
 if grep -qE 'subvol=@?/.snapshots/[0-9]+/snapshot' /proc/cmdline; then snapshot_boot_gate || { bad "You booted into a restore point (snapshot): updating here would be lost or break it. Restore it first from the boot menu or sunshine-snapshot, then update."; finish 1; }; fi

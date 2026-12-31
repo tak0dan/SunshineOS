@@ -103,3 +103,46 @@ def test_modules_cleanup_is_folded_into_sunshine_base():
                  "systemd/system/linux-modules-cleanup.service", "tmpfiles.d/linux-modules-cleanup.conf"):
         assert dest in stage
     assert "sunshine-update" in (ROOT / "pkgs/sunshine-update/PKGBUILD").read_text() and "'sunshine-base>=0.9'" in (ROOT / "pkgs/sunshine-update/PKGBUILD").read_text()
+
+
+def run_update_scenario(tmp, fail_times, tries="3"):
+    """run_update with a `script` shim and a pacman that fails `fail_times` times with a slow-mirror error, then works."""
+    bindir = tmp / "bin"; bindir.mkdir()
+    log = tmp / "log"; count = tmp / "n"; count.write_text("0")
+    (bindir / "pacman").write_text(f'''#!/bin/bash
+echo "pacman $*" >> {log}
+case "$*" in *--print*) exit 0;; esac
+n=$(( $(cat {count}) + 1 )); echo $n > {count}
+if [ $n -le {fail_times} ]; then
+  echo "error: failed retrieving file 'x.pkg.tar.zst' from mirror : Operation too slow. Less than 1 bytes/sec transferred the last 10 seconds"
+  echo "error: failed to commit transaction (failed to retrieve some files)"; exit 1
+fi
+''')
+    (bindir / "script").write_text('#!/bin/bash\n{ eval "$2"; } > "$3" 2>&1; rc=$?; cat "$3"; exit $rc\n')
+    for f in bindir.iterdir():
+        f.chmod(0o755)
+    body = func(RUN, "run_update").replace("/var/log/sunshine", str(tmp / "vl"))
+    script = f'''
+bad() {{ echo "BAD $*"; }}; ok() {{ echo "OK $*"; }}; loc() {{ printf "%s" "$*"; }}
+space_ok() {{ return 0; }}; refresh_mirrors() {{ echo "refresh" >> {log}; }}; ul_explain_conflict() {{ :; }}; skip_broken() {{ return 1; }}
+NETARGS=(--disable-download-timeout); CONFIRM=(--noconfirm); HOLD_ARGS=(); SKIP_ARGS=(); SUNSHINE_DOWNLOAD_TRIES={tries}
+{body}
+run_update; echo rc=$?
+'''
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=20, env={"PATH": f"{bindir}:/usr/bin:/bin"})
+    return r.stdout + r.stderr, log.read_text()
+
+
+def test_slow_mirror_is_retried_up_to_three_times_with_the_timeout_disabled(tmp_path):
+    out, log = run_update_scenario(tmp_path, fail_times=2)
+    sus = [l for l in log.splitlines() if l.startswith("pacman -Su") and "--print" not in l]
+    assert len(sus) == 3 and all("--disable-download-timeout" in l for l in sus) and "rc=0" in out
+
+
+def test_slow_mirror_gives_up_after_the_bounded_tries(tmp_path):
+    out, log = run_update_scenario(tmp_path, fail_times=9)
+    assert len([l for l in log.splitlines() if l.startswith("pacman -Su") and "--print" not in l]) == 3 and "rc=1" in out
+
+
+def test_self_update_download_uses_the_same_option():
+    assert 'pacman -Sw --noconfirm "${NETARGS[@]}"' in func(RUN, "self_update")
