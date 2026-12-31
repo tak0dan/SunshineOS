@@ -118,6 +118,11 @@ health_after() {   # only after repairs: a second run, then what was fixed, what
   if health_run "$HEALTH_DIR/after.json"; then
     HEALTH_JSON=$(sunshine-health doctor-json "$HEALTH_DIR/after.json"); export HEALTH_JSON
     sunshine-health compare "$HEALTH_DIR/before.json" "$HEALTH_DIR/after.json" --forcetty
+    # a person at the terminal decides about what is left: retry, look, or skip (exit 10 = something was retried, so look again)
+    if [ "${JSON:-0}" = 0 ] && [ "${YES:-0}" = 0 ] && [ -t 0 ] && [ -t 1 ]; then
+      SUNSHINE_HEALTH_CALLER=1 sunshine-health followup "$HEALTH_DIR/after.json" "${HFLAGS[@]}"
+      if [ $? = 10 ] && health_run "$HEALTH_DIR/after.json"; then HEALTH_JSON=$(sunshine-health doctor-json "$HEALTH_DIR/after.json"); export HEALTH_JSON; fi
+    fi
     HEALTH_COMPARE=$(sunshine-health compare "$HEALTH_DIR/before.json" "$HEALTH_DIR/after.json" --json 2>/dev/null); export HEALTH_COMPARE
   else
     warn "the second sunshine-health run failed: whether the repairs worked is not verified"

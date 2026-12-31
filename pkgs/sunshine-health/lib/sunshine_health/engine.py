@@ -135,14 +135,14 @@ def prepare(ctx, strat, r, opts):
 
 def run_steps(ctx, check_id, steps, opts, ask, typed):
     """Run the steps of one rung. Returns (state, records, note); state is ok | failed | skipped."""
-    recs = []
+    recs, failures = [], []
     for s in steps:
         argv = [str(a) for a in s.argv]
         note = ""
         if s.device and is_mounted(ctx, s.device):
             note = f"refused: {s.device} is mounted; this repair only runs on an unmounted device (sunshine-rescue from the live medium)"
         elif s.typed:
-            got = (typed or "").strip() if typed else (ask(f"type '{s.typed}' to run it") if ask else "")
+            got = (typed or "").strip() if typed else (ask(f"type '{s.typed}' and press Enter to run it (just Enter = no):").strip() if ask else "")
             if got != s.typed:
                 note = f"skipped: the confirmation text '{s.typed}' was not typed"
         elif s.risky and not opts.get("yes") and not (ask and ask(f"run {' '.join(argv)}? [y/N]").lower() == "y"):
@@ -159,7 +159,13 @@ def run_steps(ctx, check_id, steps, opts, ask, typed):
         recs.append({"argv": argv, "rc": c.rc, "note": (c.err or c.out).strip()[:200]})
         log(ctx, f"{check_id} {' '.join(argv)} rc={c.rc} {(c.err or c.out).strip()[:200]!r}")
         if c.rc != 0:
-            return "failed", recs, f"{' '.join(argv)} exited {c.rc}: {(c.err or c.out).strip()[:150]}"
+            why = f"{' '.join(argv)} exited {c.rc}: {(c.err or c.out).strip()[:150]}"
+            if not s.keep_going:
+                return "failed", recs, why
+            recs[-1]["failure"] = why
+            failures.append(why)
+    if failures:
+        return "failed", recs, f"{len(failures)} of {len(steps)} failed: " + "; ".join(failures)
     return "ok", recs, ""
 
 
@@ -177,12 +183,26 @@ def gate(ctx, ch, r, strat, steps, rungs, opts, say, ask, restore=None):
         return True, ""
     if not ask:
         return False, NO_TTY
-    say(f"  {ch.id}: rung '{strat.id}'\n{text}")
-    try:
-        got = ask(f"Apply this fix ({ch.id}: {strat.id})? [y/N]")
-    except EOFError:
-        got = ""
-    return (True, "") if str(got).strip().lower() in ("y", "yes") else (False, "skipped: declined")
+    say(compact(ch, r, strat, steps))
+    while True:
+        try:
+            got = str(ask(f"Apply this fix ({ch.id}: {strat.id})? [y/N] (d = details):")).strip().lower()
+        except EOFError:
+            got = ""
+        if got not in ("d", "details"):
+            return (True, "") if got in ("y", "yes") else (False, "skipped: declined")
+        say(text)
+
+
+def compact(ch, r, strat, steps):
+    """the short form of the card shown with the question; the full one is behind 'd' and in the log"""
+    from . import cards
+    y, o = ("\033[1;38;5;220m", "\033[0m") if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else ("", "")
+    cmds = [" ".join(map(str, s.argv)) for s in steps]
+    more = [f"      ... and {len(cmds) - 3} more (d shows all)"] if len(cmds) > 3 else []
+    risk = (cards.meta(ch.id, strat.id) or {}).get("risks", "")
+    return "\n".join(["", f"{y}  ━━━━━━━━━━ YOUR ANSWER IS NEEDED: {ch.id} ━━━━━━━━━━{o}", f"  Problem: {r.reason}", "  Will run:"]
+                     + [f"      {c}" for c in cmds[:3]] + more + ([f"  Risk: {risk.split('. ')[0].rstrip('.')}."] if risk else []))
 
 
 def still_issue(ctx, ch):
@@ -222,8 +242,12 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
             out.append({"id": ch.id, "result": "manual", "why": "no automatic fix: " + r.fix, "steps": [], "manual_steps": rungs[-1].manual, "tried": []})
     if not todo:
         return out
-    say("To repair (each issue has an ordered ladder; the first rung that clears it wins):")
-    for ch, r, rungs in todo:
+    brief = ask is not None and not opts.get("yes") and not opts.get("dry_run")      # someone is asked: the questions must not drown
+    if brief:
+        say(f"{len(todo)} problem(s) can be repaired: {', '.join(ch.id for ch, _r, _g in todo)}. You are asked before each one.")
+    else:
+        say("To repair (each issue has an ordered ladder; the first rung that clears it wins):")
+    for ch, r, rungs in [] if brief else todo:
         say(f"  {ch.id} ({r.severity})  [registry fix: {FIX_IDS.get(ch.id, ch.id)}]")
         for n, s in enumerate(rungs, 1):
             if s.manual:
@@ -236,10 +260,10 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
     if opts.get("dry_run"):
         say("(dry run: nothing was changed)")
         return out + [{"id": ch.id, "result": "dry-run", "why": "", "steps": [], "tried": [], "manual_steps": rungs[-1].manual} for ch, r, rungs in todo]
-    restore = None
-    if ctx.have("sunshine-snapshot") and not ctx.fake and (opts.get("yes") or ask):     # nothing is changed, not even by a snapshot, before consent
+    restore = opts.get("restore")      # a retry after the run reuses the restore point of the first repair
+    if restore is None and ctx.have("sunshine-snapshot") and not ctx.fake and (opts.get("yes") or ask):     # nothing is changed, not even by a snapshot, before consent
         rc = ctx.run(["sunshine-snapshot", "create", "sunshine-health: before repairs"], 120)
-        restore = rc.rc == 0
+        restore = opts["restore"] = rc.rc == 0
         say("restore point made" if restore else "no restore point could be made (continuing with repairs that do not remove anything)")
         log(ctx, f"restore point rc={rc.rc}")
     for ch, r, rungs in todo:
@@ -262,11 +286,15 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
             journal(ctx, run_id, {"type": "strategy", "fix_id": FIX_IDS.get(ch.id, ch.id), "strategy": s.id, "n": len(rec["tried"]), "of": len(rungs),
                                   "state": {"ok": "succeeded"}.get(state, state), "stderr_tail": note[-200:]})
             if state == "skipped":
-                if not ran:       # nothing ran yet: the issue is untouched. After a rung that ran, "not fixed" stands
+                if any(t["result"] == "failed" for t in rec["tried"]):      # an earlier rung failed: that stays the answer
+                    rec["why"] += f"; then rung '{s.id}' {note}"
+                elif not ran:       # nothing ran yet: the issue is untouched. After a rung that ran, "not fixed" stands
                     rec["result"], rec["why"] = "skipped", note
                 break
             if state == "failed":
                 rec["why"] = note
+                for f in [x["failure"] for x in recs if x.get("failure")]:
+                    say(f"      failed: {f}")
                 say(f"  {ch.id}: rung '{s.id}' failed ({note}); trying the next")
                 continue
             ran = True

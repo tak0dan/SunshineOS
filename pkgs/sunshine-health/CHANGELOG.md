@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0-8
+- `restart-needed`: unit names with a colon (`dbus-:1.2-org.kde.kdeconnect@0.service`) are no longer cut off; units of a user's own manager are restarted through that manager (not the system one); desktop session units are only reported. One failed restart no longer stops the others, and each failure is listed.
+- Questions: a short card with `d` for the full one (the log keeps the full one), typed-ahead input is discarded, default stays No.
+- After a repair run in a terminal every item that is still open is offered again: retry, details (read-only commands, explained), or skip. Not with `--yes`, `--json`, `--non-interactive` or without a terminal. New command `followup REPORT` (used by `sunshine-doctor`).
+
 ## 2.1.0-7
 - A confirmation card before EVERY repair rung (`cards.py`, the one place for risks, how to examine and how to roll back, plus a test that fails when a repair has no card): 1 the problem, 2 the exact commands, 3 the risks, 4 how it is fixed and the fallback rungs, 5 read-only commands to look at it first, 6 how to roll back (or "cannot be undone"). Then `[y/N]`. `--yes` is the explicit consent: no question, but the whole card is printed and written to `/var/log/sunshine-health.log`. With no terminal (or `--non-interactive`) and no `--yes` nothing is applied; the skip text "no terminal to ask on" appears only then.
 - A plain `sunshine-health` in a terminal, as root, offers to go through the repairs it found (y/N); `--check`, `--json`, `--brief`, `--issues` never do. `sunshine-doctor --fix` (and the health step of `sunshine-update-run`) run sunshine-health un-captured in a terminal so the cards and questions are visible; `sunshine-doctor --yes` / `SUNSHINE_ASSUME_YES` consent to all.

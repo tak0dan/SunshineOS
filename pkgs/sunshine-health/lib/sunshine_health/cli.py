@@ -26,6 +26,7 @@ from . import __version__
 from .core import REGISTRY, Ctx
 from .fixes import DOMAINS, FIX_IDS, describe, export_toml, ladder
 from .engine import STATE, apply_fixes, compare, load_checks, render_compare, run, select, verify
+from .followup import ask as prompt, offer as follow_up
 from .render import render, strip_ansi
 
 SEV_LEVEL = {"critical": "bad", "high": "bad", "medium": "warn", "low": "warn", "info": "note"}
@@ -33,7 +34,7 @@ SEV_LEVEL = {"critical": "bad", "high": "bad", "medium": "warn", "low": "warn", 
 
 def parser():
     p = argparse.ArgumentParser(prog="sunshine-health", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", nargs="?", default="check", choices=["check", "run", "list", "explain", "todo", "compare", "doctor-lines", "doctor-json", "fix", "ladders", "export-fixes"])
+    p.add_argument("command", nargs="?", default="check", choices=["check", "run", "list", "explain", "todo", "compare", "doctor-lines", "doctor-json", "fix", "ladders", "export-fixes", "followup"])
     p.add_argument("args", nargs="*")
     p.add_argument("--check", action="store_true", help="look only (default)")
     p.add_argument("--fix", action="store_true", help="repair what has a repair, verify each, report what is still open")
@@ -73,10 +74,8 @@ def offer_repairs(o, cmd, rep):
     todo = [c.id for c in rep.checks if rep.results[c.id].status == ISSUE and fixable(c, rep.results[c.id])]
     if not todo:
         return False
-    try:
-        got = input(f"\n  {len(todo)} problem(s) can be repaired ({', '.join(todo[:6])}{', ...' if len(todo) > 6 else ''}). Go through the repairs now? Each one is explained first and asked [y/N]: ")
-    except EOFError:
-        return False
+    print()
+    got = prompt(f"{len(todo)} problem(s) can be repaired ({', '.join(todo[:6])}{', ...' if len(todo) > 6 else ''}). Go through the repairs now? Each one is explained first and asked [y/N]:")
     return got.strip().lower() in ("y", "yes")
 
 
@@ -97,6 +96,50 @@ def lock(ctx):
     except OSError:
         raise SystemExit("sunshine-health: another repair is running")
     return h
+
+
+def save(ctx, outcomes, a, cmp_):
+    """the state other tools read: the repair outcomes and the health summary"""
+    p = ctx.p(f"{STATE}/last-fix.json")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(outcomes))
+    ctx.p(f"{STATE.rsplit('/', 1)[0]}/health.json").write_text(json.dumps({"problems": cmp_["remaining_problems"], "warnings": len(a and [c for c in a["checks"] if c["status"] == "issue" and c["severity"] == "info"]),
+                                                           "first": ";".join(c["reason"] for c in a["checks"] if c["status"] == "issue")[:200], "checked": a["created"]}) + "\n")
+
+
+def merged(old, new):
+    return list({**{o["id"]: o for o in old}, **{o["id"]: o for o in new}}.values())
+
+
+def followup(o):
+    """sunshine-health followup REPORT: for sunshine-doctor, after its second run. Exit 10 when something was retried."""
+    if not (interactive(o) and is_root()) or o.yes or o.dry_run:
+        return 0
+    ctx = Ctx(os.environ.get("SUNSHINE_HEALTH_ROOT", "/"), deep=o.deep)
+    with open(o.args[0]) as fh:
+        rep = json.load(fh)
+    try:
+        old = json.loads(ctx.p(f"{STATE}/last-fix.json").read_text())
+    except (OSError, ValueError):
+        old = []
+    items = compare(rep, rep, old)["still_open"]
+    if not items:
+        return 0
+    load_checks()
+    handle = lock(ctx)
+    try:
+        retried = follow_up(ctx, items, print, prompt)
+        if not retried:
+            return 0
+        after = run(ctx, select([c["id"] for c in rep["checks"]])).to_json()
+        outcomes = merged(old, retried)
+        save(ctx, outcomes, after, compare(rep, after, outcomes))
+        return 10
+    except KeyboardInterrupt:
+        print()
+        return 130
+    finally:
+        handle.close()
 
 
 def todo_lines(rep):
@@ -143,6 +186,10 @@ def main(argv=None):
             for cid, rungs in rows.items():
                 print(f"{cid}: " + " -> ".join(f"{r['id']}" for r in rungs))
         return 0
+    if cmd == "followup":
+        if not o.args:
+            p.error("followup needs a report file")
+        return followup(o)
     if cmd in ("todo", "compare", "doctor-lines", "doctor-json"):
         if not o.args:
             p.error(f"{cmd} needs a report file")
@@ -222,24 +269,28 @@ def main(argv=None):
         say = (lambda *_: None) if o.json else print
         if not o.json and not shown:
             print(render(before, color, True, True))
-        ask = (lambda q: input("  " + q + " ")) if interactive(o) else None     # no terminal, or --non-interactive/--json: nothing is applied without --yes
+        ask = prompt if interactive(o) else None     # no terminal, or --non-interactive/--json: nothing is applied without --yes
         outcomes = apply_fixes(ctx, rep, {"dry_run": o.dry_run, "yes": o.yes, "ask": o.ask}, say, ask, o.confirm)
         if o.dry_run:
             return rep.exit_code()
         outcomes = verify(ctx, rep, outcomes)
-        p2 = ctx.p(f"{STATE}/last-fix.json")
-        p2.parent.mkdir(parents=True, exist_ok=True)
-        p2.write_text(json.dumps(outcomes))
         after = run(ctx, checks)
         a = after.to_json()
         cmp_ = compare(before, a, outcomes)
+        save(ctx, outcomes, a, cmp_)
         if o.json:
             print(json.dumps({"before": before, "after": a, "repairs": outcomes, "comparison": cmp_}, indent=1))
         else:
             print(render_compare(cmp_, color))
-        p3 = ctx.p(f"{STATE.rsplit('/', 1)[0]}/health.json")
-        p3.write_text(json.dumps({"problems": cmp_["remaining_problems"], "warnings": len(a and [c for c in a["checks"] if c["status"] == "issue" and c["severity"] == "info"]),
-                                  "first": ";".join(c["reason"] for c in a["checks"] if c["status"] == "issue")[:200], "checked": a["created"]}) + "\n")
+        # a person at the terminal gets a say on what is left; sunshine-doctor asks after its own second run instead
+        if ask and not o.yes and not os.environ.get("SUNSHINE_HEALTH_CALLER"):
+            retried = follow_up(ctx, cmp_["still_open"] + cmp_["new"], print, ask)
+            if retried:
+                a = run(ctx, checks).to_json()
+                outcomes = merged(outcomes, retried)
+                cmp_ = compare(before, a, outcomes)
+                save(ctx, outcomes, a, cmp_)
+                print(render_compare(cmp_, color))
         return cmp_["exit_code"]
     except KeyboardInterrupt:
         print("\nInterrupted. Run the same command again to continue.", file=sys.stderr)

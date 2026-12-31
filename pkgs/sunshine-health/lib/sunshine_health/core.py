@@ -33,6 +33,7 @@ class Step:
     device: str = ""            # when set, the step is refused unless this device is not mounted
     typed: str = ""             # when set, the user has to type exactly this text first
     record: dict = None         # {"dev", "maxmount"} noted in the state file after success; {"dev", "forget": True} removes the note
+    keep_going: bool = False    # independent of the other steps: its failure is reported and the rest still run
     stdin: str = None           # text fed to the command (a file is written with tee, never through a shell)
 
 

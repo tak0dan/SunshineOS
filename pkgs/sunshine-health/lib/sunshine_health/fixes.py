@@ -27,7 +27,7 @@ DOMAINS = {   # the first-aid ladder walks these in order (sunshine-fix first-ai
 PROVIDERS = {"paccache": "pacman-contrib", "btrfs": "btrfs-progs", "xfs_repair": "xfsprogs", "xfs_fsr": "xfsprogs", "fsck.vfat": "dosfstools",
              "mkinitcpio": "mkinitcpio", "grub-mkconfig": "grub", "grub-install": "grub", "dkms": "dkms", "pacman-key": "pacman", "pacman": "pacman",
              "systemctl": "systemd", "journalctl": "systemd", "timedatectl": "systemd", "rm": "coreutils", "mv": "coreutils", "cp": "coreutils",
-             "mkdir": "coreutils", "tee": "coreutils", "sed": "sed", "find": "findutils", "mount": "util-linux", "python3": "python",
+             "mkdir": "coreutils", "runuser": "util-linux", "tee": "coreutils", "sed": "sed", "find": "findutils", "mount": "util-linux", "python3": "python",
              "tune2fs": "e2fsprogs", "e2fsck": "e2fsprogs", "e4defrag": "e2fsprogs", "umount": "util-linux", "snapper": "snapper",
              "sunshine-boot-rebuild": "sunshine-boot-rebuild", "sunshine-mirrors": "sunshine-mirrors", "sunshine-snapshot": "sunshine-snapshot",
              "sunshine-fix-pacman": "sunshine-base", "sunshine-keyring-ensure": "sunshine-base", "sunshine-pacnew": "sunshine-base",
@@ -260,7 +260,14 @@ def _reset_failed(ctx, r):
 
 
 def _restart_safe(ctx, r):
-    return [Step(["systemctl", "restart", u], f"restart {u}: it still runs the old library", risky=r.data.get("desktop", True)) for u in _pkgs(r, "safe")]
+    risky = r.data.get("desktop", True)
+    steps = [Step(["systemctl", "restart", u], f"restart {u}: it still runs the old library", risky=risky, keep_going=True) for u in _pkgs(r, "safe")]
+    names = {int(f[2]): f[0] for f in (l.split(":") for l in ctx.read("/etc/passwd").splitlines()) if len(f) > 2 and f[2].isdigit()}
+    for uid, unit in r.data.get("user_safe", []):
+        if uid in names:        # the user's own manager, reached over that user's bus
+            steps.append(Step(["runuser", "-u", names[uid], "--", "env", f"XDG_RUNTIME_DIR=/run/user/{uid}", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus",
+                               "systemctl", "--user", "try-restart", unit], f"restart {unit} of {names[uid]}: it still runs the old library", risky=risky, keep_going=True))
+    return steps
 
 
 def _reboot(ctx, r):

@@ -65,7 +65,7 @@ class Gate(unittest.TestCase):
         with Fake() as f:
             self.setup(f)
             asked = []
-            out, shown, log = self.go(f, {}, lambda q: asked.append(q) or "y")
+            out, shown, log = self.go(f, {}, lambda q: asked.append(q) or ("d" if len(asked) == 1 else "y"))
             self.assertGreaterEqual(len(asked), 1)      # the stub removes nothing, so the second rung is asked too
             self.assertIn("[y/N]", asked[0])
             for part in cards.PARTS:
@@ -140,7 +140,7 @@ class Cli(unittest.TestCase):
     def test_plain_run_in_a_terminal_offers_the_repairs_and_prompts_each(self):
         with Fake() as f:
             self.lock_setup(f)
-            rc, out = self.run_main(f, ["--only", "pacman-lock"], ["y", "y", "n"])
+            rc, out = self.run_main(f, ["--only", "pacman-lock"], ["y", "d", "y", "n", "s"])
             self.assertIn("Go through the repairs now?", out)
             self.assertIn("Apply this fix (pacman-lock: primary)? [y/N]", out)
             self.assertIn(cards.LABELS["rollback"], out)
@@ -156,7 +156,7 @@ class Cli(unittest.TestCase):
     def test_fix_in_a_terminal_prompts_and_a_no_applies_nothing(self):
         with Fake() as f:
             self.lock_setup(f)
-            rc, out = self.run_main(f, ["--fix", "--only", "pacman-lock"], ["n"])
+            rc, out = self.run_main(f, ["--fix", "--only", "pacman-lock"], ["n", "s"])
             self.assertIn("Apply this fix", out)
             self.assertNotIn("skipped: needs confirmation", out)
             self.assertFalse((f.bin / "rm.calls").exists())
