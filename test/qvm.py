@@ -256,6 +256,50 @@ def settle(timeout=90, quiet=4, interval=2):
     return False
 
 
+# Every section starts with "== name" (diag_summary lists the names first); nothing here may stop the bootstrap (set -e): it is one pipeline.
+GUEST_REPORT = ("{ r() { echo \"== $1\"; shift; \"$@\" 2>&1 | head -n 40; }; "
+                "r sshd systemctl is-active sshd; r listen ss -ltn; "
+                "r sshd-journal sh -c \"journalctl -u 'ssh*' --no-pager -o cat | tail -30\"; "
+                "r sshd-config sh -c \"sshd -T | grep -E 'permitrootlogin|pubkeyauthentication|authorizedkeysfile|allowusers|denyusers|allowgroups'\"; "
+                "r root-ssh sh -c \"ls -la /root/.ssh; cut -c1-60 /root/.ssh/authorized_keys\"; "
+                "r ufw ufw status verbose; r nft-input nft list chain ip filter INPUT; r nft-ufw-user-input nft list chain ip filter ufw-user-input; "
+                "r ip ip -br addr; r lsm cat /sys/kernel/security/lsm; }")
+
+
+def diag_summary(text, lines=6):
+    """Section names first, then the first and last lines of each section (the results row keeps only a short head of the error)."""
+    sections, name = {}, "(start)"
+    for line in text.splitlines():
+        if line.startswith("== "):
+            name = line[3:]
+            sections[name] = []
+        else:
+            sections.setdefault(name, []).append(line)
+    out = ["sections: " + ", ".join(sections)]
+    for name, body in sections.items():
+        shown = body if len(body) <= 2 * lines else body[:lines] + ["..."] + body[-lines:]
+        out.append(f"== {name}\n" + "\n".join(shown))
+    return "\n".join(out)
+
+
+def ssh_probe():
+    """One verbose attempt exactly like wait_ssh makes it, to see refused / timeout / banner exchange / key refused."""
+    args, skip = [], False
+    for index, arg in enumerate(SSH[1:], 1):
+        if skip:
+            skip = False
+        elif arg == "-o" and SSH[index + 1] in ("LogLevel=ERROR", "ConnectTimeout=5"):
+            skip = True   # -vvv and the longer timeout replace them
+        else:
+            args.append(arg)
+    command = [SSH[0], "-vvv", "-o", "ConnectTimeout=10"] + args + ["true"]
+    try:
+        run = subprocess.run(command, capture_output=True, text=True, timeout=40)
+        return f"exit {run.returncode}\n{run.stderr[-3000:]}"
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"{type(exc).__name__}: {exc}"
+
+
 def live_ssh(password=None):
     """Type one command into a terminal that fetches this host's key and starts sshd. The live user has passwordless sudo;
     on an installed system the logged-in user's sudo password is sent only after the bootstrap command reaches the host."""
@@ -279,11 +323,9 @@ def live_ssh(password=None):
                       "install -d -m700 /root/.ssh\n"
                       f"echo '{public}' >> /root/.ssh/authorized_keys\n"
                       "systemctl start sshd\n"
-                      # evidence for "SSH did not start" (Polaris, second boot): the guest's own view, sent back to this host
-                      f"{{ systemctl is-active sshd; ss -ltn; journalctl -u sshd -n 15 --no-pager; ls -ld /root /root/.ssh; "
-                      f"ip -br addr; nft list ruleset 2>&1 | head -40; cat /sys/kernel/security/lsm; echo; }} 2>&1 "
-                      f"| curl -fsS --data-binary @- http://10.0.2.2:{server.server_port}/diag >/dev/null || true\n"
                       "if command -v ufw >/dev/null 2>&1; then ufw allow 22/tcp; fi\n"
+                      # evidence for "SSH did not start" (Polaris, second boot): the guest's own view after everything above, sent back here
+                      f"{GUEST_REPORT} | curl -fsS --data-binary @- http://10.0.2.2:{server.server_port}/diag >/dev/null || true\n"
                       f"curl -fsS http://10.0.2.2:{server.server_port}/done >/dev/null\n").encode()
             requested.set()
             self.send_response(200)
@@ -342,9 +384,13 @@ def live_ssh(password=None):
         server.shutdown()
         server.server_close()
     if not ok:
-        diag = (D / "bootstrap-diag.txt")
-        seen = diag.read_text(errors="replace")[-1500:] if diag.exists() else "(the guest sent no sshd report: the bootstrap script did not run)"
-        raise SystemExit("qvm: bootstrap command was not received or SSH did not start; take a screenshot and look\nguest sshd report:\n" + seen)
+        diag = D / "bootstrap-diag.txt"
+        report = diag.read_text(errors="replace") if diag.exists() else "(the guest sent no sshd report: the bootstrap script did not run)"
+        probe = ssh_probe() if diag.exists() else ""
+        if diag.exists():
+            diag.write_text(report + "\n== host-ssh-probe\n" + probe)   # the full text stays on disk
+        raise SystemExit("qvm: bootstrap command was not received or SSH did not start; take a screenshot and look\nguest sshd report:\n"
+                         + diag_summary(report + "\n== host-ssh-probe\n" + probe if probe else report))
 
 
 def wait_ssh(seconds):

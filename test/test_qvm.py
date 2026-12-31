@@ -324,6 +324,7 @@ def test_bootstrap_failure_carries_the_guests_sshd_report(tmp_path, monkeypatch)
     monkeypatch.setattr(QVM, "D", tmp_path)
     (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
     (tmp_path / "bootstrap-diag.txt").write_text("active\nLISTEN 0 128 0.0.0.0:22\n")
+    monkeypatch.setattr(QVM, "ssh_probe", lambda: "exit 255")
     _fake_desktop(monkeypatch, [False], request_after=1)
     with pytest.raises(SystemExit) as failed:
         QVM.live_ssh()
@@ -352,5 +353,41 @@ def test_bootstrap_script_reports_sshd_state_back_to_the_host(tmp_path, monkeypa
     monkeypatch.setattr(QVM.time, "sleep", lambda s: None)
     monkeypatch.setattr(QVM, "wait_ssh", lambda s: True)
     QVM.live_ssh()
-    assert "/diag" in seen["script"] and "systemctl is-active sshd" in seen["script"] and "cat /sys/kernel/security/lsm" in seen["script"]
+    assert "/diag" in seen["script"] and "systemctl is-active sshd" in seen["script"] and "/sys/kernel/security/lsm" in seen["script"]
+    for word in ("ufw status verbose", "nft list chain ip filter INPUT", "ufw-user-input", "permitrootlogin", "authorized_keys", "-o cat"):
+        assert word in seen["script"]
+    assert seen["script"].index("ufw allow 22/tcp") < seen["script"].index("/diag")   # the report shows the state after the rule was added
+    import subprocess
+    assert subprocess.run(["sh", "-n"], input=seen["script"], text=True, capture_output=True).returncode == 0
     assert (tmp_path / "bootstrap-diag.txt").read_text() == "active\nLISTEN :22\n"
+
+
+def test_diag_summary_lists_the_section_names_first_and_cuts_long_sections():
+    text = "== sshd\nactive\n== ufw\n" + "\n".join(f"line {n}" for n in range(100)) + "\n== lsm\ncapability,apparmor\n"
+    out = QVM.diag_summary(text, lines=3)
+    assert out.splitlines()[0] == "sections: sshd, ufw, lsm"
+    assert "line 0" in out and "line 99" in out and "line 50" not in out and "capability,apparmor" in out
+
+
+def test_ssh_probe_is_wait_sshs_command_made_verbose(monkeypatch):
+    got = []
+    monkeypatch.setattr(QVM.subprocess, "run", lambda c, **k: got.append(c) or type("R", (), {"returncode": 255, "stderr": "Connection timed out during banner exchange"})())
+    out = QVM.ssh_probe()
+    command = got[0]
+    assert "-vvv" in command and "ConnectTimeout=10" in command and "ConnectTimeout=5" not in command and "LogLevel=ERROR" not in command
+    assert command[-2:] == ["root@127.0.0.1", "true"] and "-i" in command and "-p" in command
+    assert out.startswith("exit 255") and "banner exchange" in out
+
+
+def test_failed_bootstrap_adds_the_host_ssh_probe_and_keeps_the_full_text_on_disk(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(QVM, "D", tmp_path)
+    (tmp_path / "key.pub").write_text("ssh-ed25519 AAAA test")
+    (tmp_path / "bootstrap-diag.txt").write_text("== sshd\nactive\n")
+    monkeypatch.setattr(QVM, "ssh_probe", lambda: "exit 255\nConnection refused")
+    _fake_desktop(monkeypatch, [False], request_after=1)
+    with pytest.raises(SystemExit) as failed:
+        QVM.live_ssh()
+    assert "sections: sshd, host-ssh-probe" in str(failed.value) and "Connection refused" in str(failed.value)
+    assert "Connection refused" in (tmp_path / "bootstrap-diag.txt").read_text()
