@@ -406,5 +406,61 @@ class NetworkWait(unittest.TestCase):
         self.assertIn('if wait_for_network; then /usr/local/bin/sunshine-doctor --fix --quiet', text)
 
 
+class ServiceRestartOffer(unittest.TestCase):
+    """after the update: the restart question never hangs, --yes spares the session, a terminal sees what each group does"""
+
+    def run_offer(self, tty, stdin="", yes=False):
+        with tempfile.TemporaryDirectory() as d:
+            stub = Path(d, "services")
+            stub.write_text("#!/bin/bash\ncase \"$*\" in\n"
+                            "'list --mark') echo 'cups.service'; echo 'dbus-broker.service'; exit 10 ;;\n"
+                            "'list --kind') printf 'cups.service\\tsafe\\ndbus-broker.service\\tsession\\n' ;;\n"
+                            "restart) echo RESTARTED ;;\nesac\n")
+            stub.chmod(0o755)
+            body = (f'SERVICES={stub}\nloc() {{ printf "%s" "$*"; }}\nsay() {{ echo "== $*"; }}\nbad() {{ echo "BAD $*"; }}\n'
+                    f'have_tty() {{ {"true" if tty else "false"}; }}\n' + script_func("offer_service_restart") + "\noffer_service_restart; echo RC=$?\n")
+            env = {"PATH": "/usr/bin:/bin"}
+            if yes:
+                env["SUNSHINE_ASSUME_YES"] = "1"
+            r = subprocess.run(["bash", "-c", body], input=stdin, capture_output=True, text=True, env=env, timeout=20)
+            return r.stdout
+
+    def test_no_terminal_defaults_to_no_with_one_line(self):
+        out = self.run_offer(False)
+        self.assertNotIn("RESTARTED", out)
+        self.assertIn("not restarted (no terminal to ask)", out)
+        self.assertIn("sunshine-update again in a terminal, or restart the computer", out)
+        self.assertTrue(out.strip().endswith("RC=0"))
+
+    def test_closed_input_on_a_terminal_defaults_to_no(self):
+        out = self.run_offer(True, stdin="")
+        self.assertNotIn("RESTARTED", out)
+        self.assertIn("were not restarted", out)
+
+    def test_yes_restarts_safe_ones_and_names_what_was_skipped_and_why(self):
+        out = self.run_offer(True, yes=True)
+        self.assertIn("RESTARTED", out)
+        self.assertIn("would end your session", out)
+        self.assertIn("dbus-broker.service", out.split("would end your session")[1])
+        self.assertIn("only the services that do not end your session: cups.service", out)
+
+    def test_yes_without_a_terminal_still_spares_the_session(self):
+        out = self.run_offer(False, yes=True)
+        self.assertIn("RESTARTED", out)
+        self.assertIn("would end your session", out)
+
+    def test_terminal_shows_both_groups_then_asks(self):
+        out = self.run_offer(True, stdin="y\n")
+        self.assertIn("without ending your session", out)
+        self.assertIn("would end your session", out)
+        self.assertIn('"$(loc "Restart these services now?") [y/N] "', Path(SCRIPT).read_text())   # read -p shows it on a terminal only
+        self.assertIn("RESTARTED", out)
+        self.assertNotIn("RESTARTED", self.run_offer(True, stdin="n\n"))
+
+    def test_helper_marks_session_services(self):
+        text = Path(SCRIPT).read_text()
+        self.assertIn('"$SERVICES" list --kind', text)
+
+
 if __name__ == "__main__":
     unittest.main()

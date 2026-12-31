@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""sunshine-services [list [--mark] | restart] [--quiet]: services still running libraries an update replaced.
+"""sunshine-services [list [--mark|--kind] | restart] [--quiet]: services still running libraries an update replaced.
 
 list     one system service per line. Exit 0: none, 10: some, 1: error. --mark records a restart recommendation
          when one of them must not be restarted by hand.
+         --kind prints unit<TAB>safe|session instead.
 restart  restarts the safe ones (try-restart, one at a time); the others need a restart of the computer.
 Does nothing on the live medium and in a chroot.
 """
@@ -138,8 +139,8 @@ def restart(units, keep, quiet):
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     words = [a for a in argv if not a.startswith("--")] or ["list"]
-    if words not in (["list"], ["restart"]) or flags - {"--quiet", "--mark"}:
-        print("usage: sunshine-services [list [--mark] | restart] [--quiet]", file=sys.stderr)
+    if words not in (["list"], ["restart"]) or flags - {"--quiet", "--mark", "--kind"}:
+        print("usage: sunshine-services [list [--mark|--kind] | restart] [--quiet]", file=sys.stderr)
         return 1
     if inactive_here():
         return 0
@@ -153,7 +154,10 @@ def main(argv):
         return restart(units, keep, "--quiet" in flags)
     if "--mark" in flags:
         mark([u for u in units if keep(u)])
-    if "--quiet" not in flags:
+    if "--kind" in flags:     # unit<TAB>session (a restart ends the user's session) or safe
+        for unit in units:
+            print(f"{unit}\t{'session' if keep(unit) else 'safe'}")
+    elif "--quiet" not in flags:
         for unit in units:
             print(unit)
     return 10 if units else 0
