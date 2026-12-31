@@ -1,6 +1,6 @@
 # Maintainer: tak0dan
 pkgname=sunshine-keyring
-pkgver=2026.12.15
+pkgver=2026.12.31
 pkgrel=1
 pkgdesc="Sunshine OS signing keys, pinned fingerprints, update channel addresses and the pre-update key check"
 arch=('any')
