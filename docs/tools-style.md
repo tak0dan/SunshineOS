@@ -133,7 +133,7 @@ Ladder view data is `list of {strategy, kind, state, error, seconds}` (spec sec 
 6. **Table**: v1 (`sun_table`), bold header, columns gap 2, cut with `…`, never wrapped.
 7. **Modes**: *compact* (default when not a tty or `-q`): one line per result, no graph. *verbose* (`-v`): adds evidence and the command tried, dim.
    *plain* (screen reader, `SUNSHINE_PLAIN=1`, `NO_COLOR`+`TERM=dumb`): no glyph-only meaning, words first (`OK:`, `FAILED:`), no redraws, no animation, no box drawing.
-8. **Fallbacks**: truecolor -> 256 -> 16 -> none by `COLORTERM`/`TERM`/`NO_COLOR`; `TERM=linux` and `LANG` without UTF-8 use ascii glyphs;
+8. **Fallbacks**: truecolor -> 256 -> 16 -> none by `COLORTERM`/`TERM`/`NO_COLOR`; `TERM=linux`, `TERM=dumb` and `LANG` without UTF-8 use ascii glyphs;
    width < 60: card rules shrink, the right-aligned column drops under the label; width < 30: v1 narrow graph. Localised strings (uk/es/fr run
    about 30 % longer than en) must be cut with `…` at the width; the QA overflow check enforces it. Works the same in tty, ssh, konsole, kitty, foot, alacritty (escape codes limited to SGR, `\r`, cursor hide/show).
 
@@ -211,10 +211,13 @@ migrated tool prints raw ANSI or bypasses the library).
 ![sunshine-update, finished](img/tools-style/update.png)
 ![a step in progress](img/tools-style/update-spinner.png)
 
+Shared window colours, accent and opacity: `lib/sunshine_theme.py` (`palette=`, `opacity=`, `theme=` in tools.conf; default 70 %,
+cards 85 %, some bright themes are made more solid so that text stays readable). Muted and status text sit on cards only.
+
 Captured with `tools/ansi-shot.py` (a pty, a terminal emulator, headless Chrome), 72 columns.
 
 - **Section heading** (`sec`, `say`): a blank line, then `☀` and the title in bold warm yellow (256-colour 220).
-  With `cozy=off` the mark is `🌙`.
+  With `cozy=off` the heading mark stays `☀` and the success mark is `✔`.
 - **Success line** (`ok`): `✔ ☕ text` in green (night: Rosé Pine pastel blue, 156/207/216).
 - **Failure line** (`bad`): `✘ 🫖 text` in red (night mark `🌑`), followed by a dim hint line (two spaces) and the tail of the failed command's log.
 - **A step that works** (`sun_run`, `sun_wait`): a moving graph of twelve characters, two spaces, the label, in yellow (night: Rosé Pine iris).
@@ -243,7 +246,7 @@ Captured with `tools/ansi-shot.py` (a pty, a terminal emulator, headless Chrome)
 | stdout is a pipe/file, or `NO_COLOR` set, or `TERM=dumb` | no escape codes at all; no graph (one `label ...` line before the result); glyphs stay (UTF-8) |
 | `animation=off` in tools.conf | colours and glyphs, no graph, no logo animation |
 | `SUNSHINE_REDUCE_MOTION=1` or `motion=reduced` | the same: colour kept, nothing moves |
-| `TERM=linux` (console) | colour yes, graph and logo animation no (the console font lacks the characters) |
+| `TERM=linux` (console) | colour yes, ascii marks, graph and logo animation no (the console font lacks the characters) |
 | narrow terminal | graph 6 wide below 30 columns; labels and tables are cut with `…`, never wrapped |
 
 Captured with `TERM=dumb` on a terminal (the same text as a pipe):

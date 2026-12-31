@@ -51,7 +51,7 @@ mkdir -p "$B/usr/lib/sunshine"; cp -a "$A/usr/local/lib/sunshine/ui.sh" "$A/usr/
 cp -a "$A/usr/local/lib/sunshine/ui-style.conf" "$A/usr/local/lib/sunshine/sunshine_ui.py" "$A/usr/local/lib/sunshine/care_ui.py" "$B/usr/lib/sunshine/"   # the look: the style data and its Python reader sit beside ui.sh
 cp -a "$A/usr/local/lib/sunshine/repo_order.py" "$B/usr/lib/sunshine/"   # the one place that orders the repositories (sunshine-repo order)
 cp -a "$A/usr/local/lib/sunshine/sunshine_news.py" "$A/usr/local/lib/sunshine/sunshine_notices.py" "$A/usr/local/lib/sunshine/update_progress.py" "$B/usr/lib/sunshine/"   # What's new, the update window
-cp -a "$A/usr/local/lib/sunshine/care_model.py" "$A/usr/local/lib/sunshine/sunshine_qt.py" "$A/usr/local/lib/sunshine/tools-style-tokens.json" "$B/usr/lib/sunshine/"   # the care windows: model, Qt look, design tokens
+cp -a "$A/usr/local/lib/sunshine/care_model.py" "$A/usr/local/lib/sunshine/sunshine_theme.py" "$A/usr/local/lib/sunshine/sunshine_qt.py" "$A/usr/local/lib/sunshine/tools-style-tokens.json" "$B/usr/lib/sunshine/"   # the care windows: model, Qt look, design tokens
 install -Dm644 "$A/usr/share/sunshine/pacman-replaces.tsv" "$B/usr/share/sunshine/pacman-replaces.tsv"; install -Dm644 "$A/usr/share/sunshine/interventions.d/README" "$B/usr/share/sunshine/interventions.d/README"
 install -Dm644 "$A/usr/share/sunshine/repos.toml" "$B/usr/share/sunshine/repos.toml"   # the optional repositories of sunshine-repos   # the Plasma theme and widgets are the sunshine-plasma-theme package
 cp -a "$A/etc/sunshine/tools.conf" "$A/etc/sunshine/repos.conf" "$B/etc/sunshine/" 2>/dev/null || true
