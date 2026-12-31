@@ -104,3 +104,42 @@ def test_estimate_uses_one_metadata_query_for_many_selected_packages():
 
     assert output.call_args.args == ("online:1500",)
     assert sum(command[1] == "-Si" for command in calls) == 1
+
+
+def _sync_run(results, calls):
+    def run(command, **kwargs):
+        calls.append(command)
+        if command[0] == "pacman":
+            code, err = results.pop(0)
+            return SimpleNamespace(returncode=code, stderr=err)
+        return SimpleNamespace(returncode=0)
+    return run
+
+
+def test_sync_retries_failed_download_with_mirror_refresh():
+    calls = []
+    results = [(1, "error: failed retrieving file 'sunshine.db' from github.com : Connection timed out"), (0, "")]
+    with mock.patch.object(FLAVOR.subprocess, "run", side_effect=_sync_run(results, calls)), mock.patch.object(
+        FLAVOR.shutil, "which", return_value="/usr/bin/sunshine-mirrors"
+    ):
+        FLAVOR.sync_databases()
+    pacman = [c for c in calls if c[0] == "pacman"]
+    assert len(pacman) == 2 and all("--disable-download-timeout" in c for c in pacman)
+    assert ["sunshine-mirrors", "refresh", "all", "--now"] in calls
+
+
+def test_sync_gives_up_after_three_tries_and_does_not_retry_other_errors():
+    import pytest
+    err = "error: failed to retrieve some files"
+    calls = []
+    with mock.patch.object(FLAVOR.subprocess, "run", side_effect=_sync_run([(1, err)] * 3, calls)), mock.patch.object(
+        FLAVOR.shutil, "which", return_value=None
+    ):
+        with pytest.raises(SystemExit):
+            FLAVOR.sync_databases()
+    assert len(calls) == 3
+    calls = []
+    with mock.patch.object(FLAVOR.subprocess, "run", side_effect=_sync_run([(1, "error: unable to lock database")], calls)):
+        with pytest.raises(SystemExit):
+            FLAVOR.sync_databases()
+    assert len(calls) == 1
