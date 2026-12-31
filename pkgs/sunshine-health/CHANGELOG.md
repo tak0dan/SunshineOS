@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0-7
+- A confirmation card before EVERY repair rung (`cards.py`, the one place for risks, how to examine and how to roll back, plus a test that fails when a repair has no card): 1 the problem, 2 the exact commands, 3 the risks, 4 how it is fixed and the fallback rungs, 5 read-only commands to look at it first, 6 how to roll back (or "cannot be undone"). Then `[y/N]`. `--yes` is the explicit consent: no question, but the whole card is printed and written to `/var/log/sunshine-health.log`. With no terminal (or `--non-interactive`) and no `--yes` nothing is applied; the skip text "no terminal to ask on" appears only then.
+- A plain `sunshine-health` in a terminal, as root, offers to go through the repairs it found (y/N); `--check`, `--json`, `--brief`, `--issues` never do. `sunshine-doctor --fix` (and the health step of `sunshine-update-run`) run sunshine-health un-captured in a terminal so the cards and questions are visible; `sunshine-doctor --yes` / `SUNSHINE_ASSUME_YES` consent to all.
+- `fs-inventory` and the other filesystem checks ignore loop devices and mounts under /tmp, /var/tmp and /run (a scratch or test mount is not the system's storage); a real read-only filesystem is still high.
+- `fs-btrfs-allocation`: the ladder starts with `balance -dusage=0 -musage=0` (drops only empty chunks, needs no scratch space), then `-dusage=10`, then `-dusage=30`; the old `-musage=10` step that failed with ENOSPC at about 1 GiB unallocated is gone.
+
 ## 2.1.0
 - Fix registry (`fixes.py`): every issue has an ORDERED ladder of repair strategies. The engine tries a rung, runs the check again, and stops at the first rung that clears it; a rung that fails or does not verify hands over to the next. The last rung is always manual and prints the exact commands. `sunshine-health ladders`, `explain ID` and `--json` (`fix_id`, `ladder`) show them; `export-fixes DIR` writes the registry as `fixes.d` TOML for the care engine.
 - Ladders for package database/lock/dependencies, pacman.conf, repositories, keyring (refresh, init, cache, rebuild beside the old), mirrors (rank, uncomment, static), partial upgrade, package cache, disk space, journal, time, kernel/initramfs (boot-rebuild, reinstall, mkinitcpio, boot-repair), boot menu, microcode, restore points, failed units, display manager, network, drivers.

@@ -1,7 +1,13 @@
 {
  "_ui": {
   "Examines: ": "Examina: ",
-  "Why it matters: ": "Por qué importa: "
+  "Why it matters: ": "Por qué importa: ",
+  "1. The problem: ": "1. El problema: ",
+  "2. What will be done: ": "2. Qué se hará: ",
+  "3. Risks: ": "3. Riesgos: ",
+  "4. How it is fixed, and the fallback: ": "4. Cómo se arregla y alternativa: ",
+  "5. Look at it first (read-only commands): ": "5. Mírelo primero (comandos de solo lectura): ",
+  "6. How to roll back: ": "6. Cómo deshacerlo: "
  },
  "pacman-lock": {
   "name": "Bloqueo de la base de paquetes",

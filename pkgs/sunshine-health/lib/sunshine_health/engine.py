@@ -163,6 +163,28 @@ def run_steps(ctx, check_id, steps, opts, ask, typed):
     return "ok", recs, ""
 
 
+NO_TTY = "skipped: needs confirmation, and there is no terminal to ask on (run in a terminal, or add --yes)"
+
+
+def gate(ctx, ch, r, strat, steps, rungs, opts, say, ask, restore=None):
+    """The confirmation card of one rung (cards.py): shown, and always written to the log, before anything is applied.
+    Returns (go, note). --yes is the explicit consent; with a terminal the answer is asked; with neither nothing is applied."""
+    from . import cards
+    text = cards.render(cards.build(ch, r, strat, steps, rungs, restore))
+    log(ctx, f"{ch.id}: confirmation card for rung '{strat.id}'" + ("  [--yes: applied without asking]" if opts.get("yes") else "") + "\n" + text)
+    if opts.get("yes"):
+        say(f"  {ch.id}: rung '{strat.id}' (--yes)\n{text}")
+        return True, ""
+    if not ask:
+        return False, NO_TTY
+    say(f"  {ch.id}: rung '{strat.id}'\n{text}")
+    try:
+        got = ask(f"Apply this fix ({ch.id}: {strat.id})? [y/N]")
+    except EOFError:
+        got = ""
+    return (True, "") if str(got).strip().lower() in ("y", "yes") else (False, "skipped: declined")
+
+
 def still_issue(ctx, ch):
     from .core import _execute
     return _execute(ctx, ch).status == ISSUE
@@ -214,9 +236,11 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
     if opts.get("dry_run"):
         say("(dry run: nothing was changed)")
         return out + [{"id": ch.id, "result": "dry-run", "why": "", "steps": [], "tried": [], "manual_steps": rungs[-1].manual} for ch, r, rungs in todo]
-    if ctx.have("sunshine-snapshot") and not ctx.fake:
+    restore = None
+    if ctx.have("sunshine-snapshot") and not ctx.fake and (opts.get("yes") or ask):     # nothing is changed, not even by a snapshot, before consent
         rc = ctx.run(["sunshine-snapshot", "create", "sunshine-health: before repairs"], 120)
-        say("restore point made" if rc.rc == 0 else "no restore point could be made (continuing with repairs that do not remove anything)")
+        restore = rc.rc == 0
+        say("restore point made" if restore else "no restore point could be made (continuing with repairs that do not remove anything)")
         log(ctx, f"restore point rc={rc.rc}")
     for ch, r, rungs in todo:
         rec = {"id": ch.id, "fix_id": FIX_IDS.get(ch.id, ch.id), "steps": [], "result": "failed", "why": "", "tried": [], "strategy": "", "manual_steps": rungs[-1].manual}
@@ -227,7 +251,12 @@ def apply_fixes(ctx, report, opts, say, ask=None, typed=None):
             if steps is None:
                 rec["tried"].append({"strategy": s.id, "result": "not-applicable", "why": why})
                 continue
-            state, recs, note = run_steps(ctx, ch.id, steps, opts, ask, typed)
+            go, note = gate(ctx, ch, r, s, steps, rungs, opts, say, ask, restore)
+            if go:
+                state, recs, note = run_steps(ctx, ch.id, steps, {**opts, "yes": True}, ask, typed)      # the card was approved: the steps need no second question
+            else:
+                state, recs = "skipped", [{"argv": [str(a) for a in st.argv], "rc": None, "note": note} for st in steps[:1]]
+                log(ctx, f"{ch.id} rung '{s.id}': {note}")
             rec["steps"] += recs
             rec["tried"].append({"strategy": s.id, "result": state, "why": note})
             journal(ctx, run_id, {"type": "strategy", "fix_id": FIX_IDS.get(ch.id, ch.id), "strategy": s.id, "n": len(rec["tried"]), "of": len(rungs),

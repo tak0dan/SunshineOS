@@ -243,11 +243,12 @@ class Repairs(unittest.TestCase):
     def test_fix_runs_the_listed_command_and_verifies(self):
         with Fake() as f:
             self.setup(f)
+            f.tool("mount")
             c = f.ctx()
             checks = engine.select(only=["pacman-lock"])
             rep = engine.run(c, checks)
             lines = []
-            out = engine.apply_fixes(c, rep, {}, lines.append)
+            out = engine.apply_fixes(c, rep, {"yes": True}, lines.append)
             self.assertEqual(out[0]["steps"][0]["argv"], ["rm", "-f", "/var/lib/pacman/db.lck"])
             self.assertEqual(out[0]["steps"][0]["rc"], 0)
             self.assertTrue(any("rm -f /var/lib/pacman/db.lck" in l for l in lines))

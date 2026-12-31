@@ -39,12 +39,21 @@ def fs_applies(*types):
     return pred
 
 
+TEMP_TARGETS = ("/tmp", "/var/tmp", "/run")
+
+
+def temporary(m):
+    """a mount that is not part of the system: a loop device or a mount under /tmp, /var/tmp or /run (a test image, a scratch mount, a snapshot browse).
+    It is neither the system's storage nor its to repair, so no check looks at it."""
+    return m["source"].startswith("/dev/loop") or any(m["target"] == t or m["target"].startswith(t + "/") for t in TEMP_TARGETS)
+
+
 def mounted(ctx):
     """One entry per device (a Btrfs device mounted several times as subvolumes counts once, with its shortest mount point)."""
     def load():
         seen = {}
         for m in ctx.mounts():
-            if m["fstype"] in REAL and m["source"].startswith("/dev/"):
+            if m["fstype"] in REAL and m["source"].startswith("/dev/") and not temporary(m):
                 cur = seen.get(m["source"])
                 if cur is None or len(m["target"]) < len(cur["target"]):
                     seen[m["source"]] = {"dev": m["source"], "target": m["target"], "fstype": m["fstype"], "ro": "ro" in m["options"]}
@@ -149,11 +158,16 @@ def btrfs_devstats(ctx):
     return ok("all device error counters are 0", *lines)
 
 
+def _balance(r, *flags):
+    """balance rungs from the smallest: usage=0 drops only completely empty chunks (needs no scratch space), then data chunks up to 10% and 30% full"""
+    return [Step(["btrfs", "balance", "start", *flags, i["target"]], f"balance chunks ({' '.join(flags)}) on {i['target']} to give allocated space back")
+            for i in r.data.get("items", [])]
+
+
 @check("fs-btrfs-allocation", "Btrfs space allocation", "filesystem",
        "btrfs filesystem usage: unallocated space, data and metadata chunk fill, and the redundancy profiles",
        "Btrfs can say 'no space left' with free gigabytes when all of the disk is allocated to chunks; metadata full is the worst case", 15, fs_applies("btrfs"),
-       lambda c, r: [Step(["btrfs", "balance", "start", "-dusage=10", "-musage=10", i["target"]], f"balance chunks that are at most 10% full on {i['target']} to give space back")
-                     for i in r.data.get("items", [])])
+       lambda c, r: _balance(r, "-dusage=0", "-musage=0"))
 def btrfs_allocation(ctx):
     lines, probs, items, sev = [], [], [], []
     for f in _btrfs(ctx):

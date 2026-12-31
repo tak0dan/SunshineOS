@@ -8,11 +8,12 @@
 #                            With --fix the repairs run and "health.comparison" carries the before/after of sunshine-health (found, fixed, still_open, new, seconds)
 #   sunshine-doctor --before-update   what sunshine-update runs first: prints only high and critical findings, exit 3 when one is critical
 #   sunshine-doctor --deep   also the deep filesystem checks (scrub in the background, offline-check hints, SMART, fragmentation)
+#   sunshine-doctor --yes    with --fix: consent to every repair of sunshine-health without asking (its card of each is logged); without --yes each repair is explained and asked y/N
 #   sunshine-doctor --dry-run  with --fix: show the commands of sunshine-health's repairs, change nothing
 #   sunshine-doctor fs [--fix] [--deep]  only the filesystem checks (corruption, fragmentation, drive health) with their repairs
 # With --fix the doctor first runs sunshine-health, lists everything found (to solve), repairs, runs sunshine-health again and prints what was fixed, what is still open and why.
-FIX=0; Q=0; JSON=0; BEFORE=0; DEEP=0; DRY=0
-for a in "$@"; do case "$a" in --fix) FIX=1;; --quiet) Q=1;; --json) JSON=1; Q=1;; --before-update) BEFORE=1; Q=1;; --deep) DEEP=1;; --dry-run) DRY=1;; -h|--help) sed -n 2,16p "$0"; exit 0;; esac; done
+FIX=0; Q=0; JSON=0; BEFORE=0; DEEP=0; DRY=0; YES=0; [ -n "${SUNSHINE_ASSUME_YES:-}" ] && YES=1
+for a in "$@"; do case "$a" in --fix) FIX=1;; --yes|-y) YES=1;; --quiet) Q=1;; --json) JSON=1; Q=1;; --before-update) BEFORE=1; Q=1;; --deep) DEEP=1;; --dry-run) DRY=1;; -h|--help) sed -n 2,16p "$0"; exit 0;; esac; done
 if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi   # needs root to read the boot menu and the restore points
 if [ "${1:-}" = fs ]; then shift; exec sunshine-health --category filesystem "$@"; fi
 [ $BEFORE = 1 ] && FIX=0
@@ -597,15 +598,23 @@ fi
 if [ $HEALTH_ON = 1 ] && [ $HEALTH_OK = 1 ] && [ -z "${SUNSHINE_DOCTOR_PREPASS:-}" ]; then
   sec "System health checks (sunshine-health)"
   if [ $FIX = 1 ]; then
-    # sunshine-health's output is captured to $HEALTH_DIR/fix.txt; non-interactive prevents any hidden stdin prompt.
-    # Risky health repairs stay skipped here (logged in /var/log/sunshine-health.log); doctor's own confirm() asks visibly.
-    hf=(--fix --non-interactive "${HFLAGS[@]}"); [ $DRY = 1 ] && hf+=(--dry-run)
-    SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}" > "$HEALTH_DIR/fix.txt" 2>&1; hrc=$?
-    if [ $DRY = 1 ]; then cat "$HEALTH_DIR/fix.txt"; else fx "repairs of sunshine-health applied (exit $hrc; details in /var/log/sunshine-health.log)"; fi
+    # In a terminal sunshine-health runs here with its output NOT captured: it shows a card for each repair (problem, commands, risks, fallback,
+    # how to look at it, how to roll back) and asks y/N itself. With no terminal (or --json) nothing is applied unless --yes says so; its output
+    # goes to $HEALTH_DIR/fix.txt and the cards to /var/log/sunshine-health.log.
+    hf=(--fix "${HFLAGS[@]}"); [ $DRY = 1 ] && hf+=(--dry-run); [ $YES = 1 ] && hf+=(--yes)
+    if [ $DRY = 0 ] && [ $JSON = 0 ] && [ -t 0 ] && [ -t 1 ]; then
+      SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}"; hrc=$?
+    else
+      hf+=(--non-interactive)
+      SUNSHINE_HEALTH_CALLER=1 sunshine-health "${hf[@]}" > "$HEALTH_DIR/fix.txt" 2>&1; hrc=$?
+      if [ $DRY = 1 ]; then cat "$HEALTH_DIR/fix.txt"
+      elif [ $YES = 1 ]; then fx "repairs of sunshine-health applied with --yes (exit $hrc; the card of each is in /var/log/sunshine-health.log)"
+      else warn "$(loc "no repair of sunshine-health was applied: there is no terminal to ask on (run sudo sunshine-doctor --fix in a terminal, or add --yes)")"; fi
+    fi
   fi
   health_after
   [ $JSON = 1 ] || [ $BEFORE = 1 ] || health_lines   # the machine-readable report merges health through HEALTH_JSON instead
-  [ $FIX = 1 ] || printf '  %s\n' "$(loc "run sunshine-doctor --fix to repair them (risky repairs ask first); sunshine-health explain ID tells what a check does")"
+  [ $FIX = 1 ] || printf '  %s\n' "$(loc "run sunshine-doctor --fix to repair them (every repair is explained and asked first); sunshine-health explain ID tells what a check does")"
 fi
 
 if [ $JSON = 1 ] || [ $BEFORE = 1 ]; then emit_report; exit $?; fi
