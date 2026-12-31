@@ -53,7 +53,7 @@ class Callers(unittest.TestCase):
         _, args = self.refresh(self.function() + "\nrefresh_mirrors --now", 0)
         self.assertEqual(args.splitlines()[0], "refresh all --now")
         script = (BIN / "sunshine-update-run").read_text()
-        self.assertEqual(script.count("refresh_mirrors --now"), 1)   # the one retry after a failed download (the other former caller was dropped)
+        self.assertEqual(script.count("refresh_mirrors --now"), 2)   # the retry after a failed download, in the self-update and in the main upgrade (the other former caller was dropped)
 
     def test_fix_pacman_uses_the_tool(self):
         text = (BIN / "sunshine-fix-pacman").read_text()

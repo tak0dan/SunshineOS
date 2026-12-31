@@ -79,7 +79,7 @@ class Prompts(unittest.TestCase):
     def test_the_later_exit_trap_keeps_writing_the_result_line(self):
         # break-7: `trap _sun_report_timings EXIT` replaced the guided trap, so no RESULT line was written after that point
         self.assertNotIn("trap _sun_report_timings EXIT", TEXT)
-        self.assertIn('trap \'_rc=$?; _sun_report_timings; progress RESULT "$_rc"\' EXIT', TEXT)
+        self.assertIn('trap \'_rc=$?; _sun_report_timings; usr_close; progress RESULT "$_rc"\' EXIT', TEXT)   # usr_close re-locks /usr on the immutable Sun
 
     def test_the_live_session_stop_is_not_reported_as_success(self):
         # break-7: it ended with `finish 0`, so the update window said "The system is up to date." although nothing was updated
