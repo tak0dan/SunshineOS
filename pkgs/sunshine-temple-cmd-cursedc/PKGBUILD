@@ -4,11 +4,12 @@
 # Source of truth: temple/cursedc/cmd/ in the SunshineOS repository (a test keeps these copies identical). See docs/CURSEDC-TOOLS.md.
 pkgname=sunshine-temple-cmd-cursedc
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='the Sunshine("...") command parser of the Temple sun, rewritten in CursedC (opt-in, beside the HolyC original)'
 arch=('x86_64')
 url='https://github.com/tak0dan/cursedc'
 license=('GPL-3.0-or-later')
+depends=('glibc')
 makedepends=('gcc')
 options=('!debug')
 source=('cmd.c' 'cmd_cli.c' 'cmd.HC')
