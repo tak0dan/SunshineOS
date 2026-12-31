@@ -79,10 +79,27 @@ class Golden(unittest.TestCase):
 
     def test_no_color_and_dumb_are_plain(self):
         plain = shell(scratch_env(), tty=False)
-        for extra in ({"NO_COLOR": "1"}, {"TERM": "dumb"}):
-            out = shell(scratch_env(extra))
-            self.assertFalse(ANSI.search(out), extra)
-            self.assertEqual(out, plain, extra)
+        out = shell(scratch_env({"NO_COLOR": "1"}))          # no colour, the symbols stay
+        self.assertFalse(ANSI.search(out))
+        self.assertEqual(out, plain)
+        out = shell(scratch_env({"TERM": "dumb"}))
+        self.assertFalse(ANSI.search(out))
+        self.assertTrue(out.isascii(), out)
+
+    def test_linux_console_gets_ascii_marks_in_both_libraries(self):
+        env = scratch_env({"TERM": "linux"})
+        out = ANSI.sub("", re.sub(r"\x1b\[[0-9;]*m", "", shell(env)))
+        self.assertTrue(out.isascii(), out)
+        self.assertIn("+ router answers", out)
+        self.assertEqual(ANSI.sub("", re.sub(r"\x1b\[[0-9;]*m", "", python(env, True))), out)
+
+    def test_cozy_off_uses_the_sun_and_the_tick(self):
+        env = scratch_env()
+        Path(env["XDG_CONFIG_HOME"], "sunshine/tools.conf").write_text("night=off\ncozy=off\nanimation=on\n")
+        for out in (shell(env, tty=False), python(env, False)):
+            self.assertIn("\u2600 Network", out)
+            self.assertIn("\u2714 router answers", out)
+            self.assertNotIn("\U0001F319", out)
 
     def test_python_matches_shell_byte_for_byte(self):
         for tty, extra in ((False, {}), (True, {}), (True, {"NO_COLOR": "1"}), (True, {"TERM": "dumb"})):

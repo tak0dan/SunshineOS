@@ -62,7 +62,7 @@ SUN_CONF_SYS=/etc/sunshine/tools.conf; SUN_CONF_USER=${XDG_CONFIG_HOME:-${SUDO_U
  # v2 modes (the same rules as sunshine_ui.py)
  SUN_PLAIN=0; { [ -n "${SUNSHINE_PLAIN:-}" ] || [ "$(sun_conf a11y off)" = screenreader ]; } && SUN_PLAIN=1
  _loc=${LC_ALL:-${LC_CTYPE:-${LANG:-}}}; SUN_ASCII=0
- { [ -n "${SUNSHINE_ASCII:-}" ] || [ "$(sun_conf ascii off)" = on ] || [ "$SUN_PLAIN" = 1 ] || { [ -n "$_loc" ] && ! [[ ${_loc,,} =~ utf-?8 ]]; }; } && SUN_ASCII=1
+ { [ -n "${SUNSHINE_ASCII:-}" ] || [ "$(sun_conf ascii off)" = on ] || [ "${TERM:-}" = linux ] || [ "${TERM:-}" = dumb ] || [ "$SUN_PLAIN" = 1 ] || { [ -n "$_loc" ] && ! [[ ${_loc,,} =~ utf-?8 ]]; }; } && SUN_ASCII=1
  SUN_MODE=${SUNSHINE_UI_MODE:-$(sun_conf ui_mode normal)}
  SUN_DEPTH=16; case "${COLORTERM:-}" in truecolor|24bit) SUN_DEPTH=24 ;; *) case "${TERM:-}" in *256*) SUN_DEPTH=256 ;; esac ;; esac
  SUN_THEME=$(sun_conf theme auto); SUN_THEME=${SUNSHINE_THEME:-$SUN_THEME}; SUN_LIGHT=0; _bg=${COLORFGBG:-}; _bg=${_bg##*;}

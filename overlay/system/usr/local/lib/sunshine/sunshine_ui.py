@@ -551,7 +551,7 @@ class Ui(_V2):
         self.night = night
         # v2 modes. plain = screen reader: words not glyphs, no redraw, no animation, no box drawing.
         self.plain = bool(e.get("SUNSHINE_PLAIN")) or _conf("a11y", "off", e) == "screenreader"
-        self.ascii = bool(e.get("SUNSHINE_ASCII")) or _conf("ascii", "off", e) == "on" or not _utf8(e) or self.plain
+        self.ascii = bool(e.get("SUNSHINE_ASCII")) or _conf("ascii", "off", e) == "on" or e.get("TERM") in ("linux", "dumb") or not _utf8(e) or self.plain
         self.mode = e.get("SUNSHINE_UI_MODE") or _conf("ui_mode", "normal", e)       # normal | compact | verbose
         if self.plain:
             self.animated = self.color = False
