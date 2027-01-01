@@ -263,7 +263,11 @@ GUEST_REPORT = ("{ r() { echo \"== $1\"; shift; \"$@\" 2>&1 | head -n 40; }; "
                 "r sshd-config sh -c \"sshd -T | grep -E 'permitrootlogin|pubkeyauthentication|authorizedkeysfile|allowusers|denyusers|allowgroups'\"; "
                 "r root-ssh sh -c \"ls -la /root/.ssh; cut -c1-60 /root/.ssh/authorized_keys\"; "
                 "r ufw ufw status verbose; r nft-input nft list chain ip filter INPUT; r nft-ufw-user-input nft list chain ip filter ufw-user-input; "
-                "r ip ip -br addr; r lsm cat /sys/kernel/security/lsm; }")
+                "r ip ip -br addr; r lsm cat /sys/kernel/security/lsm; "
+                # sshd from inside: a banner here and none through the forward means a packet filter; no banner means sshd itself (AppArmor, load)
+                "r local-banner timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22; head -c 60 <&3'; "
+                "r services systemctl is-active ufw nftables apparmor auditd sunshine-polaris; "
+                "r apparmor sh -c \"aa-status 2>&1 | head -12; dmesg | grep -i -E 'apparmor.*(DENIED|STATUS)' | tail -8\"; }")
 
 
 def diag_summary(text, lines=6):

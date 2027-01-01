@@ -425,7 +425,7 @@ def run_case(iso, case, boot_wait, cross_firmware=False):
         print(f"{'PASS' if ok else 'FAIL'} {case['id']} expected={outcome} {elapsed}s {case_log}", flush=True)
         return ok
     except Exception as error:
-        record_failure(case, env, phase, f"{type(error).__name__}: {error}"[-300:])
+        record_failure(case, env, phase, f"{type(error).__name__}: {error}"[:1800])
         raise
     finally:
         qvm(["stop"], env, timeout=30)
