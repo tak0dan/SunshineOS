@@ -354,7 +354,7 @@ def test_bootstrap_script_reports_sshd_state_back_to_the_host(tmp_path, monkeypa
     monkeypatch.setattr(QVM, "wait_ssh", lambda s: True)
     QVM.live_ssh()
     assert "/diag" in seen["script"] and "systemctl is-active sshd" in seen["script"] and "/sys/kernel/security/lsm" in seen["script"]
-    for word in ("ufw status verbose", "nft list chain ip filter INPUT", "ufw-user-input", "permitrootlogin", "authorized_keys", "-o cat"):
+    for word in ("/dev/tcp/127.0.0.1/22", "aa-status", "is-active ufw nftables apparmor", "ufw status verbose", "nft list chain ip filter INPUT", "ufw-user-input", "permitrootlogin", "authorized_keys", "-o cat"):
         assert word in seen["script"]
     assert seen["script"].index("ufw allow 22/tcp") < seen["script"].index("/diag")   # the report shows the state after the rule was added
     import subprocess

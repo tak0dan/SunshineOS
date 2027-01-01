@@ -302,3 +302,21 @@ def test_failed_bootstrap_leaves_a_screenshot_of_the_console(tmp_path):
     else:
         raise AssertionError("login must fail")
     assert ["shot", str(tmp_path / "installed-2nd-bootstrap-fail.png")] in calls
+
+
+def test_failed_bootstrap_keeps_the_guests_report_in_the_case_folder(tmp_path):
+    qvm_dir = tmp_path / "qvm"
+    qvm_dir.mkdir()
+    (qvm_dir / "bootstrap-diag.txt").write_text("== ufw\nStatus: active\n")
+    art = tmp_path / "art"
+    art.mkdir()
+
+    def fake(args, env, timeout=0):
+        return subprocess.CompletedProcess([], 1 if args[0] == "user-ssh" else 0, "", "bootstrap command was not received")
+
+    case = {"firmware": "bios", "encryption": "off", "sun": "polaris", "moons": "none"}
+    try:
+        probe.login({"SUNSHINE_QVM": str(qvm_dir)}, case, "pass", "luks", art, qvm=fake, sleep=lambda _: None, tag="-2nd")
+    except RuntimeError:
+        pass
+    assert (art / "installed-2nd-bootstrap-diag.txt").read_text() == "== ufw\nStatus: active\n"

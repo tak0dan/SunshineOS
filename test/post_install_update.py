@@ -114,4 +114,4 @@ def run(env, case, password, luks_password, artifact_dir: pathlib.Path, *, qvm, 
         boot_metrics.save(qvm, env, artifact_dir / "update-metrics.json")
         return True, ""
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
-        return False, f"{type(exc).__name__}: {exc}"[-300:]
+        return False, f"{type(exc).__name__}: {exc}"[:1800]   # the head: what failed, then the section names and first lines of the guest report

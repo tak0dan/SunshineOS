@@ -205,6 +205,9 @@ def login(env, case, password, luks_password, artifact_dir, *, qvm, sleep=time.s
             qvm(["shot", str(artifact_dir / f"installed{tag}-bootstrap-fail.png")], env, timeout=30)
         except (OSError, subprocess.TimeoutExpired):
             pass
+        kept = pathlib.Path(env.get("SUNSHINE_QVM", "")) / "bootstrap-diag.txt"   # the qvm dir is deleted after the case: keep the guest's report
+        if kept.is_file():
+            (artifact_dir / f"installed{tag}-bootstrap-diag.txt").write_text(kept.read_text(errors="replace"))
         raise RuntimeError(login.stderr or login.stdout or "installed user login/SSH setup failed")
 
 
