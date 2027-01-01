@@ -2,6 +2,12 @@
 # (the installer rewrites the kernel line later: sunshine-polaris-harden.service puts the AppArmor option back at the first boot)
 post_install() {
   systemctl enable sunshine-polaris-harden.service >/dev/null 2>&1 || true
+  # the XFCE defaults go to the people who already have a home here (their own files are kept; the command is the same one they can run later)
+  local name uid home
+  while IFS=: read -r name _ uid _ _ home _; do
+    [ "$uid" -ge 1000 ] 2>/dev/null && [ "$uid" -lt 60000 ] && [ -d "$home" ] || continue
+    runuser -u "$name" -- env HOME="$home" /usr/bin/sunshine-polaris desktop >/dev/null 2>&1 || true
+  done < <(getent passwd)
   /usr/bin/sunshine-polaris harden on --quiet >/dev/null 2>&1 || echo "sunshine-polaris: hardening was not applied; run: sudo sunshine-polaris harden on"
 }
 

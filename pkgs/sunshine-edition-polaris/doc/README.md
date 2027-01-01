@@ -83,7 +83,7 @@ Arch's `/etc/tor/torrc` has its `%include` line commented out. The package there
 * `/usr/lib/sysctl.d/60-sunshine-polaris.conf`: dmesg_restrict, kptr_restrict, unprivileged bpf off, ptrace_scope 1, protected_* and more.
 * `/usr/lib/NetworkManager/conf.d/90-sunshine-polaris.conf`: random MAC (scan and connection), no hostname from or to DHCP, no connectivity check.
 * XFCE: dark Adwaita with the Sunshine palette (accent #ff9654, background #1d1526), Sunshine orange icons; panel, terminal
-  colours and wallpaper come through `/etc/skel` (new users). For an existing user run `sunshine-polaris desktop`.
+  colours and wallpaper are kept in `/usr/share/sunshine/polaris/skel` (never in `/etc/skel`). Installing the package copies them into every existing home that lacks them; for another user run `sunshine-polaris desktop`.
 * Applications menu category "Polaris" with launchers; the panel shows the Tor/firewall state (genmon plugin).
 
 ## Tested
