@@ -83,6 +83,12 @@ docker run --rm --network host --privileged -e HOST_UID="$(id -u)" -e HOST_GID="
       sed -i -E "s/(ersion: *)\"[0-9.]+\"/\1\"0.3\"/I; s/Sunshine OS [0-9.]+/Sunshine OS Sirius 0.3/; s/Sunshine [0-9.]+/Sunshine Sirius 0.3/" /profile/airootfs/etc/calamares/branding/sunshine/branding.desc
       echo "edition: Sirius (declarative: Nix and sunshine-declare included)"
     fi
+    # One owner per file: whatever a package of the image ships is installed by that package only (archiso lays this airootfs down first,
+    # pacstrap then refuses every file that already exists). The checkout is untouched; this is the build copy.
+    own=$(bash /tools/profile-package-files.sh /profile) && [ -n "$own" ] \
+      || { echo "ERROR: could not list the Sunshine packages of the image; refusing to build an ISO that fails in pacstrap"; exit 1; }
+    bash /tools/prune-airootfs.sh /profile/airootfs $own && bash /tools/prune-airootfs.sh --check /profile/airootfs $own \
+      || { echo "ERROR: the profile still holds files that packages of the image ship; refusing to build an ISO that fails in pacstrap"; exit 1; }
     [ -n "${REUSE_WORK:-}" ] || rm -rf /work/* /work/.[!.]*   # REUSE_WORK=1: the pacstrap tree of an earlier KEEP_WORK=1 run stays (tools/mkiso-profiles.sh)
     out=/out
     if [ -n "$FAST" ]; then   # test build: light compression (minutes, not an hour), bigger image, written to out/fast/
