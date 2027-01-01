@@ -6,7 +6,7 @@
 # Note: pacman cannot resolve package GROUPS in depends=(), so xfce4/xfce4-goodies stay in the flavor JSON as well.
 pkgname=sunshine-edition-polaris
 pkgver=1.0.0
-pkgrel=3
+pkgrel=4
 pkgdesc='Sunshine OS Polaris edition: privacy-hardened XFCE (default-deny firewall, Tor-routed traffic, bridges, lab mode)'
 arch=('any')
 url='https://github.com/tak0dan/SunshineOS'
@@ -46,10 +46,12 @@ package() {
   install -Dm644 "$s/menus/sunshine-polaris.directory" "$pkgdir/usr/share/desktop-directories/sunshine-polaris.directory"
   install -Dm644 -t "$pkgdir/usr/share/applications" "$s"/applications/*.desktop
 
-  # XFCE defaults for new users (xfce4-panel, xfce4-settings and xfdesktop own the /etc/xdg copies, so these go to the skeleton)
-  install -dm755 "$pkgdir/etc/skel"
-  cp -a "$s/skel/.config" "$pkgdir/etc/skel/.config"
-  local x="$pkgdir/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" m img=/usr/share/backgrounds/sunshine-polaris/polaris-star-3840x2160.png
+  # XFCE defaults: kept in a Polaris-owned folder, never in /etc/skel (that is the skeleton of every new user on every Sun, and the live
+  # image lays its own first). The post-install hook and `sunshine-polaris desktop` copy them into a home that has none of them.
+  local skel="$share/skel"
+  install -dm755 "$skel"
+  cp -a "$s/skel/.config" "$skel/.config"
+  local x="$skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" m img=/usr/share/backgrounds/sunshine-polaris/polaris-star-3840x2160.png
   {
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo '<channel name="xfce4-desktop" version="1.0">'
@@ -74,7 +76,7 @@ XML
     echo '  </property>'
     echo '</channel>'
   } > "$x"
-  chmod -R u+rwX,go+rX,go-w "$pkgdir/etc/skel/.config"
+  chmod -R u+rwX,go+rX,go-w "$skel/.config"
 
   install -Dm644 "$s/doc/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
 }

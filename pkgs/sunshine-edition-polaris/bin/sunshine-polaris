@@ -33,7 +33,7 @@ Test overrides (every path/command can be redirected, so tests never touch the r
   SUNSHINE_POLARIS_STATE_DIR      default /run/sunshine-polaris   (runtime state file)
   SUNSHINE_POLARIS_VARLIB         default /var/lib/sunshine-polaris (previous ruleset for rollback, generated ruleset)
   SUNSHINE_POLARIS_SHARE          default /usr/share/sunshine/polaris (ruleset template, default bridge lines)
-  SUNSHINE_POLARIS_SKEL           default /etc/skel
+  SUNSHINE_POLARIS_SKEL           default /usr/share/sunshine/polaris/skel
   SUNSHINE_POLARIS_CONTROL_SOCKET default /var/lib/tor/control.sock ; SUNSHINE_POLARIS_COOKIE default /var/lib/tor/control_auth_cookie
   SUNSHINE_POLARIS_SOCKS          default 127.0.0.1:9050 (used by check)
   SUNSHINE_POLARIS_NFT / _SYSTEMCTL   commands to run instead of nft / systemctl
@@ -90,7 +90,7 @@ class Paths:
         self.state_dir = env("STATE_DIR", rooted("/run/sunshine-polaris"))
         self.varlib = env("VARLIB", rooted("/var/lib/sunshine-polaris"))
         self.share = env("SHARE", rooted("/usr/share/sunshine/polaris"))
-        self.skel = env("SKEL", rooted("/etc/skel"))
+        self.skel = env("SKEL", rooted("/usr/share/sunshine/polaris/skel"))
         self.control_socket = env("CONTROL_SOCKET", rooted("/var/lib/tor/control.sock"))
         self.cookie = env("COOKIE", rooted("/var/lib/tor/control_auth_cookie"))
         self.mode = os.path.join(self.conf, "mode")
