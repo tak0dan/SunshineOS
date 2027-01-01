@@ -343,7 +343,8 @@ sunshine-edition-betelgeuse
 sunshine-edition-canopus
 sunshine-edition-capella
 sunshine-edition-eliz
-sunshine-edition-polaris
+# sunshine-edition-polaris: NOT in this image. Its /etc/skel/.config/{gtk-3.0,gtk-4.0,xfce4} files collide with the live skeleton that archiso lays
+# down before the packages (pacstrap: "exists in filesystem"). Polaris installs through the online/deferred path until its skeleton moves out of /etc/skel.
 sunshine-edition-ferruginea
 sunshine-edition-sangvinius
 sunshine-art-ferruginea

@@ -13,7 +13,7 @@ SCRIPT = ROOT / "profile/airootfs/usr/local/bin/sunshine-deferred-install"
 LIST = ROOT / "profile/airootfs/usr/share/sunshine/deferred-packages.txt"
 
 
-UNPUBLISHED = set()   # a Sun package that is not in the repository yet would break the ISO build: list it here
+UNPUBLISHED = {"sunshine-edition-polaris"}   # a Sun package that cannot be in the image yet: Polaris ships /etc/skel files that collide with the live skeleton (see profile/packages.x86_64)
 
 
 def names(path):
