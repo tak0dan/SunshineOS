@@ -266,7 +266,11 @@ GUEST_REPORT = ("{ r() { echo \"== $1\"; shift; \"$@\" 2>&1 | head -n 40; }; "
                 "r ip ip -br addr; r lsm cat /sys/kernel/security/lsm; "
                 # sshd from inside: a banner here and none through the forward means a packet filter; no banner means sshd itself (AppArmor, load)
                 "r local-banner timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22; head -n 1 <&3'; "
-                "r services systemctl is-active ufw nftables apparmor auditd sunshine-polaris; "
+                "r services systemctl is-active ufw nftables apparmor auditd sunshine-polaris sunshine-firewall-firstboot; "
+                # the first-boot firewall unit may run after the bootstrap and reset the rule; the connection table shows what the host's attempt did
+                "r firewall-firstboot sh -c \"systemctl status sunshine-firewall-firstboot --no-pager -n 8 | cut -c1-160; ls -l /var/lib/sunshine/firewall-firstboot-done\"; "
+                "r nft-ruleset sh -c 'nft list ruleset | wc -l; nft list tables'; "
+                "r connections sh -c 'ss -tn; ip -s -br link'; "
                 "r apparmor sh -c \"aa-status 2>&1 | head -12; dmesg | grep -i -E 'apparmor.*(DENIED|STATUS)' | tail -8\"; }")
 
 
