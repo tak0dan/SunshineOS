@@ -265,7 +265,7 @@ GUEST_REPORT = ("{ r() { echo \"== $1\"; shift; \"$@\" 2>&1 | head -n 40; }; "
                 "r ufw ufw status verbose; r nft-input nft list chain ip filter INPUT; r nft-ufw-user-input nft list chain ip filter ufw-user-input; "
                 "r ip ip -br addr; r lsm cat /sys/kernel/security/lsm; "
                 # sshd from inside: a banner here and none through the forward means a packet filter; no banner means sshd itself (AppArmor, load)
-                "r local-banner timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22; head -c 60 <&3'; "
+                "r local-banner timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22; head -n 1 <&3'; "
                 "r services systemctl is-active ufw nftables apparmor auditd sunshine-polaris; "
                 "r apparmor sh -c \"aa-status 2>&1 | head -12; dmesg | grep -i -E 'apparmor.*(DENIED|STATUS)' | tail -8\"; }")
 
@@ -327,7 +327,9 @@ def live_ssh(password=None):
                       "install -d -m700 /root/.ssh\n"
                       f"echo '{public}' >> /root/.ssh/authorized_keys\n"
                       "systemctl start sshd\n"
-                      "if command -v ufw >/dev/null 2>&1; then ufw allow 22/tcp; fi\n"
+                      # the default firewall (ufw, deny incoming) is on at the first boot: the rule must be live, not only in user.rules (s2-sol-n1: the host got no SSH banner)
+                      "if command -v ufw >/dev/null 2>&1; then ufw allow 22/tcp; "
+                      "if ufw status | grep -q '^Status: active'; then ufw status | grep -Eq '^22(/tcp)? +ALLOW' || ufw reload; fi; fi\n"
                       # evidence for "SSH did not start" (Polaris, second boot): the guest's own view after everything above, sent back here
                       f"{GUEST_REPORT} | curl -fsS --data-binary @- http://10.0.2.2:{server.server_port}/diag >/dev/null || true\n"
                       f"curl -fsS http://10.0.2.2:{server.server_port}/done >/dev/null\n").encode()
